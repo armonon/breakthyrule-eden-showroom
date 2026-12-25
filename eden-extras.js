@@ -51,7 +51,13 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
   const body=new T.Mesh(new T.BoxGeometry(1,1,1),[...Array(6)].map((_,i)=>new T.MeshStandardMaterial({color:i===2||i===3?0x1d1d1f:0xf3f0e8,map:i===2||i===3?null:logo,roughness:.6,metalness:.1})));body.position.y=.5;crate.add(body);
   for(const y of [.04,.96])for(const z of [-.5,.5]){const band=new T.Mesh(new T.BoxGeometry(1.04,.06,.04),iron);band.position.set(0,y,z);crate.add(band);}
   crate.traverse(n=>{if(n.isMesh){n.castShadow=true;n.userData.onPick=()=>openDrop();addPickable(n);}});}
- const beam=new T.Mesh(new T.CylinderGeometry(.55,.9,40,24,1,true),new T.MeshBasicMaterial({color:0xfff1c4,transparent:true,opacity:.22,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));beam.position.set(DROP_AT.x,20,DROP_AT.z);beam.visible=false;scene.add(beam);
+ const beam=new T.Mesh(new T.CylinderGeometry(.55,.9,40,24,1,true),new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false,uniforms:{strength:{value:.22}},
+  // Light, not a glass tube: it thins out towards its sides, towards the top and as you walk into it.
+  vertexShader:'varying vec3 vN,vV;varying float vUp;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;vUp=uv.y;gl_Position=projectionMatrix*m;}',
+  fragmentShader:`uniform float strength;varying vec3 vN,vV;varying float vUp;void main(){vec2 n=normalize(vN.xz+1e-5),v=normalize(vV.xz+1e-5);float f=abs(dot(n,v));f=f*f*(3.-2.*f);gl_FragColor=vec4(vec3(1.,.88,.55),strength*.9*f*f*f*pow(1.-vUp,1.4)*smoothstep(1.5,5.,length(vV)));
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`}));beam.position.set(DROP_AT.x,20,DROP_AT.z);beam.visible=false;scene.add(beam);
  function dropState(){
   const ms=force?Date.now()-forcedAt:Date.now()%3600000,minutes=ms/60000,hour=Math.floor((force?forcedAt:Date.now())/3600000);
   return {live:minutes<DROP_MINUTES,age:ms/1000,untilNext:(3600000-ms)/1000,featured:hour%collection.length};
@@ -62,7 +68,7 @@ window.createEdenExtras=function({T,scene,camera,garden,combat,secrets,collectio
   crate.visible=beam.visible=s.live;
   if(s.live){
    const fall=Math.min(1,s.age/6),ease=1-(1-fall)**3;crate.position.set(DROP_AT.x,30*(1-ease),DROP_AT.z);crate.rotation.y=reduced?0:t*.3;
-   beam.material.opacity=.22*(fall<1?1:Math.max(.25,1-(s.age-6)/30));
+   beam.material.uniforms.strength.value=.22*(fall<1?1:Math.max(.25,1-(s.age-6)/30));
   }
   return s.live&&s.age<7;
  }

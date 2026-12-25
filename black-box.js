@@ -110,35 +110,85 @@ window.createBlackBox=function createBlackBox(T,pockets){
  const seal=new T.Mesh(new T.BoxGeometry(door.x1-door.x0+.02,door.h+.02,shell*.6),[black,black,black,black,new T.MeshBasicMaterial({map:sealTex}),black]);
  seal.position.set((door.x0+door.x1)/2,door.h/2,outer.z1-shell*.3);seal.name='Black box seal';place.real.add(seal);
 
- // A direct-to-garment printer in the cube's white room (an original machine, no maker's name): a white body on a
- // stand, a platen with a tee that slides in and out under the bridge, ink bottles, a lit screen. Built of boxes that
- // share six materials; drawn only from close by, since the cube hides it from everywhere else.
+ // A direct-to-garment printer in the cube's white room (an original machine, no maker's name): its operator stands at
+ // +x. Two cheeks and a sloping hood round a real mouth; the platen with its tee slides in under a print head that runs
+ // along a rail; ink windows, a tilted screen, a stand on castors with folded tees. Everything still is one mesh with its
+ // colours and soft shade in the vertices. Drawn only from close by, since the cube hides it from everywhere else.
  const printer=new T.Group();printer.name='Garment printer';printer.position.set(printerAt.x,0,printerAt.z);printer.rotation.y=printerAt.turn;printer.visible=false;place.real.add(printer);
- const lit=(color,glow=.55,rough=.6)=>new T.MeshStandardMaterial({color,roughness:rough,emissive:color,emissiveIntensity:glow});
- const M={body:lit(0xe2e5ea,.4,.45),trim:lit(0xc9ccd0,.45,.4),dark:lit(0x1c1d20,.25,.35),steel:lit(0x8f949b,.3,.3),tee:lit(0xffffff,.7,.9)};
- const part=(w,h,d,x,y,z,m,parent=printer)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;};
- for(const z of [-.62,.62]){part(.74,.66,.06,0,.33,z,M.dark);part(.9,.05,.12,0,.025,z,M.dark);}
- part(.7,.04,1.24,0,.3,0,M.dark);part(.06,.5,1.24,-.3,.4,0,M.dark);
- part(1.04,.4,1.56,0,.88,0,M.body);part(1.06,.05,1.58,0,.675,0,M.trim);           // body and its base rail
- part(.62,.24,1.5,-.16,1.2,0,M.body);part(.64,.04,1.52,-.16,1.33,0,M.trim);        // the bridge over the platen
- part(.03,.13,1.1,.16,1.2,0,M.dark);                                               // window into the bridge
- part(.05,.17,.98,.5,.93,-.1,M.dark);                                              // the mouth the platen runs into
- part(.3,.2,.36,-.2,1.44,.5,M.trim);                                               // ink bay
- [0x19b5e6,0xe6198f,0xf2d61f,0x111111,0xffffff,0xffffff].forEach((c,i)=>part(.07,.14,.07,-.29+(i%3)*.09,1.5,.42+Math.floor(i/3)*.14,lit(c,.6,.4)));
- const panel=part(.05,.26,.34,.5,1.06,.56,M.dark);panel.rotation.z=-.35;
- const screenArt=document.createElement('canvas');screenArt.width=256;screenArt.height=160;const screenTex=new T.CanvasTexture(screenArt);screenTex.colorSpace=T.SRGBColorSpace;
- const screen=new T.Mesh(new T.PlaneGeometry(.26,.16),new T.MeshBasicMaterial({map:screenTex}));screen.rotation.y=Math.PI/2;screen.position.set(.03,0,0);panel.add(screen);
- const lamp=part(.035,.035,.035,.52,1.17,-.62,new T.MeshBasicMaterial({color:0x35ff7a}));
+ const enamel=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.5});
+ enamel.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.24,.62,smoothstep(.02,.5,vColor.g));').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*.42;');};
+ enamel.customProgramCacheKey=()=>'btr-printer-1';
+ const WHITE=0xdfe2e6,GRAPHITE=0x2b2e34,BLACK=0x0d0e10,STEEL=0x9aa0a8,RED=0xb01226;
+ // A builder: shapes go in with a colour and a shade, one mesh comes out.
+ function builder(){
+  const P=[],N=[],C=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),c=new T.Color();
+  const put=(g,color,x=0,y=0,z=0,{rx=0,ry=0,rz=0,k=1}={})=>{const f=g.index?g.toNonIndexed():g;f.applyMatrix4(m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),one));
+   const p=f.attributes.position,n=f.attributes.normal;c.set(color);for(let i=0;i<p.count;i++){const s=k*(.66+.17*(n.getY(i)+1))*(.95+.05*n.getX(i))*(.72+.28*Math.min(1,p.getY(i)/.5));P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(c.r*s,c.g*s,c.b*s);}
+   f.dispose();if(f!==g)g.dispose();};
+  // a side view (x, y pairs, corners rounded by r) pushed out along z, with softened edges
+  const slab=(pts,z0,z1,color,{r=.02,bevel=.008,k=1}={})=>{const s=new T.Shape(),n=pts.length;for(let i=0;i<n;i++){const [px,py]=pts[(i+n-1)%n],[x,y,own]=pts[i],[nx,ny]=pts[(i+1)%n],R=own??r,a=Math.hypot(px-x,py-y),b=Math.hypot(nx-x,ny-y),A=Math.min(R,a/2)/a,B=Math.min(R,b/2)/b;
+    const x0=x+(px-x)*A,y0=y+(py-y)*A;i?s.lineTo(x0,y0):s.moveTo(x0,y0);s.quadraticCurveTo(x,y,x+(nx-x)*B,y+(ny-y)*B);}s.closePath();
+   const g=new T.ExtrudeGeometry(s,{depth:Math.max(.001,z1-z0-bevel*2),bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:2,curveSegments:5});g.translate(0,0,z0+bevel);put(g,color,0,0,0,{k});};
+  const box=(x0,x1,y0,y1,z0,z1,color,o)=>slab([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z0,z1,color,{r:.012,bevel:.006,...o});
+  const tube=(r,len,color,x,y,z,o)=>put(new T.CylinderGeometry(r,r,len,14),color,x,y,z,o);
+  const mesh=parent=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));const o=new T.Mesh(g,enamel);parent.add(o);return o;};
+  return {put,slab,box,tube,mesh};
+ }
+ {const B=builder();
+  // the stand: four square legs on castors, rails, a shelf with folded tees and a carton of blanks
+  for(const x of [-.4,.4])for(const z of [-.68,.68]){B.box(x-.028,x+.028,.1,.66,z-.028,z+.028,GRAPHITE);B.tube(.045,.035,BLACK,x,.047,z,{rx:Math.PI/2});B.box(x-.02,x+.02,.06,.11,z-.03,z+.03,STEEL);}
+  for(const z of [-.68,.68])B.box(-.38,.38,.585,.635,z-.02,z+.02,GRAPHITE);
+  B.box(-.42,.42,.22,.245,-.7,.7,STEEL,{k:.8});
+  [[0xf4f2ec,-.45],[0x17181a,-.45],[0xf4f2ec,-.45],[RED,-.45],[0x17181a,-.08],[0xd9cfb8,-.08],[0xf4f2ec,-.08]].forEach(([c,z],i)=>{const y=.262+(i<4?i:i-4)*.036;B.box(-.17+.012*(i%2),.17+.012*(i%2),y-.016,y+.017,z-.14,z+.14,c,{r:.015,bevel:.012,k:.92});});
+  B.box(-.24,.26,.247,.5,.2,.6,0xb08a58,{k:.85});B.box(-.245,.265,.44,.446,.36,.44,0xd8c49a);
+  // the bed the platen runs over, the cheeks, the hood
+  B.slab([[-.5,.66],[.5,.66],[.53,.7],[.53,.79],[-.5,.79]],-.6,.4,WHITE);
+  B.box(-.48,.48,.79,.797,-.58,.38,BLACK,{r:.002,bevel:.001});for(const z of [-.24,.04])B.box(-.42,.5,.797,.812,z-.012,z+.012,STEEL,{r:.003,bevel:.002});
+  const cheek=[[-.52,.655],[.54,.655],[.56,.7],[.56,1.09,.07],[.46,1.17,.05],[-.08,1.395,.12],[-.52,1.33,.08]];
+  B.slab(cheek,-.79,-.6,WHITE,{bevel:.014});B.slab(cheek,.4,.79,WHITE,{bevel:.014});
+  B.slab([[-.5,1.02],[.5,1.02],[.525,1.05],[.52,1.09,.05],[.44,1.155,.05],[-.08,1.375,.12],[-.5,1.31,.08]],-.6,.4,GRAPHITE);
+  B.box(-.5,-.46,.79,1.03,-.6,.4,BLACK);                                                             // the mouth's back wall
+  B.slab([[.43,1.166],[-.03,1.359],[-.024,1.374],[.436,1.181]],-.5,.3,BLACK,{r:.004,bevel:.003});      // smoked window in the hood
+  B.box(.521,.531,1.035,1.047,-.59,.39,RED,{r:.003,bevel:.002});                                      // a red line over the mouth
+  B.tube(.013,.98,STEEL,.16,.985,-.1,{rx:Math.PI/2});B.tube(.013,.98,STEEL,.08,.985,-.1,{rx:Math.PI/2}); // the head's two rails
+  // six ink windows in the right cheek, their levels a little different
+  B.box(.556,.566,.73,1.02,.45,.74,BLACK,{r:.006,bevel:.003});
+  [0x12a8dc,0xd8187f,0xf0cf12,0x050506,0xf4f4f2,0xf4f4f2].forEach((c,i)=>{const z=.482+i*.045,h=[.2,.16,.23,.13,.21,.18][i];B.box(.562,.57,.755,.755+h,z-.014,z+.014,c,{r:.004,bevel:.002});});
+  // vents, a stop button, handles, the screen's arm
+  for(let i=0;i<7;i++)B.box(-.34,.02,.8+i*.045,.815+i*.045,.785,.794,GRAPHITE,{r:.003,bevel:.002});
+  for(let i=0;i<7;i++)B.box(-.34,.02,.8+i*.045,.815+i*.045,-.794,-.785,GRAPHITE,{r:.003,bevel:.002});
+  B.tube(.034,.02,0xe0b400,.566,.9,-.695,{rz:Math.PI/2});B.tube(.024,.035,0xc80f1e,.582,.9,-.695,{rz:Math.PI/2});
+  B.tube(.016,.16,GRAPHITE,.3,1.27,.6);B.box(.27,.33,1.33,1.36,.57,.63,GRAPHITE);
+  B.mesh(printer).castShadow=true;}
+ const panel=new T.Group();panel.position.set(.34,1.42,.6);panel.rotation.z=.42;printer.add(panel);
+ {const B=builder();B.box(-.018,.014,-.12,.12,-.19,.19,GRAPHITE,{r:.01,bevel:.008});B.mesh(panel);}
+ const screenArt=document.createElement('canvas');screenArt.width=512;screenArt.height=320;const screenTex=new T.CanvasTexture(screenArt);screenTex.colorSpace=T.SRGBColorSpace;screenTex.anisotropy=4;
+ const screen=new T.Mesh(new T.PlaneGeometry(.336,.21),new T.MeshBasicMaterial({map:screenTex}));screen.rotation.y=Math.PI/2;screen.position.x=.016;panel.add(screen);
+ const lamp=new T.Mesh(new T.SphereGeometry(.014,12,8),new T.MeshBasicMaterial({color:0x35ff7a}));lamp.position.set(.565,1.0,-.695);printer.add(lamp);
+ // light inside the mouth, so the head and the tee are seen at work
+ const strip=new T.Mesh(new T.BoxGeometry(.02,.008,.92),new T.MeshBasicMaterial({color:0xfff3dc}));strip.position.set(.3,1.014,-.1);printer.add(strip);
  const platen=new T.Group();platen.position.set(.5,.845,-.1);printer.add(platen);
- part(.66,.03,.46,0,0,0,M.dark,platen);part(.08,.05,.3,-.1,-.04,0,M.steel,platen);
- const teeArt=document.createElement('canvas');teeArt.width=teeArt.height=256;{const g=teeArt.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);g.fillStyle='#c8102e';g.beginPath();g.arc(118,136,44,0,7);g.arc(144,136,44,0,7);g.fill();g.fillStyle='#1d6b2c';g.beginPath();g.ellipse(150,78,22,9,-.6,0,7);g.fill();g.fillStyle='#111';g.font='700 20px Georgia,serif';g.textAlign='center';g.fillText('BREAK THY RULE',128,222);}
- const teeTex=new T.CanvasTexture(teeArt);teeTex.colorSpace=T.SRGBColorSpace;
- const tee=new T.Mesh(new T.BoxGeometry(.56,.012,.4),[M.tee,M.tee,new T.MeshBasicMaterial({map:teeTex}),M.tee,M.tee,M.tee]);tee.position.y=.022;tee.rotation.y=Math.PI/2;platen.add(tee);
- const head=part(.12,.09,.16,.16,1.2,0,M.steel);
- function paintScreen(text){const g=screenArt.getContext('2d');g.fillStyle='#07131a';g.fillRect(0,0,256,160);g.fillStyle='#7fe7ff';g.textAlign='center';g.font='700 22px ui-monospace,Menlo,monospace';g.fillText('GARMENT LAB',128,52);g.font='18px ui-monospace,Menlo,monospace';g.fillStyle='#e9fbff';g.fillText(text,128,98);g.fillStyle='#35ff7a';g.fillRect(40,122,176,8);screenTex.needsUpdate=true;}
+ {const B=builder();B.box(-.33,.33,-.014,.012,-.23,.23,BLACK,{r:.05});B.box(-.12,.12,-.034,-.012,-.17,.17,STEEL);B.box(.33,.352,-.02,.014,-.07,.07,RED);B.mesh(platen);}
+ const teeArt=document.createElement('canvas');teeArt.width=teeArt.height=512;{const g=teeArt.getContext('2d');g.scale(2,2);g.fillStyle='#fbfaf6';g.fillRect(0,0,256,256);
+  g.strokeStyle='rgba(60,55,45,.05)';for(let i=0;i<256;i+=2){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.stroke();}
+  g.strokeStyle='#d9d5cb';g.lineWidth=7;g.beginPath();g.arc(128,-14,52,.2,Math.PI-.2);g.stroke();
+  g.fillStyle='#c8102e';g.beginPath();g.arc(118,136,44,0,7);g.arc(144,136,44,0,7);g.fill();g.fillStyle='#1d6b2c';g.beginPath();g.ellipse(150,78,22,9,-.6,0,7);g.fill();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(98,118,7,15,.5,0,7);g.fill();
+  g.fillStyle='#111';g.font='700 20px Georgia,serif';g.textAlign='center';g.fillText('BREAK THY RULE',128,222);}
+ const teeTex=new T.CanvasTexture(teeArt);teeTex.colorSpace=T.SRGBColorSpace;teeTex.anisotropy=4;
+ const cloth=new T.MeshBasicMaterial({color:0xe9e6de}),tee=new T.Mesh(new T.BoxGeometry(.43,.012,.6),[cloth,cloth,new T.MeshBasicMaterial({map:teeTex}),cloth,cloth,cloth]);tee.position.y=.02;tee.rotation.y=Math.PI/2;platen.add(tee);
+ const head=new T.Group();head.position.set(.12,.965,-.1);printer.add(head);
+ {const B=builder();B.box(-.08,.09,-.045,.045,-.085,.085,GRAPHITE);B.box(.088,.094,-.02,.02,-.05,.05,RED,{r:.003,bevel:.001});B.box(-.05,.06,-.056,-.044,-.06,.06,STEEL);B.mesh(head);}
+ // the shade under the machine: the white room has no shadows of its own
+ {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.filter='blur(11px)';g.fillStyle='rgba(20,22,28,.62)';g.fillRect(34,24,60,80);const t=new T.CanvasTexture(c),shade=new T.Mesh(new T.PlaneGeometry(2,2.5),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));shade.rotation.x=-Math.PI/2;shade.position.y=.012;printer.add(shade);}
+ // its name plate, on the hood over the mouth
+ {const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.fillStyle='#e9e4d8';g.font='700 34px Georgia,serif';g.textBaseline='middle';g.fillText('BREAK THY RULE',64,34);g.fillStyle='#d3122c';g.beginPath();g.arc(25,38,13,0,7);g.arc(39,38,13,0,7);g.fill();g.fillStyle='#3f9a55';g.beginPath();g.ellipse(39,15,10,4.5,-.6,0,7);g.fill();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+  const plate=new T.Mesh(new T.PlaneGeometry(.4,.05),new T.MeshBasicMaterial({map:t,transparent:true,polygonOffset:true,polygonOffsetFactor:-2}));plate.rotation.y=Math.PI/2;const tilt=new T.Group();tilt.position.set(.4835,1.1225,-.32);tilt.rotation.z=Math.atan2(.08,.065);tilt.add(plate);printer.add(tilt);}
+ function paintScreen(text){const g=screenArt.getContext('2d');g.setTransform(2,0,0,2,0,0);g.fillStyle='#07131a';g.fillRect(0,0,256,160);g.fillStyle='#0f2a36';g.fillRect(0,0,256,24);g.textAlign='left';g.fillStyle='#7fe7ff';g.font='700 13px ui-monospace,Menlo,monospace';g.fillText('GARMENT LAB',10,16);g.fillStyle='#35ff7a';g.beginPath();g.arc(243,12,4,0,7);g.fill();
+  g.fillStyle='#e9fbff';g.font='700 21px ui-monospace,Menlo,monospace';g.fillText(text,10,62);g.font='12px ui-monospace,Menlo,monospace';g.fillStyle='#8fb6c2';g.fillText('ART   APPLE',10,86);g.fillText('BLANK TEE, WHITE',10,103);
+  g.strokeStyle='#2b5666';g.strokeRect(10.5,122.5,235,10);g.fillStyle='#35ff7a';g.fillRect(12,124,text.startsWith('READY')?232:96,7);screenTex.needsUpdate=true;}
  paintScreen('READY TO PRINT');
  // The room's sign, on the wall behind the machine.
- const signArt=document.createElement('canvas');signArt.width=1024;signArt.height=256;{const g=signArt.getContext('2d');g.clearRect(0,0,1024,256);g.fillStyle='#0a0a0a';g.textAlign='center';g.font='700 92px Georgia,serif';g.fillText('THE GARMENT LAB',512,120);g.font='30px Georgia,serif';g.fillStyle='#555';g.fillText('YOU BROKE EVERY RULE · NOW MAKE YOUR OWN',512,196);}
+ const signArt=document.createElement('canvas');signArt.width=1024;signArt.height=256;{const g=signArt.getContext('2d');g.clearRect(0,0,1024,256);g.fillStyle='#0a0a0a';g.textAlign='center';g.font='700 92px Georgia,serif';g.fillText('THE GARMENT LAB',512,120);g.font='30px Georgia,serif';g.fillStyle='#555';g.fillText('MAKE YOUR OWN',512,196);}
  const signTex=new T.CanvasTexture(signArt);signTex.colorSpace=T.SRGBColorSpace;
  const sign=new T.Mesh(new T.PlaneGeometry(4.4,1.1),new T.MeshBasicMaterial({map:signTex,transparent:true}));sign.rotation.y=Math.PI/2;sign.position.set(inner.x0+.04,3.4,0);sign.visible=false;place.real.add(sign);
 
@@ -166,11 +216,11 @@ window.createBlackBox=function createBlackBox(T,pockets){
   const l=place.toReal(eye),lx=l.x,ly=l.y,lz=l.z,isOpen=open(),close=!inside&&Math.abs(lx)<26&&Math.abs(lz)<26;
   seal.visible=!isOpen;if(!isOpen&&close)paintSeal(broken());
   const inRoom=!inside&&lx>inner.x0-1&&lx<inner.x1+1&&lz>inner.z0-1&&lz<outer.z1+9&&Math.abs(ly-1.7)<6;
-  printer.visible=sign.visible=inRoom;
+  printer.visible=sign.visible=inRoom;window.edenWhiteRoom=inRoom&&lx>inner.x0&&lx<inner.x1&&lz>inner.z0&&lz<inner.z1;
   const was=near;near=inRoom&&isOpen&&!leaving&&Math.hypot(lx-printerAt.x,lz-printerAt.z)<2.7&&lz<inner.z1;
   if(near!==was)showPrompt(near);
   if(inRoom&&!reduced){const t=performance.now()/1000,cycle=(t%9)/9,out=cycle<.18?cycle/.18:cycle<.3?1:cycle<.48?1-(cycle-.3)/.18:0,e=out*out*(3-2*out);
-   platen.position.x=.1+.46*e;head.position.z=out<.02?Math.sin(t*5.2)*.52:0;lamp.material.color.setHex(out<.02?0xffb020:0x35ff7a);}
+   platen.position.x=.1+.46*e;head.position.z=-.1+(out<.02?Math.sin(t*5.2)*.36:.38);lamp.material.color.setHex(out<.02?0xffb020:0x35ff7a);}
  };
  place.printer={inspect:()=>({open:open(),broken:broken(),near,sealed:seal.visible,shown:printer.visible}),enter};
  return place;

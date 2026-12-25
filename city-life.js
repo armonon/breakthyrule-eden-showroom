@@ -97,12 +97,20 @@ window.createCityLife=function(T,parent,o={}){
  for(let x=NORTH.x0+20;x<NORTH.x1-12;x+=22){if(x>WEST.x-5&&x<EAST.x0+8)continue;for(const z of [NORTH.z-HALF-.9,NORTH.z+HALF+.9]){if(!blocked(x,z,.6)&&Math.hypot(x-PLAZA.x,z-PLAZA.z)>6){lampSpots.push([x,z,z<NORTH.z?1:-1]);break;}}}
  for(let z=NORTH.z-HALF-14;z>-112;z-=22)for(const x of [WEST.x+HALF+.9,WEST.x-HALF-.9]){if(!blocked(x,z,.6)){lampSpots.push([x,z,x>WEST.x?-2:2]);break;}}
  for(const z of [-36,-48])for(const x of [SIDE.x+HALF+.9,SIDE.x-HALF-.9])if(!blocked(x,z,.6)){lampSpots.push([x,z,x>SIDE.x?-2:2]);break;}
- {const pole=new T.CylinderGeometry(.07,.1,6,8);pole.translate(0,3,0);const arm=new T.BoxGeometry(.08,.08,1.4);arm.translate(0,6,.6);const head=new T.BoxGeometry(.34,.14,.5);head.translate(0,5.95,1.2);
-  const metal=new T.MeshStandardMaterial({color:0x2b2f33,metalness:.6,roughness:.5}),bulb=new T.MeshBasicMaterial({color:0xffdcaa,toneMapped:false});
-  const P=new T.InstancedMesh(pole,metal,lampSpots.length),A=new T.InstancedMesh(arm,metal,lampSpots.length),H=new T.InstancedMesh(head,bulb,lampSpots.length),G=new T.InstancedMesh(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),poolMat,lampSpots.length),d=new T.Object3D();
-  lampSpots.forEach(([x,z,facing],i)=>{const yaw=facing===1?0:facing===-1?Math.PI:facing===2?Math.PI/2:-Math.PI/2;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(1,1,1);d.updateMatrix();P.setMatrixAt(i,d.matrix);A.setMatrixAt(i,d.matrix);H.setMatrixAt(i,d.matrix);
+ // Joins shapes into one, so a cast piece of street furniture is a single draw.
+ function cast(list){const parts=list.map(g=>g.index?g.toNonIndexed():g),out=new T.BufferGeometry();for(const [k,n] of [['position',3],['normal',3],['uv',2]]){const all=new Float32Array(parts.reduce((a,g)=>a+g.attributes[k].array.length,0));let at=0;for(const g of parts){all.set(g.attributes[k].array,at);at+=g.attributes[k].array.length;}out.setAttribute(k,new T.BufferAttribute(all,n));}parts.forEach(g=>g.dispose());return out;}
+ // One iron casting: a stepped foot and turned post, a swan neck with a scroll under it, and a bell shade over the glass.
+ {const turned=(pts,n)=>new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),n),tube=(pts,r,n)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([y,z])=>new T.Vector3(0,y,z))),n,r,6,false);
+  const parts=[turned([[.25,0],[.25,.12],[.21,.16],[.2,.5],[.13,.62],[.12,.95],[.155,1],[.155,1.08],[.085,1.16],[.07,3.2],[.1,3.24],[.1,3.32],[.066,3.38],[.055,5.5],[.095,5.54],[.095,5.62],[.05,5.68],[.04,5.95],[.0,6.02]],12),
+   tube([[5.6,0],[6.1,.08],[6.45,.4],[6.5,.8],[6.32,1.12],[6.16,1.2]],.036,20),tube([[5.2,.05],[5.45,.34],[5.8,.42],[5.98,.27],[5.86,.14],[5.74,.22]],.02,18),
+   turned([[.05,6.2],[.07,6.12],[.1,6.08],[.16,6.05],[.26,5.98],[.31,5.88],[.3,5.875],[.14,6.03],[0,6.04]],14).translate(0,0,1.2)];
+  const pole=cast(parts);
+  const head=new T.SphereGeometry(.17,12,8);head.scale(1,.8,1);head.translate(0,5.9,1.2);
+  const metal=new T.MeshStandardMaterial({color:0x2b2f33,metalness:.6,roughness:.5,side:T.DoubleSide}),bulb=new T.MeshBasicMaterial({color:0xffdcaa,toneMapped:false});
+  const P=new T.InstancedMesh(pole,metal,lampSpots.length),H=new T.InstancedMesh(head,bulb,lampSpots.length),G=new T.InstancedMesh(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),poolMat,lampSpots.length),d=new T.Object3D();
+  lampSpots.forEach(([x,z,facing],i)=>{const yaw=facing===1?0:facing===-1?Math.PI:facing===2?Math.PI/2:-Math.PI/2;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(1,1,1);d.updateMatrix();P.setMatrixAt(i,d.matrix);H.setMatrixAt(i,d.matrix);
    d.position.set(x+Math.sin(yaw)*1.6,.05,z+Math.cos(yaw)*1.6);d.rotation.set(0,0,0);d.updateMatrix();G.setMatrixAt(i,d.matrix);solids.push([x,z,.15,.15]);});
-  for(const m of [P,A,H,G]){m.computeBoundingSphere();root.add(m);}G.userData.noHit=true;G.raycast=()=>{};
+  for(const m of [P,H,G]){m.computeBoundingSphere();root.add(m);}G.userData.noHit=true;G.raycast=()=>{};
  }
  // The club front: a pink NOW OPEN sign over the plaza on the old cathedral's north face, and its glow on the paving.
  {const tex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#120610';g.fillRect(0,0,w,h);g.strokeStyle='#ff4fb8';g.lineWidth=6;g.shadowColor='#ff3fae';g.shadowBlur=18;g.strokeRect(10,10,w-20,h-20);
@@ -307,14 +315,22 @@ window.createCityLife=function(T,parent,o={}){
  function lightOf(ctl,group){const [g,col]=PHASES[ctl.phase];return g===group?col:'red';}
  function mayGo(L,left,v){const sg=L.signal;if(!sg)return true;const col=lightOf(sg.ctl,sg.group);if(col==='green')return true;if(col==='amber')return v*v/(2*6)>left-1;return false;}
  signal('Observatory corner',SX,N,[W1,E2a],[SUp]);
- {const pole=new T.CylinderGeometry(.06,.08,3.2,8);pole.translate(0,1.6,0);const box=new T.BoxGeometry(.34,.95,.26);box.translate(0,3.05,0);const visor=new T.BoxGeometry(.3,.04,.18);
-  const lens=new T.CircleGeometry(.105,14);const metal=new T.MeshStandardMaterial({color:0x1d2023,metalness:.5,roughness:.55});
+ // The pole, the soft-edged housing on its white-rimmed backing plate, three hoods and the crossing button: one iron
+ // casting and one rim; only the lenses are apart, as they change.
+ {const plate=(w,h,d,r,bevel)=>{const q=new T.Shape(),a=w/2,b=h/2;q.moveTo(-a+r,-b);q.lineTo(a-r,-b);q.quadraticCurveTo(a,-b,a,-b+r);q.lineTo(a,b-r);q.quadraticCurveTo(a,b,a-r,b);q.lineTo(-a+r,b);q.quadraticCurveTo(-a,b,-a,b-r);q.lineTo(-a,-b+r);q.quadraticCurveTo(-a,-b,-a+r,-b);return new T.ExtrudeGeometry(q,{depth:d,bevelEnabled:!!bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:5});};
+  const LY=i=>3.33-i*.29,ring=(y,z)=>new T.TorusGeometry(.118,.012,6,20).translate(0,y,z);
+  const body=cast([new T.LatheGeometry([[.17,0],[.17,.05],[.12,.09],[.105,.42],[.075,.5],[.06,.56],[.052,2.5],[.085,2.53],[.085,2.58],[.05,2.6],[.05,3.5],[.075,3.52],[.05,3.58],[0,3.63]].map(([r,y])=>new T.Vector2(r,y)),14).translate(0,0,-.13),
+   plate(.3,.92,.14,.07,.018).translate(0,3.04,-.03),plate(.5,1.16,.012,.1,0).translate(0,3.04,-.06),new T.BoxGeometry(.1,.05,.1).translate(0,2.72,-.08),new T.BoxGeometry(.1,.05,.1).translate(0,3.36,-.08),
+   plate(.12,.19,.06,.02,.006).translate(0,1.02,-.08),
+   ...[0,1,2].flatMap(i=>[ring(LY(i),.133),new T.CylinderGeometry(.122,.128,.19,18,1,true,Math.PI*.5+.15,Math.PI-.3).rotateX(Math.PI/2).translate(0,LY(i),.22)])]);
+  const edge=plate(.52,1.18,.006,.11,0).translate(0,3.04,-.064),lens=new T.SphereGeometry(.22,18,5,0,TAU,0,.5).rotateX(Math.PI/2).translate(0,0,-.193);
+  const metal=new T.MeshStandardMaterial({color:0x24282a,metalness:.45,roughness:.55,side:T.DoubleSide}),rim=new T.MeshStandardMaterial({color:0xc9c4b2,roughness:.7});
   const COL={red:0xff2a1a,amber:0xffa21a,green:0x2dff7a};
   for(const ctl of signals){ctl.mats=[0,1].map(()=>({red:new T.MeshBasicMaterial({color:COL.red,toneMapped:false}),amber:new T.MeshBasicMaterial({color:COL.amber,toneMapped:false}),green:new T.MeshBasicMaterial({color:COL.green,toneMapped:false})}));
    for(const [group,list] of [[0,ctl.through],[1,ctl.side]])for(const L of list){const P=L.pts[L.pts.length-1],Q=L.pts[L.pts.length-2],dl=Math.hypot(P.x-Q.x,P.z-Q.z),dx=(P.x-Q.x)/dl,dz=(P.z-Q.z)/dl,ox=-dz,oz=dx;
     const g=new T.Group();g.name='Traffic light ('+ctl.id+')';const off=HALF-LANE+.75;g.position.set(P.x+ox*off-dx*.4,groundAt(P.x,P.z),P.z+oz*off-dz*.4);g.rotation.y=Math.atan2(-dx,-dz);
-    g.add(new T.Mesh(pole,metal),new T.Mesh(box,metal));
-    ['red','amber','green'].forEach((col,i)=>{const l=new T.Mesh(lens,ctl.mats[group][col]);l.position.set(0,3.33-i*.29,.135);l.raycast=()=>{};const v=new T.Mesh(visor,metal);v.position.set(0,3.33-i*.29+.12,.2);g.add(l,v);});
+    g.add(new T.Mesh(body,metal),new T.Mesh(edge,rim));
+    ['red','amber','green'].forEach((col,i)=>{const l=new T.Mesh(lens,ctl.mats[group][col]);l.position.set(0,LY(i),.128);l.raycast=()=>{};g.add(l);});
     root.add(g);solids.push([g.position.x,g.position.z,.12,.12]);}}}
  function updateSignals(dt){for(const ctl of signals){ctl.t+=dt;while(ctl.t>PHASES[ctl.phase][2]){ctl.t-=PHASES[ctl.phase][2];ctl.phase=(ctl.phase+1)%PHASES.length;}
   for(const g of [0,1]){const on=lightOf(ctl,g),m=ctl.mats[g];for(const k of ['red','amber','green'])m[k].color.setHex(k===on?(k==='red'?0xff2a1a:k==='amber'?0xffa21a:0x2dff7a):(k==='red'?0x2a0806:k==='amber'?0x2a1a05:0x062a12));}}}
@@ -1022,7 +1038,7 @@ window.createCityLife=function(T,parent,o={}){
   if(s!==shownStars){shownStars=s;hudEl.style.display=s?'block':'none';hudEl.textContent='★'.repeat(s)+'☆'.repeat(5-s);hudEl.setAttribute('aria-label',s+' wanted stars');}
   const near=!car&&root.visible?nearestCar(you.x,you.z):null,touch=!!host().touch?.();
   const text=car?(touch?'Get out':'E  Get out'):near?(touch?'Get in':'E  '+(near.lane?'Take the car':'Get in')):'';
-  const show=!!text&&(touch||!car||Math.abs(car.v)<1);promptEl.style.bottom=touch?'34%':'22%';// above the touch buttons
+  const show=!!text&&(touch||!car||Math.abs(car.v)<1);promptEl.style.bottom=touch?'34%':document.getElementById('btr-caption')?.classList.contains('on')?'calc(17% + 78px)':'22%';// above the touch buttons, and clear of a spoken line
   if(text!==shownPrompt||promptEl.style.display!==(show?'block':'none')){shownPrompt=text;promptEl.textContent=text;promptEl.style.display=show?'block':'none';}
  }
 

@@ -115,7 +115,7 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
   // The camera's view of the night (beyondTune, 0 in the Free World): bright baked light rolls off softly (lamp hot
   // spots), and a little moonlit sky comes down everywhere, less where things meet the ground. The sky is brighter on
   // the moon's side (towards -x -z), so a wall between two lamps still shows its face and a corner has two sides.
-  light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*((n.y<0.?2.2+1.7*n.y:2.2-1.2*n.y)-.95*dot(n.xz,vec2(.51,.86)))*contact;
+  light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*((n.y<0.?3.2+2.7*n.y:3.2-1.6*n.y)-.85*dot(n.xz,vec2(.51,.86)))*contact;
   #ifdef BEYOND_LAMP_SHADE
   if(beyondLitW>1e-4)light*=1.-beyondTune.w*beyondShadeW/beyondLitW;
   #endif

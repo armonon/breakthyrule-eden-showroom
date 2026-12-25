@@ -384,8 +384,12 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  for(let i=0;i<14;i++){const a=i/14*6.28;flowerBed(5.7+Math.cos(a)*5.1,3.5+Math.sin(a)*7,.7,mobile?3:5,i%5);}
  for(let x=-13.5;x<=-6.5;x+=1.4)flowerBed(x,5.4,.55,mobile?2:4,(Math.round(x)+9)%5);
  for(let i=0;i<(mobile?26:46);i++){const a=between(0,6.28),r=between(6,26);flowerBed(Math.cos(a)*r,Math.sin(a)*r+4,between(.8,1.6),mobile?6:10,Math.floor(random()*5));}
- const flowersReady=fetch('/assets/flora/flowers.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(manifest=>{
+ const propSpots=fetch('/assets/props/scene.json',{cache:'no-store'}).then(r=>r.ok?r.json():{props:[]}).catch(()=>({props:[]}));
+ const flowersReady=Promise.all([fetch('/assets/flora/flowers.json',{cache:'no-store'}).then(r=>r.ok?r.json():null),propSpots]).then(([manifest,placed])=>{
   if(!manifest)return;
+  // A clump that would grow up through a pot, a basin or a bench is kept in the list (so the others stay put) at no size.
+  const taken=(placed.props||[]).flatMap(e=>(e.placements||[]).map(p=>[p.position[0],p.position[2],(e.radius||.4)*(p.scale||1)+.35]));
+  for(const f of flowerSpots)if(taken.some(([x,z,r])=>Math.hypot(f.x-x,f.z-z)<r))f.s=1e-4;
   manifest.types.forEach((type,t)=>{
    const spots=flowerSpots.filter(f=>f.type===t%manifest.types.length);if(!spots.length)return;
    const w=type.height/type.aspect,h=type.height,g=new T.BufferGeometry(),p=[],uv=[],n=[],idx=[];
@@ -394,7 +398,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(idx);
    const map=new T.TextureLoader().load(type.url);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
    const material=windMaterial({map,alphaTest:.62,roughness:.8},{sway:.35,flutter:.008,keepNormals:false,bend:.26}); // high cutoff drops faint backdrop haze
-   flowerKinds.push({geometry:g,material});
+   flowerKinds.push({geometry:g,material,type:t});
    const mesh=instance(g,material,spots.map(f=>matrix(f.x,f.z,f.s,-.03)),spots.map(()=>new T.Color().setHSL(0,0,between(.9,1.05))),false);
    if(mesh)flowerMeshes.push(mesh);
   });
@@ -402,7 +406,7 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
 
  // ---- shrubs, placed once the prop layout is known so none sit on a prop ----
  const shrubTemplates=[0,1,2].map(buildShrub),shrubMeshes=[];let shrubCount=0;
- const shrubsReady=fetch('/assets/props/scene.json',{cache:'no-store'}).then(r=>r.ok?r.json():{props:[]}).catch(()=>({props:[]})).then(sceneData=>{
+ const shrubsReady=propSpots.then(sceneData=>{
   const keepOut=(sceneData.props||[]).flatMap(e=>(e.placements||[]).map(p=>[p.position[0],p.position[2],(e.radius||.4)*(p.scale||1)+1.1]));
   const spots=[];
   for(let i=0;i<(mobile?60:120)&&spots.length<(mobile?30:60);i++){
@@ -443,6 +447,11 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    flowerKinds.forEach(f=>put(f.geometry,f.material,many(Math.round(70*k),8.8,radius-4,.12,[.8,1.3],true),()=>new T.Color().setHSL(0,0,range(.85,1.05)),false));
    return root;
   },
+  // The garden's flowers standing in pots, planters and urns (garden-props.js): spots [{x,y,z,s,a,kind}], kind as listed
+  // in flowers.json (0 lavender, 1 daisies, 2 poppies, 3 roses, 4 agapanthus). One draw per kind used.
+  async potted(parent,spots){
+   await flowersReady;flowerKinds.forEach(f=>{const mine=spots.filter(p=>p.kind===f.type);if(!mine.length)return;const m=new T.InstancedMesh(f.geometry,f.material,mine.length);
+    mine.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.a||0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color().setHSL(0,0,.92+(p.a%.1)));});m.computeBoundingSphere();m.receiveShadow=true;m.userData.noHit=true;m.raycast=()=>{};m.name='Potted flowers';parent.add(m);});},
   // A run of shrubs along a line somewhere (the basketball court's hedge, hoops-court.js): spots [{x,y,z,s,a}].
   async hedge(parent,spots){
    await Promise.allSettled([jacarandaReady,shrubsReady]);shrubTemplates.slice(0,2).forEach((g,v)=>{const mine=spots.filter((s,i)=>i%2===v),m=new T.InstancedMesh(g,jacaranda.ready?jacaranda.leafMaterial:leafMaterial,mine.length);

@@ -35,8 +35,8 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
  function box(parent,x,y,z,w,h,d,mat){const m=new T.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
  function textPlane(parent,text,sub,w,h,x,y,z,color='#e8dfc9',bg='#252b26'){
   const c=document.createElement('canvas');c.width=1024;c.height=Math.max(96,Math.round(1024*h/w));const g=c.getContext('2d');
-  g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=color;g.textAlign='center';g.font='38px Georgia,serif';g.fillText(text,512,c.height*.43,940);g.font='16px sans-serif';g.fillText(sub,512,c.height*.78,940);
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;ownedTextures.push(tex);const m=new T.Mesh(plane,material('#ffffff',{map:tex}));m.scale.set(w,h,1);m.position.set(x,y,z);parent.add(m);return m;
+  g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=color;g.textAlign='center';const k=c.height/100;g.font=Math.round(46*k)+'px Georgia,serif';g.fillText(text,512,c.height*.5,960);g.font=Math.round(24*k)+'px Georgia,serif';g.fillText(sub,512,c.height*.83,960);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;ownedTextures.push(tex);const m=new T.Mesh(plane,material('#ffffff',{map:tex}));m.scale.set(w,h,1);m.position.set(x,y,z);parent.add(m);return m;
  }
  function makeFrame(spec){
   const mount=new T.Group();mount.name=spec.title;mount.position.set(spec.x,spec.y,spec.z);mount.rotation.y=spec.turn||0;root.add(mount);
@@ -45,7 +45,7 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
   box(mount,0,0,-.065,spec.w+.12,spec.h+.12,.09,rail);
   box(mount,0,0,-.012,spec.w,spec.h,.025,material(spec.bg||'#e9dfc9'));
   if(spec.finish==='gold'){for(const s of [-1,1]){box(mount,s*(spec.w/2-.04),0,.008,.018,spec.h-.08,.01,ivory);box(mount,0,s*(spec.h/2-.04),.008,spec.w-.08,.018,.01,ivory);}}
-  textPlane(mount,spec.title,spec.kicker||'THE LOST EDEN ARCHIVE',Math.min(spec.w,3.7),.30,0,-spec.h/2-.24,.04,'#3d392c','#eee8d8');
+  textPlane(mount,spec.title,spec.kicker||'THE LOST EDEN ARCHIVE',Math.min(spec.w,3.7),.38,0,-spec.h/2-.28,.04,'#1c1810','#efe7d3');
   const pick=new T.Mesh(plane,material('#ffffff',{transparent:true,opacity:0,depthWrite:false}));pick.scale.set(spec.w,spec.h,1);pick.position.z=.22;pick.userData.exhibit=frame;mount.add(pick);pickables.push(pick);
   return frame;
  }
@@ -151,11 +151,14 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
  function visit(f){guide.close();reader.close();const v=f.view||[f.x+Math.sin(f.turn||0)*4,f.z+Math.cos(f.turn||0)*4];teleport(v[0],v[1],Math.atan2(f.x-v[0],f.z-v[1]));}
  const style=document.createElement('style');style.textContent=`
  .lost-eden-inside #poster-links{display:none!important}
- #lost-eden-tools{position:fixed;z-index:35;left:50%;bottom:90px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;max-width:94vw;padding:7px;background:#f1eadbdc;border:1px solid #b5a27e;box-shadow:0 4px 24px #17251b18;color:#25291f;font:12px Georgia,serif;backdrop-filter:blur(6px)}
+ #lost-eden-tools{position:fixed;z-index:35;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;max-width:94vw;padding:7px;background:#f1eadbdc;border:1px solid #b5a27e;box-shadow:0 4px 24px #17251b18;color:#25291f;font:12px Georgia,serif;backdrop-filter:blur(6px)}
  #lost-eden-tools[hidden],#lost-eden-prompt[hidden]{display:none!important}#lost-eden-tools button,#lost-eden-guide button{font:inherit;min-height:44px;cursor:pointer;border:1px solid #b2a17e;background:#f7f1e6;color:#25291f;padding:8px 13px}#lost-eden-tools button:focus-visible,#lost-eden-guide button:focus-visible{outline:3px solid #8f323d;outline-offset:2px}
- #lost-eden-tools small{padding:0 10px;white-space:nowrap}#lost-eden-prompt{position:fixed;bottom:157px;left:50%;transform:translateX(-50%);z-index:34;background:#172c27ee;color:#f7f0df;padding:10px 18px;border:1px solid #ad9369;font:13px Georgia,serif;pointer-events:none;text-align:center;max-width:85vw}
- body:has(#lost-eden-tools:not([hidden])) .world-caption{bottom:210px}
+ #lost-eden-tools small{padding:0 10px;white-space:nowrap}#lost-eden-prompt{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);z-index:34;background:#172c27ee;color:#f7f0df;padding:10px 18px;border:1px solid #ad9369;font:13px Georgia,serif;pointer-events:none;text-align:center;max-width:85vw}
+ body:has(#lost-eden-tools:not([hidden])) .world-caption{bottom:140px}
  @media(max-width:700px){body:has(#lost-eden-tools:not([hidden])) .world-caption{bottom:240px}}
+ /* phones: the toolbar is in the MENU there, so the label sits at the foot of the picture, between stick and buttons */
+ body.eden-mobile-explore #lost-eden-prompt{bottom:calc(14px + env(safe-area-inset-bottom));max-width:min(46vw,360px);font-size:13px}
+ @media(orientation:portrait){body.eden-mobile-explore #lost-eden-prompt{left:16px;transform:none;bottom:calc(184px + env(safe-area-inset-bottom));max-width:min(285px,calc(100vw - 110px));padding:9px 14px}}
  #lost-eden-guide{color:#282c24;background:#eee6d5;border:1px solid #a58d61;padding:30px;width:min(700px,92vw);max-height:86dvh;overflow:auto;box-sizing:border-box}#lost-eden-guide::backdrop{background:#152720c9}#lost-eden-guide h2{font:36px Georgia,serif;margin:8px 0 12px}#lost-eden-guide p{font:15px/1.5 Georgia,serif}#lost-eden-guide ul{list-style:none;padding:0}#lost-eden-guide li{border-top:1px solid #c9bda3;padding:14px 0;display:flex;gap:8px;align-items:center}#lost-eden-guide li span{flex:1;font:20px Georgia,serif}#lost-eden-guide>button{float:right}
  @media(max-width:600px){#lost-eden-tools{bottom:80px;flex-wrap:wrap;justify-content:center;min-width:290px}#lost-eden-tools small{width:100%;text-align:center;font-size:11px}#lost-eden-tools button{font-size:11px;padding:5px 9px}#lost-eden-prompt{bottom:185px;font-size:12px}#lost-eden-guide{padding:20px}#lost-eden-guide h2{font-size:28px}#lost-eden-guide li{flex-wrap:wrap}#lost-eden-guide li span{width:100%;flex:auto}}
  `;document.head.append(style);
@@ -195,7 +198,7 @@ export async function createMuseumExhibition(T,{place,camera,stage,onChange=()=>
    const nearest=[...pool.values()].sort((a,b)=>a.distance-b.distance);let kept=0;
    for(const e of nearest){if(e.wanted&&kept++>=textureLimit)e.wanted=false;if(!e.wanted)release(e);}
    for(const e of nearest){if(active>=(compact?1:2))break;if(e.wanted&&!e.loading&&!e.texture&&now>=e.retryAt)void load(e);}maxConcurrent=Math.max(maxConcurrent,active);
-   if(now-lastLookCheck>100){lastLookCheck=now;lastLooked=inside&&!dialog?hit():null;}const looked=inside&&!dialog?lastLooked:null;prompt.hidden=!looked||document.hidden;if(looked){const use=window.edenControls?(window.edenControls.hint('interact')+' / '+window.edenControls.hint('useTarget')):'E / click',text=looked.exit?use+' · Return to the museum':looked.portal?collected.length===3?'Walk into the painting · '+use+' to enter':'After the Garden · '+collected.length+' / 3 seals':looked.newspaper?use+' · Read The Daily Apple':use+' · '+looked.title;if(prompt.textContent!==text)prompt.textContent=text;}
+   if(now-lastLookCheck>100){lastLookCheck=now;lastLooked=inside&&!dialog?hit():null;}const looked=inside&&!dialog?lastLooked:null;prompt.hidden=!looked||document.hidden;if(looked){const use=document.body.classList.contains('eden-mobile-explore')?'Tap':window.edenControls?(window.edenControls.hint('interact')+' / '+window.edenControls.hint('useTarget')):'E / click',text=looked.exit?use+' · Return to the museum':looked.portal?collected.length===3?'Walk into the painting · '+use+' to enter':'After the Garden · '+collected.length+' / 3 seals':looked.newspaper?use+' · Read The Daily Apple':use+' · '+looked.title;if(prompt.textContent!==text)prompt.textContent=text;}
    if(inside&&!dialog&&now>portalCooldown){localCamera.copy(position);place.far.worldToLocal(localCamera);if(collected.length===3&&Math.hypot(localCamera.x-34,localCamera.z-55.31)<.95)enterPainting();else if(Math.hypot(localCamera.x-40,localCamera.z-67.13)<.95)leavePainting();}
    if(now-lastTick<33)return;lastTick=now;const moving=motion&&!reduce.matches&&!dialog&&!document.hidden&&inside;
    const animated=frames.filter(f=>f.wanted&&f.distance<12).sort((a,b)=>a.distance-b.distance).slice(0,3);

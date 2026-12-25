@@ -171,10 +171,15 @@
    const wood=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#6b4527';x.fillRect(0,0,w,h);for(let i=0;i<70;i++){x.strokeStyle=`rgba(${Math.random()<.5?30:150},${Math.random()<.5?18:95},10,${rand(.08,.25)})`;x.lineWidth=rand(.5,2);x.beginPath();const y=Math.random()*h;x.moveTo(0,y);for(let k=0;k<=w;k+=16)x.lineTo(k,y+Math.sin(k*.05+i)*2);x.stroke();}for(let i=0;i<4;i++){x.fillStyle='rgba(20,12,6,.5)';x.fillRect(0,(i+1)*h/5,w,1.5);}});
    const ring=canvasTex(128,128,(x)=>{const g=x.createRadialGradient(64,64,30,64,64,62);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);});
    const beam=canvasTex(32,128,(x)=>{const g=x.createLinearGradient(0,128,0,0);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,128);const s=x.createLinearGradient(0,0,32,0);s.addColorStop(0,'rgba(0,0,0,1)');s.addColorStop(.5,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(0,0,0,1)');x.globalCompositeOperation='destination-out';x.fillStyle=s;x.fillRect(0,0,32,128);});
+   const phoneDoors=!!window.edenRenderProfile?.().mobile;
    MAT={
     wood:new T.MeshStandardMaterial({map:wood,roughness:.8}),
     // Beyond Eden's match doors: weathered boards (matrix-world.js 'planks'); the expedition page keeps the plain wood.
-    ...(document.body?.classList.contains('expedition-entry')||!window.edenMatrix?{}:{door:(()=>{const m=new T.MeshStandardMaterial({color:0x6e5440,roughness:.85});window.edenMatrix.patch(T,m,'planks');return m;})(),doorIron:new T.MeshStandardMaterial({color:0x232425,metalness:.7,roughness:.6})}),
+    ...(document.body?.classList.contains('expedition-entry')||!window.edenMatrix?{}:{door:(()=>{
+     // Phones have no boards scan, so theirs are drawn; the scan is so dark that a computer's doors need a paler stain and
+     // a breath of light of their own, or a shut pair at night is a black hole.
+     const drawn=phoneDoors?canvasTex(256,256,(x,w,h)=>{for(let i=0;i<6;i++){const l=108+(i*37%5)*9,bx=i*w/6;x.fillStyle=`rgb(${l+18},${l-6},${l-28})`;x.fillRect(bx,0,w/6,h);for(let k=0;k<16;k++){x.strokeStyle=`rgba(${k%3?'30,20,12':'220,190,150'},${.08+(k*7%5)*.03})`;x.lineWidth=.6+(k*3%4)*.4;const gx=bx+3+((k*29+i*13)%36);x.beginPath();x.moveTo(gx,0);x.bezierCurveTo(gx+(k%5)-2,h*.3,gx-(k%4)+1,h*.7,gx,h);x.stroke();}x.fillStyle='rgba(14,9,6,.85)';x.fillRect(bx,0,2.5,h);x.fillStyle='rgba(255,225,185,.16)';x.fillRect(bx+2.5,0,1.5,h);}}):null;if(drawn)drawn.wrapS=drawn.wrapT=T.RepeatWrapping;
+     const m=new T.MeshStandardMaterial(drawn?{map:drawn,color:0xc9b8a4,roughness:.85}:{color:0xb58d69,emissive:0x6e5440,emissiveIntensity:.012,roughness:.85});window.edenMatrix.patch(T,m,'planks');return m;})(),doorIron:new T.MeshStandardMaterial({color:0x232425,metalness:.7,roughness:.6})}),
     iron:new T.MeshStandardMaterial({color:0x2c2b28,metalness:.8,roughness:.45}),
     brass:new T.MeshStandardMaterial({color:0xb8913e,metalness:1,roughness:.3}),
     ring,beam,
@@ -1046,7 +1051,7 @@
     <div class="ar-announce"></div><div class="ar-page-note" role="status" aria-live="assertive"><i aria-hidden="true"></i><div><small></small><strong></strong><span></span></div></div><div class="ar-blood" aria-hidden="true"><i></i></div><div class="ar-pages" aria-live="polite"></div><div class="ar-power"></div><div class="ar-power-glow" aria-hidden="true"></div>
     <div class="ar-prompt"><kbd>F</kbd><span></span></div>
     <div class="ar-cash"><b></b><button class="ar-market-btn" type="button">BUY <kbd>M</kbd></button><span class="ar-cash-pop"></span></div>
-    <div class="ar-market" hidden role="dialog" aria-label="Black market"><h3>BLACK MARKET</h3><p class="ar-market-cash"></p><div class="ar-market-list"></div><button class="ar-market-close" type="button">CLOSE</button></div>
+    <div class="ar-market" hidden role="dialog" aria-label="Black market"><header><h3>Black Market</h3><p class="ar-market-cash"></p><button class="ar-market-close" type="button" aria-label="Close the market">×</button></header><p class="ar-market-poor" hidden>Take down enemies to win cash.</p><div class="ar-market-list"></div></div>
     <div class="ar-vitals"><div class="ar-shimmer"></div><div class="ar-bar ar-shield"><i></i><span></span></div><div class="ar-bar ar-armor"><i></i><span></span></div><div class="ar-bar ar-hp"><i></i><span></span></div><div class="ar-heals"></div><div class="ar-heal-progress"><i></i></div></div>
     <div class="ar-end" hidden><div class="ar-end-card"><span class="ar-end-kicker"></span><h2></h2><p class="ar-end-stats"></p><div class="ar-loadout"></div><div class="ar-end-actions"><button class="ar-again">PLAY AGAIN</button><button class="ar-leave">LEAVE ARENA</button></div></div></div>
     <button class="ar-exit" title="Leave the arena">LEAVE</button>`;
@@ -1058,7 +1063,8 @@
    q('.ar-market-list').innerHTML=MARKET.map(m=>`<button type="button" data-id="${m.id}"><b>${m.label}</b><span>${window.EdenWallet?.format(m.price)||'$'+m.price}</span></button>`).join('');
    q('.ar-market-list').onclick=e=>{const btn=e.target.closest('button[data-id]');if(btn)buy(btn.dataset.id);};
    const showCash=()=>{const W2=window.EdenWallet;if(!W2)return;text('.ar-cash b',W2.format(W2.get()));text('.ar-market-cash','CASH '+W2.format(W2.get()));
-    for(const btn of q('.ar-market-list').querySelectorAll('button'))btn.disabled=MARKET.find(m=>m.id===btn.dataset.id).price>W2.get();};
+    for(const btn of q('.ar-market-list').querySelectorAll('button'))btn.disabled=MARKET.find(m=>m.id===btn.dataset.id).price>W2.get();
+    q('.ar-market-poor').hidden=MARKET.some(m=>m.price<=W2.get());};
    window.EdenWallet?.onChange(showCash);let popT=0;q('.ar-leave').onclick=q('.ar-exit').onclick=()=>exit();
    let toastT=0,annT=0,pageT=0,lastMap=-Infinity;const map=q('.ar-map').getContext('2d');
    const toMap=(x,z)=>[(x-B[0])/(B[1]-B[0])*180,(z-B[2])/(B[3]-B[2])*160];
@@ -1498,11 +1504,22 @@
    announce(r.gift?'REFINED · '+(r.gift==='laser'?'LASER SHOTS':'EXPLOSIVE ROUNDS'):'REFINED · TIER '+r.tier+' · +'+Math.round(r.tier*35)+'% DAMAGE');
   }
 
+  // A ledged door: stiles and three rails nailed over the boards, iron straps from the hinge with studs, a ring to pull.
+  // Every layer stands clear of the one under it, on both sides, so nothing flickers; it all joins the leaf's mesh.
+  function dressLeaf(M,leaf,side){
+   const timber=(w,h,x,y,s)=>{const b=box(w,h,.03,M.door,leaf,x,y,s*.05),P=b.geometry.attributes.position,U=b.geometry.attributes.uv,flat=w>h;for(let i=0;i<P.count;i++)U.setXY(i,flat?P.getY(i)/1.58+.03+y*.17:P.getX(i)/1.58+.09,flat?P.getX(i)/2.8+y:P.getY(i)/2.8);b.castShadow=false;};
+   const iron=(w,h,d,x,y,z,m=M.doorIron)=>{box(w,h,d,m,leaf,x,y,z).castShadow=false;};
+   for(const s of [1,-1]){
+    for(const x of [-.715,.715])timber(.15,2.82,x,0,s);for(const [y,h] of [[-1.09,.64],[-.12,.2],[1.29,.24]])timber(1.28,h,0,y,s);
+    for(const y of [-.92,1.29]){iron(1.22,.075,.014,side*.17,y,s*.074);iron(.05,.17,.016,-side*.46,y,s*.075);for(let k=0;k<4;k++)iron(.034,.034,.014,side*(.68-k*.33),y,s*.086);}
+    iron(.1,.24,.014,-side*.7,-.12,s*.074);const ring=new T.Mesh(new T.TorusGeometry(.055,.011,6,16),M.brass);ring.position.set(-side*.7,-.15,s*.098);ring.rotation.x=s*.18;leaf.add(ring);iron(.03,.03,.03,-side*.7,-.095,s*.09,M.brass);
+   }
+  }
   function buildDoors(){
    const M=materials();doors=[];
    for(const lm of layout.landmarks){if(lm.id==='gardens')continue;
     for(const end of [-1,1]){const z=lm.z+end*lm.d/2,g=new T.Group();/* the sill, never the porch roof above it (which is there or not, as the models load) */let sill=0;try{sill=combat.groundAt(lm.x,z,1.6)??0;}catch{}g.position.set(lm.x,Math.min(groundY(lm.x,z),sill),z);root.add(g);
-     const leaves=[-1,1].map(side=>{const pivot=new T.Group();pivot.position.set(side*1.62,0,0);g.add(pivot);const leaf=box(1.58,2.82,.07,M.door||M.wood,pivot,-side*.8,1.41,0);box(.06,.18,.12,M.brass,pivot,-side*1.45,1.15,0);if(M.door){/* raised panels and iron straps, so a door has depth */for(const [py,ph] of [[.62,.9],[1.88,1.3]])for(const s2 of [1,-1])box(1.3,ph,.03,M.door,leaf,0,py-1.41,s2*.045).castShadow=false;for(const sy of [-.95,.95])box(1.5,.07,.02,M.doorIron,leaf,0,sy,.05).castShadow=false;}return {pivot,leaf,side,a:0,v:0,gone:false};});
+     const leaves=[-1,1].map(side=>{const pivot=new T.Group();pivot.position.set(side*1.62,0,0);g.add(pivot);const leaf=box(1.58,2.82,.07,M.door||M.wood,pivot,-side*.8,1.41,0);if(M.door)dressLeaf(M,leaf,side);else box(.06,.18,.12,M.brass,pivot,-side*1.45,1.15,0);return {pivot,leaf,side,a:0,v:0,gone:false};});
      g.traverse(n=>{n.userData.noHit=true;});
      // Panels and straps join their leaf (one or two draws a leaf, not eight); the leaf itself still swings and flies off.
      for(const l of leaves)if(l.leaf)window.mergeStatic?.(T,l.leaf,{into:true});

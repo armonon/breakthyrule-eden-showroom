@@ -260,6 +260,6 @@
   for(const [id] of TABS){const b=dialog.querySelector('#dv-tab-'+id);b.setAttribute('aria-selected',id===tab);b.tabIndex=id===tab?0:-1;}
   status();if(tab==='street')street(main);else if(tab==='charts')chartsTab(main);else videosTab(main);}
  function open(at){if(!dialog)build();if(at)tab=at;if(!city)city=read(CITY,null);if(document.pointerLockElement)document.exitPointerLock?.();opener=document.activeElement;let match=false;try{match=!!root.breakThyRuleShowroom?.battle?.()?.active?.();}catch{}
-  dialog.querySelector('.dv-match').hidden=!match;run++;asked=false;live=false;if(!dialog.open)dialog.showModal();draw();ask();return true;}
+  dialog.querySelector('.dv-match').hidden=!match;run++;asked=false;live=false;if(!dialog.open)dialog.showModal();draw();dialog.querySelector('.dv-scroll').scrollTop=0;if(at)dialog.querySelector('#dv-tab-'+tab)?.focus({preventScroll:true});ask();return true;}
  root.btrDiscover={open,close:()=>dialog?.close(),inspect:()=>({open:!!dialog?.open,tab,live,day:city?.day??null,posts:shown.length,waiting:waiting.length,playing:playing?.v?.title||null,time:playing?.audio?.currentTime??null})};
 })(typeof window==='undefined'?globalThis:window);

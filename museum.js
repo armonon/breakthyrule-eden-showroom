@@ -65,10 +65,18 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  function entry(){return place.far.localToWorld(entryPoint.set(3.2,1.7,0));}
 
  // Outside: plaster walls around a single doorway, a portico of four columns and a cornice.
- const plaster=new T.MeshStandardMaterial({color:0xffffff,roughness:1,emissive:0xffffff,emissiveIntensity:.35});
- const trim=new T.MeshStandardMaterial({color:0xe7e8e8,roughness:.85});
+ // Pale coursed stone, 2.4 m to the picture: every block is laid in metres (lay), so courses run on round the corners.
+ const ashlar=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let seed=41;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  g.fillStyle='#c9c7c0';g.fillRect(0,0,512,512);
+  for(let row=0;row<6;row++)for(let i=0;i<3;i++){const w=512/3,h=512/6,x=i*w+(row%2)*w/2,y=row*h,v=236+rnd()*17|0;for(const at of [x,x-512]){g.fillStyle=`rgb(${v},${v-1},${v-5})`;g.fillRect(at+1.5,y+1.5,w-3,h-3);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(at+1.5,y+1.5,w-3,1.5);g.fillStyle='rgba(120,116,104,.22)';g.fillRect(at+1.5,y+h-3.5,w-3,2);}}
+  for(let i=0;i<5200;i++){const v=rnd()>.5?255:150;g.fillStyle=`rgba(${v},${v},${v-6},.13)`;g.fillRect(rnd()*512,rnd()*512,1+rnd()*3,1+rnd()*1.6);}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;})();
+ const plaster=new T.MeshStandardMaterial({color:0xffffff,map:ashlar,roughness:1,emissive:0xffffff,emissiveMap:ashlar,emissiveIntensity:.3});
+ function lay(g,x,y,z){const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;for(let i=0;i<P.count;i++){const X=P.getX(i)+x,Y=P.getY(i)+y,Z=P.getZ(i)+z,ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i));U.setXY(i,(ay>.5?X:ax>.5?Z:X)/2.4,(ay>.5?Z:Y)/2.4);}return g;}
+ const trim=new T.MeshStandardMaterial({color:0xf0ede4,roughness:.85,emissive:0xf0ede4,emissiveIntensity:.17});
  function block(x0,x1,y0,y1,z0,z1,material=plaster){
   const mesh=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),material);mesh.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  if(material===plaster)lay(mesh.geometry,mesh.position.x,mesh.position.y,mesh.position.z);
   mesh.castShadow=mesh.receiveShadow=true;place.real.add(mesh);return mesh;
  }
  // The building is solid apart from the short tunnel to the threshold (its white lining sits inside these blocks).
@@ -76,8 +84,41 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
  block(-2.75,4.7,4.6,4.85,-3.2,3.2,trim);block(-2.75,-1.25,4.45,4.6,-3.2,3.2,trim);block(-3,-1.25,0,.06,-3.2,3.2,trim);
  block(-1.32,-1.25,0,3.72,-1.42,-1.1,trim);block(-1.32,-1.25,0,3.72,1.1,1.42,trim);block(-1.32,-1.25,3.4,3.72,-1.42,1.42,trim);
  for(const c of columns){
-  const shaft=new T.Mesh(new T.CylinderGeometry(.17,.19,4.2,20),plaster);shaft.position.set(c.x,2.3,c.z);shaft.castShadow=true;place.real.add(shaft);
+  // Fluted: twenty hollows round the shaft.
+  const round=new T.CylinderGeometry(.17,.19,4.2,80,1,true),rp=round.attributes.position,rn=round.attributes.normal;
+  for(let i=0;i<rp.count;i++){const k=i%81%4,f=[1,.945,.92,.945][k],turn=[0,.5,0,-.5][k],nx=rn.getX(i),nz=rn.getZ(i);rp.setX(i,rp.getX(i)*f);rp.setZ(i,rp.getZ(i)*f);rn.setXYZ(i,nx+nz*turn,0,nz-nx*turn);}round.normalizeNormals();
+  const shaft=new T.Mesh(round,trim);shaft.position.set(c.x,2.3,c.z);shaft.castShadow=true;place.real.add(shaft);
   block(c.x-.26,c.x+.26,4.33,4.45,c.z-.26,c.z+.26,trim);block(c.x-.25,c.x+.25,.06,.2,c.z-.25,c.z+.25,trim);
+ }
+ // The sides and the back: a plinth, pilasters, blind windows with a sill and a keystone, a string course, dentils under
+ // the cornice and a low parapet. Drawn as two merged meshes; nothing stands out more than 14 cm, so the walls that stop you
+ // are unchanged.
+ {
+  const light=[],shade=[];
+  const add=(list,x0,x1,y0,y1,z0,z1)=>{const g=new T.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);list.push(g.toNonIndexed());};
+  // u runs along the wall, o stands out from it: one function for the two sides (z = ±3) and the back (x = 4.5)
+  const walls=[(l,u0,u1,y0,y1,o)=>add(l,u0,u1,y0,y1,3,3+o),(l,u0,u1,y0,y1,o)=>add(l,u0,u1,y0,y1,-3-o,-3),(l,u0,u1,y0,y1,o)=>add(l,4.5,4.5+o,y0,y1,u0,u1)];
+  const spans=[[-1.25,4.5],[-1.25,4.5],[-3,3]];
+  walls.forEach((on,w)=>{const [a,b]=spans[w],bays=3,step=(b-a)/bays,side=w<2;
+   on(light,a-(side?0:.09),b+(side?.09:0)+(side?0:.09),0,.42,.09);on(light,a,b,.42,.47,.06);on(light,a,b,4.02,4.12,.07);
+   for(let i=0;i<=bays;i++){const c=Math.min(b-.2,Math.max(a+.2,a+i*step));on(light,c-.19,c+.19,.47,4.02,.06);on(light,c-.23,c+.23,.47,.62,.09);on(light,c-.24,c+.24,3.84,4.02,.1);}
+   for(let i=0;i<bays;i++){const c=a+(i+.5)*step;on(shade,c-.42,c+.42,1.25,3.15,.004);
+    on(light,c-.52,c-.42,1.2,3.15,.06);on(light,c+.42,c+.52,1.2,3.15,.06);on(light,c-.6,c+.6,1.08,1.2,.12);on(light,c-.58,c+.58,3.15,3.33,.08);on(light,c-.64,c+.64,3.33,3.4,.13);on(light,c-.09,c+.09,3.1,3.36,.12);
+    on(light,c-.02,c+.02,1.2,3.15,.03);for(const y of [1.82,2.48])on(light,c-.42,c+.42,y-.02,y+.02,.03);}
+   for(let u=a+.09;u<b-.05;u+=.27)on(light,u,u+.13,4.48,4.6,.12);
+  });
+  for(let z=-3.1;z<3.05;z+=.27)add(light,-2.83,-2.75,4.62,4.74,z,z+.13);
+  add(light,-2.6,4.55,4.85,5.02,-3.05,-2.9);add(light,-2.6,4.55,4.85,5.02,2.9,3.05);add(light,4.4,4.55,4.85,5.02,-3.05,3.05);add(light,-2.6,-2.45,4.85,5.02,-3.05,3.05);
+  // The glass: a still of what stands across the garden, sky over tree tops, with a slant of light.
+  const pc=document.createElement('canvas');pc.width=128;pc.height=256;const pg=pc.getContext('2d'),sky=pg.createLinearGradient(0,0,0,256);sky.addColorStop(0,'#7fa3ab');sky.addColorStop(.55,'#a9bcb4');sky.addColorStop(1,'#6d7a68');pg.fillStyle=sky;pg.fillRect(0,0,128,256);
+  for(let i=0;i<150;i++){const x=i*37%141-6,h=(Math.sin(x*.07)+Math.sin(x*.19+2))*13,y=150+h+(i*53%106);pg.fillStyle=['#3c4d3b','#4a5c44','#56694c'][i%3];pg.globalAlpha=.75;pg.beginPath();pg.arc(x,y,7+i%7,0,7);pg.fill();}
+  pg.globalAlpha=.16;pg.fillStyle='#fff';pg.beginPath();pg.moveTo(0,150);pg.lineTo(128,30);pg.lineTo(128,82);pg.lineTo(0,202);pg.fill();pg.globalAlpha=1;
+  const dim=pg.createLinearGradient(0,0,0,40);dim.addColorStop(0,'rgba(20,30,32,.55)');dim.addColorStop(1,'rgba(20,30,32,0)');pg.fillStyle=dim;pg.fillRect(0,0,128,40);
+  {const small=document.createElement('canvas');small.width=14;small.height=28;const sg=small.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(pc,0,0,14,28);pg.imageSmoothingEnabled=true;pg.globalAlpha=.85;pg.drawImage(small,0,0,128,256);pg.globalAlpha=1;}  // out of focus, as a reflection is
+  const pane=new T.CanvasTexture(pc);pane.colorSpace=T.SRGBColorSpace;pane.anisotropy=4;
+  const join=(list,material,name)=>{const g=new T.BufferGeometry();for(const key of ['position','normal','uv']){const size=key==='uv'?2:3,all=new Float32Array(list.reduce((n,b)=>n+b.attributes[key].array.length,0));let at=0;for(const b of list){all.set(b.attributes[key].array,at);at+=b.attributes[key].array.length;}g.setAttribute(key,new T.BufferAttribute(all,size));}
+   const mesh=new T.Mesh(g,material);mesh.name=name;mesh.castShadow=material===trim;mesh.receiveShadow=true;place.real.add(mesh);};
+  join(light,trim,'Museum mouldings');join(shade,new T.MeshStandardMaterial({map:pane,roughness:.5,emissive:0xffffff,emissiveMap:pane,emissiveIntensity:.12}),'Museum blind windows');
  }
  const sign=document.createElement('canvas');sign.width=1024;sign.height=128;
  const ink=sign.getContext('2d');ink.fillStyle='#4a4b48';ink.font='600 64px Georgia, serif';ink.textAlign='center';ink.textBaseline='middle';
