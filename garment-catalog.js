@@ -1224,6 +1224,7 @@ window.showroomCollection=[
       "estimated": false,
       "qualitySample": false,
       "qualityRevision": "mask-v1",
+    "openOn": "photo",
       "modelStatus": "photo-wrapped",
       "modelNote": "",
       "defaultView": "front"
@@ -1251,6 +1252,7 @@ window.showroomCollection=[
       "estimated": false,
       "qualitySample": false,
       "qualityRevision": "mask-v1",
+    "openOn": "photo",
       "modelStatus": "photo-wrapped",
       "modelNote": "",
       "defaultView": "front"
@@ -1280,6 +1282,7 @@ window.showroomCollection=[
       "estimated": false,
       "qualitySample": false,
       "qualityRevision": "mask-v1",
+    "openOn": "photo",
       "modelStatus": "photo-wrapped",
       "modelNote": "",
       "defaultView": "front"
