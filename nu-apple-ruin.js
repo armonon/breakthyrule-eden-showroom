@@ -135,13 +135,13 @@ root.createNuAppleRuin=function({T,district,group,mobile,materials:M,find,models
  const aim=R=>Math.max(.03,stand(R.w));// how far on it was meant to be: 1, or as far as the city's own builders are
  function step(R,dt){const quiet=now-R.since;
   if(R.phase==='gone'){if(quiet>9)drop(R,false);return;}
-  if(R.phase==='hit'){if(quiet<QUIET||near(R,1.6))return;R.phase='clear';R.tick=now;return;}
+  if(R.phase==='hit'){if(quiet<(R.help?3:QUIET)||near(R,1.6))return;R.phase='clear';R.tick=now;return;}
   if(R.phase==='clear'){if(now<R.tick||brk.inspect().chunks)return;R.tick=now+1.1;const p=brk.sweep(R.id);if(p){sfx('build-remove',R,.5);return;}if(near(R,1.6))return;
    const share=brk.lostFraction(R.id);if(!share){drop(R);return;}R.phase=R.st.toppled||share>.5?'raise':'mend';R.p=.03;if(R.phase==='mend'){R.st.toppled=false;R.left=R.st.gone.reduce((a,b)=>a+(b?1:0),0);R.every=Math.max(.16,Math.min(1.1,(12+SECONDS[R.w.kind](R.w.level)*.4)/R.left));R.tick=now+3;}scaffold(R,R.phase==='raise');return;}
   if(!R.rise){scaffold(R,R.phase==='raise');return;}
   if(now>(R.knock||0)){R.knock=now+.55+Math.random()*1.6;sfx(Math.random()<.75?'build-hammer':'build-place',R,.42);}
-  if(R.phase==='mend'){if(now<R.tick||near(R,-.4))return;R.tick=now+R.every;const back=brk.heal(R.id,1);if(back?.length){const c=back[0];if(Math.random()<.35)brk.dust(c.x,c.y,c.z,.9);return;}finish(R);return;}
-  if(near(R,.2))return;R.p=Math.min(aim(R),R.p+dt/SECONDS[R.w.kind](R.w.level));grow(R);if(R.p>=aim(R)-.001)finish(R);}
+  if(R.phase==='mend'){if(now<R.tick||near(R,-.4))return;R.tick=now+R.every/(R.help?3:1);const back=brk.heal(R.id,1);if(back?.length){const c=back[0];if(Math.random()<.35)brk.dust(c.x,c.y,c.z,.9);return;}finish(R);return;}
+  if(near(R,.2))return;R.p=Math.min(aim(R),R.p+dt*(R.help?3:1)/SECONDS[R.w.kind](R.w.level));grow(R);if(R.p>=aim(R)-.001)finish(R);}
  function finish(R){brk.dust(R.s.x,R.y+1,R.s.z,3.2);sfx('build-upgrade',R,.4);drop(R);}
  function update(t){if(t<now-5||t>now+5)last=t;now=t;const dt=Math.min(.1,Math.max(0,t-last));last=t;
   if(works.size)for(const R of [...works.values()])step(R,dt);
@@ -156,6 +156,8 @@ root.createNuAppleRuin=function({T,district,group,mobile,materials:M,find,models
   // The roof under a garden has fallen in: the garden goes down with it.
   gone(id){const R=works.get(id)||take(id);if(!R?.st)return;if(R.rise)lift(R);R.phase='gone';R.since=now;R.site.land=0;brk.fall(id);lightsOut(R);},
   busy:()=>works.size>0,
+  // Somebody pays for the repairs (nu-apple-chip.js): a bigger crew, at once.
+  hurt(id){const R=works.get(id);return !!R&&R.phase!=='gone'&&!R.help;},help(id){const R=works.get(id);if(!R||R.phase==='gone'||R.help)return false;return R.help=true;},
   inspect:()=>({works:[...works.values()].map(R=>({site:R.id,kind:R.w.kind,phase:R.phase,lost:R.st?+brk.lostFraction(R.id).toFixed(2):1,toppled:!!R.st?.toppled,strikes:R.st?+R.st.strikes.toFixed(2):null,p:R.p==null?null:+R.p.toFixed(2),rise:!!R.rise,solids:R.solids?.length??null})),...(({chunks,topples,ruins,fragments,dust})=>({chunks,topples,ruins,fragments,dust}))(brk.inspect())}),
   ahead:()=>made&&{site:made.id,left:made.todo.length+!made.g+!made.st},dispose(){forget();main.listeners.delete(heard);for(const R of [...works.values()])try{drop(R);}catch{works.delete(R.id);}brk.reset();}};};
 })(window);

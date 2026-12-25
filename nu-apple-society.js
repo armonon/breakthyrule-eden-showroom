@@ -222,9 +222,11 @@
   function works(d){
    for(const w of S.works)if(!w.done&&now()>=w.t1){w.done=true;letRooms(w);const by=byId.get(w.by);if(by){by.fame=clamp(by.fame+8);remember(by,`finished ${wordOf(w)} on ${placeOf(w)}`,8);}
      for(const r of S.residents.filter(r=>r.job==='builder').slice(0,2))remember(r,`put the last piece on ${wordOf(w)}`,5);note(`${cap(wordOf(w))} on ${placeOf(w)} is finished${w.level>1?', and bigger than before':''}.`,'building');}
+   const start=(w,by,text)=>{S.lastWork=d;S.fund-=Works.KINDS[w.kind].cost;w.t0=now();w.t1=w.t0+Works.KINDS[w.kind].days;w.done=false;stand(w);S.stats.built=(S.stats.built||0)+1;if(by){by.fame=clamp(by.fame+5);remember(by,`started building ${wordOf(w)} on ${placeOf(w)}`,6);}note(text,'building');};
+   // What somebody has paid for comes first, and costs the fund nothing.
+   if(!S.works.some(w=>!w.done)){const w=S.works.find(w=>w.paid);if(w){w.paid=false;if(w.level<Works.KINDS[w.kind].levels){w.level++;S.fund+=Works.KINDS[w.kind].cost;start(w,byId.get(w.by),`${cap(wordOf(w))} on ${placeOf(w)} is getting ${w.kind==='garden'?'a greenhouse':'another storey'}, paid for by ${w.gift||'a stranger'}.`);w.t1=w.t0+Works.KINDS[w.kind].days/4;/* more hands than usual */letRooms(w);return;}}}
    if(S.works.some(w=>!w.done)||d-S.lastWork<Works.EVERY-1||S.times.kind==='bust')return;
    const list=wishes().map(q=>({...q,sites:Works.SITES.filter(s=>Works.KINDS[q.kind].sizes.includes(s.size)&&!S.works.some(w=>w.site===s.id))})),open=list.filter(q=>q.sites.length&&S.fund>=Works.KINDS[q.kind].cost);
-   const start=(w,by,text)=>{S.lastWork=d;S.fund-=Works.KINDS[w.kind].cost;w.t0=now();w.t1=w.t0+Works.KINDS[w.kind].days;w.done=false;stand(w);S.stats.built=(S.stats.built||0)+1;if(by){by.fame=clamp(by.fame+5);remember(by,`started building ${wordOf(w)} on ${placeOf(w)}`,6);}note(text,'building');};
    if(open.length){let k=rnd()*open.reduce((a,q)=>a+q.weight,0),q=open[0];for(const o of open){q=o;k-=o.weight;if(k<=0)break;}
     const s=pick(q.sites),stall=/^stall:/.test(q.who||''),w={id:S.nextWork++,site:s.id,kind:q.kind,style:stall?+q.who.slice(6):q.who==='halfmoons'?1:q.who?0:Math.floor(rnd()*12),level:1,by:q.by.id,name:q.name,who:stall?null:q.who};S.works.push(w);
     start(w,q.by,`${nameOf(q.by)} has started building ${stall||q.kind==='tramstop'?Works.KINDS[q.kind].word:cap(q.name)} on ${placeOf(w)}, ${q.why}.`);return;}
@@ -233,7 +235,7 @@
    if(more.length){const w=pick(more),by=byId.get(w.by);w.level++;start(w,by,`${cap(wordOf(w))} on ${placeOf(w)} is getting ${w.kind==='garden'?'a greenhouse':'another storey'}.`);letRooms(w);return;}
    // everything stands: now and then the oldest small thing makes way for a new one
    if(d-S.lastWork>=12){const old=S.works.filter(w=>['yard','corner'].includes(Works.site(w.site).size)&&S.fund>=Works.KINDS[w.kind].cost).sort((a,b)=>a.t0-b.t0)[0];if(!old)return;const was=wordOf(old);
-    if(old.kind!=='stall')old.style=(old.style+1)%12;start(old,byId.get(old.by),`${cap(was)} on ${placeOf(old)} has been taken down, to be built again better.`);}}
+    old.gifts=[];old.gift='';if(old.kind!=='stall')old.style=(old.style+1)%12;start(old,byId.get(old.by),`${cap(was)} on ${placeOf(old)} has been taken down, to be built again better.`);}}
   // A city that was here before its people could build starts with what the timetable says; each work gets somebody.
   for(const w of S.works){if(w.by==null&&S.residents.length){const by=pick(S.residents);w.by=by.id;const g=w.kind==='clubhouse'&&Object.values(S.gangs)[w.style%2];if(g)w.who=g.id;
     w.name=g?`${g.name[0].toUpperCase()+g.name.slice(1)}' clubhouse`:w.kind==='townhouse'?by.last+' House':w.kind==='garden'?by.first+"'s roof garden":w.kind==='stall'?`${by.last}'s ${Works.STALLS[w.style%4]} stall`:w.kind==='bandstand'?by.first+"'s bandstand":w.kind==='shrine'?'Shrine of the quiet order':'Tram stop';}
@@ -506,17 +508,19 @@
    for(const s of S.shops)if(s.owner===r.id)close(s);if(S.demigod===r.id)S.demigod=null;if(S.mayor?.id===r.id)S.mayor=null;endShow(r);}
 
   // ------------------------------------------------------------------ players: what the city remembers of them
-  const WEIGHT={carjack:-35,gunfire:-10,hurt:-40,kill:-60,runover:-45,blast:-30,wreck:-50,kindness:30};
-  const SAW={carjack:n=>`saw ${n} drag a driver out of a car`,gunfire:n=>`heard ${n} shooting in the street`,hurt:n=>`saw ${n} attack someone`,kill:n=>`saw ${n} shoot someone dead`,runover:n=>`saw ${n} run someone down`,blast:n=>`saw ${n} blow something up`,wreck:(n,w)=>`saw ${n} blow up ${wordOf(w)}`,kindness:n=>`saw ${n} give money to someone in need`};
-  function report({pid,name,kind,x,z,victim=null,work=null}){
+  const WEIGHT={carjack:-35,gunfire:-10,hurt:-40,kill:-60,runover:-45,blast:-30,wreck:-50,kindness:30,chip:14};
+  const SAW={carjack:n=>`saw ${n} drag a driver out of a car`,gunfire:n=>`heard ${n} shooting in the street`,hurt:n=>`saw ${n} attack someone`,kill:n=>`saw ${n} shoot someone dead`,runover:n=>`saw ${n} run someone down`,blast:n=>`saw ${n} blow something up`,wreck:(n,w)=>`saw ${n} blow up ${wordOf(w)}`,kindness:n=>`saw ${n} give money to someone in need`,chip:(n,w)=>`saw ${n} put money in the box for ${wordOf(w)}`};
+  function report({pid,name,kind,x,z,victim=null,work=null,what=null}){
    if(!WEIGHT[kind]||!pid)return {ok:false};pid=String(pid).slice(0,24);const who=String(name||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').slice(0,20).trim()||'a stranger';
    // A building of theirs: one that stands, and where it stands.
    const W_=kind==='wreck'?S.works.find(q=>q.id===+work&&q.done):null;if(kind==='wreck'){const s=W_&&Works.site(W_.site);if(!s||dist(s.x,s.z,x,z)>12)return {ok:false};}
+   // Money in the box on a building site: a quarter of the work done sooner, the next storey paid for, or help with what was broken.
+   const C_=kind==='chip'?S.works.find(q=>q.id===+work):null;if(kind==='chip'){const s=C_&&Works.site(C_.site),o=C_&&Works.offer(C_,now());if(!s||dist(s.x,s.z,x,z)>12||!(what==='mend'?C_.done:o===what&&(what==='grow'?C_.done:what==='work')))return {ok:false};}
    const P_=S.players[pid]||={name:who,first:day(),crimes:0,kind:0};P_.name=who;P_.last=day();P_.lastT=S.t;if(WEIGHT[kind]<0)P_.crimes++;else P_.kind++;
    const R_=kind==='gunfire'||kind==='blast'||W_?40:28,w=WEIGHT[kind],blk=blockOf(x,z),seen=[];
    for(const r of S.residents){if(r.inside||r.jail||r.hosp)continue;const d=dist(r.x,r.z,x,z);if(d>R_)continue;seen.push(r);
     const k=(1-d/R_*.5)*(has(r,'kind')&&w>0?1.3:1)*(has(r,'stern')&&w<0?1.3:1);r.op[pid]=clamp((r.op[pid]||0)+w*k,-100,100);
-    remember(r,`${SAW[kind](who,W_)} on the ${bn(blk)} block`,Math.sign(w)*Math.min(9,Math.abs(w)/6),'p:'+pid);
+    remember(r,`${SAW[kind](who,W_||C_)} on the ${bn(blk)} block`,Math.sign(w)*Math.min(9,Math.abs(w)/6),'p:'+pid);
     if(w<0&&d<20&&r.job!=='cop'&&kind!=='kindness')r.brain.react('flee',{for:12,power:1,x,z});
     // cops near enough come running; others call it in
     if(w<0&&r.job==='cop'&&d<30){S.alerts.push({x,z,t:S.t,pid});S.wanted[pid]=Math.min(5,(S.wanted[pid]||0)+.6);}
@@ -524,6 +528,12 @@
    // Whoever built it hears of it wherever they are, and so do the ones who live there.
    if(W_){const by=byId.get(W_.by);if(by){by.op[pid]=-100;remember(by,`${who} blew up ${wordOf(W_)}, which I built`,-9,'p:'+pid);}
     for(const r of S.residents)if(r!==by&&r.home===`work-${W_.id}`){r.op[pid]=clamp((r.op[pid]||0)-70,-100,100);remember(r,`${who} blew up the house I live in`,-9,'p:'+pid);}}
+   if(C_){const by=byId.get(C_.by),first=!(C_.gifts||[]).some(g=>g.id===pid),up=C_.kind==='garden'?'a greenhouse':'another storey';if(what!=='mend')Works.thank(C_,pid,who,Works.price(C_,what));
+    if(by){by.op[pid]=clamp((by.op[pid]||0)+(what==='mend'?60:30),-100,100);if(first||what!=='work')remember(by,what==='mend'?`${who} paid to mend ${wordOf(C_)}, which I built`:what==='grow'?`${who} paid for ${up} on ${wordOf(C_)}`:`${who} chipped in for ${wordOf(C_)}, which I am building`,8,'p:'+pid);}
+    if(what!=='work')for(const r of S.residents)if(r!==by&&r.home===`work-${C_.id}`)r.op[pid]=clamp((r.op[pid]||0)+(what==='mend'?40:15),-100,100);
+    if(what==='work'){Works.hurry(C_);if(C_.t1-now()<.002)C_.t1=now();if(first)note(`${cap(who)} chipped in for ${wordOf(C_)} on ${placeOf(C_)}.`,'building');}
+    else if(what==='grow'){C_.paid=true;note(`${cap(who)} has paid for ${up} on ${wordOf(C_)}, on ${placeOf(C_)}.`,'building');}
+    works(day());return {ok:true,witnesses:seen.length,wanted:+(S.wanted[pid]||0).toFixed(2)};}
    const v=victim!=null&&byId.get(+victim);
    if(v){if(kind==='kindness'){v.money+=5;v.brain.satisfy('hunger',10);v.op[pid]=clamp((v.op[pid]||0)+45,-100,100);remember(v,`${who} gave me five dollars`,6,'p:'+pid);}
     else if(kind==='hurt'||kind==='kill'||kind==='runover'){v.op[pid]=-100;hurt(v,`was ${kind==='runover'?'run down':kind==='kill'?'shot and left for dead':'hurt'} by ${who} on the ${bn(blk)} block`,'p:'+pid);
@@ -597,7 +607,7 @@
   const ordinal=n=>['','','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][n]||n+'th';
   function laterName(){const l=S.later-1,r=Math.floor(l/LATER.length)+1,n=LATER[l%LATER.length];return r>1?`${n}, the ${ordinal(r)}`:n;}
   const eraName=()=>S.later>0?laterName():ERAS[S.era].name;
-  function full(){return {version:VERSION,era:S.era,eraName:eraName(),later:S.later,times:S.times.kind,finds:S.finds.slice(),know:Math.round(S.know),day:day(),works:S.works.map(w=>({id:w.id,site:w.site,kind:w.kind,style:w.style,level:w.level,t0:r2(w.t0*10)/10,t1:r2(w.t1*10)/10,name:w.name,who:w.who})),
+  function full(){return {version:VERSION,era:S.era,eraName:eraName(),later:S.later,times:S.times.kind,finds:S.finds.slice(),know:Math.round(S.know),day:day(),works:S.works.map(w=>({id:w.id,site:w.site,kind:w.kind,style:w.style,level:w.level,t0:r2(w.t0*10)/10,t1:r2(w.t1*10)/10,name:w.name,who:w.who,...(w.gift?{gift:w.gift}:{}),...(w.paid?{paid:true}:{})})),
    mayor:S.mayor?{...S.mayor,plan:PLANS[S.mayor.plan]}:null,election:S.election?{candidates:S.election.candidates,closes:S.election.closes,voted:S.election.voted.length}:null,demigod:S.demigod,preacher:S.preacher,
    gangs:Object.values(S.gangs).map(g=>({id:g.id,name:g.name,block:g.block,colour:g.colour,members:S.residents.filter(r=>r.gang===g.id).length})),
    shops:S.shops.map(s=>({x:s.x,z:s.z,yaw:s.yaw,side:s.side,lm:s.lm,biz:s.biz,name:BIZ[s.biz].name,open:s.open,fitting:!!s.fitting,owner:s.owner})),
