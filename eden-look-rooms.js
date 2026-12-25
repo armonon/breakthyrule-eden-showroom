@@ -11,10 +11,10 @@
 // Debug: edenLookRooms.state() (placed and skipped items per landmark).
 (function(){
  'use strict';
- // Phones get the lighter look: no furnished rooms (thirteen rooms of furniture to build, draw and keep in memory);
- // &rooms=on brings them back on a phone.
- const phone=!!window.edenRenderProfile?.().mobile&&!/[?&]rooms=on\b/.test(location.search);
- if(/[?&]look=off\b/.test(location.search)||/[?&]rooms=off\b/.test(location.search)||phone){window.edenLookRooms={state:()=>({ready:false,skipped:phone?'phone':'off',wrecked:[]})};return;}
+ // Phones furnish a room when somebody walks up to it, a few milliseconds at a time, and give its pictures and shapes
+ // back to the graphics chip's memory once it is far behind; computers furnish all thirteen in idle time.
+ const phone=!!window.edenRenderProfile?.().mobile,AHEAD=26,FORGET=70;
+ if(/[?&]look=off\b/.test(location.search)||/[?&]rooms=off\b/.test(location.search)){window.edenLookRooms={state:()=>({ready:false,skipped:'off',wrecked:[]})};return;}
  const st={ready:false,step:'wait',placed:{},skipped:[],walls:0,error:null};
  window.edenLookRooms={state:()=>st};
  const wait=(f,ms=500)=>new Promise(ok=>{(function w(){let v=null;try{v=f();}catch{}if(v)ok(v);else setTimeout(w,ms);})();});
@@ -474,8 +474,10 @@
    const walls=()=>district.walls;
    const spots=window.edenLookLore?.state?.()?.placed||{};
    const ground=(x,z)=>{const f=window.GardenCharacterMotion?.ground?.(x,z,1.2);return Number.isFinite(f)?f:0;};
+   // a room's walls join the district together when it is done, so the bots plan their ways anew once, not per chair
+   const pending=[];let near=null;// the walls about the room being furnished: the search for spots asks thousands of times
    // free of district walls taller than minTop (upstairs only the room's own walls and pillars count)
-   const free=(x,z,mg,minTop=.3)=>{for(const w of walls())if((w[4]??9)>minTop&&Math.abs(x-w[0])<w[2]/2+mg&&Math.abs(z-w[1])<w[3]/2+mg)return false;return true;};
+   const free=(x,z,mg,minTop=.3)=>{for(const list of [near||walls(),pending])for(const w of list)if((w[4]??9)>minTop&&Math.abs(x-w[0])<w[2]/2+mg&&Math.abs(z-w[1])<w[3]/2+mg)return false;return true;};
    const ticks=[],rooms=[];
    // one warm light follows the player between rooms (it was two: every light costs every lit shader)
    // the warm light is a lamp worked into the look's own materials (edenLookModels.lamps, slot 0), not a PointLight
@@ -501,11 +503,13 @@
    const R=ROOMS(T,m);st.step='build';st.galleries={};st.surfaces=0;
    // one room per idle slice, so the build never lands as one long stall in the middle of a match
    const idle=()=>new Promise(r=>(window.requestIdleCallback||setTimeout)(r,{timeout:400}));
-   for(const L of layout.landmarks){const items=R[L.id];if(!items)continue;await idle();
-    const hw=L.w/2,hd=L.d/2,rects=[],hrects=[],urects=[],lows=[],ups=[],G=new T.Group();G.name='Look room: '+L.id;G.position.set(L.x,0,L.z);root.add(G);
+   let since=0;const pace=async what=>{if(!phone)return;const ran=performance.now()-since;if(ran>8)(st.slow??=[]).push([what,Math.round(ran)]);if(ran<5)return;await idle();since=performance.now();};
+   async function furnish(L){const items=R[L.id];if(!items)return;await idle();since=performance.now();
+    near=walls().filter(w=>Math.abs(w[0]-L.x)<(L.w+w[2])/2+4&&Math.abs(w[1]-L.z)<(L.d+w[3])/2+4);
+    const hw=L.w/2,hd=L.d/2,rects=[],hrects=[],urects=[],lows=[],ups=[],G=new T.Group();G.name='Look room: '+L.id;G.position.set(L.x,0,L.z);G.visible=false;root.add(G);
     const still=new T.Group(),mov=new T.Group();G.add(still,mov);const placed=[];st.placed[L.id]=placed;
     const sp=Object.values(spots[L.id]||{}).filter(a=>Array.isArray(a)).map(a=>[a[0]-L.x,a[2]-L.z]);
-    const wall=(x,z,ex,ez,top)=>{const e=[L.x+x,L.z+z,ex,ez,top];e.room=L.id;e.extra=true;district.walls.push(e);st.walls++;};
+    const wall=(x,z,ex,ez,top)=>{const e=[L.x+x,L.z+z,ex,ez,top];e.room=L.id;e.extra=true;pending.push(e);st.walls++;};
     const surface=(x0,x1,z0,z1,top,bottom)=>{district.surfaces.push({minX:L.x+x0,maxX:L.x+x1,minZ:L.z+z0,maxZ:L.z+z1,top,bottom,id:'room-'+L.id});st.surfaces++;};
     const over=(a,b,mg=0)=>Math.abs(a[0]-b[0])<(a[2]+b[2])/2+mg&&Math.abs(a[1]-b[1])<(a[3]+b[3])/2+mg;
     // the room's inner size: scan in from the outer edge until clear of the landmark's own walls
@@ -532,13 +536,13 @@
      else{slab(0,-id+dp/2,2*iw,dp,0,segs(-iw+dp,iw-dp,false));const len=2*id-dp,cz=dp/2;
       slab(-iw+dp/2,cz,dp,len,0,['right']);slab(iw-dp/2,cz,dp,len,0,['left']);}
      // the stair: masonry steps with oak treads and an iron handrail on its open side, rising toward the gallery edge
-     const k=kit(T,'gallery stair');
+     await pace(L.id+' gallery');const k=kit(T,'gallery stair');
      for(let i=1;i<=N;i++){const y=i*rise,z=edge+dir*(run-(i-.5)*tread);k.B(m.plaster,sx,y/2,z,sw,y,tread);k.B(m.oak,sx,y-.025,z+dir*.02,sw+.04,.05,tread+.04);surface(sx-sw/2,sx+sw/2,z-tread/2,z+tread/2,y,y-.12);}
      const zFoot=edge+dir*run,zTop=edge,len=Math.hypot(run,top),ang=Math.atan2(top,run)*dir;
      for(const s of (gd.stair?.center?[-1,1]:[sx<=0?1:-1])){const x=sx+s*(sw/2-.04),r=k.sub(x,top/2+.9,(zFoot+zTop)/2);r.rotation.x=ang;k.B(m.iron,0,0,0,.05,.05,len+.1,0,0,0,r);k.B(m.iron,0,-.45,0,.02,.02,len,0,0,0,r);
       for(let i=1;i<=N;i+=2){const y=i*rise,z=edge+dir*(run-(i-.5)*tread);k.C(m.iron,x,y+.45,z,.012,.012,.9,4);}
       k.C(m.darkwood,x,.55,zFoot-dir*.1,.07,.08,1.1,10);k.S(m.brass,x,1.14,zFoot-dir*.1,.07);}
-     still.add(k.g);
+     still.add(k.g);await pace(L.id+' stair');
      // under the high steps a low wall turns walkers on the floor away; on the treads it is below a step and does not block
      const z3=edge+dir*(run-2*tread);wall(sx,(z3+zTop)/2,sw,Math.abs(z3-zTop),.7);
      const sr=[sx,(zFoot+zTop)/2,sw+.3,run+.3],foot=[sx,zFoot+dir*.6,sw,1.2];sr.keep=foot.keep=true;rects.push(sr,foot);hrects.push(sr);
@@ -567,11 +571,11 @@
       const gens=kinds.map(k=>wallC(k));let live=gens.length;while(live){live=0;for(const g of gens){const n=g.next();if(!n.done){live++;yield n.value;}}}return;}
      const [nx,nz]=it.near||[0,0],pts=[];for(let x=-hw;x<=hw;x+=.4)for(let z=-hd;z<=hd;z+=.4)pts.push([x,z,Math.hypot(x-nx,z-nz)]);pts.sort((a,b)=>a[2]-b[2]);
      for(const [x,z] of pts)yield [x,z,it.face==='in'?PI:0];}
-    function spot(it){for(const [x,z,ry] of cands(it)){const turn=Math.abs(Math.sin(ry))>.5,ex=turn?it.d:it.w,ez=turn?it.w:it.d;if(clear(x,z,ex,ez,it))return {x,z,ry,ex,ez};}return null;}
-    for(const it of items){if(it.gallery)continue;
+    async function spot(it){let tried=0;for(const [x,z,ry] of cands(it)){if(phone&&!(++tried%20))await pace(L.id+' spot '+it.id);const turn=Math.abs(Math.sin(ry))>.5,ex=turn?it.d:it.w,ez=turn?it.w:it.d;if(clear(x,z,ex,ez,it))return {x,z,ry,ex,ez};}return null;}
+    for(const it of items){if(it.gallery)continue;await pace(L.id+' before '+it.id);
      if(it.fixed){for(const f of it.fixed(D)){const o=f.make(),g=o.group||o;g.position.set(f.x,f.y,f.z);g.rotation.y=f.ry||0;if(o.tick){mov.add(g);live(g);ticks.push({L,f:o.tick});}else still.add(g);}placed.push(it.id);continue;}
      if(it.festoon){const g=X.festoon(T,m,{pts:it.festoon(D),sag:it.sag??.4,per:it.per??10});mov.add(g);placed.push(it.id);continue;}
-     const p=spot(it);if(!p){st.skipped.push(L.id+':'+it.id);continue;}(it.upper?urects:it.hang?hrects:rects).push([p.x,p.z,p.ex,p.ez]);placed.push(it.id);
+     const p=await spot(it);if(!p){st.skipped.push(L.id+':'+it.id);continue;}(it.upper?urects:it.hang?hrects:rects).push([p.x,p.z,p.ex,p.ez]);placed.push(it.id);
      const y0=it.upper?D.top:0,hold=new T.Group();hold.position.set(p.x,y0+(it.y||0),p.z);hold.rotation.y=p.ry;
      if(it.make){const o=it.make(),g=o.group||o;hold.add(g);if(o.tick){mov.add(hold);live(hold);ticks.push({L,f:o.tick});}else still.add(hold);
       if(o.core)lamps.add(o.core.material);
@@ -611,21 +615,28 @@
      if(fp.length){const im=new T.InstancedMesh(blobGeo,blobMat,fp.length),o3=new T.Object3D();fp.forEach(([x,y,z,a,b],i)=>{o3.position.set(x,y,z);o3.scale.set(a*1.3+.25,1,b*1.3+.25);o3.updateMatrix();im.setMatrixAt(i,o3.matrix);});im.renderOrder=-1;im.name='Look room contact shadows';mov.add(im);}}
     // performance: the interiors cast no shadows (the district's shadow lamps redraw every caster in up to 25 passes a
     // frame); they still receive them. Then world-space grain, then one merge per material.
-    worldUV(T,still);
+    await pace(L.id+' last item');if(phone){const all=[];still.updateMatrixWorld(true);still.traverse(o=>{if(o.isMesh)all.push(o);});for(const o of all){worldUV(T,o);await pace(L.id+' grain');}}else worldUV(T,still);
     still.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});mov.traverse(o=>{if(o.isMesh)o.castShadow=false;});
-    window.mergeStatic?.(T,still);
+    // a phone joins one material at a time, with a pause between
+    if(phone&&window.mergeStatic){const kinds=new Set();still.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))kinds.add(o.material);});for(const k of kinds){await pace(L.id+' join');window.mergeStatic(T,still,{filter:o=>o.material===k});}}
+    else window.mergeStatic?.(T,still);
     LM.lamps?.patch(T,G);
+    if(phone)try{await S.renderer?.()?.compileAsync?.(G,window.edenCamera,window.edenScene);}catch{}
+    district.walls.push(...pending.splice(0));
     rooms.push({id:L.id,L,G,cx:L.x,cz:L.z,r:Math.max(hw,hd)+10,y:D.top?D.top-.6:Math.min(L.h*.6,3.6)});
    }
+   if(!phone)for(const L of layout.landmarks)await furnish(L);
    // per frame: moving parts tick near the player; the warm light takes the nearest room; rooms draw only near
    const clock=new T.Clock();
    // dust in the lamplight: 360 motes in a box round the warm light, drifting and turning (one draw)
-   const DN=360,dp=new Float32Array(DN*3),seedD=[];for(let i=0;i<DN;i++){seedD.push([Math.random()*2-1,Math.random(),Math.random()*2-1,Math.random()*6.3]);}
+   const DN=phone?120:360,dp=new Float32Array(DN*3),seedD=[];for(let i=0;i<DN;i++){seedD.push([Math.random()*2-1,Math.random(),Math.random()*2-1,Math.random()*6.3]);}
    const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(dp,3));
    const dustTex=tex(T,32,32,(g,w)=>{const rg=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);rg.addColorStop(0,'rgba(255,240,210,1)');rg.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=rg;g.fillRect(0,0,w,w);});
    const dust=new T.Points(dg,new T.PointsMaterial({map:dustTex,color:0xffd9a0,size:.035,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,name:'room dust'}));dust.name='Look room dust';dust.frustumCulled=false;dust.visible=false;root.add(dust);
+   // what a room far behind holds on the graphics chip is let go; it goes up again by itself when the room is next drawn
+   const shared=new Set(Object.values(m)),forget=r=>{r.held=false;st.released=(st.released||0)+1;r.G.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();if(!shared.has(o.material))o.material.map?.dispose();});};
    (function tick(){requestAnimationFrame(tick);try{const t=clock.getElapsedTime(),p=S._player?.()?.targetPosition;if(!p)return;
-    let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r&&!r.wrecked;if(d<bd){bd=d;best=r;}}
+    let best=null,bd=1e9;for(const r of rooms){const d=Math.hypot(p.x-r.cx,p.z-r.cz);r.G.visible=d<r.r&&!r.wrecked;if(phone){if(r.G.visible)r.held=true;else if(r.held&&d>FORGET)forget(r);}if(d<bd){bd=d;best=r;}}
     if(best&&bd<22){light.position.set(best.cx,best.y,best.cz);light.intensity=10*(1-Math.max(0,bd-10)/12);}else light.intensity=0;lamp?.set(0,light.position.x,light.position.y,light.position.z,light.intensity);
     dust.visible=!!best&&bd<best.r-6;if(dust.visible){const hw=best.L.w/2-1.2,hd=best.L.d/2-1.2,hh=Math.min(best.L.h-1,6);for(let i=0;i<DN;i++){const q=seedD[i],a=t*.07+q[3];
      dp[i*3]=best.cx+q[0]*hw+Math.sin(a)*.4;dp[i*3+1]=.4+((q[1]*hh+t*.04*(1+q[3]%1))%hh);dp[i*3+2]=best.cz+q[2]*hd+Math.cos(a*1.3)*.4;}dg.attributes.position.needsUpdate=true;}
@@ -641,6 +652,11 @@
     district.walls.revision=(district.walls.revision||0)+1;st.wrecked=rooms.filter(x=>x.wrecked).map(x=>x.id);};
    district.onDamage?.(follow);for(const r of rooms)follow(r.id);window.edenLookRooms.follow=follow;
    st.rooms=rooms.length;st.ready=true;st.step='done';
+   if(phone){const todo=layout.landmarks.filter(L=>R[L.id]);
+    while(todo.length){await new Promise(ok=>setTimeout(ok,500));const p=S._player?.()?.targetPosition;if(!p)continue;
+     const far=L=>Math.max(Math.abs(p.x-L.x)-L.w/2,Math.abs(p.z-L.z)-L.d/2);todo.sort((a,b)=>far(a)-far(b));if(far(todo[0])>AHEAD)continue;
+     const L=todo.shift(),t0=performance.now();try{await furnish(L);}catch(e){pending.length=0;st.error=L.id+': '+String(e?.stack||e).slice(0,300);console.warn('look rooms',e);}
+     follow(L.id);st.rooms=rooms.length;(st.took??={})[L.id]=Math.round(performance.now()-t0);}}
   }catch(e){st.error=st.step+': '+String(e?.stack||e).slice(0,400);console.warn('look rooms',e);}
  })();
 })();

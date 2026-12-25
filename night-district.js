@@ -222,6 +222,21 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   for(let i=0;i<n;i++){const e=whose.get(find(i));mid.set(e.c,i*3);size[i*2]=e.x;size[i*2+1]=e.y;}
   g.setAttribute('aPane',new T.BufferAttribute(mid,3));g.setAttribute('aPaneSize',new T.BufferAttribute(size,2));mesh.userData.windows=list.length;
  }
+ // The models came with rows of plain slab benches (a box for the seat, one for the back) that nobody could bump into and
+ // that the furnished rooms (eden-look-rooms.js) stood through. Loose wooden parts no taller than a bench back, longer
+ // than 3 m and standing on the floor inside the walls are left out.
+ function clearSlabs(s,scene){
+  scene.updateMatrixWorld(true);
+  scene.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!/_wood$/.test(o.material.name))return;
+   const g=o.geometry,P=g.attributes.position,I=g.index,n=P.count,up=new Int32Array(n),v=new T.Vector3(),w=new Float32Array(n*3),seen=new Map();if(!I)return;
+   const find=i=>{while(up[i]!==i){up[i]=up[up[i]];i=up[i];}return i;},join=(a,b)=>{a=find(a);b=find(b);if(a!==b)up[b]=a;};
+   for(let i=0;i<n;i++){up[i]=i;v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld).toArray(w,i*3);const key=[0,1,2].map(k=>Math.round(w[i*3+k]*200)).join();if(seen.has(key))join(seen.get(key),i);else seen.set(key,i);}
+   for(let i=0;i<I.count;i+=3){join(I.getX(i),I.getX(i+1));join(I.getX(i),I.getX(i+2));}
+   const boxes=new Map();for(let i=0;i<n;i++){const r=find(i);let b=boxes.get(r);if(!b)boxes.set(r,b=new T.Box3());b.expandByPoint(v.fromArray(w,i*3));}
+   const slab=new Set();for(const [r,b] of boxes)if(b.max.y<1.02&&b.max.x-b.min.x>3&&b.max.z-b.min.z<.65&&b.min.x>-s.w/2&&b.max.x<s.w/2&&b.min.z>-s.d/2&&b.max.z<s.d/2)slab.add(r);
+   if(!slab.size)return;const keep=[];for(let i=0;i<I.count;i+=3)if(!slab.has(find(I.getX(i))))keep.push(I.getX(i),I.getX(i+1),I.getX(i+2));
+   g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(keep):new Uint16Array(keep),1));o.userData.slabs=slab.size;});
+ }
  // What each material is to matrix-world.js: walls take the world-space scans (the layer below), timber the boards,
  // pipes rust, glass a room behind it. The wash follows the '@wash' copies.
  // 'own' keeps the building's own scan, laid in world space; the observatory's trowelled rings read as fake at any size.
@@ -244,7 +259,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   window.showroomAssets?.model(model.url,{priority:'high'}).then(async gltf=>{
    if(disposed){releaseModel(gltf.scene);return;}
    const scene=OLD?gltf.scene:await built(s,model,gltf.scene);if(disposed){releaseModel(scene);return;}
-   if(!OLD)dress(s,scene);scene.name=s.name+' (modelled)';scene.userData.landmarkModel=true;scene.position.set(s.x,0,s.z);
+   if(!OLD){clearSlabs(s,scene);dress(s,scene);}scene.name=s.name+' (modelled)';scene.userData.landmarkModel=true;scene.position.set(s.x,0,s.z);
    scene.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;o.castShadow=!/bulb|sign|relief|glass/.test(o.name+o.material?.name);});
    if(phone)window.shrinkModelTextures?.(scene,{maxTextureSize:512,detailSize:256});
    window.edenMatrix?.surface(T,scene,{kind:'model',wash:OLD});window.edenBaked?.registerStatic(scene);await ready(scene);if(disposed){releaseModel(scene);return;}
