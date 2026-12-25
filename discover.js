@@ -75,7 +75,7 @@
  // The feed, newest news first with the residents between. The same city always gives the same feed; at most two posts a
  // person, one goodbye per person mourned and a few in all, so one bad day doesn't fill it.
  function posts(full){
-  const out=[],mourned=new Set(),news=(full.news||[]).slice().reverse().map((n,i)=>({id:'n'+n.d+':'+n.h+':'+hash(n.text),by:null,tag:NEWSTAG[n.kind]||'city',text:n.text,when:n.d===full.day?`today, ${clock(n.h)}`:`day ${n.d}`,src:n.text}));
+  const out=[],mourned=new Set(),news=(full.news||[]).slice().reverse().filter((n,i,all)=>all.findIndex(o=>o.text===n.text)===i).map((n,i)=>({id:'n'+n.d+':'+n.h+':'+hash(n.text),by:null,tag:NEWSTAG[n.kind]||'city',text:n.text,when:n.d===full.day?`today, ${clock(n.h)}`:`day ${n.d}`,src:n.text}));
   // The same wording at most twice in a feed, the same words once, and one event told by two people, not ten.
   const said=[],used=new Map(),fresh=(v,src)=>{const keys=[[v.line,2],['='+v.text,1],[src.replace(/^\S+ told me (?:he|she) |^(?:saw|heard) /g,''),2]];if(keys.some(([k,n])=>(used.get(k)||0)>=n))return false;for(const [k] of keys)used.set(k,(used.get(k)||0)+1);return true;};let goodbyes=0;
   for(const p of [...(full.people||[])].sort((a,b)=>hash(a.id+':'+full.day)-hash(b.id+':'+full.day))){let n=0;

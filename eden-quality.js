@@ -27,6 +27,41 @@ window.edenLightRig=function(T,scene){
  sun.position.set(-23,19,-48);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;sun.shadow.bias=-.00015;
  fill.position.set(10,9,18);scene.add(hemi,sun,fill);return {hemi,sun,fill};
 };
+// The graphics settings, once for every page. `levels`: LOW, MEDIUM, HIGH and PHOTOREAL. `night`: what the body camera
+// adds in Nu Apple, by level, and `nightLight` how the baked night is seen there (eden-baked-light.js tune: a moonlit sky
+// floor so shapes read about 10 m into an unlit lane, a soft roll-off of bright baked light, lamps that are small sources
+// rather than points, and live lamp shadows dimming the baked lamp light too). `day` undoes the night in the garden.
+// `shed`: what goes, in order, when frames are late at the lowest resolution. `exposure`: AgX's, by place.
+window.edenGraphics={
+ levels:{
+  // samples: multisampling of the scene target. The temporal filter (TAA) already smooths every edge, and 4x MSAA on a
+  // half-float target cost a quarter of the frame on the GPU, so only PHOTOREAL keeps it.
+  // Realism extras: exposure/haze/clouds are near-free folds into the final pass; motion blur and depth of field run only
+  // while sprinting or inspecting; wet ground (a half-resolution ray march) only on High and Photoreal at night.
+  low:{label:'LOW',post:false,samples:0,ratio:1,shadow:1024,ao:0,bloom:0,rays:0,flare:0,glare:0,exposure:0,haze:0,clouds:0,wet:0,dof:0,motionBlur:0,air:0},
+  medium:{label:'MEDIUM',post:true,samples:0,ratio:1.25,shadow:2048,ao:0,bloom:.26,rays:0,flare:.8,glare:.9,exposure:1,haze:.3,clouds:.3,wet:0,dof:.8,motionBlur:.3,air:1},
+  high:{label:'HIGH',post:true,samples:0,ratio:1.5,shadow:4096,ao:.8,bloom:.26,rays:.7,flare:.8,glare:.9,photo:'lite',exposure:1,haze:.3,clouds:.3,wet:.8,dof:1,motionBlur:.4,air:1},
+  // Real captured content (eden-photoreal.js), for strong GPUs. Only ever chosen by hand.
+  photo:{label:'PHOTOREAL',post:true,samples:4,ratio:1.5,shadow:4096,ao:.8,bloom:.16,rays:.35,flare:.25,glare:.9,photo:'full',exposure:1,haze:.25,clouds:.3,wet:.8,dof:1,motionBlur:.4,air:1}
+ },
+ night:{
+  low:{lens:0,chroma:0,air:0,grade:0,turnBlur:0,sensor:0,block:0,flashClip:0,exposureScene:0},
+  medium:{haze:.45,lens:.045,chroma:.0016,air:1,cones:1,grade:1,bloom:.42,bloomThreshold:.72,grain:.04,aoRadius:1.1,exposure:1.3,exposureUp:2.2,exposureDown:.8,exposureAuto:.38,exposureKey:.16,exposureMin:.72,exposureMax:2.3,exposureScene:18,turnBlur:.55,sensor:.03,block:.4,flashClip:.8},
+  high:{haze:.5,lens:.06,chroma:.0022,air:1,cones:1,grade:1,bloom:.5,bloomThreshold:.7,grain:.04,aoRadius:1.2,exposure:1.3,exposureUp:2.2,exposureDown:.8,exposureAuto:.38,exposureKey:.16,exposureMin:.72,exposureMax:2.3,exposureScene:18,turnBlur:.7,sensor:.036,block:.5,flashClip:1}},
+ nightLight:{floor:.06,knee:.5,near:.9,shade:.7},
+ day:{lens:0,chroma:0,air:0,cones:0,grade:0,aoRadius:.7,bloomThreshold:.9,exposureUp:.7,exposureDown:.7,exposureAuto:0,exposureKey:.18,exposureMin:.55,exposureMax:1.6,exposureScene:0,turnBlur:0,sensor:0,block:0,flashClip:0},
+ shed:[{wet:0,motionBlur:0,turnBlur:0,dof:0,clouds:0,haze:0,exposure:0,air:0},{ao:0},{rays:0,flare:0,glare:0},{bloom:0}],
+ exposure:{garden:1.5,lite:1.65,photo:1.8,night:2.25},
+ // The Free World's open land under the same sky: Nu Apple's exposure and gain wash its grass out, so it keeps a plainer one.
+ land:{enabled:true,ao:0,rays:.7,flare:.8,glare:.9,grain:.028,bloom:.2,exposure:1,haze:.3,clouds:0,dof:0,wet:0},
+ // Nu Apple on a page of its own (Beyond Eden): the same picture as walking there from Eden.
+ nightPicture({renderer,post,level='medium',reduced=false}){const q=this.levels[level]||this.levels.medium;post.shedStep=0;
+  post.set({enabled:q.post,samples:q.samples,ao:q.ao,rays:q.rays,flare:q.flare,glare:q.glare,wet:q.wet,clouds:0,dof:0,motionBlur:reduced?0:q.motionBlur});
+  post.set({...(this.night[level]||this.night.medium),...(reduced?{turnBlur:0}:{})});renderer.toneMappingExposure=this.exposure.night;window.edenBaked?.tune?.(this.nightLight);return q;},
+ // One step of `shed`; true while there was one left to take.
+ shedNext(post,atmosphere){const i=post.shedStep=(post.shedStep||0)+1,step=this.shed[i-1];if(!step)return false;post.set(step);if(i===1)atmosphere?.set({fireflies:0,cones:0,life:0});return true;}
+};
+window.edenGraphics.night.photo=window.edenGraphics.night.high;
 // Adaptive resolution. Learns the display's frame interval (the shortest one seen), then lowers the render pixel
 // ratio a step when frames keep arriving late and raises it again after several seconds of smooth frames. Only
 // consecutive frames count, so the idle/on-demand pauses in the render loop never read as slowness.
