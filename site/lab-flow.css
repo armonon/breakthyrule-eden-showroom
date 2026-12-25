@@ -394,7 +394,8 @@ html body.lab-flow-build.lab-all-options #build {
 }
 html body.lab-flow-build.lab-all-options #build .lab-flow-head { min-height:28px; }
 html body.lab-flow-build.lab-all-options #lab-progress { display:none!important; }
-html body.lab-flow-build.lab-all-options #build .lab-stage { position:sticky!important; top:calc(var(--btr-header-height,62px) + 10px)!important; height:clamp(430px,calc(100dvh - 150px),850px); }
+/* The stage ends above the sticky price bar (130 px + its 8 px offset), or its tools row (Front/Back, print area, zoom) sits under the bar and can't be pressed. */
+html body.lab-flow-build.lab-all-options #build .lab-stage { position:sticky!important; top:calc(var(--btr-header-height,62px) + 10px)!important; height:clamp(430px,calc(100dvh - var(--btr-header-height,62px) - 166px),850px); }
 html body.lab-flow-build.lab-all-options #build .lab-steps { display:grid!important; grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-auto-rows:auto; gap:8px; min-height:0; height:auto; overflow:visible; }
 html body.lab-flow-build.lab-all-options #build .step.is-current {
  display:flex!important; flex:none; width:100%; height:auto!important; min-height:0; margin:0!important; padding:7px 9px 9px!important; gap:6px; overflow:visible;
