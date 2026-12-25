@@ -405,7 +405,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     clouds = null; scene.backgroundNode = painted ? paintedSky() : animeSky(dusk ? 'dusk' : 'rain'); scene.environment = null; scene.environmentIntensity = 0;
     scene.fog = painted ? new THREE.Fog(0xdfe6df, 70, 420) : dusk ? new THREE.Fog(0xb89ab8, 50, 360) : new THREE.Fog(0x8a96a2, 25, 220);
   }
-  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
+  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(quality >= 3 ? 1024 : 2048, quality >= 3 ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
   // painted: a low afternoon sun, long shadows; dusk: the sun on the horizon behind the site; rain: high and dim.
   const moonOffset = painted ? new THREE.Vector3(-70, 34, -46) : dusk ? new THREE.Vector3(30, 14, 70) : rain ? new THREE.Vector3(-20, 70, -10) : new THREE.Vector3(-38, 60, -30);
   moon.position.copy(moonOffset); scene.add(moon, moon.target);
@@ -505,7 +505,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       else if (!g.broken) { const k = Math.min(1, (now - g.openedAt) / 900), ease = 1 - (1 - k) * (1 - k), swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.75;
         for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest + swing * leaf.dirn * ease; }
     }
-    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
+    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (quality >= 3 ? frameNo % 4 === 1 : frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
   }
 
   // ---- static batching. Everything placed on its own (props, kit, posts, bulbs) that shares a material and stands in

@@ -118,14 +118,17 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  const vergeMap=surface('/assets/eden-grass-color.jpg',1);vergeMap.repeat.set(60,8);
  const vergeMaterial=new T.MeshStandardMaterial({map:vergeMap,color:0xa4bd79,roughness:1});
  const roadGeometry=new T.PlaneGeometry(roadWidth,roadLength),vergeGeometry=new T.PlaneGeometry(180,roadLength);
- const edgeGeometry=new T.BoxGeometry(.14,.10,roadLength);
+ const edgeGeometry=kerbs();
+ function kerbs(){const g=new T.BoxGeometry(.14,.10,roadLength),n=g.attributes.position.count,out=new T.BufferGeometry(),x=roadWidth/2+.07;
+  for(const k of ['position','normal','uv']){const a=g.attributes[k],v=new Float32Array(a.array.length*2);v.set(a.array);v.set(a.array,a.array.length);if(k==='position')for(let i=0;i<n*2;i++)v[i*3]+=i<n?-x:x;out.setAttribute(k,new T.BufferAttribute(v,a.itemSize));}
+  out.setIndex([...g.index.array,...Array.from(g.index.array,i=>i+n)]);return out;}
  for(let i=0;i<20;i++){
   const section=new T.Group();section.name='Endless road section';garden.add(section);roadSections.push(section);
   section.userData.roadMeshes=[];
   const verge=new T.Mesh(vergeGeometry,vergeMaterial);verge.rotation.x=-Math.PI/2;verge.position.y=-.085;verge.receiveShadow=true;section.add(verge);
   const surfaceMesh=new T.Mesh(roadGeometry,roadMaterial);surfaceMesh.rotation.x=-Math.PI/2;surfaceMesh.position.y=.024;surfaceMesh.receiveShadow=true;section.add(surfaceMesh);
   section.userData.roadMeshes.push(surfaceMesh);
-  for(const side of [-1,1]){const edge=new T.Mesh(edgeGeometry,stone);edge.position.set(side*(roadWidth/2+.07),.025,0);edge.receiveShadow=true;section.add(edge);section.userData.roadMeshes.push(edge);}
+  {const edge=new T.Mesh(edgeGeometry,stone);edge.position.set(0,.025,0);edge.receiveShadow=true;section.add(edge);section.userData.roadMeshes.push(edge);}// both kerbs, one draw
  }
  let roadFirst=-1,nightRoad=null;
  // The garden side of the first section is grassed over: the road only begins beyond the hidden door.

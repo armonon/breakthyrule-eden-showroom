@@ -100,6 +100,25 @@ window.mergeStaticMeshes=function(T,root,{skip=()=>false,minGroup=2,ignoreNames=
  return {merged,removed};
 };
 
+// Identical props drawn together, for phones. Each prop keeps its own meshes (they still open, jolt, hide and stop
+// bullets); the small-object cull below leaves them out of the draw and one instanced mesh per part draws them all.
+// add(key, mesh) for every part; the same key means the same shape and material. sync() once a frame copies the parts
+// that moved. A part that is hidden, or whose prop has left the scene, is drawn at no size and its place reused.
+window.createTwins=function(T,scene,{max=64}={}){
+ const batches=new Map(),zero=new T.Matrix4().makeScale(0,0,0);
+ const shown=o=>{for(let p=o;p;p=p.parent){if(p===scene)return true;if(!p.visible)return false;}return false;};
+ return {add(key,mesh){let b=batches.get(key);
+   if(!b){const m=new T.InstancedMesh(mesh.geometry.clone(),mesh.material,max);m.name='Twins: '+key;m.count=0;m.frustumCulled=false;m.castShadow=mesh.castShadow;m.receiveShadow=mesh.receiveShadow;m.renderOrder=mesh.renderOrder;m.userData.noHit=true;m.raycast=()=>{};m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);b={m,slots:[]};batches.set(key,b);}
+   let i=b.slots.findIndex(s=>!s);if(i<0)i=b.slots.length;if(i>=max)return false;b.slots[i]={mesh,on:false,e:new Float32Array(16)};b.m.setMatrixAt(i,zero);b.m.count=b.slots.length;b.m.instanceMatrix.needsUpdate=true;mesh.__twin=true;return true;},
+  sync(){for(const {m,slots} of batches.values()){let dirty=false,any=false;
+    for(let i=0;i<slots.length;i++){const s=slots[i];if(!s)continue;const on=shown(s.mesh);if(on)any=true;
+     if(on){const a=s.mesh.matrixWorld.elements,e=s.e;let same=s.on;for(let k=0;same&&k<16;k++)if(e[k]!==Math.fround(a[k]))same=false;if(!same){e.set(a);m.setMatrixAt(i,s.mesh.matrixWorld);dirty=true;}}
+     else if(s.on){m.setMatrixAt(i,zero);dirty=true;}
+     s.on=on;if(!on){let top=s.mesh;while(top.parent)top=top.parent;if(top!==scene){s.mesh.__twin=false;slots[i]=null;}}}
+    m.visible=any;if(dirty)m.instanceMatrix.needsUpdate=true;}},
+  inspect:()=>[...batches].map(([k,b])=>[k,b.slots.filter(Boolean).length])};
+};
+
 // Small-object culling for phones. Anything whose bounding radius is under `ratio` of its distance from the eye
 // (a few pixels across on a phone screen, and mostly lost in the night fog) is left out of the draw. It works inside
 // the frustum test, so visibility, layers and raycasts are untouched: bullets still hit what is not drawn.
@@ -109,6 +128,7 @@ window.createSmallCull=function(T,{ratio=.006,keep=[]}={}){
  const exempt=o=>{if(o.__smallCull!==undefined&&o.__smallCullParent===o.parent)return o.__smallCull;let skip=!!(o.isSkinnedMesh||o.isInstancedMesh||o.userData?.alwaysDraw);
   for(let p=o.parent;p&&!skip;p=p.parent)if(keepSet.has(p.name))skip=true;o.__smallCull=skip;o.__smallCullParent=o.parent;return skip;};
  proto.intersectsObject=function(o){
+  if(on&&o.__twin)return false;// drawn by its shared batch (createTwins)
   if(on&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const e=o.matrixWorld.elements,
     s2=Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]),r2=g.boundingSphere.radius*g.boundingSphere.radius*s2,
     c=g.boundingSphere.center,dx=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12]-eye.x,dy=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13]-eye.y,dz=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14]-eye.z;

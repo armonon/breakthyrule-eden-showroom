@@ -90,7 +90,7 @@
    hide('.tc-leave',!arena()||!leave);hide('.tc-settings',!settings);
    for(const selector of ['.tc-aim','.tc-melee'])hide(selector,mode!=='armed');hide('.tc-swap',isExpedition);
    const available=actions();hide('.tc-fire',isExpedition&&available.fire===false);hide('.tc-reload',mode==='unarmed'||isExpedition&&available.reload===false);{const n=combat()?.arsenal?.grenades?.();hide('.tc-nade',isExpedition||n==null||!combat()?.arsenal?.inspect?.());const b=q('.tc-nade');if(b&&n!=null){const t='NADE '+n;if(b.textContent!==t)b.textContent=t;b.classList.toggle('empty',n===0);}}
-   q('.tc-fire').textContent=isExpedition?'FLARE':mode==='armed'?'FIRE':'PUNCH';q('.tc-fire').setAttribute('aria-label',isExpedition?'Fire nonlethal flare':mode==='armed'?'Fire':'Punch');
+   {const f=q('.tc-fire'),t=isExpedition?'FLARE':mode==='armed'?'FIRE':'PUNCH';if(f.textContent!==t)f.textContent=t;}q('.tc-fire').setAttribute('aria-label',isExpedition?'Fire nonlethal flare':mode==='armed'?'Fire':'Punch');
    combat()?.setTouch?.(on&&!isExpedition);
   }
   const timer=setInterval(sync,180),observer=new MutationObserver(()=>{if(blocked()&&shown){reset();sync();}});

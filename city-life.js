@@ -1062,7 +1062,7 @@ window.createCityLife=function(T,parent,o={}){
  // Until a body is ready the person is simply not drawn; bodies far away or behind you animate less often. The simulation underneath
  // (paths, panic, hits) does not change: a body only shows what its person is doing, with the shared animation clips.
  const GC=()=>window.GardenCharacter,SCHEMA=()=>window.GardenCharacterSchema;
- const BODY_MAX=MAXP,BODY_NEAR=200,BODY_FAR=BODY_NEAR,bodies=new Map();let bodyT=0;
+ const BODY_MAX=MAXP,BODY_NEAR=mobile?44:200,BODY_FAR=mobile?52:BODY_NEAR,bodies=new Map();let bodyT=0;
  // ---- the far crowd's look on a near body (p.nu, from nuAppleLife.handover): the coat, trousers and hood in the shader
  // (character-rocketbox.js look nuCoat), the hat as one instanced draw for everybody, and the cross-dissolve (b.a).
  const FADE=2.5;// per second: 0.4 s from one layer to the other
@@ -1192,7 +1192,7 @@ window.createCityLife=function(T,parent,o={}){
    if(id){const A=window.GardenAnim,dur=A?.duration?.(id)||1;const L=mo.play(id,{fade:.2,mask:want.mask||'full',arms:!!want.mask,hold:!!want.hold,loop:!want.hold,start:!p.alive&&p.lie?dur*.97:0});if(!L&&!A?.ready?.())return;}
    b.clip=id;}
   // the match's rule: nearer bodies animate every frame, far ones and those behind you less often
-  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
+  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=mobile?(behind?8:d>30?5:d>16?3:2):behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
   if(++b.tick%every===0)b.model.animate?.(now,id?0:clamp(p.v/4.2,0,1));
   // a sign in both hands, a pistol in the right
   hide(p);const i=p.slot,by=b.model.byName||{};

@@ -43,10 +43,15 @@ for (const [name, m] of Object.entries(MODES)) {
     r.readyS = +((Date.now() - t0) / 1000).toFixed(1); r.readyMB = +(bytes / 1e6).toFixed(1);
     await p.shot(`${out}/${name}-menu.jpg`); r.clicked = await p.evaluate(m.start); for (let i = 0; m.playing && i < 160 && !await p.evaluate(m.playing).catch(() => false); i++) await sleep(300);
     await sleep(9000); if (opt('slow')) { await p.send('Emulation.setCPUThrottlingRate', { rate: +opt('slow') }); await sleep(4000); } await p.shot(`${out}/${name}-play.jpg`);
+    // How fast this machine is right now: a fixed sum, timed before and after. `norm` is the work per frame corrected to the
+    // machine these numbers were first taken on, so two runs can be compared though the computer was busier in one.
+    const cal = () => p.evaluate(`(()=>{const v=[];for(let k=0;k<9;k++){const t=performance.now(),a=new Float32Array(4096);let x=1.1;for(let i=0;i<2e6;i++){x=x*1.0000001+a[i&4095]*.5;a[(i*7)&4095]=x;}v.push(performance.now()-t);}return v.sort((a,b)=>a-b)[4];})()`);
+    const cal0 = await cal();
     await p.send('Profiler.enable'); await p.send('Profiler.setSamplingInterval', { interval: 500 }); await p.send('Profiler.start');
     const f = await p.evaluate(`new Promise(res=>{const d=[];let last=0;__draws=0;__work.length=0;const end=performance.now()+${secs * 1000};(function f(t){if(last)d.push(t-last);last=t;t<end?requestAnimationFrame(f):res({d,draws:__draws,work:__work});})(performance.now());})`);
     const { profile } = await p.send('Profiler.stop'); fs.writeFileSync(`${out}/${name}.cpuprofile`, JSON.stringify(profile));
     Object.assign(r, { fps: +(1000 * f.d.length / f.d.reduce((a, b) => a + b, 0)).toFixed(1), gap: { med: q(f.d, .5), p95: q(f.d, .95), worst: q(f.d, 1), over33: f.d.filter(x => x > 34).length }, work: { med: q(f.work, .5), p95: q(f.work, .95), worst: q(f.work, 1) }, draws: Math.round(f.draws / Math.max(1, f.d.length)), cpu: top(profile) });
+    r.cal = +((cal0 + await cal()) / 2).toFixed(1); r.norm = +(r.work.med * 14 / r.cal).toFixed(1);
     r.heapMB = await p.evaluate(`Math.round(performance.memory.usedJSHeapSize/1e6)`);
   })(), sleep(240000).then(() => { throw Error('took over 4 minutes'); })]); } catch (e) { r.error = e.message.slice(0, 300); await p.shot(`${out}/${name}-error.jpg`).catch(() => {}); }
   Object.assign(r, { totalMB: +(bytes / 1e6).toFixed(1), requests: reqs, kindsMB: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, +(v / 1e6).toFixed(1)])), big: (r.big || []).sort((a, b) => b[0] - a[0]).slice(0, 8), missing: [...new Set(missing)].slice(0, 12), problems: [...new Set(p.problems)].slice(0, 8) });

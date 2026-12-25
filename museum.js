@@ -52,7 +52,7 @@ window.createMuseum=function createMuseum(T,pockets,{onChange=()=>{},camera=null
    // Walking up to the pavilion streams Hall A (pictures, its sculptures) as if you were standing just inside,
    // so crossing the threshold needs no loading screen and nothing arrives in front of you: within 40 m of the door it
    // starts (before the doorway draws the inside, at 30 m), beyond 55 m it lets go again. app.js compiles what arrives.
-   const r=place.toReal(camPos),door=Math.hypot(r.x,r.z);previewing=!inside&&door<(previewing?55:40);
+   const r=place.toReal(camPos),door=Math.hypot(r.x,r.z);previewing=!inside&&door<(previewing?55:40)&&!document.body.classList.contains('fight-night');// nothing streams in during a bout
    // The graffiti (out of sight from the door) only in the last 12 m: Eden's spawn is inside the 40 m preview.
    const close=inside||previewing&&door<12;
    if(inside||previewing){loadSculptures();loadExhibition();}if(close)loadGraffiti();

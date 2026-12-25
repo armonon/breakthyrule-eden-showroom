@@ -1067,7 +1067,8 @@
   const pickKey=keys=>{const have=keys.filter(k=>recorded?.has(k));return have.length?have[Math.random()*have.length|0]:null;};
   window.btrSfx=(key,opts={})=>{const c=sfx.init();if(!c||!recorded?.has(key))return false;if(c.state==='suspended'){c.resume().catch(()=>{});return true;}return recorded.play(key,opts);};
   const playerVoice=()=>window.btrPlayerVoice?.()||'m';
-  window.btrSfx.warm=keys=>recorded?.warm(keys);
+  // Building the sound rig takes a tenth of a second on a phone: done here, as a game opens, not at the first cheer.
+   window.btrSfx.warm=keys=>{if(navigator.userActivation?.hasBeenActive!==false)sfx.init();return recorded?.warm(keys);};
 
   /* ------------------------------------------------------------ HUD */
   function buildHUD(){
@@ -2101,7 +2102,7 @@
    gunLabel:(id,vid)=>{const v=variantOfSpec(id,vid),b=BASE_STATS[id]||{};return v?v.name+' · '+v.kind:b.name+' · '+b.kind;},
    worldHits:(o2,d,f)=>{build();return worldHits(o2,d,f);},groundAt:(x,z,y)=>{build();return groundAt(x,z,y);},
    // Touch screens (touch-controls.js): no pointer lock; look, fire, melee and zoom come from on-screen controls.
-   setTouch(on){touchMode=!!on;configureAssist();hud?.update();},
+   setTouch(on){if(touchMode===!!on)return;touchMode=!!on;configureAssist();hud?.update();},
    touchLook(dx,dy){if(!armed||!o.canAct())return;
     // A swipe away from the assisted target hands control back to the thumb (see the pull above).
     awayFrom(dx);

@@ -17,21 +17,37 @@
    for(const child of scene.children){if(!names.includes(child.name))continue;
     child.traverse(o=>{if(o===child)return;if(!seen.has(o)){if(!o.matrixAutoUpdate){own.add(o);seen.set(o,null);return;}const s=new Float64Array(10);snap(o,s);seen.set(o,{s,since:null,frozen:false});}
      if(!own.has(o))tracked.add(o);});}
-   stats.tracked=tracked.size;
+   stats.tracked=tracked.size;markStill();
   }
+  // Where everything under an object is frozen, Three need not walk that branch at all: its matrices cannot have
+  // changed. The branch is walked again as soon as something in it is found moved, is added to it, or its parent moves.
+  // Branches holding bones, cameras or objects that manage their own matrix are always walked.
+  function markStill(){
+   stats.still=0;const solid=o=>{let ok=!own.has(o)&&!!seen.get(o)?.frozen&&!o.isBone&&!o.isSkinnedMesh&&!o.isCamera;const kids=[];
+     for(const c of o.children){const s=solid(c);kids.push([c,s]);if(!s)ok=false;}
+     if(ok)for(const [c] of kids)c.__still=false;else for(const [c,s] of kids)if(s&&c.children.length)still(c);
+     return ok;};
+   for(const child of scene.children)if(names.includes(child.name))solid(child);
+  }
+  function still(o){stats.still++;o.__still=true;if(o.__stillWalk)return;o.__stillWalk=true;const base=o.updateMatrixWorld;
+   o.updateMatrixWorld=function(force){if(this.__still&&!force&&!this.matrixWorldNeedsUpdate)return;return base.call(this,force);};}
+  const stir=o=>{for(let q=o;q;q=q.parent)if(q.__still)q.__still=false;};
+  const add=T.Object3D.prototype.add;T.Object3D.prototype.add=function(){stir(this);return add.apply(this,arguments);};
   // A hidden world (the museum, the library, the amphitheater while you are in Beyond Eden) is not drawn, but Three
   // still walked it and recomposed every matrix in it each frame. Its root now skips that while hidden and refreshes
   // the whole subtree the frame it shows again. A forced call (someone asking for exact matrices) still goes through.
-  const keepWalking=new Set(['Player body']);
+  const keepWalking=new Set(['Player body']),POOLS=new Set(['Arena','Combat effects','Eden combat range']);
   function skipHidden(o){if(o.__skipHidden||o.isCamera||keepWalking.has(o.name))return;o.__skipHidden=true;let stale=false;const base=o.updateMatrixWorld;
    o.updateMatrixWorld=function(force){if(!this.visible&&!force){stale=true;return;}if(stale){stale=false;force=true;}return base.call(this,force);};}
   return {
    update(time){
     const t=time/1000;if(t<next)return;next=t+every;
     for(const child of scene.children)skipHidden(child);
-    if(lastScan<0||t-lastScan>2){lastScan=t;rescan();}
+    if(lastScan<0||t-lastScan>2){lastScan=t;rescan();
+     // The same for pools of things that come and go (loot and its gun models, sparks, targets), two levels down.
+     for(const root of scene.children)if(POOLS.has(root.name))for(const a of root.children){skipHidden(a);for(const b of a.children)skipHidden(b);}}
     for(const o of tracked){const e=seen.get(o);if(!e)continue;
-     if(e.frozen){if(!same(o,e.s)){o.matrixAutoUpdate=true;e.frozen=false;e.since=t;snap(o,e.s);stats.thawed++;}continue;}
+     if(e.frozen){if(!same(o,e.s)){o.matrixAutoUpdate=true;e.frozen=false;e.since=t;snap(o,e.s);stir(o);stats.thawed++;}continue;}
      if(!same(o,e.s)){snap(o,e.s);e.since=t;continue;}
      if(e.since===null)e.since=t;
      if(t-e.since>=settle){o.updateMatrix();o.matrixAutoUpdate=false;e.frozen=true;stats.frozen++;}}
