@@ -221,7 +221,7 @@ function spectrum(root,ctx){
 function water(root,ctx){
  root.classList.add('ge-water');
  const its=ctx.items,n=its.length,canvas=h('canvas',{className:'ge-ripples'});root.append(canvas);
- const fl=its.map((it,i)=>{const el=h('div',{className:'ge-float'},img(it),h('img',{className:'ge-refl',src:it.thumb,alt:'',draggable:false,loading:'lazy'}));root.append(el);el.onclick=()=>ctx.open(it);
+ const fl=its.map((it,i)=>{const el=h('div',{className:'ge-float'},img(it),h('img',{className:'ge-refl',alt:'',draggable:false,loading:'lazy',src:it.thumb}));root.append(el);el.onclick=()=>ctx.open(it);
   el.addEventListener('pointerenter',()=>{hover=F;view.wake();});const F={it,i,el,x:0,y:0,lift:0,ph:jitter(i)*TAU,dy:0};el.addEventListener('pointerleave',()=>{if(hover===F)hover=null;});return F;});
  let W,H,s=80,rip=[],last=0,hover=null,g=canvas.getContext('2d');
  function resize(){({W,H}=ctx.size());canvas.width=W;canvas.height=H;const cols=Math.ceil(Math.sqrt(n*W/(H-40)*1.1)),rows=Math.ceil(n/cols);s=Math.min(W/cols,(H-40)/rows)*1.0;

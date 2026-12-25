@@ -8,10 +8,16 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
  const dummy=new T.Object3D(),leafTint=new T.Color();
  function noise(index,n,salt=0){let v=Math.imul(index+17,73856093)^Math.imul(n+11,19349663)^Math.imul(salt+7,83492791);v=Math.imul(v^(v>>>16),0x45d9f3b);return ((v^(v>>>16))>>>0)/4294967296;}
  function stamp(mesh,index,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);}
+ // The garden's bark is tinted for daylight: under a full moon it made pale, plain posts. At night it is darker and more
+ // contrasted, with the root in the ground's shade and the top in the crown's.
+ const nightBark=bark.clone();nightBark.color.set(0x8a7f70);
+ nightBark.onBeforeCompile=sh=>{sh.vertexShader='varying float vTrunkY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTrunkY=position.y;');
+  sh.fragmentShader='varying float vTrunkY;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=clamp(dot(diffuseColor.rgb,vec3(.333))*9.,.3,1.5)*mix(.45,1.,smoothstep(0.,.9,vTrunkY))*mix(1.,.4,smoothstep(1.7,3.2,vTrunkY));');};
+ nightBark.customProgramCacheKey=()=>'night-bark-1';
  for(const section of sections){
   const root=new T.Group();root.name='Night road woodland';section.add(root);
   // Woodland uses the garden's tree and fern templates (eden-flora.js); one wood + one leaf mesh per template.
-  const trees=forest.trees.map(kind=>({kind,wood:new T.InstancedMesh(kind.wood,kind.woodMaterial||bark,68),leaves:new T.InstancedMesh(kind.foliage,kind.material,68)})),brush=new T.InstancedMesh(forest.fern.geometry,forest.fern.material,120);
+  const trees=forest.trees.map(kind=>({kind,wood:new T.InstancedMesh(kind.wood,kind.woodMaterial||nightBark,68),leaves:new T.InstancedMesh(kind.foliage,kind.material,68)})),brush=new T.InstancedMesh(forest.fern.geometry,forest.fern.material,120);
   for(const mesh of [...trees.flatMap(t=>[t.wood,t.leaves]),brush]){mesh.receiveShadow=true;root.add(mesh);}
   const part={section,root,trees,brush,index:0};parts.push(part);section.userData.nightPart=part;
  }

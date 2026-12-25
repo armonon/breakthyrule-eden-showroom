@@ -10,7 +10,7 @@
  window.siteEl=el;
 
  const header=el('header',{className:'site-top'});
- const logo=(cls)=>el('img',{className:'site-logo '+cls+(cls==='in-footer'?' btr-logo-night-image':''),src:cls==='in-footer'?'/assets/brand/logo-night-720.webp':'/assets/brand/logo-480.webp',alt:'BreakThyRule, anonymous archive',width:1400,height:381});
+ const logo=(cls)=>el('img',{...(cls==='in-footer'?{loading:'lazy',decoding:'async'}:{}),className:'site-logo '+cls+(cls==='in-footer'?' btr-logo-night-image':''),src:cls==='in-footer'?'/assets/brand/logo-night-720.webp':'/assets/brand/logo-480.webp',alt:'BreakThyRule, anonymous archive',width:1400,height:381});
  const brand=el('a',{className:'brand'},logo('in-header'));brand.href='/';
  brand.setAttribute('aria-label','Break Thy Rule home');
  const nav=el('nav',{className:'tabs'});nav.setAttribute('aria-label','Main');
@@ -69,7 +69,7 @@
    if(posts===null){list.replaceChildren(el('li',{className:'empty',textContent:'Your saved notes could not be read. Existing notes have not been changed.'}));return;}
    list.replaceChildren(...posts.filter(p=>p&&typeof p.text==='string').slice().reverse().map(p=>el('li',{},
     el('div',{className:'post-meta'},el('strong',{textContent:p.name}),el('time',{textContent:new Date(p.at).toLocaleString()})),
-    el('p',{textContent:p.text}),p.image?el('img',{src:p.image,alt:'Shared by '+p.name,loading:'lazy'}):null)));
+    el('p',{textContent:p.text}),p.image?el('img',{alt:'Shared by '+p.name,loading:'lazy',src:p.image}):null)));
    if(!posts.length)list.append(el('li',{className:'empty',textContent:'No posts yet. Start the thread.'}));
   }
   async function shrink(f){

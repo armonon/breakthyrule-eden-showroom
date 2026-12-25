@@ -34,10 +34,10 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
    // Sunlight glancing off a card is as strong as its own colour and turned lit leaves into flat tan paper: keep a trace of it.
    shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    reflectedLight.directSpecular*=.18;reflectedLight.indirectSpecular*=.45;`);
-   // Beyond Eden's night (beyondBake, eden-baked-light.js; nothing here runs in Eden): leaves lose most of their colour in
-   // the dark, lamplight comes through them from behind, and a card about to fill the lens is thinned away.
-   if(!document.body?.classList.contains('expedition-entry'))shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`if(beyondBake.x>0.){float edenD=length(vViewPosition);if(edenD<1.3&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.45,1.3,edenD))discard;
-     float edenL=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(edenL)*vec3(.98,1.,.80),diffuseColor.rgb,.5)*.66,beyondBake.x);}
+   // A card about to fill the lens is thinned away, everywhere. Beyond Eden's night (beyondBake, eden-baked-light.js; this
+   // does not run in Eden): leaves lose most of their colour in the dark and lamplight comes through them from behind.
+   if(!document.body?.classList.contains('expedition-entry'))shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`{float edenD=length(vViewPosition),edenFar=beyondBake.x>0.?1.3:1.9;if(edenD<edenFar&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.45,edenFar,edenD))discard;}
+   if(beyondBake.x>0.){float edenL=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(edenL)*vec3(.98,1.,.80),diffuseColor.rgb,.5)*.66,beyondBake.x);}
    #include <alphatest_fragment>`).replace('#include <aomap_fragment>',`#if NUM_POINT_LIGHTS > 0
    if(beyondBake.x>0.){vec3 edenP=-vViewPosition;for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 edenT=pointLights[i].position-edenP;float edenR=length(edenT);if(edenR>15.)continue;edenT/=edenR;
      float edenThin=.35*max(-dot(normal,edenT),0.)+.5*pow(max(dot(normalize(edenP),edenT),0.),6.);
@@ -259,12 +259,31 @@ window.createEdenFlora=function(T,garden,{bark,openGround,mobile=false,heroModel
  const lilac=new T.Color(0xc9a6ff);
  // between() is still drawn once per tree, as the old turn was, so the shared random stream (and every later planting) is unchanged.
  const spotMatrices=jacarandaSpots.map(t=>{between(0,6.28);return treeMatrix(t.x,t.z,t.s);});
- const jacarandaReady=window.showroomAssets.model('/assets/flora/jacaranda.glb?v=2').then(gltf=>{
+ // The card tree's own wood was cut down until its lower forks came apart into slabs under a small, nearly black picture.
+ // It is only the stand-in: jacaranda-wood.glb (tools/pipeline/build-jacaranda-wood.py) is the whole trunk and the main
+ // limbs of the same scan. woodSkin lays the garden's photographic bark over it from three sides in the tree's own
+ // space, so neither needs a layout, with relief from the same picture.
+ function woodSkin(){
+  const m=new T.MeshStandardMaterial({roughness:.95}),barkPhoto={value:bark.map};
+  m.onBeforeCompile=sh=>{sh.uniforms.barkPhoto=barkPhoto;
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWoodP,vWoodN;').replace('#include <begin_vertex>','#include <begin_vertex>\n vWoodP=position;vWoodN=normal;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWoodP,vWoodN;uniform sampler2D barkPhoto;float woodH;')
+    .replace('#include <map_fragment>',`#include <map_fragment>
+     {vec3 w=pow(abs(normalize(vWoodN)),vec3(4.));w/=w.x+w.y+w.z;vec3 q=vWoodP*vec3(.95,.8,.95);
+     vec3 skin=texture2D(barkPhoto,q.zy).rgb*w.x+texture2D(barkPhoto,q.xy+.37).rgb*w.z+texture2D(barkPhoto,q.xz+.71).rgb*w.y;
+     woodH=dot(skin,vec3(.333));diffuseColor.rgb*=skin*vec3(1.3,1.18,1.03);}`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     {vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1),h=woodH*.07;
+     vec3 grad=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(abs(det)*normal-grad*smoothstep(26.,5.,length(vViewPosition)));}`);};
+  m.customProgramCacheKey=()=>'eden-wood-skin-1';return m;
+ }
+ const woodReady=window.showroomAssets.model('/assets/flora/jacaranda-wood.glb').then(g=>{let o;g.scene.traverse(c=>{if(c.isMesh)o=c;});return o.geometry;}).catch(error=>{console.warn('Jacaranda wood unavailable; keeping the coarse one',error);return null;});
+ const jacarandaReady=Promise.all([window.showroomAssets.model('/assets/flora/jacaranda.glb?v=2'),woodReady]).then(([gltf,wood])=>{
   gltf.scene.updateMatrixWorld(true);let woodMesh,leafMesh;
   gltf.scene.traverse(o=>{if(o.isMesh){if(/leaves/.test(o.name)||o.material.transparent||o.material.alphaTest)leafMesh=o;else woodMesh=o;}});
   const geometry=o=>o.geometry.clone().applyMatrix4(o.matrixWorld);
   jacaranda.wood=geometry(woodMesh);jacaranda.leaves=geometry(leafMesh);
-  jacaranda.woodMaterial=new T.MeshStandardMaterial({map:woodMesh.material.map,roughness:.92,color:new T.Color(2.3,2.05,1.7)}); // the scan is nearly black; in shade a trunk was a silhouette
+  jacaranda.woodMaterial=woodSkin();if(wood)jacaranda.wood=wood;
   jacaranda.leafMaterial=windMaterial({map:leafMesh.material.map,alphaTest:.5,roughness:.78,emissive:0x23300f,emissiveIntensity:.12},{sway:.045,flutter:.02});
   const n=jacarandaSpots.length;
   const nearWood=new T.InstancedMesh(jacaranda.wood,jacaranda.woodMaterial,n),nearLeaves=new T.InstancedMesh(jacaranda.leaves,jacaranda.leafMaterial,n);

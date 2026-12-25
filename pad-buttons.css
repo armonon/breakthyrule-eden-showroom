@@ -95,3 +95,6 @@ body.fight-night #fight-pad [data-fight=q]{grid-area:3/2/5/4;--hi:#b9ee6a;--mid:
  body:not(.touch-arena) #bag-launcher{top:142px}
  body.entry-touch #bag-launcher{top:64px;left:auto;right:max(16px,env(safe-area-inset-right))}
  #touch-controls.tc-arena .tc-melee[data-xb]{bottom:calc(174px + env(safe-area-inset-bottom))}}
+/* A short phone has no room for the bag above HIT: it stands beside BUY. */
+@media(pointer:coarse) and (max-height:400px) and (orientation:landscape){
+ body.battle-on.touch-arena #world>#bag-launcher{top:calc(54px + env(safe-area-inset-top));right:calc(94px + env(safe-area-inset-right))}}
