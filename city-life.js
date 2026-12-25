@@ -1020,7 +1020,7 @@ window.createCityLife=function(T,parent,o={}){
   if(s!==shownStars){shownStars=s;hudEl.style.display=s?'block':'none';hudEl.textContent='★'.repeat(s)+'☆'.repeat(5-s);hudEl.setAttribute('aria-label',s+' wanted stars');}
   const near=!car&&root.visible?nearestCar(you.x,you.z):null,touch=!!host().touch?.();
   const text=car?(touch?'Get out':'E  Get out'):near?(touch?'Get in':'E  '+(near.lane?'Take the car':'Get in')):'';
-  const show=!!text&&(touch||!car||Math.abs(car.v)<1);promptEl.style.bottom=touch?'34%':'22%';// above the touch buttons
+  const show=!!text&&(touch||!car||Math.abs(car.v)<1);promptEl.style.bottom=touch?'34%':document.getElementById('btr-caption')?.classList.contains('on')?'calc(17% + 78px)':'22%';// above the touch buttons, and clear of a spoken line
   if(text!==shownPrompt||promptEl.style.display!==(show?'block':'none')){shownPrompt=text;promptEl.textContent=text;promptEl.style.display=show?'block':'none';}
  }
 

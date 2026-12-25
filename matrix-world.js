@@ -363,7 +363,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
       if(mxTail>.01){float mxId=step(.5,mxBit(-mxCell.y+mxCell.x*64.));vec2 mxF=clamp(fract(mxP),.08,.92);float mxG=texture2D(mxKit,(vec2(mxId,0.)+vec2(mxF.x,1.-mxF.y))/8.).r;totalEmissiveRadiance+=${GREEN}*mxG*mxTail*.5*mxOn;}}}}`:''}`:''));
    if(lit){f='uniform vec4 mxRoomLamp,mxRoomBox;\n'+f.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     // (after the district's baked light, which would otherwise shade the lamp away as if it hung outdoors)
-    if(mxRoomLamp.w>0.){vec2 mxIn=mxRoomBox.zw-abs(vMx.xz-mxRoomBox.xy);float mxInd=smoothstep(-.05,.25,min(mxIn.x,mxIn.y));
+    if(mxRoomLamp.w>0.){vec2 mxIn=mxRoomBox.zw-abs(vMx.xz-mxRoomBox.xy);float mxInd=smoothstep(-.6,-.3,min(mxIn.x,mxIn.y));
      if(mxInd>0.){vec3 mxTo=mxRoomLamp.xyz-vMx;float mxDi=max(length(mxTo),.6),mxDt=dot(normal,normalize((viewMatrix*vec4(mxTo,0.)).xyz));
       // straight light, and what the pale walls hand round into the corners the lamp does not see
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-metalnessFactor*.7)*RECIPROCAL_PI*vec3(1.,.565,.254)*mxRoomLamp.w*mxInd*(max(mxDt,0.)*pow(mxDi,-1.6)*pow2(saturate(1.-pow4(mxDi/16.)))+.03+.03*max(mxDt,0.));}}`);}
@@ -373,7 +373,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx18'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx19'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){

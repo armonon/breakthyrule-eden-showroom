@@ -280,7 +280,10 @@
    k.B(m.iron,0,.55,0,1.6,.3,.5);for(const x of [-.95,.95])k.B(m.iron,x,.7,0,.15,.9,.25);const arm=k.sub(0,.85,0);k.C(m.brass,0,0,0,.28,.28,.7,24,0,0,PI/2,arm);for(let i=0;i<12;i++){const a=i*PI/6;k.B(new T.MeshStandardMaterial({color:0x8a4a2a,metalness:.7,roughness:.4,alphaTest:1e-4}),0,Math.cos(a)*.285,Math.sin(a)*.285,.66,.03,.04,a,0,0,arm);}
    k.C(m.iron,0,0,0,.04,.04,2.1,8,0,0,PI/2,arm);const pul=k.sub(1.1,.85,0);k.C(m.oak,0,0,0,.25,.25,.15,20,0,0,PI/2,pul);
    return {group:k.g,live:k.sub(),parts:[arm,pul],tick:(t)=>{arm.rotation.x=t*6;pul.rotation.x=t*6;}};},
-  lens(T,m){const k=kit(T,'great lamp');k.B(m.iron,0,.5,0,1,1,1);k.L(m.brass,[[.55,0],[.6,0],[.6,.06],[.52,.08]],0,1,0,24);const core=k.S(m.lamp,0,1.75,0,.18);core.name='Model great lamp core';
+  lens(T,m){const k=kit(T,'great lamp');// an oak cabinet to stand on: iron foot, cornice, a raised panel and brass beading on every side
+   k.B(m.iron,0,.06,0,1.1,.12,1.1);k.B(m.oak,0,.51,0,.94,.8,.94);k.B(m.oak,0,.95,0,1.08,.1,1.08);k.B(m.iron,0,.9,0,1,.03,1);
+   for(let i=0;i<4;i++){const s=k.sub(0,.51,0);s.rotation.y=i*PI/2;k.B(m.darkwood,0,0,.475,.66,.54,.02,0,0,0,s);k.B(m.oak,0,0,.49,.5,.38,.02,0,0,0,s);for(const y of [-.28,.28])k.B(m.brass,0,y,.485,.68,.015,.02,0,0,0,s);for(const x of [-.335,.335])k.B(m.brass,x,0,.485,.015,.56,.02,0,0,0,s);}
+   k.L(m.brass,[[.55,0],[.6,0],[.6,.06],[.52,.08]],0,1,0,24);const core=k.S(m.lamp,0,1.75,0,.18);core.name='Model great lamp core';
    for(let i=0;i<9;i++){const y=1.12+i*.13,r=.62-Math.abs(i-4)*.06;k.at(new T.Mesh(new T.TorusGeometry(r,.05,4,28),m.glass),0,y,0,PI/2);}
    k.L(m.brass,[[0,0],[.6,0],[.45,.2],[.12,.3],[.06,.45],[0,.5]],0,2.3,0,16);for(let i=0;i<6;i++){const a=i*PI/3;k.C(m.brass,Math.cos(a)*.64,1.65,Math.sin(a)*.64,.015,.015,1.3,6);}return {group:k.g,core};},
   reel(T,m){const k=kit(T,'cable reel');for(const z of [-.25,.25])k.C(m.oak,0,.45,z,.45,.45,.05,20,PI/2,0,0);k.C(new T.MeshStandardMaterial({color:0x2a2420,roughness:.7,alphaTest:1e-4}),0,.45,0,.32,.32,.45,20,PI/2,0,0);return k.g;},
