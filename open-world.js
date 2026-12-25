@@ -52,7 +52,7 @@ if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  if(DARK)post.set({rays:0,flare:0,glare:0,haze:0});/* nothing in the dead city shines for them to work on */
  atmosphere?.set({dust:0,fireflies:DARK?0:q.air,cones:DARK?0:q.air,life:DARK?0:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
  // The same automatic quality control as the expedition: resolution steps down first, then the costly effects go.
- quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone||DARK?1:1.25)/* by torchlight nobody sees the difference, and nothing has to be resized in play */,...(phone?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){G.edenGraphics.shedNext(post,atmosphere);}})||null;
+ quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone||DARK?1:1.25)/* by torchlight nobody sees the difference, and nothing has to be resized in play */,...(phone?{min:.5,warmupFrames:90,pressureFrames:24,remember:'btr-sharpness',place:'openworld'}:{}),onFloor(){G.edenGraphics.shedNext(post,atmosphere);}})||null;
 }
 
 /* -------------------------------------------------------- generated land */

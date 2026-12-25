@@ -19,6 +19,7 @@ import { TUNE } from '/cowninja/config.js';
 import { createNav } from '/cowninja/nav.js';
 import { cowIdentity, temperOf } from '/cowninja/names.js';
 
+const SEEN = matchMedia?.('(pointer: coarse)').matches ? 75 : 150;   // how far off a cow is still drawn
 export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent: report = () => {} }) {
   // The last few events, for playtests and the console (cowNinja.herd.events).
   let clock = 0;
@@ -324,7 +325,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       const run = Math.min(1, c.speed / 15), moving = Math.min(1, c.speed / 1.2);
       c.gait += dt * (.5 + c.speed * .19) * moving;
       c.model.group.position.set(c.p.x, Math.abs(Math.sin(c.gait * Math.PI * 2)) * .05 * run, c.p.z); c.model.group.rotation.y = -c.yaw; c.model.group.rotation.z = -c.turn * .12 * run;
-      const far = focus ? Math.hypot(c.p.x - focus.x, c.p.z - focus.z) : 0, grp = c.model.group; grp.visible = far < 150;
+      const far = focus ? Math.hypot(c.p.x - focus.x, c.p.z - focus.z) : 0, grp = c.model.group; grp.visible = far < SEEN;
       // The eyes are a mesh of their own, a few centimetres across: beyond 45 m of the camera they are less than a pixel.
       if (c.model.eyes?.length) { const ex = eye ? c.p.x - eye.x : 0, ez = eye ? c.p.z - eye.z : 0, shown = eye ? ex * ex + ez * ez < 2025 : far < 45; for (const m of c.model.eyes) m.visible = shown; }
       // Far off (not animated), a cow's matrices are brought up to date every fourth frame, staggered across the herd.

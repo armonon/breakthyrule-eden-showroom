@@ -12,6 +12,7 @@ import { gameSeconds } from '/cowninja/clock.js';
 const SEE = 24, SEE_COS = Math.cos(1.05), HEAR = 13, RAM_SPEED = 5.5;
 const LOOKS = ['harbor', 'boulevard', 'coast', 'midnight', 'boulevard', 'harbor'];
 
+const PHONE = matchMedia?.('(pointer: coarse)').matches;   // phones work out far poses less often
 export function createFarmers({ scene, physics, world, cow, blood, onEvent, target = null }) {
   const cube = new THREE.BoxGeometry(1, 1, 1), C = window.GardenCharacter;
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .4, metalness: .8 }), shaftWood = new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: .8 });
@@ -253,7 +254,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       if (f.person) { if (f.shadowed !== f.person.skeleton && f.person.skeleton) { f.shadowed = f.person.skeleton; f.person.root.traverse(o => { if (o.isSkinnedMesh) o.castShadow = true; }); }
         // Something caught his attention: the head goes there first, before the feet do (the place he last saw or heard you).
         if (f.person.motion.lookAt) { const h = f.heard, on = f.alert > .12 && h && time - h.at < 3; f.person.motion.lookAt(on ? (f.lookPoint ??= new THREE.Vector3()).set(h.x, 1.45, h.z) : null); }
-        f.lodDt = (f.lodDt || 0) + dt; f.lodN = (f.lodN || 0) + 1; if (dist < 45 || f.lodN % 3 === 0) { f.person.motion.update(f.lodDt); f.lodDt = 0; } }
+        f.lodDt = (f.lodDt || 0) + dt; f.lodN = (f.lodN || 0) + 1; if (f.lodN % (dist < (PHONE ? 14 : 45) ? 1 : PHONE && dist < 30 ? 2 : PHONE ? 4 : 3) === 0) { f.person.motion.update(f.lodDt); f.lodDt = 0; } }
       f.fork.rotation.x = f.state === 'chase' ? -.1 : .9; f.fork.position.z = -.2 - (f.strike > 1 ? (f.strike - 1) * 2.2 : 0);
     }
   }

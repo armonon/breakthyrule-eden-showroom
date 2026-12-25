@@ -667,7 +667,7 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
     qq.setFromAxisAngle(up,p.yaw);vs.set(p.scale,p.scale,p.scale);m4.compose(vp.set(p.x,p.y-(p.sink||0),p.z),qq,vs);k.mesh.setMatrixAt(n,m4);
     A[n*4]=p.start;A[n*4+1]=p.len;A[n*4+2]=p.rate;A[n*4+3]=p.phase;if(p.prev&&k.u.uTime.value-p.fadeAt<p.fadeFor){k.aPrev.array.set(p.prev,n*4);k.aFade.array[n*2]=p.fadeAt;k.aFade.array[n*2+1]=p.fadeFor;}else{k.aFade.array[n*2]=-9;k.aFade.array[n*2+1]=1;}L[n*3]=p.light[0];L[n*3+1]=p.light[1];L[n*3+2]=p.light[2];k.aHide.array[n]=hide;k.aKey.array.set(p.key,n*3);k.aKeyDir.array.set(p.keyDir,n*3);
     if(hide<.5&&blobN<blobMesh.instanceMatrix.count){vs.set(.62*p.scale,1,.45*p.scale);m4.compose(vp.set(p.x,p.y+.02,p.z),qq,vs);blobMesh.setMatrixAt(blobN++,m4);}}
-   for(const k of kinds){k.mesh.count=k.n;k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aPrev.needsUpdate=true;k.aFade.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
+   for(const k of kinds){k.mesh.count=k.n;k.shown=(k.shown||0)+1;if(!(k.mesh.visible=k.n>0||k.shown<240))continue;/* nobody of this kind near: no draw, nothing to send (the first seconds draw it empty, so its shader is ready) */k.mesh.instanceMatrix.needsUpdate=true;k.aAnim.needsUpdate=true;k.aPrev.needsUpdate=true;k.aFade.needsUpdate=true;k.aLight.needsUpdate=true;k.aHide.needsUpdate=true;k.aKey.needsUpdate=true;k.aKeyDir.needsUpdate=true;}
    // static light pools
    let g=0;for(const s of staticGlows){if(s[6])continue;const dx=s[0]-cam.x,dz=s[1]-cam.z;if(dx*dx+dz*dz>90*90)continue;qq.setFromAxisAngle(up,s[4]);vs.set(s[2],1,s[3]);s[7]??=ground(s[0],s[1])+.04;m4.compose(vp.set(s[0],s[7],s[1]),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.copy(s[5]).multiplyScalar(.45));g++;}
    if(carMesh){let n=0;const L=carMesh.carLight.array;
@@ -682,8 +682,8 @@ vec3 nuPose(vec4 a){float f=mod(uTime*a.z+a.w,a.y),f0=floor(f);int b=int(a.x+f0)
       vs.set(2.4,1,1.6);m4.compose(vp.set(c.x-fx*(carLen*.5+.6),c.y+.05,c.z-fz*(carLen*.5+.6)),qq,vs);glowMesh.setMatrixAt(g,m4);glowMesh.setColorAt(g,glowCol.setRGB(.45+c.brake*.4,.02,.01));g++;}
      n++;}
     carMesh.count=n;carMesh.instanceMatrix.needsUpdate=true;carMesh.carLight.needsUpdate=true;if(carMesh.instanceColor)carMesh.instanceColor.needsUpdate=true;}
-   glowMesh.count=g;glowMesh.instanceMatrix.needsUpdate=true;if(glowMesh.instanceColor)glowMesh.instanceColor.needsUpdate=true;
-   blobMesh.count=blobN;blobMesh.instanceMatrix.needsUpdate=true;
+   glowMesh.count=g;glowMesh.visible=g>0;glowMesh.instanceMatrix.needsUpdate=true;if(glowMesh.instanceColor)glowMesh.instanceColor.needsUpdate=true;
+   blobMesh.count=blobN;blobMesh.visible=blobN>0;blobMesh.instanceMatrix.needsUpdate=true;
   }
   let blobN=0;const LIGHT_K=3.6,KEY_K=.95,PEOPLE_FLOOR=.16;const dirV=new T.Vector3(),mv=new T.Vector3(),mt=new T.Vector3();
   let signsPlaced=false,lastT=0,crowdGain=0;

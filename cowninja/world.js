@@ -184,7 +184,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       const mats = placements.map(p => new THREE.Matrix4().multiplyMatrices(p, m.matrixWorld)), at = placements.map(p => [p.elements[12], p.elements[14]]);
       const im = new THREE.InstancedMesh(m.geometry, m.material, mats.length); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; root.add(im);
       const xz = new Float32Array(at.length * 2); at.forEach((a, i) => { xz[i * 2] = a[0]; xz[i * 2 + 1] = a[1]; });
-      im.visible = false; scatterSets.push({ im, mats, xz, r2: reach * reach, n2: near * near }); });
+      im.visible = false; scatterSets.push({ im, mats, xz, r2: reach * reach * (quality >= 3 ? .4 : 1), n2: near * near }); });
   }
   // Refilled when the camera has moved a few metres or turned: copies within reach and inside a wedge a little wider
   // than the view (everything close by is kept, for the edges of the screen and quick turns).
@@ -216,7 +216,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     const mats = [], xz = new Float32Array(total * 2), rects = new Float32Array(total * 8), local = new THREE.Matrix4(); let n = 0;
     for (const p of per) { local.makeScale(p.s, p.s, p.s).setPosition(p.c);
       for (const at of p.j.placements) { mats.push(new THREE.Matrix4().multiplyMatrices(at, local)); xz[n * 2] = at.elements[12]; xz[n * 2 + 1] = at.elements[14]; rects.set(p.rects[0], n * 8); rects.set(p.rects[1], n * 8 + 4); n++; } }
-    scatterSets.push({ im, mats, xz, r2: reach * reach, n2: near * near, rects, ra, rb });
+    scatterSets.push({ im, mats, xz, r2: reach * reach * (quality >= 3 ? .4 : 1), n2: near * near, rects, ra, rb });
   }
   function updateScatter(focus, now) {
     let cx = focus.x, cz = focus.z, fx = 0, fz = 0, cone = -2;
@@ -234,8 +234,11 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
         s.im.setMatrixAt(n++, s.mats[i]); }
       s.im.count = n; s.im.visible = n > 0; if (n) { s.im.instanceMatrix.needsUpdate = true; if (s.rects) { s.ra.needsUpdate = true; s.rb.needsUpdate = true; } } }
   }
+  // Phones (quality 3): fewer, larger tiles, and everything small stops being drawn sooner. A phone is held back by how
+  // many things are drawn, not by how many triangles they have.
+  const LITE = quality >= 3;
   function instanced(node, placements, { cast = true, tile = 48, detail = true } = {}) {
-    if (!node || !placements.length) return;
+    if (!node || !placements.length) return; if (LITE) tile *= 2;
     node.updateMatrixWorld(true);
     const tiles = new Map(), pos = new THREE.Vector3();
     for (const p of placements) { pos.setFromMatrixPosition(p); const k = Math.floor(pos.x / tile) + ':' + Math.floor(pos.z / tile); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); }
@@ -405,7 +408,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     clouds = null; scene.backgroundNode = painted ? paintedSky() : animeSky(dusk ? 'dusk' : 'rain'); scene.environment = null; scene.environmentIntensity = 0;
     scene.fog = painted ? new THREE.Fog(0xdfe6df, 70, 420) : dusk ? new THREE.Fog(0xb89ab8, 50, 360) : new THREE.Fog(0x8a96a2, 25, 220);
   }
-  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
+  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(quality >= 3 ? 1024 : 2048, quality >= 3 ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
   // painted: a low afternoon sun, long shadows; dusk: the sun on the horizon behind the site; rain: high and dim.
   const moonOffset = painted ? new THREE.Vector3(-70, 34, -46) : dusk ? new THREE.Vector3(30, 14, 70) : rain ? new THREE.Vector3(-20, 70, -10) : new THREE.Vector3(-38, 60, -30);
   moon.position.copy(moonOffset); scene.add(moon, moon.target);
@@ -518,7 +521,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       else if (!g.broken) { const k = Math.min(1, (now - g.openedAt) / 900), ease = 1 - (1 - k) * (1 - k), swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.75;
         for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest + swing * leaf.dirn * ease; }
     }
-    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
+    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (quality >= 3 ? frameNo % 4 === 1 : frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
   }
 
   // ---- static batching. Everything placed on its own (props, kit, posts, bulbs) that shares a material and stands in
@@ -527,7 +530,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   const moving = new Set([...dynamic.map(d => d.mesh), ...gates.flatMap(g => [...g.leaves.map(l => l.hinge), g.post.group])]);
   const batchStats = { before: 0, after: 0 };
   if (new URLSearchParams(location.search).get('batch') !== '0') {
-    const TILE = 40, groups = new Map(), sphere = new THREE.Sphere(), attrKey = g => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize).join(',');
+    const TILE = LITE ? 80 : 40, groups = new Map(), sphere = new THREE.Sphere(), attrKey = g => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize).join(',');
     for (const top of root.children) {
       if (moving.has(top) || top === assets.site || top.isInstancedMesh) continue;
       top.updateMatrixWorld(true);
@@ -571,17 +574,18 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
 
   // ---- detail culling: a prop drawn on its own is hidden beyond about 90 times its radius (never nearer than 35 m),
   // checked whenever the camera has moved a few metres. Loose props are measured where their body is now.
+  const NEAREST = LITE ? 20 : 35, TIMES = LITE ? 42 : 90;
   const details = [], dynHolders = new Map(dynamic.map(d => [d.mesh, d]));
   { const box = new THREE.Box3(), sph = new THREE.Sphere();
     for (const top of root.children) {
       if (top === assets.site || top.name === 'batch' || top.isLight || (top.isInstancedMesh && !top.userData.detail)) continue;
       if (top.isInstancedMesh) {   // a tile of copies: how big one copy is decides the reach; measured from the tile's edge
         if (!top.geometry.boundingSphere) top.geometry.computeBoundingSphere(); const e = new THREE.Matrix4().fromArray(top.instanceMatrix.array, 0);
-        const reach = Math.max(35, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * 90); if (reach > 300) continue;
+        const reach = Math.max(NEAREST, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * TIMES); if (reach > 300) continue;
         const b = top.boundingSphere; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null }); continue;
       }
       root.updateMatrixWorld(true); box.setFromObject(top); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
-      const reach = Math.max(35, sph.radius * 90); if (reach > 300) continue;
+      const reach = Math.max(NEAREST, sph.radius * TIMES); if (reach > 300) continue;
       details.push({ o: top, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
     } }
   // ---- loose props of one kind share a draw. Thirty crates were thirty draws in the picture and in every shadow map

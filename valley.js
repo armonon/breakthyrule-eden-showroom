@@ -15,7 +15,7 @@
  const maxRatio=Math.min(devicePixelRatio||1,mobile?1.6:1.75);let ratio=query.has('ratio')?+query.get('ratio'):maxRatio;
  // The film chain (btr-film.js): HDR, ambient occlusion, bloom, a miniature's shallow focus, grade. ?film=0 draws plainly.
  const film=FILM?window.createBtrFilm(T,renderer,{mobile}):null;
- let view=null;function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(ratio);if(view)view.ratioScale=ratio;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?52:42;camera.updateProjectionMatrix();}
+ let view=null,sized='';function resize(){const w=innerWidth,h=innerHeight;if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);if(view)view.ratioScale=ratio;if(sized!==w+'x'+h){sized=w+'x'+h;renderer.setSize(w,h,false);}camera.aspect=w/h;camera.fov=w<h?52:42;camera.updateProjectionMatrix();}
  addEventListener('resize',resize);resize();
 
  const saved=query.has('new')?null:store.get(KEY);
@@ -124,7 +124,7 @@
  // ------------------------------------------------------------------ the loop
  // The ladder, dearest first: ambient occlusion, then pixels in steps, shadow detail, the focus blur and bloom depth.
  const LADDER=[[1,1,1,1],[1,0,1,1],[.85,0,1,1],[.72,0,1,1],[.72,0,.5,1],[.6,0,.5,0],[.5,0,.5,0]],shadowFull=view.sun.shadow.mapSize.x;
- const pace=query.has('ratio')||!window.createBtrPace?null:window.createBtrPace({levels:LADDER.length,apply(i){const [r,ao,sh,dof]=LADDER[i];ratio=Math.max(mobile?.6:.5,maxRatio*r);resize();
+ const pace=query.has('ratio')||!window.createBtrPace?null:window.createBtrPace({levels:LADDER.length,remember:mobile?'btr-pace-valley':null,apply(i){const [r,ao,sh,dof]=LADDER[i];ratio=Math.max(mobile?.6:.5,maxRatio*r);resize();
    film?.set({ao:ao&&!mobile?1:0,dof:dof?.8:0,levels:dof?(mobile?4:5):3});const m=Math.max(512,shadowFull*sh);if(view.sun.shadow.mapSize.x!==m){view.sun.shadow.mapSize.setScalar(m);view.sun.shadow.map?.dispose();view.sun.shadow.map=null;}}});
  game.film=film;game.pace=pace;
  let last=performance.now(),t=0,clock=0;const frames=[];game.frames=frames;

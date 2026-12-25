@@ -384,23 +384,31 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
  }
 
  // ---- forming: models crystallise out of a cloud of glyphs
- const forming=[],up=[],leaving=[];let pointMaterial=null;
+ // Glyph materials are kept and used again: throwing the last one away threw its shader away too, and the next thing to form
+ // had to compile it afresh in the middle of play.
+ const forming=[],up=[],leaving=[],spare=[];let pointMaterial=null;
+ const retire=p=>{p.removeFromParent();p.geometry.dispose();spare.push(p.material);up.splice(up.indexOf(p),1);};
  function points(T,object,parent){
   pointMaterial??=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,uniforms:{kit,time,k:{value:0},px:{value:1}},
    vertexShader:`attribute vec3 rnd;uniform float time,k,px;varying float vA,vId;void main(){float t=clamp((k*1.5-rnd.x*.5),0.,1.),e=1.-pow(1.-t,3.);vec3 away=vec3(cos(rnd.y*6.283),1.2+rnd.z*2.2,sin(rnd.y*6.283))*(1.-e)*(.5+rnd.z*1.6);vec3 p=position+away;
     vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(px*(46.+40.*rnd.x)/max(-mv.z,.4),2.,30.);vA=smoothstep(0.,.12,t)*(1.-smoothstep(.72,1.,k));vId=floor(mod(rnd.y*64.+floor(time*(5.+rnd.x*9.)),64.));}`,
    fragmentShader:`uniform sampler2D kit;varying float vA,vId;void main(){float g=texture2D(kit,(vec2(mod(vId,8.),floor(vId/8.))+clamp(gl_PointCoord,.06,.94))/8.).r;if(g*vA<.02)discard;gl_FragColor=vec4(mix(${GREEN},vec3(.8,1.,.88),.25)*g*vA*1.6,1.);}`});
   const meshes=[];object.updateWorldMatrix(true,true);object.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry?.attributes.position&&!o.isInstancedMesh&&!o.isBatchedMesh)meshes.push(o);});if(!meshes.length)return null;
-  const box=new T.Box3();for(const m of meshes)box.expandByObject(m);if(box.isEmpty())return null;const size=box.getSize(new T.Vector3()),n=Math.min(phone()?160:1400,Math.max(70,Math.round((size.x+size.y+size.z)*(phone()?14:46))));
+  const person=meshes.some(m=>m.isSkinnedMesh);if(person)object.updateMatrixWorld(true);// a skinned mesh only learns that it moved from this
+  const box=person?bodyBox(T,object):new T.Box3();if(!person)for(const m of meshes)box.expandByObject(m);if(box.isEmpty())return null;const size=box.getSize(new T.Vector3()),n=Math.min(phone()?160:1400,Math.max(70,Math.round((size.x+size.y+size.z)*(phone()?14:46))));
   const pos=new Float32Array(n*3),rnd=new Float32Array(n*3),v=new T.Vector3();
-  for(let i=0;i<n;i++){const m=meshes[i%meshes.length],a=m.geometry.attributes.position;v.fromBufferAttribute(a,Math.floor(Math.random()*a.count));m.localToWorld(v);pos.set([v.x,v.y,v.z],i*3);rnd.set([Math.random(),Math.random(),Math.random()],i*3);}
+  for(let i=0;i<n;i++){const m=meshes[i%meshes.length],a=m.geometry.attributes.position;const at=Math.floor(Math.random()*a.count);if(m.isSkinnedMesh)m.getVertexPosition(at,v);else v.fromBufferAttribute(a,at);m.localToWorld(v);pos.set([v.x,v.y,v.z],i*3);rnd.set([Math.random(),Math.random(),Math.random()],i*3);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('rnd',new T.BufferAttribute(rnd,3));box.expandByScalar(3);g.boundingSphere=box.getBoundingSphere(new T.Sphere());
-  const mat=pointMaterial.clone();Object.assign(mat.uniforms,{kit,time,k:{value:0},px:{value:(root.breakThyRuleShowroom?.renderer?.()?.getPixelRatio?.()||1)*(phone()?1.4:2.6)}});
+  const mat=spare.pop()||pointMaterial.clone();Object.assign(mat.uniforms,{kit,time,k:{value:0},px:{value:(root.breakThyRuleShowroom?.renderer?.()?.getPixelRatio?.()||1)*(phone()?1.4:2.6)}});
   const p=new T.Points(g,mat);p.name='Forming glyphs';p.renderOrder=6;p.raycast=()=>{};p.userData.noHit=true;parent.add(p);return p;
  }
+ // A fighter's box is where it stands and how tall people are. Measuring it went through every vertex of the body, and through
+ // bones that had not followed it to its new place yet: a cloud meant for one person was scattered over forty metres.
+ const bodyBox=(T,o)=>{const p=o.getWorldPosition(new T.Vector3());return new T.Box3(new T.Vector3(p.x-.5,p.y,p.z-.5),new T.Vector3(p.x+.5,p.y+1.9,p.z+.5));};
+ const hasBody=o=>{let is=false;o.traverse(n=>{if(n.isSkinnedMesh&&n.visible)is=true;});return is;};
  function form(T,object,{delay=0,duration=1.9,cloud=true,scene=root.edenScene}={}){
   if(!object||!scene)return;if(forming.some(f=>f.object===object))return;build(T);
-  const box=new T.Box3().setFromObject(object),states=new Set();if(box.isEmpty())return;
+  const box=hasBody(object)?bodyBox(T,object):new T.Box3().setFromObject(object),states=new Set();if(box.isEmpty())return;
   object.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[])){const s=patched.get(m);if(s)states.add(s);}});
   // Reduced motion: the models simply appear.
   if(still())return;
@@ -418,13 +426,13 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
  function tick(){
   const now=performance.now();
   for(let i=leaving.length-1;i>=0;i--){const l=leaving[i],e=Math.min(1,(now-l.start)/l.duration);l.p.material.uniforms.k.value=.7*(1-e);
-   if(e>=1){l.p.removeFromParent();l.p.geometry.dispose();l.p.material.dispose();up.splice(up.indexOf(l.p),1);leaving.splice(i,1);l.done();}}
+   if(e>=1){retire(l.p);leaving.splice(i,1);l.done();}}
   if(!forming.length)return;
   for(let i=forming.length-1;i>=0;i--){const f=forming[i],k=(now-f.start)/f.duration;if(k<0)continue;
    if(f.cloud&&!f.points&&k<.8&&up.length<14){f.points=points(f.T,f.object,f.scene);if(f.points)up.push(f.points);f.cloud=false;}
    const e=Math.min(1,Math.max(0,k));for(const s of f.states)s.value.x=e>=1?1:e;
    if(f.points)f.points.material.uniforms.k.value=e;
-   if(k>=1||!f.object.parent){for(const s of f.states)s.value.x=1;if(f.points){f.points.removeFromParent();f.points.geometry.dispose();f.points.material.dispose();up.splice(up.indexOf(f.points),1);}forming.splice(i,1);}}
+   if(k>=1||!f.object.parent){for(const s of f.states)s.value.x=1;if(f.points)retire(f.points);forming.splice(i,1);}}
  }
  // Everything listed forms outward from the viewer, nearest first (on entering Beyond Eden).
  function wave(T,objects,from,speed=26){for(const o of objects){if(!o?.parent)continue;const box=new T.Box3().setFromObject(o);if(box.isEmpty())continue;form(T,o,{delay:.25+Math.min(3.4,box.distanceToPoint(from)/speed),duration:2.4});}}

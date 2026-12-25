@@ -114,7 +114,8 @@
   for(const [k,t] of tags)if(!done.has(k)){t.remove();tags.delete(k);}}
 
  // ------------------------------------------------------------------ the loop
- let ratio=1,maxRatio=1;function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?54:40;camera.updateProjectionMatrix();}
+ let ratio=1,maxRatio=1,sized='';// (setPixelRatio makes the canvas anew by itself: setting the same size again would do it twice)
+ function resize(){const w=innerWidth,h=innerHeight;if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);if(sized!==w+'x'+h){sized=w+'x'+h;renderer.setSize(w,h,false);}camera.aspect=w/h;camera.fov=w<h?54:40;camera.updateProjectionMatrix();}
  let lift0=0,last=performance.now(),t=0,sq=0,first=false;const frames=[],focus=new T.Vector3();
  function frame(stamp){requestAnimationFrame(frame);const raw=Math.min(250,stamp-last);last=stamp;if(document.hidden)return;const dt=Math.min(.066,raw/1000),began=performance.now();t+=dt;
   keyed(dt);idle+=dt;if(!auto&&!replay&&idle>150&&card.hidden&&panel.hidden){auto=true;stopFor=0;ui();}tour(dt);
@@ -132,7 +133,7 @@
   try{renderer=new T.WebGLRenderer({canvas,antialias:!window.createBtrFilm,powerPreference:'high-performance'});}catch{fail('This world needs WebGL 2, which this browser does not offer.');return;}
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;scene=new T.Scene();camera=new T.PerspectiveCamera(40,1,.5,9000);maxRatio=Math.min(devicePixelRatio||1,mobile?1.5:1.6);ratio=query.has('ratio')?+query.get('ratio'):maxRatio;
   film=query.get('film')==='0'?null:window.createBtrFilm?.(T,renderer,{mobile});film?.set({aoRadius:2.2,aoStrength:1.5});view=window.createOneWorldView(T,{renderer,scene,seed:now.seed,mobile});addEventListener('resize',resize);resize();
-  const L=[[1,1,1],[1,0,1],[.85,0,1],[.72,0,1],[.72,0,.5],[.6,0,.5],[.5,0,.5]],full=view.sun.shadow.mapSize.x,cap=mobile?15000:52000;pace=query.has('ratio')?null:window.createBtrPace?.({levels:L.length,apply(i){const [r,ao,sh]=L[i];ratio=Math.max(.5,maxRatio*r);resize();film?.set({ao:ao&&!mobile?1:0});view.set({shadow:Math.max(512,full*sh),most:cap*(i<3?1:.6)});}});
+  const L=[[1,1,1],[1,0,1],[.85,0,1],[.72,0,1],[.72,0,.5],[.6,0,.5],[.5,0,.5]],full=view.sun.shadow.mapSize.x,cap=mobile?15000:52000;pace=query.has('ratio')?null:window.createBtrPace?.({levels:L.length,remember:mobile?'btr-pace-one-world':null,apply(i){const [r,ao,sh]=L[i];ratio=Math.max(.5,maxRatio*r);resize();film?.set({ao:ao&&!mobile?1:0});view.set({shadow:Math.max(512,full*sh),most:cap*(i<3?1:.6)});}});
   const c=now.cities[0],m=now.making[0];Object.assign(cam,{x:c[2],z:c[3],dist:clamp(70+Math.sqrt(c[4])*7,90,520),yaw:.5,pitch:.5});Object.assign(want,cam);stop={city:c[0]};stopFor=14;if(query.has('at')){const [x,z,d,yw,p]=query.get('at').split(',').map(Number);Object.assign(cam,{x,z,dist:d||80,yaw:yw||.5,pitch:p||.5});Object.assign(want,cam);auto=false;}
   view.fires(now.cities.map(c=>[c[2],c[3],c[5],c[11]?1:0]));ui();history();setInterval(history,600000);loop();window.OneWorld={get now(){return now;},get story(){return story;},view,cam,want,renderer,film,pace,frames,scene,camera,fly,town,building,sheet,shut,startReplay,endReplay,get auto(){return auto;},set auto(v){auto=v;},beatNow,have,known,get replay(){return replay;},get ready(){return first;}};requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now)poll().catch(()=>{});});

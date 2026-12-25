@@ -257,7 +257,7 @@ scene.matrixAutoUpdate=false;scene.updateMatrix();
 // World roots whose still objects stop recomposing their matrices every frame (static-freeze.js).
 const staticFreeze=window.createStaticFreeze?.(T,scene,['Beyond Eden / the old civilization','Garden of Eden','Pyramid at the end of the road','Parkour grips','Eden sky box']);window.__staticFreeze=staticFreeze;
 // Phones skip drawing objects only a few pixels across (eden-quality.js); combat effects always draw.
-const smallCull=renderProfile.mobile&&!/[?&]cull=0/.test(location.search)?window.createSmallCull?.(T,{ratio:.006,keep:['Combat effects']}):null;smallCull?.set(true);window.__smallCull=smallCull;
+const smallCull=renderProfile.mobile&&!/[?&]cull=0/.test(location.search)?window.createSmallCull?.(T,{ratio:.011,keep:['Combat effects']}):null;smallCull?.set(true);window.__smallCull=smallCull;const twins=smallCull&&window.createTwins?window.edenTwins=window.createTwins(T,scene):null;
 const camera=new T.PerspectiveCamera(44,stage.clientWidth/stage.clientHeight,.05,220),aim=new T.Vector3(0,1.2,-1.4),targetAim=aim.clone(),targetPosition=new T.Vector3();
 renderer.domElement.tabIndex=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,7 +268,7 @@ const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});windo
 // (wet ground, motion blur, depth of field, cloud shadows, haze, eye adaptation, air particles), then ambient occlusion,
 // then light shafts and lens flare, then bloom.
 const postSteps=window.edenGraphics.shed;let postStep=0;
-const quality=createAdaptiveResolution(renderer,{...renderProfile,onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
+const quality=createAdaptiveResolution(renderer,{...renderProfile,remember:renderProfile.mobile?'btr-sharpness':null,place:'eden',onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
 // Graphics setting (PLAY menu): Low keeps laptops and phones smooth, High turns everything on. The first visit picks
 // one from the device (phones and small or low-memory machines: Low; integrated GPUs: Medium; otherwise High).
 const GRAPHICS=window.edenGraphics.levels;   // eden-quality.js: one table for Eden, Nu Apple, Beyond Eden and the Free World
@@ -384,12 +384,14 @@ document.addEventListener('keydown',e=>{if(e.key!=='F9')return;e.preventDefault(
 const SLOWMO=Math.min(1,Math.max(.05,+new URLSearchParams(location.search).get('slowmo')||1));
 // One frame that throws must not freeze the game: log it, draw again, and give up only after 30 failures in a row.
 let drawErrors=0,hiddenAt=0,nightFetched=false;
-function draw(time){try{drawFrame(time);drawErrors=0;}catch(e){frame=0;previous=0;if(++drawErrors<=30){console.error('Eden frame failed; carrying on.',e);requestDraw();}else if(drawErrors===31)console.error('Eden stopped drawing after 30 failed frames in a row.',e);}}
+// A phone that cannot keep up leaves out more of what is small and far (eden-quality.js); loading does not count.
+const loadShed=smallCull&&window.createLoadShed?window.edenLoadShed=window.createLoadShed({onLevel(n){smallCull.scale([1,1.45,2,2.7][n]);}}):null;
+function draw(time){try{const began=performance.now();drawFrame(time);if(!worlds?.loading()){const ms=performance.now()-began;loadShed?.frame(time,ms);quality.worked(ms);}drawErrors=0;}catch(e){frame=0;previous=0;if(++drawErrors<=30){console.error('Eden frame failed; carrying on.',e);requestDraw();}else if(drawErrors===31)console.error('Eden stopped drawing after 30 failed frames in a row.',e);}}
 function drawFrame(time){frame=0;if(!pageActive()){previous=0;quality.pause();return;}if(!state.ready)return;window.edenUploadPacer?.tick();
  // Behind the opaque loading screen the world only has to keep moving along, not run at 60 steps a second: those hidden
  // frames took a third of the way into Nu Apple.
  if(worlds?.covered?.()){if(time-hiddenAt<140){requestDraw();return;}hiddenAt=time;}
- staticFreeze?.update(time);smallCull?.eye(camera.position);if(lookLocked&&modalOpen())document.exitPointerLock?.();if(worlds?.loading())quality.pause();else quality.frame(time,!!previous);const melee=window.EdenMelee?.timeScale?.()??1,cineScale=cine?.timeScale?.()??1,raw=Math.min((time-(previous||time))/1000,.25)*SLOWMO*melee*cineScale*faithScale(),dt=Math.min(raw,.05);previous=time;if(melee<1||cineScale<1)requestDraw();perfFrame(raw);
+ staticFreeze?.update(time);smallCull?.eye(camera.position);twins?.sync();if(lookLocked&&modalOpen())document.exitPointerLock?.();if(worlds?.loading()){quality.pause();if(worlds.covered?.())quality.place(worlds.world());}else quality.frame(time,!!previous);const melee=window.EdenMelee?.timeScale?.()??1,cineScale=cine?.timeScale?.()??1,raw=Math.min((time-(previous||time))/1000,.25)*SLOWMO*melee*cineScale*faithScale(),dt=Math.min(raw,.05);previous=time;if(melee<1||cineScale<1)requestDraw();perfFrame(raw);
  // Movement and the match run in steps of at most 50 ms, so a long frame catches up instead of slowing the game down
  // and snapping back (what reads as rubber banding when the frame rate dips).
  const steps=Math.max(1,Math.ceil(raw/.05-1e-6)),sdt=(raw||.016)/steps;
@@ -682,8 +684,9 @@ function assistCue(off){
   Object.assign(assistTick.style,{position:'fixed',left:'50%',top:'calc(50% + 34px)',width:'14px',height:'14px',marginLeft:'-7px',pointerEvents:'none',zIndex:'5',opacity:'0',
    borderLeft:'2px solid rgba(255,255,255,.85)',borderTop:'2px solid rgba(255,255,255,.85)',transform:'rotate(45deg)',filter:'drop-shadow(0 0 3px rgba(0,0,0,.6))'});
   document.body.appendChild(assistTick);}
- const t=assistTick;t.style.transition='none';t.style.opacity='.9';t.style.transform='translateY(4px) rotate(45deg)';void t.offsetWidth;
- t.style.transition='opacity .45s ease-out, transform .45s ease-out';t.style.opacity='0';t.style.transform='translateY(-6px) rotate(45deg)';
+ const t=assistTick;t.style.transition='none';t.style.opacity='.9';t.style.transform='translateY(4px) rotate(45deg)';
+ // drawn once where it starts, then let go on the frame after: measuring it here laid the whole page out mid-frame
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{t.style.transition='opacity .45s ease-out, transform .45s ease-out';t.style.opacity='0';t.style.transform='translateY(-6px) rotate(45deg)';}));
 }
 function updateMoveFeel(dt,feel){
  const air=motion.inspect().airborne,mom=movement.momentum?.()||0,trav=movement.traversal?.()?.kind||null;
@@ -759,12 +762,16 @@ function worldHandsTarget(){
  if(t?.kind==='vault'&&t.plant&&u<.78){const [x,y,z,dx,dz]=t.plant;return {kind:'vault',u,points:[new T.Vector3(x-dz*.2,y,z+dx*.2),new T.Vector3(x+dz*.2,y,z-dx*.2)]};}
  return null;
 }
+const knownRoots=new WeakSet();
 function updateFeel(dt){
  updateMatchGate();updateBodyAnim();updateFlip(dt);horror?.update(dt);
  // Prepare only the current world. The doorway's loading screen already owns
  // Beyond's build/compile; doing it here stalled Eden and filled GPU memory.
- if(state.ready&&!prewarm&&window.createPrewarm){if(worlds&&!worlds.loading())worlds.apply();prewarm=window.createPrewarm({T,renderer,scene,camera,budgetMs:3,canRun:()=>pageActive()&&!keys.size&&!drag&&!worlds?.loading()});prewarm.start();rootCount=scene.children.length;}
- if(prewarm&&scene.children.length!==rootCount){rootCount=scene.children.length;if(worlds&&!worlds.loading())worlds.apply();prewarm.rescan();}
+ if(state.ready&&!prewarm&&window.createPrewarm){if(worlds&&!worlds.loading())worlds.apply();prewarm=window.createPrewarm({T,renderer,scene,camera,budgetMs:3,canRun:()=>pageActive()&&!keys.size&&!drag&&!worlds?.loading()});prewarm.start();rootCount=scene.children.length;for(const c of scene.children)knownRoots.add(c);}
+ // Something new in the scene has to be sorted into its world and its shaders readied. A dust puff or a cloud of forming glyphs
+ // belongs to no world and comes and goes in play: sorting everything again for each one was a hitch, and hid the cloud.
+ if(prewarm&&scene.children.length!==rootCount){rootCount=scene.children.length;let fresh=false;for(const c of scene.children)if(!knownRoots.has(c)){knownRoots.add(c);if(!c.isSprite&&c.name!=='Forming glyphs')fresh=true;}
+  if(fresh){if(worlds&&!worlds.loading())worlds.apply();prewarm.rescan();}}
  // Bars, pipes and ropes (parkour-grips.js) appear with the district; the momentum meter (momentum-hud.js).
  if(!gripsView&&garden.nightBuilt?.())gripsView=window.parkourGrips?.mount(T,scene,{getPose:()=>parkour?.ropePose?.()})||null;gripsView?.update();
  momentumHud??=window.createMomentumHud?.({host:document.body})||null;momentumHud?.update({momentum:movement.momentum?.()||0,chain:parkour?.chain?.()||0,mode:movement.state(),armed:!!combat?.armed(),speed:Math.hypot(walkVelocity.x,walkVelocity.z),active:!!arena?.active()&&!modalOpen()&&!worlds?.loading()&&!battle?.dead?.()});
