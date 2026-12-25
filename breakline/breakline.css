@@ -511,3 +511,10 @@ body.map-shake #announces { top: 142px; }
 body.touch #topbar .pips .n { font-size: 22px; }
 .team.ffa .row { grid-template-columns: minmax(0, 1fr) 28px 28px 48px 44px; }
 .team.ffa .row .st { width: 24px; }
+
+/* Movement: Realistic or Arcade (setting `move`; body.move-arcade from the menu's choice, body.rules-real while a match
+   is played under the realistic rules). The controls card shows the keys of the one chosen; the thrust meter is the
+   stamina bar, red when nearly spent; the phone's BOOST button has nothing to do. */
+body:not(.move-arcade) .only-arcade, body.move-arcade .only-real { display: none; }
+#thrust.low { background-image: linear-gradient(90deg, #ff6a5a calc(var(--k) * 100%), rgba(255, 255, 255, .18) 0); }
+body.rules-real #bl-touch .thrust { display: none; }

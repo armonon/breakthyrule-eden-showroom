@@ -29,7 +29,7 @@ scene.add(new T.HemisphereLight(0xdcebff,0x6b6a55,1.25));
 const sun=new T.DirectionalLight(0xfff0d8,2.3),SUN=new T.Vector3(.5,.78,.38).normalize();scene.add(sun,sun.target);
 if(SHADOWS){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.05;
  Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:260});sun.shadow.camera.updateProjectionMatrix();}
-{const land=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshLambertMaterial());land.rotation.x=-Math.PI/2;land.position.y=groundAt(0,0);land.receiveShadow=SHADOWS;land.matrixAutoUpdate=false;land.updateMatrix();scene.add(land);var groundPlane=land;}
+{const land=new T.Mesh(new T.PlaneGeometry(600,600,64,64),new T.MeshLambertMaterial());land.rotation.x=-Math.PI/2;land.position.y=groundAt(0,0);land.receiveShadow=SHADOWS;land.matrixAutoUpdate=false;land.updateMatrix();land.frustumCulled=false;scene.add(land);var groundPlane=land;}
 /* ----------------------------------------------------------------- player */
 // The game's real movement, given this world's ground and boxes. Collision is rebuilt only when cells or rubble change.
 const profile=G.playerBodyProfile({height:176,shoulders:1});
@@ -171,6 +171,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 addEventListener('resize',resize);resize();
 
 /* ------------------------------------------------------------------- loop */
+const sunAt=[NaN,NaN];let shadowKey=-1;if(SHADOWS)renderer.shadowMap.autoUpdate=false;
 const frames=[];let last=performance.now(),acc=0,hudAt=0,frameCount=0,joltReady=false,freeCam=null;
 debris.ready.then(()=>{joltReady=true;});debris.prewarm(renderer,camera);
 function stats(){
@@ -184,8 +185,14 @@ function frame(now){
  layer.frame(dt,now);const shake=layer.shake;
  if(freeCam){camera.position.set(freeCam[0],freeCam[1],freeCam[2]);camera.lookAt(freeCam[3],freeCam[4],freeCam[5]);}
  else{const s=shake*shake*.12;camera.position.set(pos.x+(Math.sin(now*.09)*s),pos.y+(Math.cos(now*.11)*s),pos.z);camera.lookAt(aim.x,aim.y+Math.sin(now*.13)*s*2,aim.z);}
- const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);
- skyTime.value=now/1000;pace?.frame(now);if(film)film.render(scene,camera);else renderer.render(scene,camera);   // the pace first: a new size clears the canvas, so it must be drawn after
+ const lx=Math.round(pos.x/4)*4,lz=Math.round(pos.z/4)*4;
+ if(lx!==sunAt[0]||lz!==sunAt[1]){sunAt[0]=lx;sunAt[1]=lz;sun.target.position.set(lx,groundAt(lx,lz),lz);sun.position.copy(sun.target.position).addScaledVector(SUN,120);shadowKey=-1;
+  // The ground follows in whole tiles of its texture (3 x 6.67 m), so its far edge is never walked up to.
+  const gx=Math.round(pos.x/20)*20,gz=Math.round(pos.z/20)*20;if(gx!==groundPlane.position.x||gz!==groundPlane.position.z){groundPlane.position.x=gx;groundPlane.position.z=gz;groundPlane.updateMatrix();}}
+ // The sun's shadow map is redrawn only when a caster changed (cells, falling pieces, rubble) or the sun moved, with a
+ // refresh twice a second as insurance: a standing fort costs no shadow draws at all.
+ if(SHADOWS){const k=render.rev()*4096+debris.moved();if(k!==shadowKey||sun.shadow.map===null||frameCount%30===0){shadowKey=k;renderer.shadowMap.needsUpdate=true;}}
+ if(film)film.render(scene,camera);else renderer.render(scene,camera);pace?.frame(now);
  if(now-hudAt>400){hudAt=now;const s=stats();hud.textContent=`${s.fps.toFixed(0)} fps · worst ${s.frameMs.max.toFixed(0)} ms · ${s.drawCalls} draws · ${(s.triangles/1000).toFixed(1)}k tris\n${s.cells} cells · `+layer.hudText();}
 }
 

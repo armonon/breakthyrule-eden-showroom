@@ -25,6 +25,12 @@ window.createBlackBox=function createBlackBox(T,pockets){
  const m=.3,{rect}=pockets,within=(q,r)=>q.x>r[0]&&q.x<r[1]&&q.z>r[2]&&q.z<r[3];
  const footprint=rect(outer.x0-m,outer.x1+m,outer.z0-m,outer.z1+m),room=rect(inner.x0+m,inner.x1-m,inner.z0+m,inner.z1-m);
  const entrance=rect(door.x0+m,door.x1-m,inner.z1-1,outer.z1+m+.01),tunnel=rect(frame-1,inner.x1-.25,-width/2+m,width/2-m),jambs=rect(frame-m,outer.x1,-width/2-.4-m,width/2+.4+m);
+ // Who may go in: everyone who has broken all ten rules (eden-rules.js keeps them in localStorage), and anyone the
+ // story already let in (keys, ticket, cube, garment), so nobody loses a way they had. ?box=open for checks.
+ const FORCE=/[?&]box=open\b/.test(location.search),RULES=10;let brokenN=0,readAt=-1e9,tick=null;
+ function broken(){const now=performance.now();if(now-readAt>900){readAt=now;try{brokenN=(JSON.parse(localStorage.getItem('eden-rules-v1')||'{}').broken||[]).length;}catch{brokenN=0;}}return brokenN;}
+ const open=()=>FORCE||broken()>=RULES||['keys','ticket','cube','garment'].some(m=>window.edenStory?.has(m));
+ const printerAt={x:-5.3,z:-.2,turn:-.42},printerBlock=rect(printerAt.x-1.05,printerAt.x+1.05,printerAt.z-1.2,printerAt.z+1.2);
  const monolith=new T.Vector3((hallTwo.x0+hallTwo.x1)/2,3.2,(hallTwo.z0+hallTwo.z1)/2);
  const place=pockets.place({name:'Black box',caption:['THE WHITE WORLD','BREAKTHYRULE / INSIDE THE BLACK BOX'],
   // The cube's centre is 3.45 m behind the doorway; turned so the entrance faces east, up the valley path.
@@ -35,7 +41,9 @@ window.createBlackBox=function createBlackBox(T,pockets){
    rect(55.5,hallTwo.x0+.5,-width/2+m,width/2-m),rect(hallTwo.x0+m,hallTwo.x1-m,hallTwo.z0+m,hallTwo.z1-m),
    rect(corridorB.x0+m,corridorB.x1-m,width/2-.5,corridorB.z1-m)],
   solid:[rect(monolith.x-2.1-m,monolith.x+2.1+m,monolith.z-2.1-m,monolith.z+2.1+m)],
-  blocksOutside:q=>within(q,footprint)&&!within(q,tunnel)&&!within(q,entrance)&&(!within(q,room)||within(q,jambs)),
+  // The entrance is sealed until every rule is broken (owner's choice); the printer inside is solid.
+  blocksOutside:q=>within(q,footprint)&&(!open()&&within(q,entrance)||within(q,printerBlock)||!within(q,tunnel)&&!within(q,entrance)&&(!within(q,room)||within(q,jambs))),
+  update:(eye,inside)=>tick?.(eye,inside),
   enclosedOutside:q=>q.x>inner.x0&&q.x<inner.x1&&q.z>inner.z0&&q.z<inner.z1,
   seen:q=>q.x>outer.x0&&q.z>outer.z0&&q.z<outer.z1+14});
 
@@ -91,5 +99,78 @@ window.createBlackBox=function createBlackBox(T,pockets){
  gradient.addColorStop(0,'rgba(0,0,0,.28)');gradient.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
  const pool=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false,fog:false}));
  pool.rotation.x=-Math.PI/2;pool.position.set(monolith.x,.01,monolith.z);place.far.add(pool);
+
+ // ---------------------------------------------------------------- the seal, the printer, the way into the Garment Lab
+ // The seal: a black slab in the entrance that counts the rules broken; it is gone once all ten are.
+ const sealArt=document.createElement('canvas');sealArt.width=512;sealArt.height=768;const sealTex=new T.CanvasTexture(sealArt);sealTex.colorSpace=T.SRGBColorSpace;let sealShown=-1;
+ function paintSeal(n){if(n===sealShown)return;sealShown=n;const g=sealArt.getContext('2d');g.fillStyle='#050505';g.fillRect(0,0,512,768);g.textAlign='center';g.fillStyle='#e9e4d8';
+  g.font='600 30px Georgia,serif';g.fillText('BREAK ALL TEN RULES',256,300);g.font='700 120px Georgia,serif';g.fillText(n+' / '+RULES,256,440);
+  g.font='22px Georgia,serif';g.fillStyle='#8c887e';g.fillText('THE BOX OPENS FOR THOSE WHO DO',256,500);sealTex.needsUpdate=true;}
+ const seal=new T.Mesh(new T.BoxGeometry(door.x1-door.x0+.02,door.h+.02,shell*.6),[black,black,black,black,new T.MeshBasicMaterial({map:sealTex}),black]);
+ seal.position.set((door.x0+door.x1)/2,door.h/2,outer.z1-shell*.3);seal.name='Black box seal';place.real.add(seal);
+
+ // A direct-to-garment printer in the cube's white room (an original machine, no maker's name): a white body on a
+ // stand, a platen with a tee that slides in and out under the bridge, ink bottles, a lit screen. Built of boxes that
+ // share six materials; drawn only from close by, since the cube hides it from everywhere else.
+ const printer=new T.Group();printer.name='Garment printer';printer.position.set(printerAt.x,0,printerAt.z);printer.rotation.y=printerAt.turn;printer.visible=false;place.real.add(printer);
+ const lit=(color,glow=.55,rough=.6)=>new T.MeshStandardMaterial({color,roughness:rough,emissive:color,emissiveIntensity:glow});
+ const M={body:lit(0xe2e5ea,.4,.45),trim:lit(0xc9ccd0,.45,.4),dark:lit(0x1c1d20,.25,.35),steel:lit(0x8f949b,.3,.3),tee:lit(0xffffff,.7,.9)};
+ const part=(w,h,d,x,y,z,m,parent=printer)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;};
+ for(const z of [-.62,.62]){part(.74,.66,.06,0,.33,z,M.dark);part(.9,.05,.12,0,.025,z,M.dark);}
+ part(.7,.04,1.24,0,.3,0,M.dark);part(.06,.5,1.24,-.3,.4,0,M.dark);
+ part(1.04,.4,1.56,0,.88,0,M.body);part(1.06,.05,1.58,0,.675,0,M.trim);           // body and its base rail
+ part(.62,.24,1.5,-.16,1.2,0,M.body);part(.64,.04,1.52,-.16,1.33,0,M.trim);        // the bridge over the platen
+ part(.03,.13,1.1,.16,1.2,0,M.dark);                                               // window into the bridge
+ part(.05,.17,.98,.5,.93,-.1,M.dark);                                              // the mouth the platen runs into
+ part(.3,.2,.36,-.2,1.44,.5,M.trim);                                               // ink bay
+ [0x19b5e6,0xe6198f,0xf2d61f,0x111111,0xffffff,0xffffff].forEach((c,i)=>part(.07,.14,.07,-.29+(i%3)*.09,1.5,.42+Math.floor(i/3)*.14,lit(c,.6,.4)));
+ const panel=part(.05,.26,.34,.5,1.06,.56,M.dark);panel.rotation.z=-.35;
+ const screenArt=document.createElement('canvas');screenArt.width=256;screenArt.height=160;const screenTex=new T.CanvasTexture(screenArt);screenTex.colorSpace=T.SRGBColorSpace;
+ const screen=new T.Mesh(new T.PlaneGeometry(.26,.16),new T.MeshBasicMaterial({map:screenTex}));screen.rotation.y=Math.PI/2;screen.position.set(.03,0,0);panel.add(screen);
+ const lamp=part(.035,.035,.035,.52,1.17,-.62,new T.MeshBasicMaterial({color:0x35ff7a}));
+ const platen=new T.Group();platen.position.set(.5,.845,-.1);printer.add(platen);
+ part(.66,.03,.46,0,0,0,M.dark,platen);part(.08,.05,.3,-.1,-.04,0,M.steel,platen);
+ const teeArt=document.createElement('canvas');teeArt.width=teeArt.height=256;{const g=teeArt.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);g.fillStyle='#c8102e';g.beginPath();g.arc(118,136,44,0,7);g.arc(144,136,44,0,7);g.fill();g.fillStyle='#1d6b2c';g.beginPath();g.ellipse(150,78,22,9,-.6,0,7);g.fill();g.fillStyle='#111';g.font='700 20px Georgia,serif';g.textAlign='center';g.fillText('BREAK THY RULE',128,222);}
+ const teeTex=new T.CanvasTexture(teeArt);teeTex.colorSpace=T.SRGBColorSpace;
+ const tee=new T.Mesh(new T.BoxGeometry(.56,.012,.4),[M.tee,M.tee,new T.MeshBasicMaterial({map:teeTex}),M.tee,M.tee,M.tee]);tee.position.y=.022;tee.rotation.y=Math.PI/2;platen.add(tee);
+ const head=part(.12,.09,.16,.16,1.2,0,M.steel);
+ function paintScreen(text){const g=screenArt.getContext('2d');g.fillStyle='#07131a';g.fillRect(0,0,256,160);g.fillStyle='#7fe7ff';g.textAlign='center';g.font='700 22px ui-monospace,Menlo,monospace';g.fillText('GARMENT LAB',128,52);g.font='18px ui-monospace,Menlo,monospace';g.fillStyle='#e9fbff';g.fillText(text,128,98);g.fillStyle='#35ff7a';g.fillRect(40,122,176,8);screenTex.needsUpdate=true;}
+ paintScreen('READY TO PRINT');
+ // The room's sign, on the wall behind the machine.
+ const signArt=document.createElement('canvas');signArt.width=1024;signArt.height=256;{const g=signArt.getContext('2d');g.clearRect(0,0,1024,256);g.fillStyle='#0a0a0a';g.textAlign='center';g.font='700 92px Georgia,serif';g.fillText('THE GARMENT LAB',512,120);g.font='30px Georgia,serif';g.fillStyle='#555';g.fillText('YOU BROKE EVERY RULE · NOW MAKE YOUR OWN',512,196);}
+ const signTex=new T.CanvasTexture(signArt);signTex.colorSpace=T.SRGBColorSpace;
+ const sign=new T.Mesh(new T.PlaneGeometry(4.4,1.1),new T.MeshBasicMaterial({map:signTex,transparent:true}));sign.rotation.y=Math.PI/2;sign.position.set(inner.x0+.04,3.4,0);sign.visible=false;place.real.add(sign);
+
+ // Walking up to it offers the door: the real Garment Lab (/lab), carrying the free piece if one was made in the cube.
+ let prompt=null,near=false,leaving=false;
+ const touch=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ function labUrl(){let d=null;try{d=JSON.parse(localStorage.getItem('eden-free-garment-v1')||'null')?.design;}catch{}return d&&(d.picks?.front?.length||d.picks?.back?.length)?'/lab?design='+b64(d)+'#build':'/lab#build';}
+ function enter(){
+  if(leaving||!near||!open())return false;leaving=true;try{document.exitPointerLock?.();}catch{}paintScreen('PRINTING…');
+  const veil=document.createElement('div');veil.setAttribute('role','status');
+  veil.style.cssText='position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#fff;color:#0a0a0a;font:700 clamp(22px,4vw,44px)/1.2 Georgia,serif;letter-spacing:.12em;text-align:center;opacity:0;transition:opacity .6s ease';
+  veil.textContent='THE GARMENT LAB';document.body.append(veil);requestAnimationFrame(()=>{veil.style.opacity='1';});
+  setTimeout(()=>{location.assign(labUrl());},reduced?60:750);return true;
+ }
+ function showPrompt(on){
+  if(on&&!prompt){prompt=document.createElement('button');prompt.type='button';prompt.id='blackbox-prompt';
+   prompt.style.cssText='position:fixed;left:50%;bottom:calc(22% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 18px;border:1px solid #0a0a0a;border-radius:4px;background:#fff;color:#0a0a0a;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;cursor:pointer';
+   prompt.innerHTML=(touch?'':'<kbd style="padding:4px 8px;border:1px solid #0a0a0a;border-radius:3px;font:inherit">E</kbd>')+'<span>ENTER THE GARMENT LAB</span>';
+   prompt.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();enter();});document.body.append(prompt);}
+  if(prompt)prompt.hidden=!on;
+ }
+ addEventListener('keydown',event=>{if(!near||event.repeat||event.code!=='KeyE'&&event.code!=='KeyF'||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName||''))return;if(enter()){event.preventDefault();event.stopPropagation();}},true);
+ tick=(eye,inside)=>{
+  const l=place.toReal(eye),lx=l.x,ly=l.y,lz=l.z,isOpen=open(),close=!inside&&Math.abs(lx)<26&&Math.abs(lz)<26;
+  seal.visible=!isOpen;if(!isOpen&&close)paintSeal(broken());
+  const inRoom=!inside&&lx>inner.x0-1&&lx<inner.x1+1&&lz>inner.z0-1&&lz<outer.z1+9&&Math.abs(ly-1.7)<6;
+  printer.visible=sign.visible=inRoom;
+  const was=near;near=inRoom&&isOpen&&!leaving&&Math.hypot(lx-printerAt.x,lz-printerAt.z)<2.7&&lz<inner.z1;
+  if(near!==was)showPrompt(near);
+  if(inRoom&&!reduced){const t=performance.now()/1000,cycle=(t%9)/9,out=cycle<.18?cycle/.18:cycle<.3?1:cycle<.48?1-(cycle-.3)/.18:0,e=out*out*(3-2*out);
+   platen.position.x=.1+.46*e;head.position.z=out<.02?Math.sin(t*5.2)*.52:0;lamp.material.color.setHex(out<.02?0xffb020:0x35ff7a);}
+ };
+ place.printer={inspect:()=>({open:open(),broken:broken(),near,sealed:seal.visible,shown:printer.visible}),enter};
  return place;
 };

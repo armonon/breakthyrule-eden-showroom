@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=a87709e39553';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=a87709e39553';
-import { createFigure, gunMesh } from './fighters.js?v=a87709e39553';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=a87709e39553';
-import { createSim, findHolds } from './sim.js?v=a87709e39553';
-import { installMovement, makeMover } from './sim-move.js?v=a87709e39553';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=69b3c5fe5983';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=69b3c5fe5983';
+import { createFigure, gunMesh } from './fighters.js?v=69b3c5fe5983';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=69b3c5fe5983';
+import { createSim, findHolds } from './sim.js?v=69b3c5fe5983';
+import { installMovement, makeMover } from './sim-move.js?v=69b3c5fe5983';
 
-import { createHooks } from './hooks.js?v=a87709e39553';
-import { install as installBodies } from './bodies.js?v=a87709e39553';
-import { install as installViewGuns } from './viewguns.js?v=a87709e39553';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=a87709e39553';
-import { install as installThermal } from './thermal.js?v=a87709e39553';
-import { install as installFeel } from './feel.js?v=a87709e39553';
-import { install as installImpacts } from './impacts.js?v=a87709e39553';
-import { install as installStyles } from './styles.js?v=a87709e39553';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=a87709e39553';
-import { install as installReverb } from './reverb.js?v=a87709e39553';
-import { install as installFx } from './fx.js?v=a87709e39553';
-import { install as installShake } from './shake-feel.js?v=a87709e39553';
-import { install as installCues } from './cues.js?v=a87709e39553';
-import { install as installReport } from './report.js?v=a87709e39553';
-import { install as installCoach } from './coach.js?v=a87709e39553';
-import { install as installOptions, applyPalette } from './options.js?v=a87709e39553';
+import { createHooks } from './hooks.js?v=69b3c5fe5983';
+import { install as installBodies } from './bodies.js?v=69b3c5fe5983';
+import { install as installViewGuns } from './viewguns.js?v=69b3c5fe5983';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=69b3c5fe5983';
+import { install as installThermal } from './thermal.js?v=69b3c5fe5983';
+import { install as installFeel } from './feel.js?v=69b3c5fe5983';
+import { install as installImpacts } from './impacts.js?v=69b3c5fe5983';
+import { install as installStyles } from './styles.js?v=69b3c5fe5983';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=69b3c5fe5983';
+import { install as installReverb } from './reverb.js?v=69b3c5fe5983';
+import { install as installFx } from './fx.js?v=69b3c5fe5983';
+import { install as installShake } from './shake-feel.js?v=69b3c5fe5983';
+import { install as installCues } from './cues.js?v=69b3c5fe5983';
+import { install as installReport } from './report.js?v=69b3c5fe5983';
+import { install as installCoach } from './coach.js?v=69b3c5fe5983';
+import { install as installOptions, applyPalette } from './options.js?v=69b3c5fe5983';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -37,7 +37,7 @@ const $ = id => document.getElementById(id);
 const DT = 1 / 60;
 const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
 const SETTINGS_KEY = 'breakline-settings-v1';
-const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } })());   // storage can be blocked, or hold something unreadable
+const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none', move: 'real' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } })());   // storage can be blocked, or hold something unreadable
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* blocked or full: kept for this visit */ } };
 applyPalette(settings, TEAM);   // the player's team colours (options.js), before anything is built in them
 // Nu Apple's look (menu LOOK): 'form' (modelled in Form Studio, the default), 'splat' (the Gaussian splat over it, desktop only)
@@ -74,9 +74,15 @@ function setViewGun(kind) { ctx.viewGun?.(kind); }
 // ---------------------------------------------------------------- the player's movement
 installMovement(window);
 let controller = null;
+// Movement (menu MOVEMENT, setting `move`): 'real' is the grounded body of sim-walk.js with the realistic gun rules
+// (rules.sim), 'arcade' the earlier kit (thrust, slide, clamber, pads that throw you). Online is always 'real', as the
+// server plays it. ?move=arcade|real for one visit.
+{ const m = new URLSearchParams(location.search).get('move'); if (m === 'arcade' || m === 'real') settings.move = m; }
+let arcadeBody = false, playingOnline = false;
 let rehearsal = null, warmedFor = '';   // the match set up behind the menu (rehearse), and what it was set up for
 function makeController() {
-  try { return makeMover(window, L, onEffect); }
+  arcadeBody = settings.move === 'arcade' && !playingOnline;
+  try { return makeMover(window, L, onEffect, { arcade: arcadeBody }); }
   catch (e) { console.error('[breakline] movement unavailable', e); return null; }
 }
 controller = makeController();
@@ -231,10 +237,16 @@ function settle() {
     for (const o of culled) o.frustumCulled = true;
   }).finally(() => { renderer.setRenderTarget(null); settling--; });
 }
+// The body that matches the rules about to be played (a change of MOVEMENT on the menu, or going online and back).
+function fitMover() {
+  playingOnline = game.online = !!(net && (net.active || net.building));
+  if ((settings.move === 'arcade' && !playingOnline) !== arcadeBody) controller = makeController();
+}
 function newMatch() {
   // The map is set again only when it changes: setting the one that stands would settle it, and rehearse, all over.
   if (mapId(visitMap || settings.map) === L.id) ctx.feel?.unswap?.(); else setMap(visitMap || settings.map);
   const botSeat = game.botSeat;
+  fitMover();
   sim.newMatch({ size: settings.size, humans: [0], practice: ctx.practice || null });   // ctx.practice: the range (coach.js)
   if (controller) controller = game.me.ctl || controller;
   if (botSeat) { game.me.bot = true; game.me.brain = createBrain(game.me, game); }
@@ -431,6 +443,11 @@ function feedInput(f) {
   const I = f.in, k = P.keys; if (!I) return;
   let held = 0;
   if (k.has('w')) held |= 1; if (k.has('s')) held |= 2; if (k.has('a')) held |= 4; if (k.has('d')) held |= 8; if (k.has('shift')) held |= 16; if (k.has(' ')) held |= 32; if (k.has('c')) held |= 64;
+  const real = rules.sim;
+  if (real) {   // lean and the slow walk; what the gun did to the aim since the last tick (sim.js kick, settle, flinch)
+    if (k.has('q')) held |= 128; if (k.has('e')) held |= 256; if (k.has('z')) held |= 512;
+    const K = f.k; if (K && (K.rcP || K.rcY)) { P.look.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch + K.rcP)); P.look.yaw += K.rcY; K.rcP = K.rcY = 0; }
+  }
   I.held = held; I.edges |= P.edges; P.edges = 0;
   let yaw = P.look.yaw % (Math.PI * 2); if (yaw > Math.PI) yaw -= Math.PI * 2; if (yaw < -Math.PI) yaw += Math.PI * 2; P.look.yaw = yaw;
   I.yaw = yaw; I.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch));
@@ -440,7 +457,7 @@ function feedInput(f) {
   if (P.meleePressed) { P.meleePressed = false; I.melee = true; }
   if (P.fragPressed) { P.fragPressed = false; I.frag = true; }
   if (P.smokePressed) { P.smokePressed = false; I.smoke = true; }
-  if (P.thrustPressed) { P.thrustPressed = false; I.thrust = true; }
+  if (P.thrustPressed) { P.thrustPressed = false; I.thrust = !real; }
   if (P.reloadPressed) { P.reloadPressed = false; I.reload = true; }
   if (P.interactHeld === 1) I.interact = true;
   if (P.interactHeld) P.interactHeld++;
@@ -524,10 +541,12 @@ function drawHud(dt) {
     put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
     put(hud.ret, '--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(0) + 'px');
     put(hud.reload, 'opacity', w.reloading > 0 ? '1' : '0');
-    put(hud.scope, 'class', P.aim && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
+    put(hud.scope, 'class', scoped(f) && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
   }
   put(hud.frags, 'text', '◆'.repeat(f.frags) + '◇'.repeat(Math.max(0, rules.frag.max - f.frags)));
-  put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - (game.me.k ? game.me.k.thrust.cool : 0) / (rules.grounded ? 1.3 : 2.4))).toFixed(2));
+  if (rules.sim !== hud.real) { hud.real = rules.sim; document.body.classList.toggle('rules-real', hud.real); if (hud.real || hud.thrust.textContent === 'STAMINA') { hud.thrust.textContent = hud.real ? 'STAMINA' : 'THRUST'; hud.thrust.title = hud.real ? 'Stamina: sprinting, jumping, climbing and a held breath spend it' : 'Thrust (Q)'; } }
+  if (rules.sim) { put(hud.thrust, '--k', ((f.stam ?? 100) / 100).toFixed(2)); put(hud.thrust, 'class', f.stam < 25 ? 'low' : ''); }
+  else put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - (game.me.k ? game.me.k.thrust.cool : 0) / (rules.grounded ? 1.3 : 2.4))).toFixed(2));
   put(hud.timer, 'text', game.phase === 'intro' ? String(Math.max(1, Math.ceil(game.phaseT))) : game.overtime ? 'OT' : fmt(game.timer));
   put(hud.timer, 'class', game.phase === 'live' && (game.timer < 20 || game.overtime) ? 'urgent' : '');
   if (rules.ffa) ffaScore(f); else {
@@ -641,7 +660,8 @@ function frameBody(now) {
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
-function showViewModel() { const f = game.me; return f.alive && !f.launch && !game.freeCam && game.phase !== 'menu' && !ctx.lensOpen && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
+const scoped = f => P.aim && (!rules.sim || f.ads > .9);   // the realistic rules: the scope is there once the rifle is up
+function showViewModel() { const f = game.me; return f.alive && !f.launch && !game.freeCam && game.phase !== 'menu' && !ctx.lensOpen && !(scoped(f) && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
 
 function placeCamera(dt, now, alpha = 1) {
   const f = game.me;
@@ -658,7 +678,7 @@ function placeCamera(dt, now, alpha = 1) {
     if (P.corr) { ex += P.corr[0]; ey += P.corr[1]; ez += P.corr[2]; }
     // The body under the view: a landing sinks the eyes for a moment by how fast you came down, and a strafe tips the
     // head a little into it (not while aiming). Small on purpose, and none of it with reduced motion.
-    const y = P.look.yaw, p = P.look.pitch + jy;
+    const real = rules.sim, y = P.look.yaw + (real ? f.sy || 0 : 0), p = P.look.pitch + jy + (real ? f.sp || 0 : 0);   // the sights' own wander (sim.js sway): the shot goes where the picture looks
     if (!STILL && dt > 0) {
       const vy = P.eyeY === undefined || f.launch ? 0 : Math.max(-25, Math.min(25, (ey - P.eyeY) / dt)); P.eyeY = ey;
       P.vyS = (P.vyS || 0) + (vy - (P.vyS || 0)) * Math.min(1, dt * 14);
@@ -671,12 +691,15 @@ function placeCamera(dt, now, alpha = 1) {
     }
     camera.position.set(ex, ey, ez);
     camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
-    if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);   // with the wobble on (shake-feel.js) that leans the head instead
+    if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);
+    if (real && f.lean) camera.rotateZ(-f.lean * SIM.lean.roll);   // leaning round a corner tips the head with the body   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
     // Sprint ends aiming: a fresh press of the sprint key (a push past the stick's ring, L3) lowers the gun.
-    const sKey = P.keys.has('shift'); if (sKey && !P.sKey && P.aim) P.aim = false; P.sKey = sKey;
-    P.zoom += ((P.aim && W && !f.flag ? W.zoom : 1) - P.zoom) * Math.min(1, dt * 16);
+    // (On a rifle made for it, under the realistic rules, the same key holds your breath while aimed.)
+    const sKey = P.keys.has('shift'); if (sKey && !P.sKey && P.aim && !(real && W?.breath)) P.aim = false; P.sKey = sKey;
+    if (real) P.zoom += (1 + ((W && !f.flag ? W.zoom : 1) - 1) * (f.ads || 0) - P.zoom) * Math.min(1, dt * 40);   // the sights come up in the gun's own time (f.ads)
+    else P.zoom += ((P.aim && W && !f.flag ? W.zoom : 1) - P.zoom) * Math.min(1, dt * 16);
     fov = 2 * Math.atan(Math.tan(settings.fov * Math.PI / 360) / P.zoom) * 180 / Math.PI + sprint * 6;
     // The stride, for the gun in hand (viewguns.js).
     const sp = Math.hypot(f.vx, f.vz); P.bob += dt * sp * 1.9;
@@ -709,13 +732,14 @@ addEventListener('keydown', e => {
   if (k === 'control') { if (!P.keys.has('c')) P.edges |= 2; P.keys.add('c'); return; }
   if (e.repeat) return;
   if (k === ' ') P.edges |= 1; if (k === 'c') P.edges |= 2;
-  if (k === 'q') P.thrustPressed = true; if (k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
-  if (k === 'e') P.interactHeld = 1;
+  const real = rules.sim;   // realistic: Q and E lean, F is use, V is melee, Z walks
+  if (k === 'q' && !real) P.thrustPressed = true; if (real ? k === 'v' : k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
+  if (k === (real ? 'f' : 'e')) P.interactHeld = 1;
   if ((k === '1' || k === '2' || k === 'y') && !game.me.flag) swap(k === '1' ? 0 : k === '2' ? 1 : 1 - game.me.slot);
   if (k === 'shift' && P.keys.has('shift')) return;
   P.keys.add(k);
 });
-addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e') P.interactHeld = 0; });
+addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === (rules.sim ? 'f' : 'e')) P.interactHeld = 0; });
 function swap(i) { const f = game.me; if (!f?.alive) return; if (net?.active) { P.swapWant = i; return; } sim.swap(f, i); }   // online, the server swaps (the key goes in the next input)
 // The wheel swaps guns. A trackpad pinch arrives as a wheel event with ctrlKey set (Chrome, Firefox, Edge) or as gesture
 // events (Safari): pinch out aims down the sights, pinch in lets go, and the page itself never zooms while the game is up.
@@ -757,7 +781,9 @@ function readSettings() {
     el.onchange = el.oninput = () => { settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' || k === 'size' ? +el.value : el.value; if (k === 'volume' && master) master.gain.value = settings.volume; saveSettings(); for (const o of document.querySelectorAll(`[data-set="${k}"]`)) if (o !== el) { if (o.type === 'checkbox') o.checked = el.checked; else o.value = el.value; } };
   }
 }
-readSettings(); if ($('map')) $('map').value = L.id;   // ?map= in the address: the menu names the map that is really there
+readSettings(); if ($('map')) $('map').value = L.id;
+{ const show = () => document.body.classList.toggle('move-arcade', settings.move === 'arcade'); show(); for (const el of document.querySelectorAll('select[data-set="move"]')) el.addEventListener('change', show); }   // the controls card of the movement chosen
+   // ?map= in the address: the menu names the map that is really there
 // LOOK is read while the map loads: a change reloads the page without the address's own ?splat= / ?form= (the setting wins then).
 for (const el of document.querySelectorAll('select[data-set="look"]')) el.addEventListener('change', () => setTimeout(() => {
   const q = new URLSearchParams(location.search); q.delete('splat'); q.delete('form'); const s = q.toString();
@@ -786,7 +812,7 @@ canvas.addEventListener('click', () => { if (!paused && document.pointerLockElem
 function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; hooks.emit('pickups'); game.pickups.length = 0; game.grenades.length = 0; Object.assign(game.flag, { live: false, carrier: null }); for (const c of game.clouds) c.on = false; }
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
-Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
+Object.assign(ctx, { fitMover, setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
 for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installShake, installStyles, installPost, installReverb, installCues, installReport, installCoach, installOptions]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
@@ -804,7 +830,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=a87709e39553').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=69b3c5fe5983').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -819,7 +845,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=a87709e39553'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=69b3c5fe5983'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
