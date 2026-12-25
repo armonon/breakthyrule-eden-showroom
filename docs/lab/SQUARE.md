@@ -19,6 +19,9 @@ Enter secrets in Netlify's environment-variable settings for this site's Functio
 | `SQUARE_WEBHOOK_SIGNATURE_KEY` | Signature key from the webhook subscription |
 | `SQUARE_WEBHOOK_URL` | Exact HTTPS subscription URL, including path and trailing-slash choice: `https://<site>/api/lab/square-webhook` |
 | `LAB_PUBLIC_URL` | Canonical HTTPS storefront origin used for the order return page |
+| `LAB_NOTIFY_EMAIL` | Optional: the address (or up to five, comma separated) told by email when an order is paid or a payment is held for review (`server/lab/notify.mjs`). Needs `RESEND_API_KEY` |
+| `RESEND_API_KEY` | Optional secret: a Resend API key for those emails. Without a verified domain Resend delivers only to the address the Resend account was opened with |
+| `LAB_NOTIFY_FROM` | Optional sender once a domain is verified at Resend, e.g. `Break Thy Rule <orders@breakthyrule.com>` |
 | `SQUARE_SHIPPING_MODE` | `regional` for the shop’s two shipping rates; `flat` or unset for older fixtures |
 | `SQUARE_US_SHIPPING_CENTS` | `1000` ($10) for a United States address |
 | `SQUARE_INTERNATIONAL_SHIPPING_CENTS` | `2500` ($25) for an address outside the United States |

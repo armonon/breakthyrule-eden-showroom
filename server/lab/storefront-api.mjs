@@ -5,6 +5,7 @@ import { priceCart, describeItem, unitsFor, expectedUnitsFor } from '../../labki
 import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
+import { createSaleNotifier } from './notify.mjs';
 import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
 import { madeFacts } from '../../labkit/made.mjs';
 import { createRequire as __cr } from "node:module";
@@ -271,13 +272,13 @@ var DEFAULT_SETTINGS = {
   returnsNote: ""
   // shown under Add to cart only when filled in
 };
-function createLab({ store, env = {}, stripe = null, square = null, artworkPool = [], now = () => Date.now() }) {
+function createLab({ store, env = {}, stripe = null, square = null, artworkPool = [], now = () => Date.now(), mailFetch = globalThis.fetch }) {
   const secret = env.LAB_SESSION_SECRET || "";
   const squareSelected = env.LAB_PAYMENT_PROVIDER === "square";
   const gatewayAllowed = env.LAB_PAYMENT_PROVIDER === "test-gateway" && env.LAB_ALLOW_TEST_GATEWAY === "true" && env.CONTEXT !== "production" && !stripe && !square;
   const provider = squareSelected ? "square" : stripe ? "stripe" : gatewayAllowed ? "test-gateway" : null;
   const mode = squareSelected ? square?.mode || null : stripe ? stripe.mode : gatewayAllowed ? "test" : null;
-  const squareOrders = createSquareOrders({ store, env, square, now, LabError });
+  const squareOrders = createSquareOrders({ store, env, square, now, LabError, notify: createSaleNotifier({ store, env, fetchImpl: mailFetch }) });
   const customerArtwork = createCustomerArtwork({ store, now, LabError });
   async function settings() {
     return { ...DEFAULT_SETTINGS, ...(await store.get("settings"))?.value || {} };

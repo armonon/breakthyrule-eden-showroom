@@ -152,6 +152,27 @@
   const hearthLight=new T.PointLight('#ff9a48',0,26,1.7);hearthLight.position.set(L.HEARTH.x,L.height(L.HEARTH.x,L.HEARTH.z)+1.7,L.HEARTH.z);scene.add(hearthLight);
   const put=(x,y,z,s)=>{if(flames.n<FMAX)flames.a.setXYZW(flames.n++,x,y,z,s);};
 
+  // ---------------------------------------------------------------- honours at the armory: a banner in your rank's colour with its
+  // crest, and a rail with a small shield for each stronghold of the Road you have a star at (a gold rim for three)
+  let honour=null,hung=null,hungKey='';
+  function honours(h){honour=h;hungKey='';}
+  function raise(){const g=new T.Group();g.name='Valley honours';scene.add(g);const c=document.createElement('canvas');c.width=128;c.height=256;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+   const cloth=new T.Mesh(new T.PlaneGeometry(1.35,2.5,3,8),new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.5,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.14}));{const P=cloth.geometry.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,Math.sin(P.getY(i)*2.4+P.getX(i)*3)*.07);cloth.geometry.computeVertexNormals();}cloth.castShadow=true;g.add(cloth);
+   const M2=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({color:'#6b4a2e'}));M2.castShadow=true;g.add(M2);
+   const shields=new T.InstancedMesh(new T.CylinderGeometry(.27,.27,.09,14).rotateX(PI/2),new T.MeshLambertMaterial({color:'#fff'}),12),rims=new T.InstancedMesh(new T.TorusGeometry(.27,.055,6,18),new T.MeshLambertMaterial({color:'#fff',emissive:'#2a2012'}),12),bosses=new T.InstancedMesh(new T.SphereGeometry(.085,8,6),new T.MeshLambertMaterial({color:'#e6cf8c'}),12);for(const m of [shields,rims,bosses]){m.castShadow=true;m.frustumCulled=false;m.count=0;g.add(m);}
+   return {g,c,map,cloth,frame:M2,shields,rims,bosses};}
+  function dress(sim){const a=honour&&sim.state===honour.own()?sim.state.buildings.find(b=>b.kind==='armory'&&b.done):null;if(!a){if(hung)hung.g.visible=false;hungKey='';return;}
+   const key=[a.id,a.tier,a.x,a.z,a.yaw,honour.rank,JSON.stringify(honour.road)].join();if(key===hungKey&&hung.g.visible)return;hungKey=key;hung??=raise();const q=hung,foot=2.8+(a.tier||1)*.3,y=L.height(a.x,a.z),s=Math.sin(a.yaw),c=Math.cos(a.yaw),ground=(x,z)=>L.height(a.x+x*c+z*s,a.z-x*s+z*c)-y;
+   q.g.visible=true;q.g.position.set(a.x,y,a.z);q.g.rotation.y=a.yaw;
+   const rungs=Object.keys(honour.road||{}).map(Number).filter(k=>honour.road[k]>0).sort((x,z)=>x-z).slice(0,12),px=foot+.35,pz=foot*.55,z=foot+.15,step=.64,wide=rungs.length*step,gy=ground(px,pz),parts=[],bar=(w,h,d,x,y,z)=>parts.push(new T.BoxGeometry(w,h,d).translate(x,y,z));
+   bar(.16,5.2,.16,px,gy+2.3,pz);bar(1.7,.12,.12,px+.72,gy+4.65,pz);bar(.28,.28,.28,px,gy+5,pz);
+   if(rungs.length){const x0=-wide/2;for(let i=0;i<=rungs.length;i+=Math.max(1,Math.ceil(rungs.length/3))){const x=x0+Math.min(i,rungs.length)*step;bar(.11,1.6,.11,x,ground(x,z)+.55,z);}bar(.11,1.6,.11,-x0,ground(-x0,z)+.55,z);bar(wide+.12,.11,.11,0,ground(0,z)+1.3,z);}
+   {const P=[],N=[];for(const g0 of parts){const g1=g0.toNonIndexed();P.push(...g1.attributes.position.array);N.push(...g1.attributes.normal.array);g0.dispose();g1.dispose();}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(N,3));q.frame.geometry.dispose();q.frame.geometry=geo;}
+   q.cloth.position.set(px+.78,gy+3.34,pz);
+   {const g=q.c.getContext('2d');g.clearRect(0,0,128,256);g.fillStyle=honour.cloth;g.beginPath();g.moveTo(0,0);g.lineTo(128,0);g.lineTo(128,256);g.lineTo(64,212);g.lineTo(0,256);g.fill();g.strokeStyle='rgba(255,236,190,.65)';g.lineWidth=7;g.beginPath();g.moveTo(8,0);g.lineTo(8,236);g.moveTo(120,0);g.lineTo(120,236);g.stroke();honour.paint(g,64,104,112);q.map.needsUpdate=true;}
+   const col=new T.Color(),P=new T.Vector3(),I=new T.Quaternion();rungs.forEach((k,i)=>{const x=-wide/2+(i+.5)*step,yy=ground(x,z)+1.02;M.compose(P.set(x,yy,z+.1),I,ONE);q.shields.setMatrixAt(i,M);q.shields.setColorAt(i,col.set(k<5?'#8a5a34':k<9?'#8f3a28':'#34487c'));M.compose(P.set(x,yy,z+.15),I,ONE);q.rims.setMatrixAt(i,M);q.rims.setColorAt(i,col.set(honour.road[k]>=3?'#ffd257':'#7d7a74'));M.compose(P.set(x,yy,z+.18),I,ONE);q.bosses.setMatrixAt(i,M);});
+   for(const m of [q.shields,q.rims,q.bosses]){m.count=rungs.length;m.visible=rungs.length>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}}
+
   // ---------------------------------------------------------------- every frame
   const UP=new T.Vector3(0,1,0),POS=new T.Vector3(),ONE=new T.Vector3(1,1,1),seen=new Map(),D=new T.Object3D();let grown=0;
   // p of the work done, as whole pieces: none is ever left hanging in the air when hands stop
@@ -168,7 +189,7 @@
   function heap(res,x,z,n,yaw,most=12){n=Math.min(most,Math.ceil(n-.01));if(n<1)return;const y=L.height(x,z),c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<n;i++){if(res==='wood'){const row=i<5?0:i<9?1:i<12?2:3,k=i-[0,5,9,12][row],off=(k-(4-row)/2)*.26;if(row>2&&k>1){lay(res,x+s*(1.9),y+.13,z+c*(1.9)+(k-3)*.26,yaw);continue;}lay(res,x+s*off,y+.13+row*.22,z+c*off,yaw);}
     else if(res==='stone'){const row=Math.floor(i/6),k=i%6,a=(k%3-1)*.5+(row%2)*.06,b=(Math.floor(k/3)-.5)*.42;lay(res,x+c*a+s*b,y+.16+row*.32,z-s*a+c*b,yaw+(L.hash(i,3)-.5)*.2);}else{const row=i<6?0:i<10?1:2,k=i-[0,6,10][row],a=(k%3-1)*.46,b=(Math.floor(k/3)-.5)*.42;lay(res,x+c*a+s*b,y+.2+row*.34,z-s*a+c*b,yaw+i*1.7);}}}
   const kindKey=(b,t)=>b.kind+t+(b.kind==='hut'&&t===1?((b.card?.byId||b.id)%2?'b':'a'):'');
-  function update(sim,t,dt,night,distance=30,head=null){time.value=t;wheat.count=Math.floor((wheat.userData.all||0)*Math.max(.35,Math.min(1,1.5-distance/60)));const S=sim.state;let frames=0,tf=0,sh=0,te=0;flames.n=0;
+  function update(sim,t,dt,night,distance=30,head=null){time.value=t;wheat.count=Math.floor((wheat.userData.all||0)*Math.max(.35,Math.min(1,1.5-distance/60)));const S=sim.state;dress(sim);let frames=0,tf=0,sh=0,te=0;flames.n=0;
    const flick=.9+.1*Math.sin(t*9)+.07*Math.sin(t*17.3),hy=L.height(L.HEARTH.x,L.HEARTH.z);put(L.HEARTH.x,hy+.1,L.HEARTH.z,(1.3+.5*night+(S.festival?1.1:0))*flick);hearthLight.intensity=(4+night*46+(S.festival?30:0))*flick;
    for(const k in meshes)meshes[k].userData.n=0;for(const k in heaps)heaps[k]=0;
    const add=(key,b,state)=>{const m=meshes[key];if(m&&m.userData.n<m.instanceMatrix.count)(b.ends?span:place)(m,m.userData.n++,b,state);return m;};
@@ -206,6 +227,6 @@
    if(S.graves.length!==graveMesh.count){graveMesh.count=Math.min(60,S.graves.length);S.graves.slice(-60).forEach((g,i)=>{D.position.set(g.x,L.height(g.x,g.z),g.z);D.rotation.set(0,g.yaw||L.hash(i,5)*.5,0);D.updateMatrix();graveMesh.setMatrixAt(i,D.matrix);graveMesh.userData.state.setXYZW(i,99,0,0,0);});done(graveMesh);}
    const asleep=S.rival.asleep>S.t;quiet.U.uOpen.value+=((asleep?0:Math.min(1,S.rival.power/75))-quiet.U.uOpen.value)*Math.min(1,dt*.6);const pw=asleep?.1:.35+S.rival.power/100;for(let i=0;i<14;i++){const a=i/14*6.283+t*.05*(i%2?1:-.7),r=3.1+(i%4)*.7,y=asleep?.2:.8+pw*(1+(i%5)*1.1)+Math.sin(t*.7+i)*.25;D.position.set(Math.sin(a)*r,y,Math.cos(a)*r);D.rotation.set(Math.sin(t*.3+i)*.5,a,i);D.scale.setScalar(.7+(i%3)*.3);D.updateMatrix();quiet.shards.setMatrixAt(i,D.matrix);}quiet.shards.instanceMatrix.needsUpdate=true;
   }
-  return {update,quiet,flames,meshes,piles,templeMesh,shrineMesh,flagged:()=>grown};
+  return {update,honours,quiet,flames,meshes,piles,templeMesh,shrineMesh,flagged:()=>grown};
  };
 })(window);
