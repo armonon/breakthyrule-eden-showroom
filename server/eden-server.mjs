@@ -394,8 +394,6 @@ function onLiveMessage(connectionId, client, text) {
     hoops.message(connectionId, message);
   } else if (message.t === 'bl' && text.length <= 2048) {
     breakline.message(connectionId, message);
-  } else if (message.t === 'weather') {
-    world.weather(userFromRequest(client.req).user, message);
   }
 }
 function sendSnapshot(connectionId, client) {
@@ -446,7 +444,7 @@ const breakline = createBreakline({
   visitor(id) { return liveSockets.get(id)?.visitor || null; }
 });
 
-// Shared garden state (weather lever, Fools' Ladder) goes to every live client.
+// Shared garden state (the Fools' Ladder) goes to every live client.
 const world = createWorld({store, save, allow, emit(payload) {
   const data = frame(Buffer.from(JSON.stringify(payload)));
   for (const c of liveSockets.values()) wsPush(c, data);

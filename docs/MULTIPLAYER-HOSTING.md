@@ -19,8 +19,8 @@ nothing else, without cookies. When the host is down the street keeps its local 
 A browser on the host's own tailnet sees the host at a private address, and Chrome refuses that to a public site. The page then
 asks breakthyrule.com itself, and `netlify.toml` passes `/api/nu-apple/*` on to the host. Everybody else calls the host directly.
 
-Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night, the shared
-weather lever, and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
+Multiplayer (accounts, saved characters, the live shared garden with chat and fist fights, Fight Night,
+and six-player Beyond Eden rooms) is all in `server/eden-server.mjs`. It already works locally
 (`server/README.md`). Netlify can't run it: Netlify serves static files and short functions, while multiplayer needs one
 process that stays up and holds WebSockets and streams open. So the game gets its own small host, and Netlify keeps the
 main site.
