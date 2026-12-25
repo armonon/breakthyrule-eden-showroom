@@ -54,8 +54,8 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
  #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);padding:0}
  #btr-splash{--door:clamp(84px,28vw,126px);--name:30px}
  #btr-splash .splash-mark{bottom:calc(var(--doors) + var(--door) + 8px)}
- #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:.85fr 1.5fr .95fr 1fr}
- #btr-splash .splash-door [data-portal-stage]{width:24vw}
+ #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr) minmax(0,.95fr) minmax(0,1fr)}
+ #btr-splash .splash-door [data-portal-stage]{width:24vw;flex:none}
  #btr-splash .splash-door strong{font-size:min(5.7vw,30px);padding:0 4px;-webkit-text-stroke-width:.4px}
 }
 @media(prefers-reduced-motion:reduce){
