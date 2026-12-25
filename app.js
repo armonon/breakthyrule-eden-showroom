@@ -1203,7 +1203,8 @@ battle=window.createBattleArena?.({parkour:()=>pk(),T,scene,camera,combat,garden
 const horror=window.createHorrorChapter?.({T,scene,camera,garden,pockets,worlds:()=>worlds,battle:()=>battle,playerBody,requestDraw,
  onKey:()=>battle?.hallKey?.(),onGreed:()=>battle?.hallGreed?.(),onShowdown:()=>battle?.betray?.('crowd'),thirdPerson:on=>{lastThirdToggle=0;setThird(!!on);}});
 const touch=window.createTouchControls?.({host:stage.parentElement,combat:()=>combat,third:()=>{lastThirdToggle=0;setThird(!thirdOn);},armed:()=>!!combat?.armed(),expedition:()=>!!expedition?.active(),
- arena:()=>!!battle?.active(),leave:()=>battle?.exit(),settings:()=>play?.openSettings?.(),
+ arena:()=>!!battle?.active()||!!combat?.inRange?.(),/* the range plays on Nu Apple's phone layout */rack:()=>combat?.inRange?.()&&!battle?.active()?[1,2,5,6,7,8]:null,
+ leave(){if(battle?.active())return battle.exit();combat?.leaveRange?.();combat?.holster?.();go('spawn',true);},settings:()=>play?.openSettings?.(),
  visible:()=>state.ready&&state.view==='free'&&!modalOpen()&&!worlds?.loading()&&!arena?.active()&&(!!expedition?.active()||!!battle?.active()||!!combat?.armed()),
  look(dx,dy){if(garden.city?.driving?.()){garden.city.driveLookBy(dx*.006);return;}if(combat?.armed()){combat.touchLook(dx,dy);return;}const d=targetAim.clone().sub(targetPosition).normalize(),sens=.0042*(expeditionPrefs()?.[thirdOn?'thirdSensitivity':'firstSensitivity']??window.edenSettings?.get('sens')??1),yaw=Math.atan2(d.x,-d.z)+dx*sens,pitch=T.MathUtils.clamp(Math.asin(T.MathUtils.clamp(d.y,-1,1))-dy*sens*(window.edenSettings?.get('invertY')?-1:1),-1.35,1.35);freeView();targetAim.copy(targetPosition).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));requestDraw();}});
 // Game controllers (gamepad-input.js): the buttons press the keyboard's keys; the sticks move and look.
@@ -1234,7 +1235,6 @@ const parkourTouch=window.createParkourTouch?.({host:()=>touch?.inspect?.().show
 $('night-dialog').addEventListener('close',()=>{if(expedition.active()&&expedition.canMove()&&!modalOpen())renderer.domElement.focus({preventScroll:true});});
 // PLAY gathers every game in one menu (play-menu.js); the old launch buttons stay as the triggers but leave the footer.
 for(const b of [nightLaunch,rangeLaunch,battleLaunch,arenaLaunch])b.classList.add('play-moved');
-const finePointerOnly=()=>matchMedia('(pointer: fine)').matches;
 function goToJester(wait=0){
  const ring=extras?.fightNight,root=residents.get('violet-trickster')?.root;
  // He may still be on his way (his model loads after the garden): wait for him instead of doing nothing.
@@ -1252,8 +1252,8 @@ const play=window.createPlayMenu?.({nav:document.querySelector('.view-nav'),afte
   {id:'battle',title:'NU APPLE',text:'Open Match: pistols, bots and rooftop parkour. Find eight pages and discover what waits beyond the pyramid.',keys:mobileDevice?'TOUCH TO AIM & FIRE · DRAG OUTSIDE THE STICK TO SPRINT':'F INTERACT · EIGHT PAGES · OPEN MATCH',
    run(){battleLaunch.click();play?.hint('battle','RECOVER EIGHT PAGES · FOLLOW THE ROAD TO THE OFFICE · WALK BACK THROUGH THE DOOR TO RETURN TO EDEN');}},
   {id:'hoops',title:'THE ORCHARD COURT',text:'Pickup basketball in the garden, 2v2 or 3v3. Break ankles, hit your timing, first to eleven.',keys:mobileDevice?'STICK TO MOVE · HOLD AND LET GO TO SHOOT':'W A S D · HOLD SPACE TO SHOOT · E PASS · Q CROSSOVER',available:()=>!!hoops,run:()=>hoops?.open()},
-  {id:'jester',title:'FIGHT THE JESTER',text:'Fight Night: three rounds against the Violet Trickster. Read his rings, block gold, dodge red, and take the crown.',keys:'F JAB · G HAYMAKER · Q BLOCK',run:()=>goToJester()},
-  {id:'range',title:'FIRING RANGE',text:'Steel Run: forty seconds, one lit target at a time. Build a streak, beat your best with every gun.',keys:'1–7 DRAW · CLICK FIRE · X PUT AWAY',available:finePointerOnly,note:'Needs a mouse and keyboard.',
+  {id:'jester',title:'FIGHT THE JESTER',text:'Fight Night: three rounds against the Violet Trickster. Read his rings, block gold, dodge red, and take the crown.',keys:mobileDevice?'PUNCH · POWER · BLOCK · DODGE':'F JAB · G HAYMAKER · Q BLOCK',run:()=>goToJester()},
+  {id:'range',title:'FIRING RANGE',text:'Steel Run: forty seconds, one lit target at a time. Build a streak, beat your best with every gun.',keys:mobileDevice?'DRAG TO AIM · FIRE · SWAP CHANGES GUNS':'1–7 DRAW · CLICK FIRE · X PUT AWAY',
    run(){rangeLaunch.click();}},
   {id:'expedition',title:'BEYOND EDEN',text:'The solo hunt at night: ring the Moon Temple bell, recover eight pages and reach the pyramid. Three defensive flares buy time.',keys:'E INTERACT · F FLASHLIGHT · G FLARE',run:()=>nightLaunch.click()},
   {id:'free-world',title:'FREE WORLD',text:'Start in the night district, then step through its doorway into an endless land. Build forts, defend them and knock everything down.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/open-world.html'+location.search;}},
@@ -1273,8 +1273,9 @@ hoops=window.createHoops?.({T,scene,renderer,camera,requestDraw,mobile:mobileDev
  send:m=>!!multiplayer?.send?.(m),onLive:f=>multiplayer?.onLive?.(f),selfId:()=>multiplayer?.inspect?.()?.selfId||null,online:()=>!!multiplayer?.inspect?.()?.connected,cut:()=>post.cut?.(),surface:surfaceAt})||null;
 
 window.btrPlayerVoice=()=>{try{return (playerBody?.getAppearance()?.sex??1)<.5?'f':'m';}catch{return 'm';}};
-// showroom-start.html's Nu Apple and Orchard Court cards: /showroom.html?play=nuapple|hoops starts that game once Eden stands.
-{const want=new URLSearchParams(location.search).get('play');if(want==='nuapple'||want==='hoops'){let n=0;const t=setInterval(()=>{if(++n>360){clearInterval(t);return;}if(!state.ready||(want==='hoops'?!hoops:!battle))return;clearInterval(t);if(want==='hoops')hoops.open();else battleLaunch.click();},500);}}
+// showroom-start.html's cards for the games inside Eden: /showroom.html?play=nuapple|hoops|jester|range starts that game once Eden stands.
+{const want=new URLSearchParams(location.search).get('play'),games={nuapple:[()=>battle,()=>battleLaunch.click()],hoops:[()=>hoops,()=>hoops.open()],jester:[()=>combat,()=>goToJester()],range:[()=>combat,()=>rangeLaunch.click()]},game=Object.hasOwn(games,want||'')&&games[want];
+ if(game){let n=0;const t=setInterval(()=>{if(++n>360){clearInterval(t);return;}if(!state.ready||!game[0]())return;clearInterval(t);game[1]();},500);}}
 window.breakThyRuleShowroom={parkourTouch:()=>parkourTouch?.inspect?.()||null,feelPose:(settle=false)=>{if(settle){windupPose(1);balancePose(1);}return {windup:+windupK.toFixed(2),balance:+balanceK.toFixed(2),skim:pk()?.skim?.()||null,assistCues,assistOn:jumpAssistOn()};},playerModel:()=>playerBody?.model?.()||null,hoops:()=>hoops,museum:()=>museum,museumFall:()=>museumFall,garden:()=>garden,_player:()=>({targetPosition,targetAim,motion,walkVelocity,movement}),prewarm:()=>prewarm?.inspect(),perf:()=>perfHud?.report(),scene:()=>scene,renderer:()=>renderer,combat:()=>combat,battle:()=>battle,fists:()=>fists,fight:key=>fists?.key(key,true),teleport(x,z,yaw=Math.PI){if(!state.ready)return;freeView();motion.reset();walkVelocity.set(0,0,0);targetPosition.set(x,1.75+groundHeight(groundPoint.set(x,0,z)),z);targetAim.copy(targetPosition).add(new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(5));camera.position.copy(targetPosition);aim.copy(targetAim);requestDraw();},go,inspect,showSide,focusResident,
  // camera placement for captures and checks: stand at (x,z) looking toward (lx,ly,lz)
  place(x,z,lx,lz,ly=1.75){if(expedition?.active())expedition.leave();motion.reset();walkVelocity.set(0,0,0);freeView();targetPosition.set(x,1.75,z);targetAim.set(lx,ly,lz);camera.position.copy(targetPosition);aim.copy(targetAim);camera.lookAt(aim);requestDraw();},
