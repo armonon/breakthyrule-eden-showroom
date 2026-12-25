@@ -3,11 +3,11 @@
 export const TOUCH_LAYOUT = [
   ['Left thumb', 'Move; push past the ring to sprint'], ['Right side', 'Drag to look; FIRE can be dragged too'],
   ['AIM', 'Tap to aim, tap again to stop'], ['JUMP · CROUCH', 'Clamber; slide; in the air, slam'],
-  ['NADE · SMOKE', 'Frag and smoke grenades'], ['HOLD (realistic)', 'Hold your breath while aimed'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
+  ['NADE · SMOKE', 'Frag and smoke grenades'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
 ];
 // The letter each action has on a controller (pad.js); drawn by /pad-buttons.css.
-const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', breath: 'LB', melee: 'R3', swap: 'Y', use: 'X', reload: 'X', thrust: 'LB', scores: 'back', pause: 'start' };
-const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['breath', 'HOLD'], ['scores', 'SCORES'], ['pause', 'II']];
+const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'grey', reload: 'X', thrust: 'LB', scores: 'back', pause: 'start' };
+const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['scores', 'SCORES'], ['pause', 'II']];
 
 export function installTouch(ctx) {
   const { game, P, hooks, settings, $, WEAPONS } = ctx;
@@ -78,12 +78,7 @@ export function installTouch(ctx) {
   btn('use', { down: () => { P.interactHeld = 1; }, up: () => { P.interactHeld = 0; } });
   btn('reload', { down: () => { P.reloadPressed = true; } });
   btn('thrust', { down: () => { P.thrustPressed = true; } });
-  // Realistic rules. Leaning is a tap that stays (both thumbs are busy): the same side again straightens, the other side
-  // swaps over. HOLD steadies the sights while it is pressed, only aimed and on a gun made for it (elsewhere the sprint
-  // key would drop the aim). A stick pushed only part of the way walks quietly.
-  let breathing = false;
-  btn('breath', { down: () => { const w = game.me.weapons[game.me.slot]; if (P.aim && w && WEAPONS[w.kind].breath) { breathing = true; P.keys.add('shift'); } }, move: look,
-    up: () => { if (breathing) { breathing = false; if (!held.has('shift')) P.keys.delete('shift'); } } });
+  // Realistic rules: no lean or hold-your-air buttons on phones (owner's request); a stick pushed part of the way walks.
   btn('scores', { down: () => P.keys.add('tab'), up: () => P.keys.delete('tab') });
   btn('pause', { down: () => { for (const r of [...releases]) r(); ctx.pause(true); } });
 
