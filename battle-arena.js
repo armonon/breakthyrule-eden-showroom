@@ -171,10 +171,15 @@
    const wood=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#6b4527';x.fillRect(0,0,w,h);for(let i=0;i<70;i++){x.strokeStyle=`rgba(${Math.random()<.5?30:150},${Math.random()<.5?18:95},10,${rand(.08,.25)})`;x.lineWidth=rand(.5,2);x.beginPath();const y=Math.random()*h;x.moveTo(0,y);for(let k=0;k<=w;k+=16)x.lineTo(k,y+Math.sin(k*.05+i)*2);x.stroke();}for(let i=0;i<4;i++){x.fillStyle='rgba(20,12,6,.5)';x.fillRect(0,(i+1)*h/5,w,1.5);}});
    const ring=canvasTex(128,128,(x)=>{const g=x.createRadialGradient(64,64,30,64,64,62);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);});
    const beam=canvasTex(32,128,(x)=>{const g=x.createLinearGradient(0,128,0,0);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,128);const s=x.createLinearGradient(0,0,32,0);s.addColorStop(0,'rgba(0,0,0,1)');s.addColorStop(.5,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(0,0,0,1)');x.globalCompositeOperation='destination-out';x.fillStyle=s;x.fillRect(0,0,32,128);});
+   const phoneDoors=!!window.edenRenderProfile?.().mobile;
    MAT={
     wood:new T.MeshStandardMaterial({map:wood,roughness:.8}),
     // Beyond Eden's match doors: weathered boards (matrix-world.js 'planks'); the expedition page keeps the plain wood.
-    ...(document.body?.classList.contains('expedition-entry')||!window.edenMatrix?{}:{door:(()=>{const m=new T.MeshStandardMaterial({color:0x6e5440,roughness:.85});window.edenMatrix.patch(T,m,'planks');return m;})(),doorIron:new T.MeshStandardMaterial({color:0x232425,metalness:.7,roughness:.6})}),
+    ...(document.body?.classList.contains('expedition-entry')||!window.edenMatrix?{}:{door:(()=>{
+     // Phones have no boards scan, so theirs are drawn; the scan is so dark that a computer's doors need a paler stain and
+     // a breath of light of their own, or a shut pair at night is a black hole.
+     const drawn=phoneDoors?canvasTex(256,256,(x,w,h)=>{for(let i=0;i<6;i++){const l=108+(i*37%5)*9,bx=i*w/6;x.fillStyle=`rgb(${l+18},${l-6},${l-28})`;x.fillRect(bx,0,w/6,h);for(let k=0;k<16;k++){x.strokeStyle=`rgba(${k%3?'30,20,12':'220,190,150'},${.08+(k*7%5)*.03})`;x.lineWidth=.6+(k*3%4)*.4;const gx=bx+3+((k*29+i*13)%36);x.beginPath();x.moveTo(gx,0);x.bezierCurveTo(gx+(k%5)-2,h*.3,gx-(k%4)+1,h*.7,gx,h);x.stroke();}x.fillStyle='rgba(14,9,6,.85)';x.fillRect(bx,0,2.5,h);x.fillStyle='rgba(255,225,185,.16)';x.fillRect(bx+2.5,0,1.5,h);}}):null;if(drawn)drawn.wrapS=drawn.wrapT=T.RepeatWrapping;
+     const m=new T.MeshStandardMaterial(drawn?{map:drawn,color:0xc9b8a4,roughness:.85}:{color:0xb58d69,emissive:0x6e5440,emissiveIntensity:.012,roughness:.85});window.edenMatrix.patch(T,m,'planks');return m;})(),doorIron:new T.MeshStandardMaterial({color:0x232425,metalness:.7,roughness:.6})}),
     iron:new T.MeshStandardMaterial({color:0x2c2b28,metalness:.8,roughness:.45}),
     brass:new T.MeshStandardMaterial({color:0xb8913e,metalness:1,roughness:.3}),
     ring,beam,

@@ -12,10 +12,10 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
  // contrasted, with the root in the ground's shade and the top in the crown's.
  const nightBark=bark.clone();nightBark.color.set(0x8a7f70);
  nightBark.onBeforeCompile=sh=>{sh.vertexShader='varying float vTrunkY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTrunkY=position.y;');
-  sh.fragmentShader='varying float vTrunkY;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=clamp(dot(diffuseColor.rgb,vec3(.333))*9.,.3,1.5)*mix(.45,1.,smoothstep(0.,.9,vTrunkY))*mix(1.,.4,smoothstep(1.7,3.2,vTrunkY));')
+  sh.fragmentShader='varying float vTrunkY;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=clamp(dot(diffuseColor.rgb,vec3(.333))*9.,.8,1.5)*mix(.65,1.,smoothstep(0.,.9,vTrunkY))*mix(1.,.65,smoothstep(1.7,3.2,vTrunkY));')
    // With the moon behind a tree its near side caught a grazing gloss that turned dark bark white.
-   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=.1;reflectedLight.indirectSpecular*=.2;');};
- nightBark.customProgramCacheKey=()=>'night-bark-2';
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=.1;reflectedLight.indirectSpecular*=.2;\n // Moonlit sky on the bark itself: it is so dark that the floor of the night left trunks as black cut-outs up close.\n reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(.42,.52,.72)*.3;');};
+ nightBark.customProgramCacheKey=()=>'night-bark-4';
  for(const section of sections){
   const root=new T.Group();root.name='Night road woodland';section.add(root);
   // Woodland uses the garden's tree and fern templates (eden-flora.js); one wood + one leaf mesh per template.
@@ -26,8 +26,9 @@ window.createNightRoad=function(T,scene,{sections,roadX,roadStart,nightStart=roa
  function recycle(section,index){
   const part=section.userData.nightPart;if(!part)return;
   part.index=index;part.active=index>=0&&section.position.z>clearingStart;part.root.visible=part.active;
-  // Keep all architectural footprints and approach paths free of foliage.
-  const occupied=(x,z)=>section.position.z+z> -28||district.clearGround(roadX+x,section.position.z+z);
+  // Keep all architectural footprints and approach paths free of foliage, the pyramid's too (48 m square, its
+  // front 9 m past clearingStart, road-pyramid.js): trees once grew up through its hall.
+  const occupied=(x,z)=>section.position.z+z> -28||Math.abs(x)<28&&section.position.z+z<clearingStart+13||district.clearGround(roadX+x,section.position.z+z);
   const counts=part.trees.map(()=>0);let b=0;
   for(let i=0;i<(mobile?44:68);i++){
    const side=i%2?1:-1,x=side*(4.6+noise(index,i)*47),z=(noise(index,i,1)-.5)*roadLength;
