@@ -764,6 +764,13 @@ async function boot() {
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
   let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0;
+  // Every step makes the canvas anew (a short freeze), so a phone starts its next visit at the sharpness it settled on.
+  const SCALE_KEY = 'btr-sharpness-cowninja';
+  function keepScale() { if (handheld) try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, at: Date.now() })); } catch {} }
+  if (handheld && !query.has('q') && settings.quality === 'auto') try {
+    const k = JSON.parse(localStorage.getItem(SCALE_KEY) || 'null');
+    if (k && Date.now() - k.at < 3 * 864e5 && k.scale >= .75 && k.scale < 1) { scale = k.scale; renderer.setPixelRatio(TOP_RATIO * scale); }
+  } catch {}
   function tune(dt, now) {
     if (phase !== 'play' || paused || (quality >= 3 && (!handheld || scale <= .76)) || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
@@ -775,7 +782,7 @@ async function boot() {
     // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
     // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
     const gpuBound = cpu < average * .7;
-    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); renderer.setSize(container.clientWidth, container.clientHeight, false); measureFrom = now + 1200; return; }
+    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); keepScale(); measureFrom = now + 1200; return; }
     if (average < .03 || quality >= 3) return;
     quality++; measureFrom = now + 1500;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.

@@ -268,7 +268,7 @@ const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});windo
 // (wet ground, motion blur, depth of field, cloud shadows, haze, eye adaptation, air particles), then ambient occlusion,
 // then light shafts and lens flare, then bloom.
 const postSteps=window.edenGraphics.shed;let postStep=0;
-const quality=createAdaptiveResolution(renderer,{...renderProfile,onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
+const quality=createAdaptiveResolution(renderer,{...renderProfile,remember:renderProfile.mobile?'btr-sharpness':null,place:'eden',onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
 // Graphics setting (PLAY menu): Low keeps laptops and phones smooth, High turns everything on. The first visit picks
 // one from the device (phones and small or low-memory machines: Low; integrated GPUs: Medium; otherwise High).
 const GRAPHICS=window.edenGraphics.levels;   // eden-quality.js: one table for Eden, Nu Apple, Beyond Eden and the Free World
@@ -391,7 +391,7 @@ function drawFrame(time){frame=0;if(!pageActive()){previous=0;quality.pause();re
  // Behind the opaque loading screen the world only has to keep moving along, not run at 60 steps a second: those hidden
  // frames took a third of the way into Nu Apple.
  if(worlds?.covered?.()){if(time-hiddenAt<140){requestDraw();return;}hiddenAt=time;}
- staticFreeze?.update(time);smallCull?.eye(camera.position);twins?.sync();if(lookLocked&&modalOpen())document.exitPointerLock?.();if(worlds?.loading())quality.pause();else quality.frame(time,!!previous);const melee=window.EdenMelee?.timeScale?.()??1,cineScale=cine?.timeScale?.()??1,raw=Math.min((time-(previous||time))/1000,.25)*SLOWMO*melee*cineScale*faithScale(),dt=Math.min(raw,.05);previous=time;if(melee<1||cineScale<1)requestDraw();perfFrame(raw);
+ staticFreeze?.update(time);smallCull?.eye(camera.position);twins?.sync();if(lookLocked&&modalOpen())document.exitPointerLock?.();if(worlds?.loading()){quality.pause();if(worlds.covered?.())quality.place(worlds.world());}else quality.frame(time,!!previous);const melee=window.EdenMelee?.timeScale?.()??1,cineScale=cine?.timeScale?.()??1,raw=Math.min((time-(previous||time))/1000,.25)*SLOWMO*melee*cineScale*faithScale(),dt=Math.min(raw,.05);previous=time;if(melee<1||cineScale<1)requestDraw();perfFrame(raw);
  // Movement and the match run in steps of at most 50 ms, so a long frame catches up instead of slowing the game down
  // and snapping back (what reads as rubber banding when the frame rate dips).
  const steps=Math.max(1,Math.ceil(raw/.05-1e-6)),sdt=(raw||.016)/steps;

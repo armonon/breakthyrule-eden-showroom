@@ -51,7 +51,7 @@ if(!PLAIN&&G.createEdenLighting&&G.createEdenPost){
  const q=G.edenGraphics.levels[phone?'low':'medium'];post.set({...G.edenGraphics.land,samples:phone?0:2,motionBlur:reduced?0:q.motionBlur});
  atmosphere?.set({dust:0,fireflies:q.air,cones:q.air,life:q.air});lighting.set({shadowSize:q.shadow});renderer.shadowMap.needsUpdate=true;
  // The same automatic quality control as the expedition: resolution steps down first, then the costly effects go.
- quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),...(phone?{min:.5,warmupFrames:90,pressureFrames:24}:{}),onFloor(){G.edenGraphics.shedNext(post,atmosphere);}})||null;
+ quality=G.createAdaptiveResolution?.(renderer,{targetFps:60,max:Math.min(devicePixelRatio||1,phone?1:1.25),...(phone?{min:.5,warmupFrames:90,pressureFrames:24,remember:'btr-sharpness',place:'openworld'}:{}),onFloor(){G.edenGraphics.shedNext(post,atmosphere);}})||null;
 }
 
 /* -------------------------------------------------------- generated land */

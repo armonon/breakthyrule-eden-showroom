@@ -1095,7 +1095,7 @@
 
    q('.ch-lock').onclick=e=>{e.stopPropagation();requestLock();};
    q('.ch-putaway').onclick=e=>{e.stopPropagation();holster();};
-   let toastTimer=0,hitTimer=0,trueTimer=0,beat=false;const cache=new Map();
+   let toastTimer=0,hitTimer=0,trueTimer=0,beat=false,hints=null;const cache=new Map();
    const set=(node,key,val,fn)=>{if(cache.get(key)===val)return;cache.set(key,val);fn(node,val);};
    const text=(sel,val)=>set(q(sel),sel,val,(n,v)=>{n.textContent=v;});
    const cls=(name,on)=>set(el,'c:'+name,on,(n,v)=>n.classList.toggle(name,v));
@@ -1114,8 +1114,11 @@
      if(!current)return;
      const w=current,s=state[w.id];
      text('.ch-name',w.name+' / '+w.kind);
-     const ids=slotIds(),slotHints=ids.map((id,i)=>controlHint('weapon'+(i+1),String(i+1))),holsterHint=controlHint('holster','X / 0');
-     text('.ch-keys',controlHint('fire','Left mouse')+' FIRE · '+controlHint('aim','Right mouse')+' AIM / MELEE · '+controlHint('bash','B')+' BASH (HOLD: SLAM) · '+controlHint('guard','Z')+' BLOCK · '+controlHint('reload','R')+' RELOAD · '+controlHint('swap','Q')+' SWAP · WHEEL OR PINCH ZOOM · '+controlHint('detonate','G')+' DETONATE · '+holsterHint+' PUT AWAY');
+     const ids=slotIds();
+     // Which key does what is looked up a few times a second, not every frame.
+     if(!hints||hints.n!==ids.length||lastTime-hints.at>.4||lastTime<hints.at){hints={n:ids.length,at:lastTime,slots:ids.map((id,i)=>controlHint('weapon'+(i+1),String(i+1))),holster:controlHint('holster','X / 0')};
+     text('.ch-keys',controlHint('fire','Left mouse')+' FIRE · '+controlHint('aim','Right mouse')+' AIM / MELEE · '+controlHint('bash','B')+' BASH (HOLD: SLAM) · '+controlHint('guard','Z')+' BLOCK · '+controlHint('reload','R')+' RELOAD · '+controlHint('swap','Q')+' SWAP · WHEEL OR PINCH ZOOM · '+controlHint('detonate','G')+' DETONATE · '+hints.holster+' PUT AWAY');}
+     const slotHints=hints.slots,holsterHint=hints.holster;
      text('.ch-lock span','MOUSE TO AIM · ESC TO RELEASE · '+holsterHint+' TO PUT AWAY');text('.ch-putaway b',holsterHint);
      set(el,'slots',ids.map(id=>id+':'+WEAPONS.find(x=>x.id===id).name).join(',')+'|'+slotHints.join(',')+'|'+holsterHint,()=>{const box=q('.ch-slots');
       // Empty hands first, then every weapon carried, each with its key and what is left in it.
@@ -1129,7 +1132,7 @@
      text('.ch-state',s.action?.name==='reload'?'RELOADING':(w.id!=='axe'&&w.id!=='fists'&&w.id!=='c4'&&s.ammo===0?'EMPTY · '+controlHint('reload','R'):''));
      text('.ch-score',stats.shots?`RANGE · ${stats.hits} HITS · ${stats.trueShots} TRUE`:'');
      // Crosshair gap from spread, ring from focus
-     const spreadPx=Math.max(4,currentSpread()*stage.clientHeight/(2*Math.tan(camera.fov*Math.PI/360))*1);
+     const spreadPx=Math.max(4,currentSpread()*stageSize.h/(2*Math.tan(camera.fov*Math.PI/360))*1);
      set(el,'gap',Math.min(70,spreadPx).toFixed(0),(n,v)=>n.style.setProperty('--gap',v+'px'));
      const f=s.focus||0,ring=q('.ch-ring-live');
      const r=lerp(46,9,f)+(s.breath>0?Math.sin(lastTime*24)*s.breath*3:0);

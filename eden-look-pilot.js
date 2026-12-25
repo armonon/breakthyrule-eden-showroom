@@ -31,7 +31,11 @@
   // every visible plain mesh in the scene (the district's floors are merged; the garden terrain lies under it)
   const solid=[];(root.parent||root).traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.visible&&o.geometry?.attributes?.position)solid.push(o);});st.solid=solid.length;
   // cast from 4 m up: under cornices and canopies, above the steps
-  function groundAt(x,z){from.set(x,4,z);ray.set(from,down);ray.far=8;const hit=ray.intersectObjects(solid,false).find(h=>!group.getObjectById(h.object.id));return hit?hit.point.y:null;}
+  // (the search tree of combat-query.js: testing every triangle of the merged floors for each of these points held the
+  // loading screen for seconds on a phone)
+  const nearest=window.createNearestSceneryQuery?.(T);
+  function groundAt(x,z){from.set(x,4,z);ray.set(from,down);ray.far=8;const hit=nearest?nearest.hit(ray,solid):ray.intersectObjects(solid,false)[0];
+   return hit?hit.point.y:null;}
 
   // ---- 1. the forecourt
   st.step='forecourt';

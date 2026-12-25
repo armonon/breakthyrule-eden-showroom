@@ -136,7 +136,7 @@ window.nuAppleCarModels=T=>{
  // a block with softened edges: a rounded side view pushed across the car
  function soft(w,h,d,r=.03){if(r<.013)return new T.BoxGeometry(w,h,d);const s=new T.Shape(),a=h/2-r,b=d/2-r;s.absarc(b,a,r,0,Math.PI/2);s.absarc(-b,a,r,Math.PI/2,Math.PI);s.absarc(-b,-a,r,Math.PI,Math.PI*1.5);s.absarc(b,-a,r,Math.PI*1.5,Math.PI*2);const g=new T.ExtrudeGeometry(s,{depth:w,bevelEnabled:false,curveSegments:r<.035?1:2});g.translate(0,0,-w/2);g.rotateY(-Math.PI/2);return g;}
  function toGeo(B){// the same corner is kept once
-  const g=new T.BufferGeometry(),seen=new Map(),ix=[],P=[],N=[],U=[],K=[];for(let i=0;i<B.K.length;i++){const a=i*3,b=i*2,key=[B.P[a],B.P[a+1],B.P[a+2],B.N[a]*.2,B.N[a+1]*.2,B.N[a+2]*.2,B.U[b],B.U[b+1]].map(v=>Math.round(v*2e3)).join()+','+B.K[i];let k=seen.get(key);
+  const g=new T.BufferGeometry(),seen=new Map(),ix=[],P=[],N=[],U=[],K=[];for(let i=0;i<B.K.length;i++){const a=i*3,b=i*2,q=Math.round,key=q(B.P[a]*2e3)+','+q(B.P[a+1]*2e3)+','+q(B.P[a+2]*2e3)+','+q(B.N[a]*.2*2e3)+','+q(B.N[a+1]*.2*2e3)+','+q(B.N[a+2]*.2*2e3)+','+q(B.U[b]*2e3)+','+q(B.U[b+1]*2e3)+','+B.K[i];let k=seen.get(key);
    if(k===undefined){k=K.length;seen.set(key,k);P.push(B.P[a],B.P[a+1],B.P[a+2]);N.push(B.N[a],B.N[a+1],B.N[a+2]);U.push(B.U[b],B.U[b+1]);K.push(B.K[i]);}ix.push(k);}
   B={P,N,U,K};g.setIndex(ix);g.setAttribute('position',new T.Float32BufferAttribute(B.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(B.N,3));g.setAttribute('uv',new T.Float32BufferAttribute(B.U,2));g.setAttribute('aPart',new T.Float32BufferAttribute(B.K,1));g.computeBoundingSphere();return g;}
  function flat(B,pts,uv,part){// a quad, seen from the side its corners run anticlockwise on

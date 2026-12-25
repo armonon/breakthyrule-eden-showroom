@@ -16,6 +16,8 @@
 //   apply(level) makes level 0 the full picture and each next one cheaper. pace.frame(now) once per drawn frame, before drawing it (a new size clears the canvas).
 //   Steps down after under a second of late frames, tries a step up after a calm stretch, and each failed climb
 //   doubles the wait (so a borderline machine settles instead of bouncing). pace.inspect().
+//   `remember` (a storage key) starts the next visit at the level this one settled on: every step is a short freeze, and
+//   walking down the ladder again took fourteen seconds of them each time.
 (function(){
  const VERT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const VIEWZ='uniform sampler2D tDepth;uniform float near,far;uniform vec2 inv;float viewZ(vec2 uv){float d=texture2D(tDepth,uv).x;return near*far/((far-near)*d-far);}vec3 viewPos(vec2 uv){float z=viewZ(uv);return vec3((uv*2.-1.)*inv*-z,z);}';
@@ -127,10 +129,12 @@
    dispose(){for(const t of [hdr,aoA,aoB,ldr,...down,...up])t.dispose();for(const m of [aoMat,aoBlur,first,downMat,upMat,comp,edge])m.dispose();tri.dispose();}};
  };
 
- window.createBtrPace=function({levels=4,apply=()=>{},budget=1000/60,start=0,onChange=()=>{}}={}){
-  let level=Math.max(0,Math.min(levels-1,start)),last=0,mean=0,late=0,calm=0,changed=0,wait=10000,climbed=null,frames=0,drops=0,shortest=Infinity,target=budget;
+ window.createBtrPace=function({levels=4,apply=()=>{},budget=1000/60,start=0,remember=null,onChange=()=>{}}={}){
+  const KEEP=3*864e5;if(remember)try{const k=JSON.parse(localStorage.getItem(remember)||'null');if(k&&Date.now()-k.at<KEEP&&k.level>0)start=k.level;}catch{}
+  const note=()=>{if(remember)try{if(level)localStorage.setItem(remember,JSON.stringify({level,at:Date.now()}));else localStorage.removeItem(remember);}catch{}};
+  let level=Math.max(0,Math.min(levels-1,start)),last=0,mean=0,late=0,calm=0,changed=0,wait=start>0&&remember?30000:10000,climbed=null,frames=0,drops=0,shortest=Infinity,target=budget;
   apply(level);
-  function go(next,now){next=Math.max(0,Math.min(levels-1,next));if(next===level)return false;level=next;changed=now;late=0;calm=0;mean=0;apply(level);onChange(level);return true;}
+  function go(next,now){next=Math.max(0,Math.min(levels-1,next));if(next===level)return false;level=next;changed=now;late=0;calm=0;mean=0;apply(level);note();onChange(level);return true;}
   return {
    frame(now){
     if(!last){last=now;return;}const gap=now-last;last=now;if(gap<=0||gap>1000){late=0;return;}   // a pause (hidden tab, a load), not the pace

@@ -72,7 +72,7 @@ window.edenGraphics.night.photo=window.edenGraphics.night.high;
 // consecutive frames count, so the idle/on-demand pauses in the render loop never read as slowness.
 // When frames are still late at the lowest pixel ratio, onFloor() is called (at most every 2.5 s) so the host can
 // diagnose pressure or adjust reversible rendering cost without overwriting artistic settings.
-window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio,1.5),min=.75,step=.25,targetFps=null,warmupFrames=240,pressureFrames=1,onChange=()=>{},onFloor=()=>{}}={}){
+window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio,1.5),min=.75,step=.25,targetFps=null,warmupFrames=240,pressureFrames=1,remember=null,place='',onChange=()=>{},onFloor=()=>{}}={}){
  // An explicit gameplay budget avoids mistaking consistently slow rendering for a slow display.
  const target=Number.isFinite(targetFps)&&targetFps>0?1000/Math.min(240,Math.max(15,targetFps)):null;
  const RATES=[30,48,50,60,75,90,100,120,144,165,240];
@@ -81,6 +81,15 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
  // borderline machine bouncing between two ratios, each drop doubles the calm time needed before climbing again
  // (8 s, 30 s, 60 s ... 5 min), and after three drops in one session it stays where it settled.
  let resumed=false,drops=0,climbWait=8000,trial=null,cpuBound=false,missed=0,strikes=0,strikeFrom=null;
+ // Finding the sharpness a device can hold costs a freeze each time it changes (up to a quarter of a second on a phone), so
+ // what it settled on is kept, by place, for three days (one, if it was the processor that was slow), and put back under the next loading screen (place()). With
+ // `remember` (a storage key) only; a device that was fine is not written down.
+ const KEEP=3*864e5;let where=place,opened=remember?recall():null;
+ function recall(){try{const k=JSON.parse(localStorage.getItem(remember)||'{}')[where];return k&&Date.now()-k.at<(k.cpu?KEEP/3:KEEP)&&Number.isFinite(k.ratio)?k:null;}catch{return null;}}
+ function note(){if(!remember)return;try{const all=JSON.parse(localStorage.getItem(remember)||'{}');if(ratio>=max&&!cpuBound)delete all[where];else all[where]={ratio,cpu:cpuBound,at:Date.now()};localStorage.setItem(remember,JSON.stringify(all));}catch{}}
+ const fit=k=>k?Math.max(min,Math.min(max,k.ratio)):max;
+ // A sharpness known to suit is only tried upwards after two minutes, and one that climbed and fell again stays down.
+ let climbedAt=-1e9;const TRY=12e4;if(opened){ratio=fit(opened);cpuBound=!!opened.cpu;climbWait=TRY;}
  renderer.setPixelRatio(ratio);
  function set(next,time){
   next=Math.max(min,Math.min(max,Math.round(next/step)*step));if(next===ratio)return;
@@ -111,16 +120,19 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
    // On a vsync'd display one step down can show no gain at all (33 ms frames that needed two steps to reach 16.7), so it
    // takes two unhelpful steps in a row (neither a faster average nor fewer missed refreshes) to decide it is the CPU.
    if(trial&&time-trial.at>=2500){const helped=average<trial.before*.93||missed<trial.missed-.15;
-    if(helped)strikes=0;else if(++strikes>=2){cpuBound=true;set(strikeFrom??trial.ratio,time);strikes=0;}else strikeFrom=trial.ratio;
+    if(helped){strikes=0;note();}else if(++strikes>=2){cpuBound=true;set(strikeFrom??trial.ratio,time);strikes=0;note();}else strikeFrom=trial.ratio;
     trial=null;return;}
-   if(pressured){if(slowFrames<pressureFrames)return;if(ratio>min&&!cpuBound){const before=average,from=ratio,was=missed;if(!strikes)strikeFrom=null;set(ratio-step,time);trial={at:time,before,ratio:from,missed:was};drops++;climbWait=Math.min(300000,climbWait<30000?30000:climbWait*2);}else{lastChange=time;average=vsync;slowFrames=0;onFloor();}}
-   else if(average<budget*1.03){if(!smoothSince)smoothSince=time;else if(drops<3&&time-smoothSince>climbWait&&ratio<max)set(ratio+step,time);}
+   if(pressured){if(slowFrames<pressureFrames)return;if(ratio>min&&!cpuBound){const before=average,from=ratio,was=missed;if(!strikes)strikeFrom=null;set(ratio-step,time);trial={at:time,before,ratio:from,missed:was};drops=remember&&time-climbedAt<15000?3:drops+1;climbWait=Math.min(300000,climbWait<30000?30000:climbWait*2);}else{lastChange=time;average=vsync;slowFrames=0;onFloor();}}
+   else if(average<budget*1.03){if(!smoothSince)smoothSince=time;else if(drops<3&&time-smoothSince>climbWait&&ratio<max){set(ratio+step,time);climbedAt=time;note();}}
    else smoothSince=0;
   },
+  // Another world, asked for while a loading screen covers the change: start there as it was left.
+  place(name){if(!remember||name===where)return;where=name;const k=recall(),next=fit(k);cpuBound=!!k?.cpu;drops=0;climbWait=k?TRY:8000;climbedAt=-1e9;trial=null;strikes=0;strikeFrom=null;missed=0;
+   if(next!==ratio){ratio=next;renderer.setPixelRatio(ratio);onChange(ratio);}},
   pause(){resumed=true;last=0;smoothSince=0;average=0;slowFrames=0;},
   // The graphics setting moves the ceiling; the current ratio follows it down at once, or climbs to it later.
   setMax(next){max=next;if(ratio>max){ratio=max;renderer.setPixelRatio(ratio);onChange(ratio);}},
-  inspect:()=>({pixelRatio:ratio,cpuBound,max,min,frameMs:+average.toFixed(1),drops,climbWaitS:Math.round(climbWait/1000),vsyncMs:+vsync.toFixed(1),targetFps:target?+(1000/target).toFixed(2):null})
+  inspect:()=>({place:where,pixelRatio:ratio,cpuBound,max,min,frameMs:+average.toFixed(1),drops,climbWaitS:Math.round(climbWait/1000),vsyncMs:+vsync.toFixed(1),targetFps:target?+(1000/target).toFixed(2):null})
  };
 };
 
