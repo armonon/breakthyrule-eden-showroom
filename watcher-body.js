@@ -87,6 +87,18 @@
     if(k>1.01)for(const n of ['upperleg01.L','upperleg01.R'])lengthen(mesh.skeleton.getBoneByName(n),k);
     if(L&&R){gait.feet??=Math.min(rest.find(r=>r.bone===L).y,rest.find(r=>r.bone===R).y);let low=1e9;for(const f of [L,R]){f.updateWorldMatrix(true,false);f.getWorldPosition(foot);scene.worldToLocal(foot);low=Math.min(low,foot.y);}
      const d=T.MathUtils.clamp(gait.feet+.012-low,-.22,.08);gait.drop+=(d-gait.drop)*(1-Math.exp(-dt*16));root0.position.y+=gait.drop;}
+    plant(dt);
+   }
+   // The foot that carries him stays where it came down: the whole leg swings a degree or two at the hip to hold it there,
+   // and lets go smoothly when the other foot takes over.
+   const feet=['L','R'].map(s=>({s,at:new T.Vector3(),e:new T.Vector3(),on:false,p:new T.Vector3()})),legV=new T.Vector3(),legW=new T.Vector3(),hipV=new T.Vector3(),legQ=new T.Quaternion(),parQ=new T.Quaternion();
+   function plant(dt){
+    if(root.edenPlantFeet===false)return;for(const f of feet){f.toe??=mesh.skeleton.getBoneByName('toes.'+f.s);f.leg??=mesh.skeleton.getBoneByName('upperleg01.'+f.s);if(!f.toe||!f.leg)return;f.toe.updateWorldMatrix(true,false);f.toe.getWorldPosition(f.p);}
+    const low=feet[0].p.y<feet[1].p.y+(feet[0].on?.012:-.012)?0:1;
+    feet.forEach((f,i)=>{const hold=i===low&&gait.move>.25;
+     if(hold&&!f.on)f.at.copy(f.p).add(f.e);f.on=hold;
+     if(hold){legV.copy(f.at).sub(f.p);legV.y=0;if(legV.length()>.30){f.at.copy(f.p).add(f.e);legV.copy(f.e);}f.e.copy(legV);}else f.e.multiplyScalar(Math.exp(-dt*9));
+     if(f.e.lengthSq()<1e-7)return;f.leg.getWorldPosition(hipV);legV.copy(f.p).sub(hipV);legW.copy(legV).add(f.e).normalize();legV.normalize();legQ.setFromUnitVectors(legV,legW);f.leg.parent.getWorldQuaternion(parQ);f.leg.quaternion.premultiply(parQ.clone().invert().multiply(legQ).multiply(parQ));f.leg.updateWorldMatrix(false,true);});
    }
    function frame(now){
     if(!group.parent){group.userData.watcherBody=null;return;}

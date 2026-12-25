@@ -60,28 +60,35 @@ G.createOpenWorldApple=function(h){
     lies, sooner and louder as you come near; your torch dips once when one is close; and from further off a loose sheet
     blows past you down the street, the way you would have to walk. When the five in the streets are gone, it is the
     Masons who rustle. */
- const clue={near:null,d:1e9,rustleAt:0,sheetAt:0,seen:0};
+ const clue={near:null,d:1e9,rustleAt:0,sheetAt:0,seen:0,walkAt:0,walk:0,walkTo:null};
  const sheet=(()=>{const W=9,H=12,g=new T.PlaneGeometry(.30,.42,4,5),c=document.createElement('canvas');c.width=192;c.height=256;const x=c.getContext('2d');x.fillStyle='#d9cdae';x.fillRect(0,0,192,256);x.fillStyle='#3a332a';x.fillRect(14,14,164,20);x.globalAlpha=.75;for(const q of [14,74,134])for(let y=48;y<244;y+=6)if(!(q===74&&y<120))x.fillRect(q,y,44-(y*7%13),2.4);x.fillRect(74,48,44,64);void W;void H;
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(g,new T.MeshStandardMaterial({map:t,roughness:.95,metalness:0,side:T.DoubleSide,envMapIntensity:0}));m.name='Loose sheet';m.raycast=()=>{};m.userData.noHit=true;m.castShadow=!phone;m.visible=false;scene.add(m);
   const flat=g.attributes.position.array.slice();let path=null,len=0,s=0,life=0,wob=0;
   const at=(d,out)=>{let k=0;while(k<path.length-2&&d>path[k+1].s){k++;}const a=path[k],b=path[k+1],q=Math.max(0,Math.min(1,(d-a.s)/Math.max(.01,b.s-a.s)));out.set(a.x+(b.x-a.x)*q,0,a.z+(b.z-a.z)*q);return out;},p=new T.Vector3();
-  return {mesh:m,get flying(){return !!path;},
-   // From behind your shoulder, past you, along the way on foot to (x,z).
-   fly(x,z){const r=city.route(pos.x,pos.z,x,z);if(!r||r.length<3)return false;path=[{x:pos.x-Math.sin(h.yaw())*1.2+Math.cos(h.yaw())*.9,z:pos.z-Math.cos(h.yaw())*1.2-Math.sin(h.yaw())*.9,s:0}];for(const n of r){const l=path[path.length-1],d=Math.hypot(n.x-l.x,n.z-l.z);if(d<.5)continue;path.push({x:n.x,z:n.z,s:l.s+d});if(l.s+d>24)break;}
+  return {mesh:m,get flying(){return !!path;},get lying(){return !path&&m.visible;},
+   // It lifts off the ground before you, where you are looking, and goes along the way on foot to (x,z): on down the
+   // street, or past your shoulder when the way is behind you. Where the wind drops it, it lies until the next gust.
+   fly(x,z){const y=h.yaw();let r=null,a=null;if(m.visible&&Math.hypot(m.position.x-pos.x,m.position.z-pos.z)<7){const q=city.route(m.position.x,m.position.z,x,z);if(q&&q.length>2){r=q;a={x:m.position.x,z:m.position.z};}}if(!r)for(const [d,o] of [[5,0],[4,.35],[4,-.35],[2.6,0]]){const sx=pos.x+Math.sin(y+o)*d,sz=pos.z+Math.cos(y+o)*d,q=city.route(sx,sz,x,z);if(q&&q.length>2&&Math.hypot(q[0].x-sx,q[0].z-sz)<2&&city.route(pos.x,pos.z,sx,sz)?.length){r=q;a={x:sx,z:sz};break;}}
+    if(!r){r=city.route(pos.x,pos.z,x,z);if(!r||r.length<3)return false;a={x:pos.x+Math.sin(y)*.8,z:pos.z+Math.cos(y)*.8};}path=[{...a,s:0}];for(const n of r){const l=path[path.length-1],d=Math.hypot(n.x-l.x,n.z-l.z);if(d<.5)continue;path.push({x:n.x,z:n.z,s:l.s+d});if(l.s+d>24)break;}
     if(path.length<3){path=null;return false;}len=path[path.length-1].s;s=0;life=0;wob=Math.random()*9;m.visible=true;return true;},
-   update(dt){if(!path)return;life+=dt;const gust=.55+.45*Math.sin(life*1.7+wob)+.25*Math.sin(life*4.1);s+=dt*(1.6+2.6*Math.max(0,gust))*(len-s<3?.45:1);if(s>=len-.1||life>13){path=null;m.visible=false;return;}
-    at(s,p);const lift=.06+.75*Math.max(0,Math.sin(life*1.35+wob))**2+.12*Math.max(0,Math.sin(life*5));m.position.set(p.x+Math.sin(life*2.2+wob)*.35,h.floor(p.x,p.z)+lift,p.z+Math.cos(life*1.9+wob)*.3);
+   update(dt){if(!path)return;life+=dt;const gust=.55+.45*Math.sin(life*1.7+wob)+.25*Math.sin(life*4.1);s+=dt*(1.6+2.6*Math.max(0,gust))*(len-s<3?.45:1)*Math.min(1,.12+life*.55)*Math.max(.06,Math.min(1,(14-Math.hypot(m.position.x-pos.x,m.position.z-pos.z))/6));/* fall behind and it dances on the spot until you come */if(s>=len-.1||life>20){path=null;m.position.y=h.floor(m.position.x,m.position.z)+.03;m.rotation.set(-Math.PI/2+.05,0,wob);return;}
+    at(s,p);const lift=.06+.35*Math.max(0,1-life/2.2)*Math.min(1,life*2)+.75*Math.max(0,Math.sin(life*1.35+wob))**2+.12*Math.max(0,Math.sin(life*5));m.position.set(p.x+Math.sin(life*2.2+wob)*.35,h.floor(p.x,p.z)+lift,p.z+Math.cos(life*1.9+wob)*.3);
     m.rotation.set(-1.45+Math.sin(life*2.6)*.9*Math.min(1,lift*2),life*1.8+Math.sin(life*1.3)*1.4,Math.sin(life*3.3)*.7*Math.min(1,lift*2));const a=g.attributes.position.array;for(let i=0;i<a.length;i+=3)a[i+2]=Math.sin(flat[i+1]*9+life*13)*.022+Math.sin(flat[i]*11+life*9)*.014;g.attributes.position.needsUpdate=true;if(!(life*60&3))g.computeVertexNormals();},
    hide(){path=null;m.visible=false;}};})();
  function clues(dt,now){
   sheet.update(dt);if(now<clue.at)return;clue.at=now+200;
   if(city.held()>=8||city.hall()!=='idle'||city.chaos()>0||battle.dead()){clue.near=null;clue.d=1e9;return;}
   const lying=city.pageSpots();let list=lying.map(q=>({x:q[0],z:q[2]}));clue.masons=!list.length;if(clue.masons)list=city.lodge().filter(b=>b.pages>0&&!b.hall);
-  let best=null,bd=1e9;for(const q of list){const d=Math.hypot(q.x-pos.x,q.z-pos.z);if(d<bd){bd=d;best=q;}}clue.near=best;clue.d=bd;if(!best)return;
+  let best=null,bd=1e9;for(const q of list){const d=Math.hypot(q.x-pos.x,q.z-pos.z);if(d<bd){bd=d;best=q;}}clue.near=best;if(!best){clue.d=1e9;return;}
+  // How far on foot: a page behind a wall is not close, whatever the straight line says. Asked again once a second.
+  if(bd<34&&(now>clue.walkAt||clue.walkTo!==best.x+best.z)){clue.walkAt=now+1000;clue.walkTo=best.x+best.z;clue.walk=bd;let w=0;for(const [dx,dz] of [[0,0],[1.8,0],[-1.8,0],[0,1.8],[0,-1.8]]){const r=city.route(pos.x,pos.z,best.x+dx,best.z+dz);if(r&&r.length>1){let l={x:pos.x,z:pos.z};for(const q of r){w+=Math.hypot(q.x-l.x,q.z-l.z);l=q;}break;}}clue.walk=Math.max(bd,w);}
+  clue.d=bd<34?Math.max(bd,clue.walk>bd*1.6?clue.walk:bd):bd;
   const a=Math.atan2(best.x-pos.x,best.z-pos.z)-h.yaw(),pan=-Math.sin(a),k=Math.max(0,1-bd/34);
   if(k>0&&now>clue.rustleAt){clue.rustleAt=now+(5200-3900*k)*(.8+Math.random()*.4);h.sound?.rustle({gain:.05+.5*k*k,pan});if(bd<11&&!clue.masons)dark.shiver?.(.4+.5*(1-bd/11));}
   // A page tight against a wall has no way on foot to its very spot: then the ground round it is tried, then the next page.
-  if(bd>13&&now>clue.sheetAt&&!sheet.flying){const n=clue.tries=(clue.tries||0)%27,ring=n%9,g=n<9?best:list.sort((p,q)=>Math.hypot(p.x-pos.x,p.z-pos.z)-Math.hypot(q.x-pos.x,q.z-pos.z))[Math.min(list.length-1,n/9|0)],b=ring*Math.PI/4,w=ring?1.8:0;
+  // Walk to where it lies and the wind takes it on, so one sheet can be followed all the way.
+  if(sheet.lying&&Math.hypot(sheet.mesh.position.x-pos.x,sheet.mesh.position.z-pos.z)<4.5)clue.sheetAt=Math.min(clue.sheetAt,now+700);
+  if(clue.d>13&&now>clue.sheetAt&&!sheet.flying){const n=clue.tries=(clue.tries||0)%27,ring=n%9,g=n<9?best:list.sort((p,q)=>Math.hypot(p.x-pos.x,p.z-pos.z)-Math.hypot(q.x-pos.x,q.z-pos.z))[Math.min(list.length-1,n/9|0)],b=ring*Math.PI/4,w=ring?1.8:0;
    if(sheet.fly(g.x+Math.sin(b)*w,g.z+Math.cos(b)*w)){clue.sheetAt=now+15000;clue.tries=0;clue.to=g;}else{clue.sheetAt=now+250;clue.tries++;}if(sheet.flying)h.sound?.rustle({gain:.22,pan:.3});}
  }
  function update(dt,now){
