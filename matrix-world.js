@@ -136,7 +136,7 @@
   if(!material?.isMeshStandardMaterial)return null;const had=patched.get(material);if(had)return had;build(T);
   // garden.js hands the road over as a 'model': it is the one material painted and embossed from canvases.
   if(kind==='model'&&material.map?.isCanvasTexture&&material.bumpMap?.isCanvasTexture&&!material.normalMap)kind='road';
-  const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'&&(kind!=='concrete'||OLD)){
+  const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'&&(kind!=='concrete'||OLD)&&(kind!=='interior'||OLD)){
    // Phones keep each building's own textures; its wall scans are laid at twice the density, closer to their real size.
    if((kind==='facade'&&material.userData.mxLayer!=='own'||kind==='planks')&&!OLD)for(const t of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap])t?.repeat.set(2,2);
    kind='form';}
@@ -161,7 +161,7 @@
   material.onBeforeCompile=(sh,r)=>{own.call(material,sh,r);
    Object.assign(sh.uniforms,{mxForm:form,mxTime:time,mxOn:strength,mxKit:kit});
    if(useA)sh.uniforms.mxScanA=scanA;if(useB)sh.uniforms.mxScanB=scanB;if(useD)sh.uniforms.mxNorA=detail;
-   sh.vertexShader='varying vec3 vMx;uniform vec4 mxForm;\n'+(weathered?'attribute vec2 _weather;varying vec2 vMxW;\n':'')+sh.vertexShader.replace('#include <project_vertex>',`${weathered?'vMxW=_weather;':''}
+   sh.vertexShader='varying vec3 vMx;uniform vec4 mxForm;\n'+(weathered?'attribute vec2 _weather;varying vec2 vMxW;\n':'')+(interior?'attribute vec3 aPane;attribute vec2 aPaneSize;varying vec3 vPane;varying vec2 vPaneS;\n':'')+sh.vertexShader.replace('#include <project_vertex>',`${weathered?'vMxW=_weather;':''}${interior?'vPane=(modelMatrix*vec4(aPane,1.)).xyz;vPaneS=aPaneSize;':''}
     if(mxForm.x<1.){float mxS=max(length(modelMatrix[0].xyz),.0001)*mix(9.,2.2,(1.-mxForm.x)*(1.-mxForm.x)),mxK=(1.-mxForm.x)*(1.-mxForm.x);transformed=mix(transformed,floor(transformed*mxS+.5)/mxS,mxK);}
     #include <project_vertex>
     {vec4 mxW=vec4(transformed,1.);
@@ -172,7 +172,7 @@
      mxW=instanceMatrix*mxW;
     #endif
     vMx=(modelMatrix*mxW).xyz;}`);
-   let head=`${weathered?'varying vec2 vMxW;':''}varying vec3 vMx;uniform vec4 mxForm;uniform float mxTime,mxOn;uniform highp sampler2D mxKit;float mxGlow=0.;\nfloat mxBit(float n){int i=int(mod(n,1024.));return texelFetch(mxKit,ivec2(i%512,i/512),0).a;}\n`;
+   let head=`${weathered?'varying vec2 vMxW;':''}${interior?'varying vec3 vPane;varying vec2 vPaneS;':''}varying vec3 vMx;uniform vec4 mxForm;uniform float mxTime,mxOn;uniform highp sampler2D mxKit;float mxGlow=0.;\nfloat mxBit(float n){int i=int(mod(n,1024.));return texelFetch(mxKit,ivec2(i%512,i/512),0).a;}\n`;
    // One read of a scan: p in metres, l the layer, s its tiles per metre. Explicit gradients, so a change of layer or
    // of projection from one pixel to the next does not pick the wrong mip.
    if(kind!=='form')head+=`${useA?'uniform highp sampler2DArray mxScanA;vec4 mxA4(vec2 p,float l,float s){return textureGrad(mxScanA,vec3(p*s,l),dFdx(p)*s,dFdy(p)*s);}':''}${useB?'uniform highp sampler2DArray mxScanB;vec4 mxB4(vec2 p,float l,float s){return textureGrad(mxScanB,vec3(p*s,l),dFdx(p)*s,dFdy(p)*s);}':''}${useD?'uniform sampler2D mxNorA;':''}
@@ -287,19 +287,30 @@
     if(mxGlow>0.){vec3 mxFn=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));vec2 mxP=(mxFn.x>mxFn.z?vMx.zy:vMx.xy)*7.;if(mxFn.y>.7)mxP=vMx.xz*7.;vec2 mxCell=floor(mxP),mxF=clamp(fract(mxP),.08,.92);float mxId=floor(mxHash(mxCell+floor(mxTime*9.))*64.);
      float mxG=texture2D(mxKit,(vec2(mod(mxId,8.),floor(mxId/8.))+vec2(mxF.x,1.-mxF.y))/8.).r;vec2 mxEdge=abs(fract(mxP*.5)-.5);
      totalEmissiveRadiance+=${GREEN}*mxGlow*(mxG*.62+.018+smoothstep(.44,.5,max(mxEdge.x,mxEdge.y))*.16+pow(mxGlow,8.)*.25);}`+(interior?`
-    { // A room behind the glass (interior mapping): the view ray, from the pane into a grid of rooms 3.4 x 3.1 x 4.2 m, meets
-      // a back wall, a side wall, the floor or the ceiling. Some rooms have a lamp on, some curtains, most are dark.
+    { // A room behind the glass (interior mapping): the view ray goes into a room of its own behind each window (aPane is
+      // the middle of the window, aPaneSize half its width and height, from night-district.js) and meets a back wall, a
+      // side wall, the floor or the ceiling. Some rooms have a lamp on, some curtains, most are dark.
      vec3 mxV=normalize(vMx-cameraPosition),mxN=normalize(cross(dFdx(vMx),dFdy(vMx)));if(dot(mxN,mxV)>0.)mxN=-mxN;
      vec3 mxTg=cross(vec3(0.,1.,0.),mxN);mxTg=length(mxTg)<.2?vec3(1.,0.,0.):normalize(mxTg);
-     vec3 mxD=vec3(dot(mxV,mxTg),mxV.y,max(dot(mxV,-mxN),.05)),mxO=vec3(dot(vMx,mxTg),vMx.y,0.),mxCs=vec3(3.4,3.1,4.2);
-     vec3 mxC=floor(mxO/mxCs);mxC.z=0.;vec3 mxB=(mxC+step(0.,mxD))*mxCs;mxB.z=mxCs.z;
-     vec3 mxT3=(mxB-mxO)/mxD;float mxTm=min(mxT3.x,min(mxT3.y,mxT3.z));vec3 mxHp=mxO+mxD*mxTm,mxFr=(mxHp-mxC*mxCs)/mxCs;
-     vec2 mxRid=mxC.xy+vec2(floor(dot(vMx,mxN)*1.7)*7.13,mxN.x*3.1);float mxOn2=step(.62,mxHash(mxRid)),mxTone=mxHash(mxRid+7.);
-     vec3 mxSurf=mxTm==mxT3.z?mix(vec3(.50,.42,.33),vec3(.36,.40,.36),step(.5,mxTone))*(.86+.14*step(.5,fract(mxFr.x*7.))):(mxTm==mxT3.y?(mxD.y<0.?vec3(.22,.15,.10):vec3(.62,.58,.52)):vec3(.44,.38,.31));
-     vec3 mxLamp=(vec3(.5,.86,.45)-mxFr)*vec3(mxCs.x,mxCs.y,mxCs.z);float mxFall=1./(1.+dot(mxLamp,mxLamp)*.35);
-     vec3 mxRoom=mxSurf*mix(vec3(.010,.012,.016),vec3(1.,.70,.42)*(.55+.5*mxTone)*mxFall*1.6,mxOn2);
-     float mxCur=step(.72,mxHash(mxRid+13.))*(1.-smoothstep(.18,.24,min(fract(mxO.x/mxCs.x),1.-fract(mxO.x/mxCs.x))));
-     mxRoom=mix(mxRoom,vec3(.30,.12,.09)*(.75+.25*sin(mxO.x*40.))*mix(.02,.55,mxOn2),mxCur);
+     vec3 mxD=vec3(dot(mxV,mxTg),mxV.y,max(dot(mxV,-mxN),.05)),mxCs=vec3(max(3.6,vPaneS.x*2.+1.4),vPaneS.y*2.+1.5,4.2);
+     vec3 mxO=vec3(dot(vMx-vPane,mxTg)+mxCs.x*.5,vMx.y-vPane.y+vPaneS.y+.9,0.);
+     vec3 mxT3=(vec3(step(0.,mxD.xy)*mxCs.xy,mxCs.z)-mxO)/mxD;mxT3.xy=mix(vec2(1e4),mxT3.xy,step(1e-4,abs(mxD.xy)));
+     float mxTm=min(mxT3.x,min(mxT3.y,mxT3.z));vec3 mxHp=mxO+mxD*mxTm,mxFr=clamp(mxHp/mxCs,0.,1.);
+     vec2 mxRid=floor(vPane.xz*1.3+.5)+vec2(floor(vPane.y+.5)*7.13,mxN.x*3.1);float mxOn2=step(.56,mxHash(mxRid)),mxTone=mxHash(mxRid+7.);
+     vec3 mxSurf=mxTm==mxT3.z?mix(vec3(.46,.33,.22),vec3(.27,.35,.29),step(.5,mxTone))*(.88+.12*step(.5,fract(mxFr.x*9.))):(mxTm==mxT3.y?(mxD.y<0.?vec3(.20,.12,.07):vec3(.50,.44,.36)):vec3(.38,.29,.21));
+     vec3 mxLamp=(vec3(.5,.80,.48)-mxFr)*mxCs;float mxFall=1./(1.+dot(mxLamp,mxLamp)*.5);
+     if(mxTm==mxT3.z){ // the back wall: framed pictures at eye height, a darker dado below its rail
+      float mxUp=mxFr.y*mxCs.y;vec2 mxQ=vec2((fract(mxFr.x*2.)-.5)*mxCs.x*.5,mxUp-1.75-.2*mxTone),mxPa=abs(mxQ)-vec2(.36+.16*mxTone,.42);float mxFrm=max(mxPa.x,mxPa.y);
+      mxSurf*=mix(.42,1.,smoothstep(.98,1.,mxUp))*(1.+.6*smoothstep(.05,.0,abs(mxUp-1.03)));
+      mxSurf=mix(mxSurf,mxFrm>-.06?vec3(.34,.22,.08):vec3(.07,.09,.08)+.13*mxHash(floor(mxQ*9.)+mxRid),step(mxFrm,0.));}
+     vec3 mxRoom=mxSurf*mix(vec3(.010,.012,.016),vec3(1.,.62,.32)*(.7+.4*mxTone)*mxFall*.95,mxOn2);
+     // the lamp: a shade hanging in the middle of the room, in front of whatever the ray meets behind it
+     float mxDrop=mxCs.y*.80;vec2 mxLa=(mxO+mxD*(2./mxD.z)).xy-vec2(mxCs.x*.5,mxDrop);
+     float mxSh=smoothstep(.02,-.02,max(abs(mxLa.y)-.13,abs(mxLa.x)-(.27-mxLa.y*.9)))+step(abs(mxLa.x),.014)*step(.13,mxLa.y)*.15;
+     mxRoom=mix(mxRoom,vec3(1.15,.70,.30)*(.8-mxLa.y*1.8),clamp(mxSh,0.,1.)*mxOn2*step(2.,mxTm));
+     // curtains drawn back to either side of the pane, in folds
+     float mxAx=abs(dot(vMx-vPane,mxTg))/max(vPaneS.x,.2),mxCur=step(.5,mxHash(mxRid+13.))*smoothstep(.58,.62,mxAx+.10*sin((vMx.y-vPane.y)/max(vPaneS.y,.2)*1.6));
+     mxRoom=mix(mxRoom,mix(vec3(.30,.09,.06),vec3(.12,.20,.15),step(.5,mxTone))*(.7+.3*sin(dot(vMx,mxTg)*46.))*mix(.02,.5,mxOn2),mxCur);
      totalEmissiveRadiance=mxRoom*mxOn*(1.-mxGlow);}`:'')+(model||ownMap||wall||metal?`
     ${wash?`{ // Architectural uplights: pools of warm light climbing the walls between the piers, cool moonlight on what faces up.
 ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRadiance+=diffuseColor.rgb*mxOn*(vec3(1.,.62,.30)*(1.-abs(mxWn.y))*mxPool*(exp(-max(vMx.y,0.)*.42)*.5+exp(-max(vMx.y,0.)*.16)*.13)+vec3(.16,.30,.27)*max(mxWn.y,0.)*.16+vec3(.03,.06,.048));`:`     float mxPool=.08+.92*pow(.5+.5*cos(mxUv.x*1.05),5.);totalEmissiveRadiance+=diffuseColor.rgb*mxOn*(vec3(1.,.66,.36)*(1.-abs(mxWn.y))*mxPool*(exp(-max(vMx.y,0.)*.55)*.34+exp(-max(vMx.y,0.)*.22)*.06)+vec3(.20,.25,.32)*max(mxWn.y,0.)*.16+vec3(.028,.034,.042));`}}`:fill?`
@@ -315,7 +326,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx12'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx13'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){

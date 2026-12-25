@@ -206,6 +206,22 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   original.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
   return cut;
  }
+ // Which window every bit of glass belongs to: panes that touch, or are parted only by a glazing bar, are one window. The
+ // window's middle (aPane) and half its width and height in metres (aPaneSize) let the shader put one room behind it.
+ function panes(scene,mesh){
+  const g=mesh.geometry,P=g.attributes.position;if(!P||g.attributes.aPane)return;scene.updateMatrixWorld(true);
+  const n=P.count,m=new T.Matrix4().copy(scene.matrixWorld).invert().multiply(mesh.matrixWorld),v=new T.Vector3(),up=new Int32Array(n),w=new Float32Array(n*3),seen=new Map();
+  const find=i=>{while(up[i]!==i){up[i]=up[up[i]];i=up[i];}return i;},join=(a,b)=>{a=find(a);b=find(b);if(a!==b)up[b]=a;};
+  for(let i=0;i<n;i++){up[i]=i;v.fromBufferAttribute(P,i).applyMatrix4(m).toArray(w,i*3);const key=[0,1,2].map(k=>Math.round(w[i*3+k]*200)).join();if(seen.has(key))join(seen.get(key),i);else seen.set(key,i);}
+  const I=g.index;for(let i=0,c=I?I.count:n;i+2<c;i+=3){const a=I?I.getX(i):i;join(a,I?I.getX(i+1):i+1);join(a,I?I.getX(i+2):i+2);}
+  const boxes=new Map();for(let i=0;i<n;i++){const r=find(i);let b=boxes.get(r);if(!b)boxes.set(r,b=new T.Box3());b.expandByPoint(v.fromArray(w,i*3));}
+  let list=[...boxes].map(([r,b])=>({b,of:[r]}));const gap=new T.Box3();
+  for(let again=list.length<600;again;){again=false;for(let i=0;i<list.length;i++)for(let j=list.length-1;j>i;j--)if(gap.copy(list[i].b).expandByScalar(.2).intersectsBox(list[j].b)){list[i].b.union(list[j].b);list[i].of.push(...list[j].of);list.splice(j,1);again=true;}}
+  const mid=new Float32Array(n*3),size=new Float32Array(n*2),back=m.clone().invert(),c=new T.Vector3(),d=new T.Vector3(),whose=new Map();
+  for(const l of list){l.b.getCenter(c).applyMatrix4(back);l.b.getSize(d);const e={c:c.toArray(),x:Math.max(d.x,d.z)/2,y:d.y/2};for(const r of l.of)whose.set(r,e);}
+  for(let i=0;i<n;i++){const e=whose.get(find(i));mid.set(e.c,i*3);size[i*2]=e.x;size[i*2+1]=e.y;}
+  g.setAttribute('aPane',new T.BufferAttribute(mid,3));g.setAttribute('aPaneSize',new T.BufferAttribute(size,2));mesh.userData.windows=list.length;
+ }
  // What each material is to matrix-world.js: walls take the world-space scans (the layer below), timber the boards,
  // pipes rust, glass a room behind it. The wash follows the '@wash' copies.
  // 'own' keeps the building's own scan, laid in world space; the observatory's trowelled rings read as fake at any size.
@@ -217,7 +233,7 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
    else if(/_wood$/.test(n))m.userData.mxKind='planks';
    else if(/_pipe$/.test(n))m.userData.mxKind='metal';
    // the bake reads the glass's emission: about what the rooms behind it give out on average
-   else if(/_glass$/.test(n)){m.userData.mxKind='interior';m.emissiveIntensity=.3;}}});
+   else if(/_glass$/.test(n)){m.userData.mxKind='interior';m.emissiveIntensity=.3;panes(scene,o);}}});
   for(const [m,w] of weather)m.userData.mxWeather=w;
  }
  function fetchModel(s,model,shell){
