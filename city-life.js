@@ -1063,16 +1063,28 @@ window.createCityLife=function(T,parent,o={}){
   for(let i=0;i<BODY_MAX*2;i++)m.setColorAt(i,new T.Color(1,1,1));root.add(m);return {m,nuHat,n:0};
  }
  const hatM=new T.Matrix4(),hatS=new T.Matrix4();
+ // The coats, hats and skirts have shaders of their own, seven of them, and the first person near enough to wear one had them all
+ // compiled in that frame (over 100 ms on a phone). They are made ready off to the side; until then nobody hands over to a body
+ // and the far crowd goes on drawing them.
+ let coats=null;
+ function readyCoats(b){
+  if(coats)return;const S=window.breakThyRuleShowroom,r=S?.renderer?.(),sc=S?.scene?.(),cam=cameraOf(),F=farCrowd();coats={ready:!r?.compileAsync||!sc||!cam};if(coats.ready)return;
+  const done=()=>{coats.ready=true;};
+  try{const list=[b.g];if(F){hats??=makeHats(F);list.push(hats.m);}
+   Promise.all(list.map(o=>r.compileAsync(o,cam,sc))).then(done,done);setTimeout(done,5000);}catch{done();}
+ }
  function dress(b){// the coat and trousers ride on the body's own geometry, which is new whenever the body is (re)built
   const p=b.p,m=b.model.root.children.find(c=>c.isSkinnedMesh);if(!p.nu||!m||b.dressed===m.geometry)return;
   const c=new T.Color(p.nu.coat),l=new T.Color(p.nu.legs);
   b.coatA=new T.InstancedBufferAttribute(new Float32Array([c.r,c.g,c.b,(p.nu.long?1:0)+(p.nu.hood?2:0)+(p.nu.hat?(farCrowd()?.heads?.[p.nu.id]?.line||0)/10:0)]),4);b.legsA=new T.InstancedBufferAttribute(new Float32Array([l.r,l.g,l.b,b.a]),4);
-  m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;}
+  m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;
+  const S=window.breakThyRuleShowroom,sc=S?.scene?.();if(sc)m.onBeforeRender(S.renderer?.(),sc);// straight into its night materials: a body starts in the day ones, with shaders of their own, and changes over once drawn
+  readyCoats(b);}
  // one hand-over step for a person shared with the far crowd: fade the body in (or out when leaving), tell the far crowd
  // where they are and how whole the body is, put the hat on; true when they have gone back to the far crowd
  function nuStep(p,b,dt){
   if(p.leaving&&!p.alive)p.leaving=false;
-  if(b){b.a=clamp((b.a??0)+(p.leaving?-dt:dt)*FADE,0,1);if(b.legsA&&b.legsA.array[3]!==b.a){b.legsA.array[3]=b.a;b.legsA.needsUpdate=true;}}
+  if(b){const wait=!!b.dressed&&!coats?.ready;b.g.visible=!wait;if(wait)dt=0;b.a=clamp((b.a??0)+(p.leaving?-dt:dt)*FADE,0,1);if(b.legsA&&b.legsA.array[3]!==b.a){b.legsA.array[3]=b.a;b.legsA.needsUpdate=true;}}
   const a=b?b.a:0;if(p.leaving&&a<=0){freePerson(p);return true;}
   const h=p.hand;h.x=p.x;h.z=p.z;h.yaw=p.yaw;h.v=p.alive&&!p.fly?p.v:0;h.run=p.mode==='flee'||p.mode==='arrest';h.a=a;
   return false;}
