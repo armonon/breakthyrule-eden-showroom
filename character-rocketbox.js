@@ -134,7 +134,7 @@
    opacity:'discard;'},
   // Nu Apple at night (city-life.js near bodies): the coat, trousers and hood their far, baked selves wear
   // (nu-apple-life.js OUTFITS; their skirts and hats are city-life.js meshes), so a person looks the same near and far. Colours and the cross-fade come per body from two
-  // one-element instanced attributes on its own geometry: nuCoat (coat rgb; a = long coat +1, hood +2) and nuLegs (rgb;
+  // one-element instanced attributes on its own geometry: nuCoat (coat rgb; a = long coat +1, hood +2, + a tenth of the height a hat sits at: hair above it is not drawn) and nuLegs (rgb;
   // a = opacity, a screen-door dither that the far crowd draws the complement of).
   nuCoat:{vert:'attribute vec4 nuCoat;attribute vec4 nuLegs;varying vec4 vNuC;varying vec4 vNuL;',vcode:'vNuC=nuCoat;vNuL=nuLegs;',frag:'varying vec4 vNuC;varying vec4 vNuL;',
    body:NU_FADE+`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x),bottom=.74;
@@ -142,7 +142,7 @@
     float leg=step(.12,y)*step(y,bottom)*(1.-coat)*step(.001,dot(vNuL.rgb,vec3(1.)));
     vec3 cc=vNuC.rgb*mix(.72,1.25,clamp((y-.2)/1.45,0.,1.))*(.85+.3*smoothstep(.02,.4,l)),lc=vNuL.rgb*(.58+.42*clamp(l*2.2,0.,1.));
     diffuseColor.rgb=mix(mix(c,lc,leg),cc,coat);lkSpec=mix(1.,.35,max(coat,leg));}`,
-   head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.5)discard;'}
+   head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.9)discard;{float l=fract(vNuC.a)*10.;if(l>.1&&vLkP.y>l)discard;}'}
  };
  // Beyond Eden's own page is always night but draws the day set: the guest's self-light would glow there, so it is dimmed, and its white
  // cloth and skin are darkened to sit in the moonlight.
