@@ -463,6 +463,17 @@ window.createCityLife=function(T,parent,o={}){
  const pathQueue=[];
  function goBack(p){p.mode='return';p.calm=0;const g=cellOf(p.spot.x,p.spot.z);if(Math.hypot(p.spot.x-p.x,p.spot.z-p.z)<4||g<0||!walkable(g)){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else wantPath(p,g);}
  function wantPath(p,goal){if(nav?.ready&&nav.want(p,goal,p.mode==='return'?p.spot:null)){if(p.pending){p.pending=false;const i=pathQueue.indexOf(p);if(i>=0)pathQueue.splice(i,1);}return;}if(p.pending){p.goal=goal;return;}p.pending=true;p.goal=goal;pathQueue.push(p);}
+ // Whoever is about lends a hand where something is being built again (nu-apple-ruin.js): crew(id, [{x,z,yaw}...]) sends
+ // the nearest calm walkers to stand and work at those places, crew(id, null) lets them go. Frightened ones run, and are
+ // replaced once it is quiet; where nobody is about, builders come walking in from out of sight.
+ const crews=new Map();let crewT=0;
+ function crew(id,spots){for(const s of crews.get(id)||[])s.off=true;crews.delete(id);if(spots)crews.set(id,spots.filter(s=>walkable(cellOf(s.x,s.z))).map(s=>({...s,by:null,since:now})));}
+ function sendCrews(){if(!crews.size||now<crewT)return;crewT=now+1.2;for(const spots of crews.values())for(const s of spots){if(s.by&&s.by.crew===s&&s.by.alive&&people.includes(s.by))continue;if(s.by){s.by=null;s.since=now;}let best=null,bd=45;
+   for(const p of people){if(p.crew||p.spot||p.bound||p.role!=='walker'||!p.alive||p.fly||p.calm>2||!['idle','walk','res'].includes(p.mode))continue;const d=Math.hypot(p.x-s.x,p.z-s.z);if(d<bd){bd=d;best=p;}}
+   if(best){s.by=best;best.crew=s;best.mode='crew';best.path=null;best.asked=0;best.crewClip=null;break;}
+   if(now-s.since>5&&Math.hypot(s.x-viewer.x,s.z-viewer.z)<70&&slots.length>1&&people.filter(p=>p.hired&&p.crew).length<(mobile?2:4)){const p=hire(s);if(p){s.by=p;break;}}}}
+ function hire(s){for(let k=0;k<30;k++){const i=pick(goals.walk);if(i==null)return null;const x=cx(i),z=cz(i),d=Math.hypot(x-s.x,z-s.z);if(d<12||d>48||Math.hypot(x-viewer.x,z-viewer.z)<(seen(x,1,z,1.2)?45:9))continue;
+   const seed=1+Math.floor(Math.random()*9000),female=Math.random()<.35,p=spawnPerson('walker',x,z,{seed,female,nu:farCrowd()?.lookFor(seed,female)});if(p){p.hired=true;p.crew=s;p.mode='crew';p.asked=0;}return p;}return null;}
  function randomGoal(p){const r=Math.random(),list=r<.45?goals.side:r<.7?goals.court:r<.85&&goals.door.length?goals.door:goals.walk;
   for(let k=0;k<6;k++){const i=pick(list);if(i==null)break;const d=Math.hypot(cx(i)-p.x,cz(i)-p.z);if(d>8&&d<70)return i;}return pick(goals.walk);}
  function fleeGoal(p,ox,oz){let best=null,bs=-1e9;const away=Math.atan2(p.x-ox,p.z-oz);
@@ -643,6 +654,9 @@ window.createCityLife=function(T,parent,o={}){
    if(D.t<=0){p.dodge=null;if(p.mode!=='arrest'&&!D.calm){p.flee={x:you.x,z:you.z};p.mode='flee';p.calm=15;const g=fleeGoal(p,you.x,you.z);if(g!=null)wantPath(p,g);}}return;}
   if(p.mode==='arrest'&&arrest(p,dt))return;
   if(p.mode==='cower'){p.t-=dt;if(p.flee)p.yaw+=angleTo(p.yaw,Math.atan2(p.flee.x-p.x,p.flee.z-p.z))*Math.min(1,dt*4);if(p.t<=0){p.mode='flee';const g=fleeGoal(p,p.flee?.x??p.x,p.flee?.z??p.z);if(g!=null)wantPath(p,g);}p.v=0;return;}
+  if(p.mode==='crew'){const s=p.crew;if(!s||s.off){p.crew=null;p.mode='idle';p.t=rand(.3,1.5);return;}const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<.7){p.path=null;p.v=Math.max(0,p.v-dt*5);p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*4);return;}
+   if(!p.path||!p.path[p.pi]){p.path=[{x:s.x,z:s.z}];p.pi=0;if(!p.asked||now-p.asked>4){p.asked=now;const g=cellOf(s.x,s.z);if(walkable(g))wantPath(p,g);}}}
+  else if(p.crew){p.crew.by=null;p.crew=null;}// frightened off the job
   if(p.res!=null&&!p.bound&&(p.mode==='idle'||p.mode==='walk'||p.mode==='res')&&resStep(p,dt))return;
   if(p.mode==='protest'){p.v=0;const s=p.spot,d=Math.hypot(s.x-p.x,s.z-p.z);if(d>.6){goBack(p);}else p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*3);return;}
   if(p.mode==='idle'){p.v=Math.max(0,p.v-dt*4);p.t-=dt;if(p.spot&&p.calm<=0&&p.t<=0){goBack(p);return;}if(p.t<=0&&gridReady){p.mode='walk';const g=randomGoal(p);if(g!=null)wantPath(p,g);else p.t=2;}return;}
@@ -652,7 +666,7 @@ window.createCityLife=function(T,parent,o={}){
   const w=p.path[p.pi];if(!w){p.path=null;if(p.mode==='arrest')return;
    if(p.mode==='flee'){p.mode='idle';p.t=p.spot?Math.max(p.calm,rand(3,6)):rand(3,6);}
    else if(p.mode==='return'){p.mode='protest';p.x=p.spot.x;p.z=p.spot.z;if(p.sign>=0)p.dropSign=false;}
-   else{p.mode='idle';p.t=rand(1.5,6);}return;}
+   else if(p.mode!=='crew'){p.mode='idle';p.t=rand(1.5,6);}return;}
   if(nav?.ready&&nav.drive(p,w,dt,speed,run))return;// the crowd steers (city-nav.js); below, the grid's straight-line step
   const dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz);
   if(d<.45){p.pi++;return;}
@@ -735,7 +749,7 @@ window.createCityLife=function(T,parent,o={}){
   const full=R.city(),preaching=full?.preacher!=null&&R.at(full.preacher)?.act==='preach',skip=new Set(preaching?[full.preacher]:[]);
   for(const p of protest)if(p.preach){if(preaching){p.res=full.preacher;p.bound=true;}else if(p.bound){p.res=null;p.bound=false;}}
   const want=R.nearest(viewer.x,viewer.z,RES_NEAR,PED_MAX,skip),wanted=new Set(want);resOf.clear();
-  for(const p of [...people]){if(p.bound||p.spot)continue;
+  for(const p of [...people]){if(p.bound||p.spot||p.crew&&p.res==null)continue;
    if(p.res==null){if(p.role==='walker'&&p.alive&&!p.fly&&p.mode!=='arrest'&&(!seen(p.x,1,p.z,1.2)||Math.hypot(p.x-viewer.x,p.z-viewer.z)>30))freePerson(p);continue;}// the random walkers make way
    resOf.set(p.res,p);hand(p);// (a resident made before the far crowd stood is handed over now, so it never draws them twice)
    if(!p.alive||p.fly)continue;
@@ -752,7 +766,7 @@ window.createCityLife=function(T,parent,o={}){
  // their look, carrying on with what they were doing; out of reach again they fade back to the far crowd where they stand.
  function adoptFar(F){
   let n=0;
-  for(const p of [...people]){if(p.spot||p.bound||p.res!=null)continue;
+  for(const p of [...people]){if(p.spot||p.bound||p.res!=null||p.crew&&!p.ped)continue;
    if(!p.ped){if(p.role==='walker'&&p.alive&&!p.fly&&p.mode!=='arrest'&&(!seen(p.x,1,p.z,1.2)||Math.hypot(p.x-viewer.x,p.z-viewer.z)>30))freePerson(p);continue;}// this layer's own random walkers make way
    n++;if(!p.alive||p.fly||p.mode==='arrest')continue;
    const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);if(d>RES_NEAR+6)p.leaving=true;else if(d<RES_NEAR)p.leaving=false;}
@@ -1154,7 +1168,7 @@ window.createCityLife=function(T,parent,o={}){
   let model=null;try{model=GC().create(T,p.cLook??=seeded(p.seed,()=>citizenLook(p)));}catch{return null;}
   const g=new T.Group();g.name='Nu Apple citizen';g.add(model.root);root.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
-  const b={p,g,model,clip:null,tick:Math.random()*4|0,a:p.nu?0:1};bodies.set(p,b);hide(p);dress(b);return b;
+  const b={p,g,model,clip:null,tick:Math.random()*4|0,a:p.nu&&(p.ped||p.res!=null)?0:1};bodies.set(p,b);hide(p);dress(b);return b;
  }
  function dropBody(p){const b=bodies.get(p);if(!b)return;bodies.delete(p);try{GC().dispose(b.model);}catch{}root.remove(b.g);}
  function assignBodies(dt){
@@ -1177,6 +1191,7 @@ window.createCityLife=function(T,parent,o={}){
    if(p.sign>=0&&!p.dropSign)return {id:'cheer'};
    if(p.watch)return {id:p.watchClip??=pick(['foldArms','lookAround','clap'])};
    return {id:'idleTalk'};}
+  if(p.mode==='crew'&&p.v<.15)return {id:p.crewClip??=pick(['interact','interact','lookAround'])};
   if(p.mode==='res'&&p.v<.15&&RES_CLIP[p.rpose])return {id:RES_CLIP[p.rpose]};
   return null;
  }
@@ -1343,7 +1358,7 @@ window.createCityLife=function(T,parent,o={}){
   if(car){you.x=car.x;you.z=car.z;}else{const pl=host().player?.();you.x=pl?pl.x:viewer.x;you.z=pl?pl.z:viewer.z;}
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
-  resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
+  sendCrews();resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
   if(unbuilt.length&&(!gridReady||(buildT-=dt)<=0)){buildT=.5;unbuilt.pop().userData.build();}
   if(!gridReady){gridStep(mobile?6:window.edenLoadingHidden?.()?40:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents()&&!farCrowd())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
@@ -1412,7 +1427,7 @@ window.createCityLife=function(T,parent,o={}){
   blast(p.x,p.z,radius,null);
  }
 
- return {root,update,shotHook,onImpact,onExplosion,panic,
+ return {root,update,shotHook,onImpact,onExplosion,panic,crew,crews:()=>[...crews].map(([id,s])=>({id,spots:s.length,sent:s.filter(q=>q.by).length,there:s.filter(q=>q.by&&Math.hypot(q.by.x-q.x,q.by.z-q.z)<1).length})),
   _people:()=>people,// for checks (tools/movement)
   driving:()=>!!car&&root.visible,
   toggleDrive(at){if(!root.visible||!enabled())return null;if(car)return exitCar();const c=nearestCar(at.x,at.z);if(!c)return null;enterCar(c);return {enter:true};},

@@ -79,6 +79,15 @@ ok('the city remembers what a player does, block by block',()=>{const c=make({se
  const poor=S.residents.find(r=>r.life==='homeless')||S.residents.find(r=>r.money<30&&r!==w)||S.residents[1];/* all of them may have been taken in by now */poor.inside=false;const k=c.report({pid:'p2',name:'Wren',kind:'kindness',x:poor.x,z:poor.z,victim:poor.id});assert.ok(k.ok);assert.ok(poor.op.p2>30);assert.ok(poor.mem.some(m=>/five dollars/.test(m.text)));
  const hurtOne=S.residents.find(r=>!r.inside&&r.job!=='cop');c.report({pid:'p1',name:'Rook',kind:'hurt',x:hurtOne.x,z:hurtOne.z,victim:hurtOne.id});assert.ok(hurtOne.hosp>0,'to the clinic');
  run(c,H*20);assert.ok(!hurtOne.hosp,'back from the clinic');assert.ok(hurtOne.op.p1<=-60,'and does not forget');
+ // a building of theirs brought down: whoever built it never forgives it, wherever they were; a made-up one is refused
+ if(!S.works.some(w=>w.done))S.works.push({...globalThis.NuAppleWorks.plan(100)[0],id:900,done:true});const wk=S.works.find(w=>w.done),spot=globalThis.NuAppleWorks.site(wk.site),maker=S.residents.find(r=>r.job!=='cop');wk.by=maker.id;
+ assert.ok(c.report({pid:'p4',name:'Finch',kind:'wreck',x:spot.x,z:spot.z,work:wk.id}).ok);assert.equal(maker.op.p4,-100);assert.ok(maker.mem.some(m=>/^Finch blew up .+, which I built$/.test(m.text)));
+ assert.equal(c.report({pid:'p5',kind:'wreck',x:spot.x,z:spot.z,work:99999}).ok,false);assert.equal(c.report({pid:'p5',kind:'wreck',x:spot.x+60,z:spot.z,work:wk.id}).ok,false);
+ // cash in the box: a quarter of the work done, a name on the plate, and whoever builds it thinks well of the giver
+ {const W=globalThis.NuAppleWorks,now=()=>(S.t/W.HOUR+W.START_HOUR)/24;for(const w of S.works)w.done=true;const h=S.works.find(w=>w.id===wk.id);Object.assign(h,{kind:h.kind,level:1,done:false,t0:now(),t1:now()+2});const chip=(what,o={})=>c.report({pid:'p6',name:'Finch',kind:'chip',x:spot.x,z:spot.z,work:h.id,what,...o});
+  const first=chip('work');assert.ok(first.ok);assert.ok(Math.abs(W.progress(h,now())-.25)<.02);assert.equal(h.gift,'Finch');assert.ok(maker.op.p6>=30);assert.ok(maker.mem.some(m=>/^Finch chipped in for .+, which I am building$/.test(m.text)));
+  assert.equal(chip('grow').ok,false);assert.equal(chip('work',{x:spot.x+60}).ok,false);assert.equal(chip('nonsense').ok,false);for(let i=0;i<3;i++)assert.ok(chip('work').ok);assert.ok(h.done,'finished at once');assert.equal(chip('work').ok,false);assert.ok(chip('mend').ok);
+  const g=S.works.find(w=>w.done&&w.level<W.KINDS[w.kind].levels)||Object.assign(h,{kind:'townhouse'}),gs=W.site(g.site),lv=g.level,fund=S.fund;assert.ok(c.report({pid:'p7',name:'Wren',kind:'chip',x:gs.x,z:gs.z,work:g.id,what:'grow'}).ok);assert.equal(g.level,lv+1);assert.equal(g.done,false);assert.equal(S.fund,fund,'the fund pays nothing');assert.ok(c.full().works.find(w=>w.id===g.id).gift);}
  assert.equal(c.report({pid:'p3',kind:'nonsense',x:0,z:-40}).ok,false);});
 
 ok('saving and coming back',()=>{const json=city.save();const back=City.create({walk,layout,saved:JSON.parse(json)});assert.equal(back.state.residents.length,city.state.residents.length);assert.equal(back.state.mayor?.id,city.state.mayor?.id);

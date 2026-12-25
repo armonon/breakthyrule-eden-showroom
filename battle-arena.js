@@ -977,6 +977,8 @@
    if(player.hold){player.focus=null;hud.prompt(holdPrompt(),'epic');return;}
    if(player.takedown){player.focus=null;hud.prompt(null);return;}
    {const td=takedownTarget();if(td){player.focus={takedown:td};hud.prompt('TAKE DOWN · '+td.name,'epic');return;}}
+   // The collecting box of a building site (nu-apple-chip.js), when there is nothing nearer to pick up.
+   if(!best){const c=DEAD?null:window.nuAppleChip?.offer(p);if(c){player.focus={chip:c};hud.prompt(c.text,c.ok?'epic':'rare',c.what==='paid'?'note':true);return;}}
    player.focus=best;hud.prompt(best?.catch?'CATCH '+best.loot.item.label:best?best.chest?'OPEN CHEST':(best.loot.item.type==='weapon'&&(combat.arsenal.inspect()?.owned||[]).filter(id=>!['axe','c4'].includes(id)).length>=2&&!(combat.arsenal.inspect()?.owned||[]).includes(best.loot.item.weapon)?'SWAP FOR ':'PICK UP ')+best.loot.item.label:null,best?.loot?.item.rarity);
   }
   function interact(){
@@ -984,6 +986,7 @@
    if(DEAD&&ramDoor())return true;
    if(atGate())return gather('gate'),true;const f=player.focus;if(!f)return false;
    if(f.forge){refineGun();return true;}
+   if(f.chip){window.nuAppleChip?.pay(f.chip);hud.showCash?.();return true;}
    if(f.takedown){if(!startTakedown(f.takedown))announce('NO ROOM FOR A TAKEDOWN');return true;}
    if(f.chest)openChest(f.chest,player);else{if(f.catch){if(!loot.includes(f.loot))return;announce('CAUGHT · '+f.loot.item.label);chime([523,784],.06,.05);}playerTake(f.loot);}
    return true;
@@ -1086,7 +1089,7 @@
      if(player){const sh=Math.max(0,player.shield||0);q('.ar-shield i').style.width=(player.shieldMax?sh/player.shieldMax*100:0)+'%';text('.ar-shield span',sh>0?'SHIELD '+Math.ceil(sh):'SHIELD DOWN');q('.ar-shield').classList.toggle('down',sh<=0);
       const hp=Math.max(0,player.hp),ar=Math.max(0,player.armor);q('.ar-hp i').style.width=hp+'%';text('.ar-hp span',Math.ceil(hp)+' HP');
       q('.ar-armor i').style.width=(player.armorMax?ar/player.armorMax*100:0)+'%';text('.ar-armor span',player.garment?`${Math.ceil(ar)} · ${player.garment.name.toUpperCase()}`:'NO ARMOR');
-      html('.ar-heals',`<kbd></kbd> BANDAGE ×${player.heals.bandage} · MEDKIT ×${player.heals.medkit}`);text('.ar-heals kbd',window.edenControls?.hint('heal')||'H');text('.ar-prompt kbd',window.edenControls?.hint('loot')||'F');
+      html('.ar-heals',`<kbd></kbd> BANDAGE ×${player.heals.bandage} · MEDKIT ×${player.heals.medkit}`);text('.ar-heals kbd',window.edenControls?.hint('heal')||'H');text('.ar-prompt kbd',document.body.classList.contains('touch-play')?'USE':window.edenControls?.hint('loot')||'F');
       q('.ar-heal-progress').style.opacity=player.healing?1:0;if(player.healing)q('.ar-heal-progress i').style.width=(player.healing.t/player.healing.dur*100)+'%';}
      if(zone){const ph=ZONE_PHASES[Math.max(0,zone.phase)],left=Math.max(0,(zone.state==='wait'?ph.wait:ph.shrink)-zone.t);
       text('.ar-zone',phase!=='live'?'':zone.state==='wait'?`NIGHT FALLS IN ${Math.floor(left/60)}:${String(Math.ceil(left)%60).padStart(2,'0')}`:`NIGHT CLOSING · ${Math.ceil(left)}s`);
@@ -1108,7 +1111,7 @@
      if(attendant){const [x,y]=toMap(attendant.pos.x,attendant.pos.z);map.fillStyle='#b23cff';map.beginPath();map.arc(x,y,3.5+Math.sin(clock*8),0,TAU);map.fill();}
      if(player?.alive){const p=posOf(player),[x,y]=toMap(p.x,p.z);const f=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion);map.save();map.translate(x,y);map.rotate(Math.atan2(f.x,-f.z));map.fillStyle='#fff';map.beginPath();map.moveTo(0,-6);map.lineTo(4,4);map.lineTo(-4,4);map.fill();map.restore();}
     },
-    prompt(text,rarity){const p=q('.ar-prompt');p.classList.toggle('show',!!text);if(text){p.querySelector('span').textContent=text;p.style.setProperty('--rar','#'+new T.Color(RARITY[rarity]||RARITY.common).getHexString());}},
+    prompt(text,rarity,plain=false){const p=q('.ar-prompt');p.classList.toggle('plain',!!text&&!!plain);p.classList.toggle('note',plain==='note');p.classList.toggle('show',!!text);if(text){p.querySelector('span').textContent=text;p.style.setProperty('--rar','#'+new T.Color(RARITY[rarity]||RARITY.common).getHexString());}},
     count(n){const c=q('.ar-count');c.textContent=n>0?n:'';c.classList.toggle('show',n>0);},
     announce(t){window.btrAnnouncer?.heard(t);const a=q('.ar-announce');a.textContent=t;a.classList.remove('show');requestAnimationFrame(()=>a.classList.add('show'));clearTimeout(annT);annT=setTimeout(()=>a.classList.remove('show'),2600);},
     toast(t){this.announce(t);},
@@ -1144,7 +1147,7 @@
   let rebootWarned=0;const toReboot=()=>(window.edenRuins?.msToReboot?.()??9e5)/1000;
   const breaker=()=>garden.district?.breaker||null;
   // A blast at the landmarks: here, and (through ruins-sync.js) for everyone else in the world.
-  function ruinBlast(p,radius,power,strike){const b=breaker();if(!b)return;b.blast(p,radius,power,{strike});window.edenRuins?.share({x:p.x,y:p.y,z:p.z,r:radius,p:power,s:strike});}
+  function ruinBlast(p,radius,power,strike,player=false){const b=breaker();if(!b)return;b.blast(p,radius,power,{strike,player});window.edenRuins?.share({x:p.x,y:p.y,z:p.z,r:radius,p:power,s:strike});}
   function hookRuins(){const h=garden.district?.breakerHooks;if(!h||h.arena)return;h.arena=true;h.draw=()=>o.requestDraw?.();
    // Falling stone hurts whoever is under it when it lands.
    h.hurt=(x,y,z,r,amount)=>{if(!active)return;for(const c of combatants()){const p=posOf(c);if(Math.hypot(p.x-x,p.z-z)<r&&p.y<y+2.5){const dir=new T.Vector3(p.x-x,0,p.z-z);if(dir.lengthSq()<1e-4)dir.set(1,0,0);damage(c,amount,null,{kind:'debris',blast:true,dir:dir.normalize()});}}};
@@ -1269,6 +1272,9 @@
   const temple=()=>{const lm=layout.landmarks.find(l=>l.id==='temple')||layout.landmarks[0];return new T.Vector3(lm.x,0,lm.z+lm.d/2+3);};
   // ---- the eight lost pages
   const PAGE_INFO=(layout.pages||[]).slice(0,PAGE_COUNT),infoOf=i=>PAGE_INFO[i%Math.max(1,PAGE_INFO.length)];
+  // The dead city: the temple is locked until all eight are found, so none may lie behind its doors, nor anywhere you cannot walk to.
+  function findable(v){if(!DEAD)return true;const t=layout.landmarks.find(l=>l.id==='temple');if(t&&Math.abs(v.x-t.x)<t.w/2+.6&&Math.abs(v.z-t.z)<t.d/2+.6)return false;
+   return !grid||findPath(new T.Vector3(11.7,0,-32),v,1).length>2;}
   function pageSpot(i,avoid){
    // About a third of the time a page waits on the roof of its building: climb for it (bots cannot).
    const site=layout.landmarks.find(l=>l.id===infoOf(i)?.site);
@@ -1276,8 +1282,8 @@
    if(F&&!DEAD&&Math.random()<.18){const cells=[];for(let r=1;r<F.rows-1;r++)for(let c=1;c<F.cols-1;c++){const h=F.h[r*F.cols+c];if(h>=F.eave-.3&&h<=F.eave+1.5&&Math.abs(F.h[r*F.cols+c+1]-h)<.5&&Math.abs(F.h[(r+1)*F.cols+c]-h)<.5)cells.push([r,c,h]);}
     if(cells.length){const [r,c,h]=pick(cells),v=new T.Vector3(F.minX+(c+.5)*F.cell,h,F.minZ+(r+.5)*F.cell);if((!avoid||v.distanceTo(avoid)>2)&&!pages.some(pg=>pg.loot&&pg.i!==i&&pg.loot.pos.distanceTo(v)<2.5))return v;}}
    const info=infoOf(i),sockets=(info?.sockets||[]).slice().sort(()=>Math.random()-.5),taken=v=>pages.some(pg=>pg.loot&&pg.i!==i&&pg.loot.pos.distanceTo(v)<2.5);
-   for(const [x,z] of sockets){const v=new T.Vector3(x,0,z);if(!blocked(v)&&!taken(v)&&(!avoid||v.distanceTo(avoid)>2))return v;}
-   for(let k=0;k<16;k++){const lm=pick(nearLandmarks()),v=new T.Vector3(lm.x+rand(-lm.w/2,lm.w/2),0,lm.z+lm.d/2+rand(3,9));if(!blocked(v)&&!taken(v))return v;}
+   for(const [x,z] of sockets){const v=new T.Vector3(x,0,z);if(!blocked(v)&&!taken(v)&&(!avoid||v.distanceTo(avoid)>2)&&findable(v))return v;}
+   for(let k=0;k<(DEAD?60:16);k++){const lm=pick(nearLandmarks()),v=new T.Vector3(lm.x+rand(-lm.w/2,lm.w/2),0,lm.z+lm.d/2+rand(3,9));if(!blocked(v)&&!taken(v)&&findable(v))return v;}
    return CENTER.clone();
   }
   function placePage(pg,at,loose=false){
@@ -1297,7 +1303,7 @@
   function takePage(c,l){const pg=pages.find(pg=>pg.loot===l);removeLoot(l);if(!pg)return;pg.loot=null;pg.state='carried';pg.carrier=c;pg.since=clock;}
   function dropPages(c){
    const p=posOf(c);let k=0;
-   for(const pg of pages)if(pg.carrier===c){const a=k++*2.1+rand(0,.5);placePage(pg,new T.Vector3(p.x+Math.cos(a)*1.1,0,p.z+Math.sin(a)*1.1),true);}
+   for(const pg of pages)if(pg.carrier===c){const a=k++*2.1+rand(0,.5),at=new T.Vector3(p.x+Math.cos(a)*1.1,0,p.z+Math.sin(a)*1.1);placePage(pg,DEAD&&(blocked(at)||!findable(at))?new T.Vector3(p.x,0,p.z):at,true);}
   }
   const templeOpen=()=>nightLevel()>.5;
   function deliver(c){
@@ -1430,6 +1436,7 @@
     gl_FragColor=vec4(c*smoothstep(.02,.22,heat)*(.3+.7*heat)*heatGain*(1.-vCore*.35),1.);}`;
   const FORGE_EMBERS=90;
   function buildForge(){
+   if(DEAD)return;// no fire burns in the dead city
    if(forge){forge.g.removeFromParent();forge.g.traverse(n=>{n.geometry?.dispose?.();});forge=null;}
    const spots=[[30,-62],[-6,-62],[12,-84],[12,-41],[34,-55]];let at=null;
    for(const [x,z] of spots){const q=new T.Vector3(x,0,z);if(!blocked(q)&&!blocked(q.clone().add(new T.Vector3(1.2,0,0)))&&!blocked(q.clone().add(new T.Vector3(-1.2,0,0)))){at=q;break;}}
@@ -1982,7 +1989,7 @@
     for(const c of chests){const d=c.pos.distanceTo(p);if(d<radius){c.jolt=.5*(1-d/radius)+.15;}}
     // Rockets and C4 take buildings apart: ten rockets bring one down. A grenade knocks a chunk out (about 2 m) and
     // fourteen bring one down.
-    if(opts.weapon==='grenade')ruinBlast(p,radius*.75,dmg*1.5,10/14);else if(opts.weapon==='round')ruinBlast(p,radius*.8,240,0);else ruinBlast(p,radius*.85,dmg*1.8,null);
+    if(opts.weapon==='grenade')ruinBlast(p,radius*.75,dmg*1.5,10/14,!!opts.player);else if(opts.weapon==='round')ruinBlast(p,radius*.8,240,0,!!opts.player);else ruinBlast(p,radius*.85,dmg*1.8,null,!!opts.player);
     for(const dr of doors){const dd=Math.hypot(dr.x-p.x,dr.z-p.z);if(dd<radius+1)smashDoor(dr,new T.Vector3(dr.x-p.x,0,dr.z-p.z),9*(1-dd/(radius+1))+3);}if(attendant&&attendant.pos.distanceTo(p)<radius)hurtAttendant(dmg);for(const c of combatants()){const direct=opts.weapon==='round'&&c===opts.target,d=direct?0:posOf(c).distanceTo(p);if(direct||d<radius&&los(p.clone().add(new T.Vector3(0,.4,0)),eyeOf(c))){const dir=posOf(c).clone().sub(p).setY(0);if(dir.lengthSq()<1e-4)dir.set(rand(-1,1),0,rand(-1,1));dir.normalize();
      // Explosive rounds (The Refiner's Fire): the burst hurts anyone in reach, the shooter too, but never kills; a
      // direct hit throws its target through the air.
@@ -1994,6 +2001,8 @@
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
    // The dead city (o.deadCity): see the top of createArena.
    dead_city:DEAD?{
+    // For checks: how many lying pages could never be reached, over `n` fresh scatterings.
+    lostPages(n=20){let bad=0;for(let k=0;k<n;k++){pages=[];scatterPages();dealToMasons();bad+=pages.filter(p=>p.loot&&!findable(p.loot.pos)).length;}return bad;},
     // The way on foot from here to there (points about every metre), for what the wind carries.
     route:(x,z,tx,tz)=>active?findPath(new T.Vector3(x,0,z),new T.Vector3(tx,0,tz),1):[],note:(...a)=>hud?.note(...a),provoke,taken,chaos:()=>chaos()?chaosUntil-clock:0,held:()=>player?pagesOf(player):0,need:DEAD_PAGES,ramming:()=>!!player?.ramming,rammed:()=>ram,hall:()=>hall.state,
     doors:()=>doors.filter(lockedDoor).map(d=>[d.x,d.z,3.3,1.1,3]),lodge:()=>bots.filter(b=>b.alive&&!b.asleep).map(b=>({kind:b.kind,x:b.root.position.x,z:b.root.position.z,pages:pagesOf(b),hall:!!b.hall})),pageSpots:()=>pages.filter(p2=>p2.loot).map(p2=>p2.loot.pos.toArray()),give(n=1){let k=0;for(const pg of pages.slice().sort((a,b)=>(a.state==='carried')-(b.state==='carried')))if(k<n&&pg.carrier!==player){if(pg.loot)removeLoot(pg.loot);Object.assign(pg,{loot:null,state:'carried',carrier:player,since:clock});k++;}return pagesOf(player);}}:null,

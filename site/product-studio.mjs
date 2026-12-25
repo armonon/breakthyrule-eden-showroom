@@ -20,7 +20,8 @@ const trailKind=!design&&!product?'Collection':design?'Garments':product?.family
 const trail=document.querySelector('.studio-trail')||h('nav',{className:'studio-trail',ariaLabel:'Breadcrumb'},h('a',{href:'/?nocover=1',textContent:'Marketplace'}),h('span',{textContent:'/'}),h('span'));
 trail.lastElementChild.textContent=trailKind;
 if(!trail.isConnected)document.querySelector('.product-page').before(trail);
-const seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});info.prepend(seal);
+// product.html carries this line already (so the name under it doesn't drop when this runs); a mask's own line replaces it.
+const origin=info.querySelector(':scope > .studio-origin'),seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):origin||h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});if(origin&&origin!==seal)origin.replaceWith(seal);else if(!seal.isConnected)info.prepend(seal);
 mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
 if(design||product)mountOptions();
@@ -136,20 +137,23 @@ function mountOptions(){
   }
   const viewer=media.viewer;if(!viewer)return;media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';const caption=$('viewer').querySelector('.core-caption');if(caption)caption.textContent=keep?'Complete logo embroidery · left chest':chosen.artwork==='pick'?'Custom graphics · drag to place':'Studio chooses the print';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-3');
-  const url=keep?design.model:graphicBaseURL(design.model);
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-5');
+  // The piece as remade from its photographs, when the page shows it (site/product.js); your own graphics go on the same garment with nothing on it.
+  const remade=media.remade?.();if(remade&&currentURL===design.model)currentURL='remade';
+  const url=remade?(keep?'remade':'plain'):keep?design.model:graphicBaseURL(design.model);
   previewNote.textContent=chosen.labMode==='random'?'Design reference · the studio chooses the actual base and color.':keep?'':chosen.artwork==='artists-choice'?'The studio chooses your print; the preview shows the base.':'';
   if(!url){previewNote.textContent='Graphics are saved. Placement is confirmed by the studio for this silhouette.';return;}
   printingBusy=true;save.disabled=true;
   try{
-   if(currentURL!==url||(modelLoading&&modelLoading.url!==url)){if(modelLoading?.url!==url)modelLoading={url,promise:viewer.load(url)};const loading=modelLoading;await loading.promise;if(modelLoading===loading){currentURL=url;printer=null;}}
+   if(currentURL!==url||(modelLoading&&modelLoading.url!==url)){if(modelLoading?.url!==url)modelLoading={url,promise:url==='remade'?remade.show():url==='plain'?remade.plain():viewer.load(url)};const loading=modelLoading;await loading.promise;if(modelLoading===loading){currentURL=url;printer=null;}}
    // A newer choice is already being drawn and finishes the job. Starting again from here made two quick choices
    // (size, then fit, before the model had loaded) restart each other for ever, with the button left disabled.
    if(token!==previewToken)return;
-   if(!keep)prepareGraphicBase(viewer.model());
-   if(keep)tintProductDesign(viewer.model(),chosen.labMode==='random'?'random':chosen.color,design,chosen.productDesign?.graphic,chosen.customColor);
+   if(!keep&&!remade)prepareGraphicBase(viewer.model());
+   if(keep&&remade)media.remade().tint(chosen.labMode==='random'?'random':chosen.color,chosen.customColor);
+   else if(keep)tintProductDesign(viewer.model(),chosen.labMode==='random'?'random':chosen.color,design,chosen.productDesign?.graphic,chosen.customColor);
    else{printer ||= createPrinter(viewer);const color=chosen.labMode==='random'?'#a6a28f':chosen.color==='white'?'#eeeae0':chosen.color==='custom'?chosen.customColor:'#151619';await printer.apply({kind:chosen.garment,plan:{front:chosen.artwork==='pick'&&chosen.picks.front.length?{kind:'refs',ids:chosen.picks.front,layers:chosen.graphicLayout?.front}:null,back:chosen.artwork==='pick'&&chosen.picks.back.length?{kind:'big',ids:chosen.picks.back,layers:chosen.graphicLayout?.back}:null},color:new window.THREE.Color(color),backSize:chosen.backSize,print:{x:0,y:0,scale:1},uploads:chosen.uploads||[]});}
-   if(token!==previewToken)return;previewFailed=false;retryPreview.hidden=true;viewer.redraw();graphicsEditor?.previewReady();
+   if(token!==previewToken)return;previewFailed=false;retryPreview.hidden=true;remade?.backdrop();viewer.redraw();graphicsEditor?.previewReady();
   }catch{if(token===previewToken){previewFailed=true;retryPreview.hidden=false;previewNote.textContent='The preview could not update. Retry before saving your design.';}}finally{if(token===previewToken){printingBusy=false;save.disabled=previewFailed||!!graphicsEditor?.isUploading();}}
  }
  form.addEventListener('change',e=>{

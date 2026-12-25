@@ -5,8 +5,8 @@ let engine = null, open = null, showing = false, turn = 0;
 const start = () => engine ||= (async () => {
   if (!window.THREE) await script('/assets/three.min.js?v=187');
   if (!window.showroomAssets) await script('/asset-loader.js?v=collection-eye-2');
-  if (!window.createGarmentViewer?.trueColour) await script('/site/garment-stage.js?v=true-colour-1');
-  return import('/site/recreations.mjs?v=1');
+  if (!window.createGarmentViewer?.studio) await script('/site/garment-stage.js?v=studio-2');
+  return import('/site/recreations.mjs?v=3');
 })().catch(e => { engine = null; throw e; });
 
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -37,13 +37,13 @@ function photo() {
 async function piece() {
   const my = ++turn, id = open; showing = true; ui.say.textContent = 'Loading…'; ui.toggle.textContent = 'See the photo';
   try {
-    const { createWearer, recreations } = await start(), [name, side = 'front'] = id.split(':'), item = (await recreations()).find(i => i.id === name);
+    const { createWearer, recreations, LOOK } = await start(), [name, side = 'front'] = id.split(':'), item = (await recreations()).find(i => i.id === name);
     if (my !== turn) return; if (!item) throw new Error('No such piece');
     ui.stage.hidden = false; ui.dialog.classList.add('is-3d');
-    if (!ui.viewer) { ui.viewer = window.createGarmentViewer(ui.stage, { spin: .35, wheelZoom: true, exposure: .5, trueColour: true }); if (!ui.viewer) throw new Error('No 3D here'); ui.wearer = createWearer(ui.viewer); }
+    if (!ui.viewer) { ui.viewer = window.createGarmentViewer(ui.stage, { ...LOOK, wheelZoom: true }); if (!ui.viewer) throw new Error('No 3D here'); ui.wearer = createWearer(ui.viewer); }
     ui.viewer.setVisible(true);
     if (!await ui.wearer.show(item) || my !== turn) return;
-    ui.back = side === 'back'; ui.flip.textContent = ui.back ? 'Front' : 'Back'; ui.flip.hidden = false; ui.viewer.setZoom(1.25); ui.viewer.view(side);
+    ui.back = side === 'back'; ui.flip.textContent = ui.back ? 'Front' : 'Back'; ui.flip.hidden = false; ui.viewer.setZoom(ui.wearer.zoom(ui.stage.clientWidth, ui.stage.clientHeight)); ui.viewer.view(side);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !window.btrSoftwareGL?.()) ui.viewer.setAuto(true);
     ui.say.textContent = 'Drag to turn';
   } catch (e) { if (my !== turn) return; photo(); ui.say.textContent = '3D could not be shown on this device.'; }

@@ -10,7 +10,7 @@
 //   .nearest(x,z,r,n,skip)   ids of the residents out of doors within r of (x,z), nearest first
 //   .at(id)                  {x,z,yaw,pose,act,run} where they are now (half a second behind the server, smoothed)
 //   .person(id)              who they are: name, job, life, home, friends, memories (from the server's last full copy)
-//   .report(kind,{x,z,victim})  carjack, gunfire, hurt, kill, runover, blast, kindness: the city hears what you did
+//   .report(kind,{x,z,victim})  carjack, gunfire, hurt, kill, runover, blast, wreck (with work: which building), kindness: the city hears what you did
 //   .you()                   what the city thinks of you: wanted, each block's opinion, the people who have one
 //   .city()                  the shops, the age and its discoveries, the mayor, the gangs, the news
 //   .show(id) / .hide()      the card with a person's name, job and what they are doing
@@ -58,8 +58,8 @@
   const at=id=>ready()?sample().get(id)||null:null;
   function nearest(x,z,r,max,skip=null){if(!ready())return [];const out=[];for(const s of sample().values()){if(skip?.has(s.id))continue;const d=Math.hypot(s.x-x,s.z-z);if(d<r)out.push([s.id,d]);}out.sort((a,b)=>a[1]-b[1]);return out.slice(0,max).map(a=>a[0]);}
   function all(){return ready()?[...sample().values()]:[];}
-  async function report(kind,{x=0,z=0,victim=null}={}){if(!ok)return null;
-   try{const r=await fetch(`${base}/api/nu-apple/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({me,name:String(name()||'').slice(0,20),kind,x:+x.toFixed?.(1)||0,z:+z.toFixed?.(1)||0,victim})});return r.ok?await r.json():null;}catch{return null;}}
+  async function report(kind,{x=0,z=0,victim=null,work=null,what=null}={}){if(!ok)return null;
+   try{const r=await fetch(`${base}/api/nu-apple/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({me,name:String(name()||'').slice(0,20),kind,x:+x.toFixed?.(1)||0,z:+z.toFixed?.(1)||0,victim,work,what})});return r.ok?await r.json():null;}catch{return null;}}
 
   // ------------------------------------------------------------------ the card: who someone is
   let card=null,cardId=null,pinned=false,cardT=0,toastEl=null,toastT=0;

@@ -16,6 +16,7 @@ const jobs=[
  ()=>city('trail',async({ev,until,shot})=>{
   ok(await until(`openWorld.mode.phase==='play'&&!document.body.classList.contains('fw-warming')`,40000),'the city is finished behind the title');
   ok(await until(`!${A}.combat.arsenal.inspect().owned.filter(x=>x!=='axe').length&&document.body.classList.contains('empty-hands')`,4000),'you start with a torch and your hands',await ev(`${A}.combat.arsenal.inspect().owned`));
+  const lost=await ev(`${C}.lostPages(20)`);ok(lost===0,'every page can be reached, twenty times over',lost);
   const guns=await ev(`${B}.loot.filter(l=>l.item.weapon&&l.item.weapon!=='axe').length`);ok(guns>0&&guns<=3,'guns are rare',guns);
   await ev(`openWorld.teleport(12,-62);openWorld.turn(3.14,0)`);const c=()=>ev(`(c=>({d:c.d,flying:c.flying,sheet:c.sheet,near:c.near,to:c.to,masons:c.masons}))(${A}.clue())`);
   ok(await until(`${A}.clue().flying`,18000),'a loose sheet blows past');const a=await c(),gap=s=>!a.to?0:Math.hypot(s.sheet[0]-a.to.x,s.sheet[2]-a.to.z);await sleep(1500);await shot('sheet');await sleep(4500);const b=await c();ok(gap(b)<gap(a)-3,'and leads toward a page',[+gap(a).toFixed(1),+gap(b).toFixed(1)]);
@@ -29,7 +30,7 @@ const jobs=[
   const n=await ev(`${B}.bots.filter(b=>b.state==='fight').length`);ok(n>0&&n<=5,'only a few attack at a time',n);await shot('hunt');
   await ev(`${B}.god(false)`);ok(await until(`!${B}.player.alive`,25000),'standing still among them is the end of you');ok(await until(`${C}.chaos()===0`,2000),'and then it is over');}),
  ()=>city('pages',async({ev,until,shot})=>{
-  await ev(`${C}.give(4);openWorld.teleport(12,-62);openWorld.turn(3.14,0);${H}._debug.at(12,-72,'pass')`);await sleep(4000);ok(await ev(`${H}.inspect().strikes===0&&${H}.inspect().mode!=='come'`),'four pages: he only passes');
+  await ev(`${C}.give(4);openWorld.teleport(12,-62);openWorld.turn(3.14,0);${H}._debug.at(12,-72,'pass')`);await sleep(4000);ok(await ev(`${H}.inspect().strikes===0&&${H}.inspect().mode!=='come'`),'four pages: he only passes');ok(await until(`${H}.inspect().omens>0`,6000)&&await ev(`${C}.chaos()===0&&${H}.inspect().strikes===0`),'a page lifted is answered by a sound far off, and nothing else');
   await ev(`${C}.give(1);${H}.hide();${H}._debug.at(12,-74,'come')`);ok(await until(`${H}.inspect().mode==='look'`,14000)&&await ev(`${H}.inspect().strikes===0`),'five pages: he comes and stands in your light');await shot('stands');ok(await until(`${H}.inspect().strikes===1`,6000),'then the screen flashes and he is gone');await shot('flash');
   await ev(`${H}._debug.S.strikes=2;${H}._debug.at(openWorld.pos.x,openWorld.pos.z-7,'come')`);ok(await until(`${H}.inspect().mode==='take'`,13000),'the third time he takes you');await sleep(700);await shot('taken');
   ok(await until(`${A}.inspect().hall!=='idle'&&${C}.held()===0`,9000),'you stand before the lodge without your pages');await sleep(1800);await shot('lodge');

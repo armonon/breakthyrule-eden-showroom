@@ -176,16 +176,18 @@ export function setupProductPortals(section = document.getElementById('product-p
     root.traverse(object => {
       if (object.geometry) resources.add(object.geometry);
       for (const mat of Array.isArray(object.material) ? object.material : object.material ? [object.material] : []) {
-        for (const value of Object.values(mat)) if (value?.isTexture) resources.add(value);
+        for (const value of [...Object.values(mat), ...Object.values(mat.userData.u || {}).map(u => u.value)]) if (value?.isTexture) resources.add(value);
         resources.add(mat);
       }
     });
     resources.forEach(resource => resource.dispose());
   }
-  async function loadModel(url) {
-    if (!roots.has(url)) roots.set(url, window.showroomAssets.model(url).then(gltf => {
+  // A garment remade from its photographs (`remade` in garment-catalog.js) comes from site/recreations.mjs, any other from its model file.
+  const garmentModel = item => item.remade ? loadModel('remade:' + item.remade, () => import('/site/recreations.mjs?v=3').then(m => m.garment(item.remade))).catch(() => loadModel(item.rackModel)) : loadModel(item.rackModel);
+  async function loadModel(url, make = () => window.showroomAssets.model(url).then(gltf => gltf.scene)) {
+    if (!roots.has(url)) roots.set(url, make().then(scene => {
       let root;
-      try { root = centre(gltf.scene); } catch (error) { disposeObject(gltf.scene); throw error; }
+      try { root = centre(scene); } catch (error) { disposeObject(scene); throw error; }
       if (destroyed) { disposeObject(root); throw Error('Portal removed'); }
       loadedRoots.add(root); return root;
     }));
@@ -207,7 +209,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   function preloadNext(card) {
     if (card.next || card.loading || garments.length < 2 || !running() || !card.visible) return;
     const item = chooseGarment(card.item); card.loading = true;
-    loadModel(item.rackModel).then(model => { if (!destroyed) card.next = { item, model }; }).catch(() => {}).finally(() => { card.loading = false; });
+    garmentModel(item).then(model => { if (!destroyed) card.next = { item, model }; }).catch(() => {}).finally(() => { card.loading = false; });
   }
   function initializeCard(card) {
     if (card.model || card.loading || card.failed || destroyed) return;
@@ -218,7 +220,7 @@ export function setupProductPortals(section = document.getElementById('product-p
     const item = garments[0];
     if (!window.showroomAssets?.model || (card.kind === 'lab' && !item)) { card.failed = true; return; }
     card.loading = true;
-    loadModel(card.kind === 'eden' ? section.dataset.apple || APPLE_URL : item.rackModel).then(model => {
+    (card.kind === 'eden' ? loadModel(section.dataset.apple || APPLE_URL) : garmentModel(item)).then(model => {
       if (destroyed) return;
       if (card.kind === 'lab') setGarment(card, item, model); else { card.model = model; card.dirty = true; }
       request();

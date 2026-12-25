@@ -48,14 +48,19 @@
  window.siteHalo(photos[0]).then(c=>{if(c)$('viewer').style.setProperty('--halo',c);setTimeout(()=>$('halo').classList.add('lit'),300);});
  let showingPhoto=false,modelReady=false;
  for(const id of ['spin','front','back'])$(id).disabled=true;
- const viewer=window.createGarmentViewer($('viewer'),{wheelZoom:true});
+ // A piece remade from its photographs (`remade` in garment-catalog.js; site/recreations.mjs) stands in its studio light. The older model is what shows if that fails.
+ const remade=!!g.remade&&!!window.createGarmentViewer.studio,foot=remade?72:0,viewer=window.createGarmentViewer($('viewer'),{wheelZoom:true,...(remade&&{spin:.35,exposure:1.26,trueColour:true,studio:true,foot})});
+ let wearer=null,plainFront=false;const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=3'),piece=(await m.recreations()).find(i=>i.id===g.remade);if(!piece)throw Error('No piece '+g.remade);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
+
+ // Dark cloth would be lost on the site's dark page: a soft light stands behind it.
+ const backdrop=()=>{let dark=false;viewer.model()?.traverse(n=>{if(n.isMesh){const c=n.material.color;dark=c.r*.3+c.g*.59+c.b*.11<.05;}});$('viewer').querySelector('canvas').style.background=dark?'radial-gradient(ellipse 48% 50% at 50% 44%,rgba(196,190,174,.62),rgba(196,190,174,.3) 55%,transparent)':'';};
  let modelTask=Promise.resolve(false);
  function photoMode(on,src){on=on||!modelReady;showingPhoto=on;viewer?.setVisible?.(!on);if(src)$('photo').src=src;$('viewer').querySelector('canvas')?.classList.toggle('live',!on&&!!viewer);$('photos').setAttribute('aria-pressed',String(on));}
  photos.forEach((src,i)=>{const b=el('button',{type:'button'},el('img',{alt:(g.photoViews?.[i]||'Photo '+(i+1)),loading:'lazy',decoding:'async',src}));b.onclick=()=>photoMode(true,src);$('thumbs').append(b);});
  // A piece with openOn 'photo' (the masks) opens on its photographs; its 3D model is fetched the first time Spin, Front or Back is pressed.
  const start3d=()=>{
   $('viewer-status').textContent='Loading 3D…';
-  modelTask=viewer.load(g.model).then(committed=>{if(committed===false)return;modelReady=true;for(const id of ['spin','front','back'])$(id).disabled=false;$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));$('viewer-status').textContent='3D / drag to turn';photoMode(false);if(archiveModel){const T=window.THREE,size=new T.Box3().setFromObject(viewer.model()).getSize(new T.Vector3()),aspect=$('viewer').clientWidth/$('viewer').clientHeight,d=Math.max(4.4,2.2/Math.tan(Math.PI/12)/aspect/2.4);viewer.setZoom(Math.min(2,.76*2*d*Math.tan(Math.PI/12)/Math.max(size.y,Math.hypot(size.x,size.z)/aspect)));if(g.defaultView==='back'){viewer.view('back');viewer.setAuto(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.btrSoftwareGL?.());}$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));}})
+  modelTask=(remade?wear().catch(()=>viewer.load(g.model)):viewer.load(g.model)).then(committed=>{if(committed===false)return;modelReady=true;for(const id of ['spin','front','back'])$(id).disabled=false;$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));$('viewer-status').textContent='3D / drag to turn';photoMode(false);if(archiveModel){if(!wearer){const T=window.THREE,size=new T.Box3().setFromObject(viewer.model()).getSize(new T.Vector3()),aspect=$('viewer').clientWidth/$('viewer').clientHeight,d=Math.max(4.4,2.2/Math.tan(Math.PI/12)/aspect/2.4);viewer.setZoom(Math.min(2,.76*2*d*Math.tan(Math.PI/12)/Math.max(size.y,Math.hypot(size.x,size.z)/aspect)));}if(g.defaultView==='back'||plainFront){viewer.view('back');viewer.setAuto(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.btrSoftwareGL?.());}$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));}})
    .catch(()=>{$('viewer-status').textContent='3D unavailable — photographs shown';photoMode(true);});
   return modelTask;
  };
@@ -64,7 +69,7 @@
  if(viewer&&g.model&&g.openOn==='photo'){$('viewer-status').textContent='Photographs';photoMode(true);for(const id of ['spin','front','back'])$(id).disabled=false;}
  else if(viewer&&g.model){asked=true;start3d();}
  else{$('viewer-status').textContent='Photographs';photoMode(true);}
- window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode};
+ window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop}};
  $('spin').onclick=()=>{if(!asked){want3d();return;}photoMode(false);$('spin').setAttribute('aria-pressed',String(viewer?.setAuto(!viewer.isAuto())));};
  $('front').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('front');$('spin').setAttribute('aria-pressed','false');};
  $('back').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('back');$('spin').setAttribute('aria-pressed','false');};

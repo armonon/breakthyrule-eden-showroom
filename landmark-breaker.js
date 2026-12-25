@@ -18,13 +18,21 @@
 //
 //   const breaker = createLandmarkBreaker({T, phone, onChange, hurt, sound});
 //   breaker.attach(site, scene);  breaker.blast(point, radius, power);  breaker.update(dt);  breaker.reset();
+// What the residents build breaks through a breaker of its own (nu-apple-ruin.js): `cell` is the size of its cells, and a
+// site may set `strikes` (hits to bring it down), `floor` (the height it stands at; `land`: where its pieces end up),
+// `color` (of its rubble), `flat` (it falls in on itself instead of toppling) and `clear(dir, height)` (is there room for
+// it to topple that way), `keep` (pieces of so many cells lie where they fall) and `shard` (the shape of its rubble as
+// [long, high, deep]: bricks, boards). A mesh marked noBreak stays out of it; noBack: a closed shape, no inside to show. place(site, scene) takes it on at once, heal(id, n) puts cells back from the foot up, sweep(id)
+// takes one fallen piece away, fall(id) brings it down, remove(id) forgets it. listeners: {blast(p, radius, power, how),
+// reset()} hear every blast and the reboot.
 (function(root){
  // A building takes STRIKES rocket-sized hits (ROCKET: a rocket's blast power) before it comes down whole; gunfire never
  // reaches it here (bullets only chip and mark the stone, in combat.js). Single hits still blow holes.
- const C=1.5,HP=100,SPAN=7,STRIKES=10,ROCKET=252,TOPPLE_BASE=.5;
+ const HP=100,SPAN=7,STRIKES=10,ROCKET=252,TOPPLE_BASE=.5;
  // Debris never stops a shot (and shattered pieces must never be tested: their shared buffers are gone).
  const noHit=()=>{};
- root.createLandmarkBreaker=function({T,phone=false,onChange=null,hurt=null,sound=null,draw=null}={}){
+ root.createLandmarkBreaker=function({T,phone=false,onChange=null,hurt=null,sound=null,draw=null,cell:C=1.5}={}){
+  const floorOf=st=>st.site.land??st.site.floor??0,strikesOf=st=>st.site.strikes||STRIKES,listeners=new Set();
   const adopted=new Map(),sites=new Map(),log=[],LOG_MAX=600,chunks=[],ruins=[],topples=[],MAX_RUINS=phone?6:18,MAX_CHUNKS=phone?8:26,MAX_FRAGS=phone?70:240,MAX_DUST=phone?6:16;
   const v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),m4=new T.Matrix4(),tint=new T.Color();
   // ------------------------------------------------------------------ indexing a landmark
@@ -32,10 +40,10 @@
    // The model may have been unloaded (detach) before this idle-time work began; it is attached anew when it returns.
    const {scene}=st;if(!scene)return false;scene.updateMatrixWorld(true);
    const inv=new T.Matrix4().copy(scene.matrixWorld).invert(),box=new T.Box3(),bb=new T.Box3(),meshes=[];
-   scene.traverse(o=>{if(!o.isMesh||!o.geometry?.index||o.isSkinnedMesh||o.isInstancedMesh)return;o.geometry.computeBoundingBox();
+   scene.traverse(o=>{if(!o.isMesh||!o.geometry?.index||o.isSkinnedMesh||o.isInstancedMesh||o.userData.noBreak)return;o.geometry.computeBoundingBox();
     const local=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);bb.copy(o.geometry.boundingBox).applyMatrix4(local);box.union(bb);meshes.push({mesh:o,local});});
    if(!meshes.length)return false;
-   const x0=box.min.x-.01,y0=Math.min(0,box.min.y)-.01,z0=box.min.z-.01;
+   const x0=box.min.x-.01,y0=(st.site.floor!=null?box.min.y:Math.min(0,box.min.y))-.01,z0=box.min.z-.01;
    const NX=Math.max(1,Math.ceil((box.max.x-x0)/C)),NY=Math.max(1,Math.ceil((box.max.y-y0)/C)),NZ=Math.max(1,Math.ceil((box.max.z-z0)/C)),N=NX*NY*NZ;
    const tris=new Uint32Array(N),solid=new Uint8Array(N);
    for(const e of meshes){
@@ -56,7 +64,7 @@
    // Dominant colour, for the fragments the building breaks into: its largest mesh's.
    const main=[].concat(meshes.reduce((a,b)=>b.weight>a.weight?b:a).mesh.material)[0];
    Object.assign(st,{inv,meshes,x0,y0,z0,NX,NY,NZ,N,tris,solid,hp:new Float32Array(N).fill(HP),gone:new Uint8Array(N),dirty:false,ready:true,
-    color:averageColour(main,c=>st.color=c)});
+    color:st.site.color!=null?new T.Color(st.site.color):averageColour(main,c=>st.color=c)});
    return true;
   }
   // A material's average colour, its texture included (fragments are plain boxes in the colour of the stone they came from).
@@ -95,12 +103,14 @@
     const out=new e.full.constructor(n);let o=0;for(let j=0;j<e.cells.length;j++)if(!st.gone[e.cells[j]]){out.set(e.full.subarray(e.starts[j],e.starts[j]+e.counts[j]),o);o+=e.counts[j];}
     e.mesh.geometry.setIndex(new T.BufferAttribute(out,1));e.shown=n;e.mesh.visible=n>0;
     const damaged=n<e.full.length;
-    if(damaged&&!e.back&&![].concat(e.mesh.material).some(m=>m?.side===T.DoubleSide)){e.back=backOf(e.mesh.geometry,e.mesh);e.mesh.parent?.add(e.back);}
+    if(damaged&&!e.back&&!e.mesh.userData.noBack&&![].concat(e.mesh.material).some(m=>m?.side===T.DoubleSide)){e.back=backOf(e.mesh.geometry,e.mesh);e.mesh.parent?.add(e.back);}
     if(e.back){e.back.visible=damaged&&n>0;e.back.matrix.copy(e.mesh.matrix);}}
   }
   // ------------------------------------------------------------------ chunks: the building's own triangles, falling
   // Rubble: low stones (a squashed twenty-sided shape, flat-shaded), not boxes.
-  const fragGeo=new T.IcosahedronGeometry(.62,0).scale(1,.62,.85),fragMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true});
+  const fragGeo=C<1.5?shardGeo():new T.IcosahedronGeometry(.62,0).scale(1,.62,.85),fragMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true});
+  // Broken brick and board: a box with its corners knocked about, sized by the site's `shard`.
+  function shardGeo(){const g=new T.BoxGeometry(1,1,1).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=(x>0?1:0)+(y>0?2:0)+(z>0?4:0);p.setXYZ(i,x*(.8+.2*((n*37%11)/10)),y*(.82+.18*((n*53%7)/6)),z*(.78+.22*((n*29%9)/8)));}g.computeVertexNormals();return g;}
   // The models are shells: through a break you would see the inside of the wall and nothing behind it. Their back faces
   // are drawn as dark broken stone instead (the same geometry, one shared material), so a break reads as thick wall.
   const inner=new T.MeshStandardMaterial({color:0x2b2621,roughness:1,metalness:0,side:T.BackSide});inner.name='Broken stone (inside)';
@@ -116,7 +126,7 @@
    const c=new T.Vector3();let minY=Infinity,maxY=-Infinity;for(const k of cells){centre(st,k,v);c.add(v);minY=Math.min(minY,v.y-C/2);maxY=Math.max(maxY,v.y+C/2);}c.divideScalar(cells.length).applyMatrix4(parentInv);
    const built=pieceOf(st,set,c,parentInv);if(!built)return;const {group,tris}=built;
    // Where it lands: the ground, or the top of what still stands under it.
-   let land=0;for(const k of cells){const ix=k%st.NX,iz=Math.floor(k/(st.NX*st.NY));for(let iy=st.NY-1;iy>=0;iy--){const kk=ix+st.NX*(iy+st.NY*iz);if(st.solid[kk]&&!st.gone[kk]&&!set.has(kk)){centre(st,kk,v);if(v.y+C/2<minY+.01)land=Math.max(land,v.y+C/2);break;}}}
+   let land=floorOf(st);for(const k of cells){const ix=k%st.NX,iz=Math.floor(k/(st.NX*st.NY));for(let iy=st.NY-1;iy>=0;iy--){const kk=ix+st.NX*(iy+st.NY*iz);if(st.solid[kk]&&!st.gone[kk]&&!set.has(kk)){centre(st,kk,v);if(v.y+C/2<minY+.01)land=Math.max(land,v.y+C/2);break;}}}
    chunks.push({st,group,vel:vel.clone(),spin:spin.clone(),delay,bottom:c.y-(minY-st.scene.parent.matrixWorld.elements[13]),land,cells:cells.length,tris,size:Math.max(C,(maxY-minY))});
    while(chunks.filter(k=>k.delay<=0).length>MAX_CHUNKS)shatter(chunks.findIndex(k=>k.delay<=0));
   }
@@ -126,7 +136,7 @@
    for(const e of st.meshes){let n=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j]))n+=e.counts[j];if(!n)continue;
     const idx=new e.full.constructor(n);let o=0;for(let j=0;j<e.cells.length;j++)if(set.has(e.cells[j])){idx.set(e.full.subarray(e.starts[j],e.starts[j]+e.counts[j]),o);o+=e.counts[j];}
     const g=new T.BufferGeometry();for(const [name,a] of Object.entries(e.mesh.geometry.attributes))g.setAttribute(name,a);g.setIndex(new T.BufferAttribute(idx,1));
-    const piece=new T.Mesh(g,e.mesh.material);piece.raycast=noHit;piece.userData.noHit=true;piece.matrixAutoUpdate=false;piece.matrix.multiplyMatrices(parentInv,e.mesh.matrixWorld);piece.castShadow=e.mesh.castShadow;inside.add(piece);const b=backOf(g,piece);inside.add(b);tris+=n/3;}
+    const piece=new T.Mesh(g,e.mesh.material);piece.raycast=noHit;piece.userData.noHit=true;piece.matrixAutoUpdate=false;piece.matrix.multiplyMatrices(parentInv,e.mesh.matrixWorld);piece.castShadow=e.mesh.castShadow;inside.add(piece);if(!e.mesh.userData.noBack)inside.add(backOf(g,piece));tris+=n/3;}
    if(!inside.children.length)return null;
    group.position.copy(origin);inside.position.copy(origin).negate();group.add(inside);host(st).add(group);
    return {group,tris};
@@ -140,21 +150,24 @@
   // laid down where it would have landed, as a ruin, with no dust, sound or damage.
   function topple(st,from,quiet){
    st.toppled=true;const cells=[];for(let k=0;k<st.N;k++)if(st.solid[k]&&!st.gone[k])cells.push(k);
-   if(!cells.length)return 0;
+   if(!cells.length)return 0;if(st.site.flat)return settle(st,from,true,quiet);
    const base=baseOf(st),mid=new T.Vector3(),miss=new T.Vector3();let nb=0,nm=0;
    for(const k of base){centre(st,k,v);mid.add(v);nb++;if(st.gone[k]){miss.add(v);nm++;}}
    if(nb)mid.divideScalar(nb);else{for(const k of cells)mid.add(centre(st,k,v));mid.divideScalar(cells.length);}
    const dir=nm?miss.divideScalar(nm).sub(mid).setY(0):new T.Vector3();
    if(dir.lengthSq()<.25){dir.copy(mid).sub(from).setY(0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);}
    dir.normalize();
+   // No room to lie down that way: to one side then, or it goes down where it stands.
+   if(st.site.clear){Math.abs(dir.x)>Math.abs(dir.z)?dir.set(Math.sign(dir.x),0,0):dir.set(0,0,Math.sign(dir.z));const tall=st.NY*C,ways=[[1,0],[0,1],[0,-1]].map(([a,b])=>new T.Vector3(dir.x*a-dir.z*b,0,dir.z*a+dir.x*b)),way=ways.find(d=>st.site.clear(d,tall));if(!way)return settle(st,from,true,quiet);dir.copy(way);}
    for(const k of cells)st.gone[k]=quiet?1:2;
-   const parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert(),ground=w.set(0,0,0).applyMatrix4(st.scene.matrixWorld).y;
+   const parentInv=new T.Matrix4().copy(st.scene.parent.matrixWorld).invert(),ground=w.set(0,st.site.floor??0,0).applyMatrix4(st.scene.matrixWorld).y;
    let reach=-Infinity,top=ground;for(const k of cells){centre(st,k,v);reach=Math.max(reach,v.clone().sub(mid).dot(dir)+C/2);top=Math.max(top,v.y+C/2);}
    const pivotW=mid.clone().addScaledVector(dir,reach).setY(ground),pivot=pivotW.clone().applyMatrix4(parentInv),dirP=dir.clone().transformDirection(parentInv).setY(0).normalize();
    const built=pieceOf(st,new Set(cells),pivot,parentInv);if(!built)return cells.length;
-   // The corners of what falls, relative to the pivot, to tell when it reaches the ground.
+   // The upper corners of what falls, relative to the pivot, to tell when it reaches the ground (the lower ones may stand
+   // out past the pivot when it falls cornerwise, and would say so before it had moved).
    const lo=new T.Vector3(Infinity,Infinity,Infinity),hi=lo.clone().negate();for(const k of cells){centre(st,k,v).applyMatrix4(parentInv);lo.min(w.copy(v).subScalar(C/2));hi.max(w.copy(v).addScalar(C/2));}
-   const corners=[];for(const x of [lo.x,hi.x])for(const y of [lo.y,hi.y])for(const z of [lo.z,hi.z])corners.push(new T.Vector3(x,y,z).sub(pivot));
+   const corners=[];for(const x of [lo.x,hi.x])for(const y of [hi.y])for(const z of [lo.z,hi.z])corners.push(new T.Vector3(x,y,z).sub(pivot));
    const H=Math.max(3,top-ground),width=Math.max(hi.x-lo.x,hi.z-lo.z);
    const t={st,group:built.group,axis:new T.Vector3(dirP.z,0,-dirP.x),dir:dirP,pivot,ground:pivot.y,corners,H,width,theta:.012,omega:.03,rain:0,cells:cells.length,size:width};
    if(quiet){for(;t.theta<1.5;t.theta+=.01){qq.setFromAxisAngle(t.axis,t.theta);t.group.position.y=t.ground-Math.min(.9,t.theta*.7);let low=Infinity;for(const c of t.corners){cc.copy(c).applyQuaternion(qq);if(cc.dot(t.dir)>.5)low=Math.min(low,cc.y);}if(t.group.position.y+low<=t.ground+.05)break;}
@@ -199,7 +212,7 @@
    const p=k.group.position;
    for(let j=0;j<n;j++){const f=fr[fragNext];const slot=fragNext;if(!f.rest&&f.s)fragsMoving--;fragNext=(fragNext+1)%MAX_FRAGS;frags.count=Math.max(frags.count,fragNext||MAX_FRAGS);
     f.p.set(p.x+(Math.random()-.5)*k.size,Math.max(k.land,p.y-k.bottom)+.2+Math.random()*.6,p.z+(Math.random()-.5)*k.size);
-    f.v.set((Math.random()-.5)*4,1.5+Math.random()*3.5,(Math.random()-.5)*4).addScaledVector(k.vel,.25);f.r.set(Math.random()*3,Math.random()*3,Math.random()*3);f.s=.1+Math.random()*.3*(k.cells>3?1.25:1);f.t=0;f.rest=false;fragsMoving++;
+    f.v.set((Math.random()-.5)*4,1.5+Math.random()*3.5,(Math.random()-.5)*4).addScaledVector(k.vel,.25);f.r.set(Math.random()*3,Math.random()*3,Math.random()*3);f.s=.1+Math.random()*.3*(k.cells>3?1.25:1);f.g=floorOf(k.st);f.k=k.st.site.shard||null;if(f.k)f.s=.55+Math.random()*.75;f.t=0;f.rest=false;fragsMoving++;
     frags.setColorAt(slot,tint.copy(k.st.color).multiplyScalar(.3+Math.random()*.22));}
    if(frags.instanceColor)frags.instanceColor.needsUpdate=true;
   }
@@ -220,7 +233,7 @@
       const sn=dx||dz?sk+1:0;if(sn>SPAN||sn>=span[n])continue;span[n]=sn;held[n]=1;stack.push(n);}}
    }
    // Each loose piece breaks away in blocks of a few cells; higher blocks go a moment later.
-   const B=3,blocks=new Map();
+   const B=C<1.5?4:3,blocks=new Map();
    for(let k=0;k<N;k++)if(solid[k]&&!gone[k]&&!held[k]){gone[k]=2;const ix=k%NX,iy=Math.floor(k/NX)%NY,iz=Math.floor(k/(NX*NY)),key=Math.floor(ix/B)+','+Math.floor(iy/B)+','+Math.floor(iz/B);let b=blocks.get(key);if(!b)blocks.set(key,b={cells:[],iy});b.cells.push(k);}
    if(quiet)return blocks.size;
    for(const b of blocks.values()){centre(st,b.cells[0],v);const out=v.clone().sub(from).setY(0);if(out.lengthSq()<1e-4)out.set(Math.random()-.5,0,Math.random()-.5);out.normalize().multiplyScalar(.6+Math.random()*1.2);
@@ -237,8 +250,8 @@
     st.hp[k]-=power*Math.pow(1-Math.sqrt(d2)/radius,1.3);if(st.hp[k]<=0){st.gone[k]=1;lostHere.push(k);}}
    if(!touched)return 0;
    // Each hit counts towards the building's last: a rocket is one strike, a grenade 10/14, a bigger charge a little more.
-   st.strikes=(st.strikes||0)+(strike??Math.min(1.5,power/ROCKET));const down=st.strikes>=STRIKES-.01;
-   if(!quiet&&st.strikes>=STRIKES*.65&&!down)for(let j=0;j<(phone?1:3);j++){const top=st.scene.position.y+st.y0+st.NY*C;puff(s.x+(Math.random()-.5)*s.w*.7,top-Math.random()*2,s.z+(Math.random()-.5)*s.d*.7,2.5);}
+   st.strikes=(st.strikes||0)+(strike??Math.min(1.5,power/ROCKET));const down=st.strikes>=strikesOf(st)-.01;
+   if(!quiet&&st.strikes>=strikesOf(st)*.65&&!down)for(let j=0;j<(phone?1:3);j++){const top=st.scene.position.y+st.y0+st.NY*C;puff(s.x+(Math.random()-.5)*s.w*.7,top-Math.random()*2,s.z+(Math.random()-.5)*s.d*.7,2.5);}
    if(!lostHere.length&&!down)return 0;
    if(!quiet){
     // Blown-out cells fly off in a few groups, one per side of the blast.
@@ -250,12 +263,25 @@
    // Half the ground floor gone, or the last strike: the rest tips over as one. Otherwise loose parts fall away.
    const tip=!st.toppled&&(down||baseLost(st)>TOPPLE_BASE);
    const fell=tip?topple(st,p,quiet):settle(st,p,false,quiet);redraw(st);onChange?.(st);if(!quiet)draw?.();
-   if(fell&&!quiet)sound?.('topple',[s.x,0,s.z],{size:fell,whole:tip,name:s.name});
+   if(fell&&!quiet)sound?.('topple',[s.x,s.floor??0,s.z],{size:fell,whole:tip,name:s.name});
    return lostHere.length;
   }
   // ------------------------------------------------------------------ public
+  // Its fallen and falling pieces go, and what lies of its rubble.
+  function clearOf(st,rubble=true){for(const list of [chunks,ruins,topples])for(let i=list.length-1;i>=0;i--)if(list[i].st===st)shatterGroup(list.splice(i,1)[0],false);if(rubble)sweepRubble(st.site);}
+  function sweepRubble(s,share=1){let some=false;const M=s.shard?14:5;for(let i=0;i<frags.count;i++){const f=fr[i];if(!f.s||Math.abs(f.p.x-s.x)>s.w/2+M||Math.abs(f.p.z-s.z)>s.d/2+M||Math.random()>share)continue;if(!f.rest)fragsMoving--;f.rest=true;f.s=0;frags.setMatrixAt(i,m4.makeScale(0,0,0));some=true;}if(some){frags.instanceMatrix.needsUpdate=true;draw?.();}}
   const api={
-   C,STRIKES,
+   C,STRIKES,listeners,
+   place(site,scene,made=null){api.remove(site.id);const st=made||api.prepare(site,scene);if(st)sites.set(site.id,st);return st;},
+   // The slow half of place(), for doing ahead of time: nothing can hit it until it is placed.
+   prepare(site,scene){const st={id:site.id,site,scene,ready:false,strikes:0};return index(st)?st:null;},
+   remove(id){const st=sites.get(id);if(!st)return;clearOf(st);sites.delete(id);},
+   fall(id,from){const st=sites.get(id);if(!st?.ready||st.toppled)return 0;st.toppled=true;const n=settle(st,from||new T.Vector3(st.site.x,0,st.site.z),true);redraw(st);onChange?.(st);draw?.();return n;},
+   heal(id,n=1){const st=sites.get(id);if(!st?.ready)return null;const back=[];
+    for(let iy=0;iy<st.NY&&back.length<n;iy++)for(let iz=0;iz<st.NZ&&back.length<n;iz++)for(let ix=0;ix<st.NX&&back.length<n;ix++){const k=ix+st.NX*(iy+st.NY*iz);if(st.gone[k]&&st.solid[k]){st.gone[k]=0;st.hp[k]=HP;back.push(centre(st,k,new T.Vector3()));}}
+    if(back.length){redraw(st);onChange?.(st);draw?.();}else{st.strikes=0;st.hp.fill(HP);}return back;},
+   sweep(id){const st=sites.get(id);if(!st)return null;const i=ruins.findIndex(k=>k.st===st);sweepRubble(st.site,i<0?1:.3);if(i<0)return null;const k=ruins.splice(i,1)[0],p=k.group.position.clone();if(k.box)k.box.getCenter(p);puff(p.x,p.y,p.z,3);shatterGroup(k,false);onChange?.(st);draw?.();return p;},
+   dust:(x,y,z,size=1.4)=>{if(holder)puff(x,y,z,size);},
    // A landmark's model has arrived (again). Its cells are worked out in idle time; damage it took before is kept.
    // A building adopted in place of a model (adopt) is attached instead of that model, now and whenever it reloads.
    attach(site,scene){
@@ -288,11 +314,13 @@
    },
    // A blast at `p` (world): cells within `radius` lose power*(1-d/r)^1.3; what goes flies outward, what loses its
    // support falls. Returns the number of cells that went.
-   blast(p,radius,power,{strike=null,quiet=false}={}){
+   blast(p,radius,power,{strike=null,quiet=false,player=false}={}){
     // Every blast since the last reset is kept, so a landmark whose model arrives later (or a player who joins late,
     // ruins-sync.js) replays it: same cells, same result.
     log.push({x:p.x,y:p.y,z:p.z,radius,power,strike});if(log.length>LOG_MAX)log.shift();
-    let lost=0;for(const st of sites.values())lost+=blastSite(st,p,radius,power,strike,quiet);return lost;
+    let lost=0;for(const st of sites.values())lost+=blastSite(st,p,radius,power,strike,quiet);
+    for(const l of listeners)try{l.blast?.(p,radius,power,{strike,quiet,player});}catch(e){console.warn('blast listener',e);}
+    return lost;
    },
    update(dt){
     if(!chunks.length&&!topples.length&&!fragsMoving&&!dust.some(d=>d.t<d.life))return;
@@ -304,15 +332,15 @@
      q.setFromEuler(new T.Euler(k.spin.x*dt,k.spin.y*dt,k.spin.z*dt));k.group.quaternion.premultiply(q);
      if(k.group.position.y-k.bottom<=k.land){
       // Big sections come to rest as what they are, pieces of the building lying on their side; small ones shatter.
-      if(k.cells>=5&&!k.blown){chunks.splice(i,1);k.group.position.y=k.land+k.bottom*.55;k.group.quaternion.multiply(q.setFromEuler(new T.Euler((Math.random()-.5)*.6,0,(Math.random()-.5)*.6)));
+      if(k.st.site.keep?k.cells>=k.st.site.keep:k.cells>=5&&!k.blown){chunks.splice(i,1);k.group.position.y=k.land+k.bottom*.55;k.group.quaternion.multiply(q.setFromEuler(new T.Euler((Math.random()-.5)*.6,0,(Math.random()-.5)*.6)));
        k.group.updateMatrixWorld(true);k.box=new T.Box3().setFromObject(k.group);
        ruins.push(k);while(ruins.length>MAX_RUINS){const old=ruins.shift();shatterGroup(old);if(old.st!==k.st)onChange?.(old.st);}onChange?.(k.st);
        const p=k.group.position;puff(p.x,k.land+.4,p.z,Math.min(6,1.8+k.cells*.3));sound?.('crash',[p.x,p.y,p.z],{size:k.cells});hurt?.(p.x,k.land,p.z,k.size*.7+.6,Math.min(140,25+k.cells*14));spray(k,Math.round(k.cells*.6));draw?.();}
       else shatter(i);}}
     if(fragsMoving){for(let i=0;i<frags.count;i++){const f=fr[i];if(f.rest)continue;f.t+=dt;f.v.y-=9.8*dt;f.p.addScaledVector(f.v,dt);f.r.x+=f.v.z*dt;f.r.z-=f.v.x*dt;
-      if(f.p.y<f.s/2){f.p.y=f.s/2;f.v.y=Math.abs(f.v.y)>1.5?-f.v.y*.3:0;f.v.x*=.6;f.v.z*=.6;if(!f.v.y&&f.v.lengthSq()<.05){f.rest=true;fragsMoving--;}}
+      const half=f.k?f.s*f.k[1]/2:f.s/2;if(f.p.y<f.g+half){f.p.y=f.g+half;if(f.k){f.r.x-=Math.sin(f.r.x)*.35;f.r.z-=Math.sin(f.r.z)*.35;}f.v.y=Math.abs(f.v.y)>1.5?-f.v.y*.3:0;f.v.x*=.6;f.v.z*=.6;if(!f.v.y&&f.v.lengthSq()<.05){f.rest=true;fragsMoving--;}}
       if(f.t>5&&!f.rest){f.rest=true;fragsMoving--;}
-      m4.compose(f.p,q.setFromEuler(f.r),w.set(f.s,f.s,f.s));frags.setMatrixAt(i,m4);}
+      m4.compose(f.p,q.setFromEuler(f.r),f.k?w.fromArray(f.k).multiplyScalar(f.s):w.set(f.s,f.s,f.s));frags.setMatrixAt(i,m4);}
      frags.instanceMatrix.needsUpdate=true;}
     for(const d of dust){if(d.t>=d.life)continue;d.t+=dt;const a=d.t/d.life;d.sprite.material.opacity=Math.sin(Math.min(1,a)*Math.PI)*.9;d.sprite.scale.setScalar(d.size*(.6+a*1.4));d.sprite.position.y+=dt*.25;if(d.t>=d.life)d.sprite.material.opacity=0;}
    },
@@ -323,7 +351,7 @@
     for(const st of sites.values()){st.strikes=0;st.toppled=false;if(!st.ready)continue;if(st.gone.some(x=>x)){st.gone.fill(0);changed.push(st);}st.hp.fill(HP);redraw(st);}
     while(chunks.length)shatterGroup(chunks.pop(),false);while(ruins.length)shatterGroup(ruins.pop(),false);
     frags.count=0;fragNext=0;fragsMoving=0;for(const d of dust){d.t=d.life=0;d.sprite.material.opacity=0;}
-    for(const st of changed)onChange?.(st);draw?.();
+    for(const st of changed)onChange?.(st);for(const l of listeners)try{l.reset?.();}catch(e){console.warn('reboot listener',e);}draw?.();
     return changed.map(st=>st.scene).filter(Boolean);
    },
    // Collision: is the cell at this world point still standing? What is the top of what stands at (x, z)?

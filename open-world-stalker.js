@@ -22,18 +22,18 @@ function voice(){
  const muted=()=>{try{return localStorage.getItem('eden-effects-muted')==='1';}catch{return false;}};
  function wake(){if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return ac;}
   try{ac=new (G.AudioContext||G.webkitAudioContext)();}catch{return null;}
-  master=ac.createGain();master.gain.value=.8;master.connect(ac.destination);
+  master=ac.createGain();master.gain.value=.8;const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.002;lim.release.value=.18;master.connect(lim).connect(ac.destination);// loud when it must be, never torn
   const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(Math.random()<.004?2.6:.6);
   noiseBuf=n;const s=ac.createBufferSource();s.buffer=n;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.5;hiss=ac.createGain();hiss.gain.value=0;s.connect(f).connect(hiss).connect(master);s.start();
   hum=ac.createGain();hum.gain.value=0;humOsc=[41,43.6,61.5].map(h=>{const o=ac.createOscillator();o.type='sine';o.frequency.value=h;o.connect(hum);o.start();return o;});hum.connect(master);
   return ac;}
  for(const e of ['pointerdown','keydown','touchend'])addEventListener(e,ev=>{if(ev.isTrusted!==false)wake();},{passive:true});
- function fetchAll(){if(asked||!ac)return;asked=true;const url='/assets/audio/sfx/';fetch(url+'manifest.json').then(r=>r.json()).then(async m=>{for(const g of ['heartbeat','ghost-whisper','watcher-near','jump-scare','breath-heavy','bone-crack'])for(const f of (m.groups?.[g]||[]).slice(0,2))try{(buffers[g]??=[]).push(await ac.decodeAudioData(await (await fetch(url+f)).arrayBuffer()));}catch{}}).catch(()=>{});}
- function play(g,{gain=.5,pan=0,rate=1}={}){if(!ac||ac.state!=='running'||muted())return;const list=buffers[g];if(!list?.length)return;const s=ac.createBufferSource(),v=ac.createGain(),p=ac.createStereoPanner?.();s.buffer=list[Math.random()*list.length|0];s.playbackRate.value=rate;v.gain.value=gain;if(p){p.pan.value=clamp(pan,-1,1);s.connect(v).connect(p).connect(master);}else s.connect(v).connect(master);s.start();}
+ function fetchAll(){if(asked||!ac)return;asked=true;const url='/assets/audio/sfx/';fetch(url+'manifest.json').then(r=>r.json()).then(async m=>{for(const g of ['heartbeat','ghost-whisper','watcher-near','jump-scare','breath-heavy','bone-crack','step-stone','gate-creak','metal-clang'])for(const f of (m.groups?.[g]||[]).slice(0,2))try{(buffers[g]??=[]).push(await ac.decodeAudioData(await (await fetch(url+f)).arrayBuffer()));}catch{}}).catch(()=>{});}
+ function play(g,{gain=.5,pan=0,rate=1,far=0,at=0}={}){if(!ac||ac.state!=='running'||muted())return;const list=buffers[g];if(!list?.length)return;const s=ac.createBufferSource(),v=ac.createGain(),p=ac.createStereoPanner?.();s.buffer=list[Math.random()*list.length|0];s.playbackRate.value=rate;v.gain.value=gain;if(p){p.pan.value=clamp(pan,-1,1);s.connect(v).connect(p);}else s.connect(v);let out=p||v;if(far){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=2600-1900*far;out=out.connect(f);}out.connect(master);s.start(ac.currentTime+at);}
  return {wake,play,update(noise,near,now){if(!ac||ac.state!=='running')return;fetchAll();const m=muted()?0:1,t=ac.currentTime;hiss.gain.setTargetAtTime(noise*noise*.16*m,t,.03);hum.gain.setTargetAtTime(near*near*.34*m,t,.35);humOsc[1].frequency.setTargetAtTime(43.6+near*5,t,.5);
    if(near>.35&&now>beatAt){beatAt=now+lerpBeat(near);play('heartbeat',{gain:near*.55});}},
   // Newspaper, moving a little in a wind you cannot feel: short dry grains, to the side where it lies.
-  rustle({gain=.3,pan=0}={}){if(!ac||ac.state!=='running'||muted())return;const t0=ac.currentTime,p=ac.createStereoPanner?.(),out=ac.createGain();out.gain.value=gain;if(p){p.pan.value=clamp(pan,-1,1);out.connect(p).connect(master);}else out.connect(master);
+  rustle({gain=.3,pan=0}={}){if(!ac||ac.state!=='running'||muted())return;const t0=ac.currentTime,p=ac.createStereoPanner?.(),out=ac.createGain();out.gain.value=gain*6.5;/* measured: anything less is under your own footsteps */if(p){p.pan.value=clamp(pan,-1,1);out.connect(p).connect(master);}else out.connect(master);
    for(let i=0,at=0;i<5+Math.random()*5;i++,at+=.025+Math.random()*.11){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),len=.03+Math.random()*.09,v=.25+Math.random()*.75;s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2200+Math.random()*4200;f.Q.value=.8;g.gain.setValueAtTime(.0001,t0+at);g.gain.exponentialRampToValueAtTime(v,t0+at+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+at+len);s.connect(f).connect(g).connect(out);s.start(t0+at,Math.random()*1.6,len+.02);}},
   click(on){if(!wake()||muted()||ac.state!=='running')return;const t=ac.currentTime;for(const [at,f,v] of [[0,on?2400:1900,.12],[.018,on?3300:1500,.07]]){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+.012);o.connect(g).connect(master);o.start(t+at);o.stop(t+at+.02);}},
   hush(){if(hiss){hiss.gain.setTargetAtTime(0,ac.currentTime,.02);hum.gain.setTargetAtTime(0,ac.currentTime,.05);}}};
@@ -61,12 +61,13 @@ varying vec3 vRest;uniform float faceGlow;float hh(vec3 p){p=fract(p*.3183+.1);p
 float hn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float kind=vColor.a,isSkin=1.-smoothstep(.25,.3,kind),isCloth=smoothstep(.9,.95,kind),nearK=1.-smoothstep(1.5,7.,length(vViewPosition));
-{float twill=.5+.5*sin((vRest.x+vRest.z)*760.+vRest.y*1050.);float lint=hn(vRest*95.);diffuseColor.rgb*=mix(1.,.24,isCloth)*mix(1.,.72+.42*twill,isCloth*nearK)*mix(1.,.75+.5*lint,isCloth);
+{float twill=.5+.5*sin((vRest.x+vRest.z)*760.+vRest.y*1050.);float lint=hn(vRest*95.);diffuseColor.rgb*=mix(1.,.13,isCloth)*mix(1.,.72+.42*twill,isCloth*nearK)*mix(1.,.75+.5*lint,isCloth);
  float blotch=hn(vRest*17.)*.6+hn(vRest*44.)*.4,vein=smoothstep(.055,.0,abs(hn(vRest*21.+3.)-.5))*.5+smoothstep(.04,.0,abs(hn(vRest*46.+9.)-.5))*.3;
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.84+.26*blotch)*mix(vec3(1.),vec3(.76,.78,.86),vein*.55),isSkin);}`)
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*faceGlow*(.35+.65*clamp(normal.z,0.,1.));')
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=isSkin>.5?.50+.16*hn(vRest*60.):kind<.5?.24:kind<.7?.46:.93;');
- };m.customProgramCacheKey=()=>'hollow-man-4';return m;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=mix(1.,.1,isCloth);material.specularF90*=mix(1.,.15,isCloth);');// wool does not shine: its gloss was what read as grey
+ };m.customProgramCacheKey=()=>'hollow-man-6';return m;
 }
 function backLimbs(T,parent,phone){
  const N=phone?4:6,g=new T.CylinderGeometry(.2,1,1,7,phone?26:44,true);g.translate(0,.5,0);
@@ -155,11 +156,22 @@ G.createHollowMan=function(o){
  function lost(){const had=S.strikes;S.strikes=0;S.anchor=null;vanish(rest(held()));if(had)o.lost?.();}
  function reached(){
   S.strikes++;S.anchor={x:P.x,z:P.z};
-  if(S.strikes>=3){go('take');S.takes++;S.hand=Math.random()<.5?'L':'R';o.hold(true);sound.play('jump-scare',{gain:.7});dark.cut(.12);
+  if(S.strikes>=3){go('take');S.takes++;S.hand=Math.random()<.5?'L':'R';o.hold(true);sound.play('jump-scare',{gain:2.2});sound.play('bone-crack',{gain:1.1,at:.5});dark.cut(.12);
    const a=o.yaw();group.position.set(P.x+Math.sin(a)*1.15,S.y=P.y-1.75,P.z+Math.cos(a)*1.15);S.yaw=a+Math.PI;group.rotation.y=S.yaw;return;}
-  S.flash=1;sound.play('watcher-near',{gain:.75,pan:pan(),rate:.8});sound.play('jump-scare',{gain:.3});vanish(3.2+rand(0,1.4),.55);o.flashed?.(S.strikes);}
+  S.flash=1;sound.play('watcher-near',{gain:.75,pan:pan(),rate:.8});sound.play('jump-scare',{gain:1.1});vanish(3.2+rand(0,1.4),.55);o.flashed?.(S.strikes);}
+ // The first four pages: nothing threatens you, and the city still lets you know. Each page you lift makes the torch dip
+ // and something far off move, once, behind you. And now and then, when you stop walking, one step more is heard.
+ const D={n:0,at:0,walk:0,echo:0,omens:0,echoes:0};
+ function dread(dt,now,n){
+  if(n>D.n&&n<=8)D.at=now+(n===5?700:rand(2200,4800));if(n!==D.n)D.n=n;
+  if(o.safe?.()||S.mode==='take'){D.at=0;D.walk=0;return;}
+  if(D.at&&now>D.at){D.at=0;D.omens++;const side=rand(.35,.85)*(Math.random()<.5?-1:1);
+   if(n===5){dark.cut(.7);sound.play('watcher-near',{gain:1.1,rate:.55,far:.5});}
+   else{dark.shiver?.(.55+n*.08);const [g,gain,rate]=[['metal-clang',.5,.7],['gate-creak',.6,.75],['ghost-whisper',.7,.8],['step-stone',1.2,.8]][clamp(n,1,4)-1];sound.play(g,{gain,rate,pan:side,far:n<3?.8:.35});if(n===4)for(let k=1;k<5;k++)sound.play('step-stone',{gain:1.2-.12*k,rate:.8,pan:side*(1-k*.12),far:.4,at:k*.62});}}
+  const v=o.speed();if(v>1.6)D.walk+=dt;else{if(v<.5&&D.walk>5&&n>0&&now>D.echo&&Math.random()<.4){D.echo=now+rand(45000,80000);D.echoes++;const p=rand(-.6,.6);sound.play('step-stone',{gain:.9,rate:.82,pan:p,far:.3,at:.42});if(n>2)sound.play('step-stone',{gain:.75,rate:.8,pan:p,far:.35,at:1.05});}if(v<.5)D.walk=0;}
+ }
  function update(dt,now){
-  const n=held(),after=n>4;S.t+=dt;S.alive+=dt;S.speed=S.speed||0;
+  const n=held(),after=n>4;dread(dt,now,n);S.t+=dt;S.alive+=dt;S.speed=S.speed||0;
   const fx=group.position.x,fz=group.position.z;
   if(group.visible&&now>senseAt){senseAt=now+60;sense();}
   const watched=group.visible&&S.inView&&S.los,lit=watched&&S.lit>.1;if(lit)S.met++;
@@ -201,7 +213,7 @@ G.createHollowMan=function(o){
   show(on){if(S.mode==='take')return;group.visible=!!on;back.o.visible=!!on;if(!on)go('away');},
   pose_at(x,z){group.position.set(x,o.ground(x,z,P.y-1.75),z);},
   hide(){if(S.mode!=='take')vanish(rand(20,34));},taking:()=>S.mode==='take',
-  inspect:()=>({mode:S.mode,visible:group.visible,x:+group.position.x.toFixed(2),y:+S.y.toFixed(2),z:+group.position.z.toFixed(2),d:+S.d.toFixed(1),lit:+S.lit.toFixed(2),los:S.los,inView:S.inView,speed:+S.speed.toFixed(2),pages:held(),strikes:S.strikes,passes:S.passes,seen:+S.seen.toFixed(1),trouble:+S.trouble.toFixed(2),limbs:+S.limbs.toFixed(2),reach:+S.reach.toFixed(2),takes:S.takes,body:group.userData.watcherBody,motion:group.userData.watcherMotion?.()||null}),
+  inspect:()=>({mode:S.mode,visible:group.visible,x:+group.position.x.toFixed(2),y:+S.y.toFixed(2),z:+group.position.z.toFixed(2),d:+S.d.toFixed(1),lit:+S.lit.toFixed(2),los:S.los,inView:S.inView,speed:+S.speed.toFixed(2),pages:held(),strikes:S.strikes,passes:S.passes,seen:+S.seen.toFixed(1),trouble:+S.trouble.toFixed(2),limbs:+S.limbs.toFixed(2),reach:+S.reach.toFixed(2),takes:S.takes,omens:D.omens,echoes:D.echoes,body:group.userData.watcherBody,motion:group.userData.watcherMotion?.()||null}),
   // For looking at him: put him somewhere in a mode.
   _debug:{at(x,z,mode='pass',t=0){S.y=o.ground(x,z,P.y-1.75);S.roof=false;group.position.set(x,S.y,z);S.yaw=Math.atan2(P.x-x,P.z-z);group.rotation.y=S.yaw;group.visible=true;S.vx=S.vz=0;passTo={x:x+40,z};go(mode,t);sense();},place,go,S}};
 };

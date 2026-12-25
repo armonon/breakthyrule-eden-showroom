@@ -105,6 +105,8 @@ const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,tr
 if(DARK){
  lighting?.set({environment:false});scene.environment=null;atmosphere?.set({fireflies:0,cones:0,life:0,dust:0});
  post?.setLights({lamps:()=>[]});post?.set({exposure:0,haze:0,rays:0,flare:0,grain:.045,bloom:.26,vignette:.34});
+ // Nothing writes itself out of green light in a dead city, and no code runs on its walls: palaces are simply there (matrix-world.js).
+ if(G.edenMatrix){const M=G.edenMatrix,run=M.update;Object.assign(M,{form(){},unform(t,o,{onDone}={}){if(o)o.visible=false;onDone?.();},update:t=>run(t,0)});}
  dark=G.createOpenWorldDark({T,scene,camera,renderer,garden,phone,reduced,lights:[hemi,sun,...scene.children.filter(l=>l.isLight&&l!==hemi&&l!==sun)],landMats:[landMat,builtMat,lampMat]});
 }
 
@@ -415,12 +417,13 @@ function loading(now){
 // The first look at anything costs a freeze: its shader is built, its pictures are copied to the graphics card, its first
 // draw is prepared. So behind the title card (which is opaque meanwhile) the city is finished and looked at once from
 // every side: people and guns made, every picture uploaded, then the eye is carried round the district (`tour`).
-let tour=null;
+let tour=null,remains=null;
 async function warmCity(){
  if(!apple||!dark||Q.get('warm')==='0'){apple?.begin();dark?.walkAll();return;}
  document.body.classList.add('fw-warming');const t0=performance.now(),steps=warmCity.steps={},mark=n=>{steps[n]=Math.round(performance.now()-t0);},beat=()=>new Promise(r=>setTimeout(r,0)),limit=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
  try{
-  await limit(apple.begin(),15000);mark('city');dark.walkAll();mark('dark');await limit(post?.warm?.(),4000);mark('post');await limit(apple.combat.primeViewAsync(),6000);mark('hands');apple.combat.primeView();await beat();mark('hands drawn');
+  if(G.createRemains&&Q.get('remains')!=='0'){remains=G.createRemains({T,scene,walls:garden.district.walls,core:CORE,ground:groundAt,seed,phone,keep:[[11.7,-30,5],[-12,-34,6],[11.7,-108,8],[DOOR.x,DOOR.z,7]]});districtParts.push(remains.group);collision.rev++;}
+  await limit(Promise.all([apple.begin(),remains?.ready]),15000);mark('city');dark.walkAll();mark('dark');await limit(post?.warm?.(),4000);mark('post');await limit(apple.combat.primeViewAsync(),6000);mark('hands');apple.combat.primeView();await beat();mark('hands drawn');
   // The sound engines are made now, asleep; the click on START only wakes them.
   footsteps.prime?.();await beat();hollow?.sound.wake();await beat();fort.lab?.audio?.start?.();await beat();G.btrSfx?.('');await beat();
   const seen=new Set(),take=t=>{if(t?.isTexture&&!t.isRenderTargetTexture&&!t.isVideoTexture&&t.image&&!seen.has(t))seen.add(t);};
@@ -505,7 +508,7 @@ if(dark&&Q.get('hollow')!=='0'&&G.createHollowMan){
   // Taken: before the lodge, in the pyramid, without your pages (open-world-apple.js).
   caught(){apple?.taken();}});
 }
-G.openWorld={get warmed(){return warmCity.steps;},get post(){return post;},dark,hollow,apple,held,garden,fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
+G.openWorld={get remains(){return remains;},get warmed(){return warmCity.steps;},get post(){return post;},dark,hollow,apple,held,garden,fort:fort.lab,topple,damage,hpOf,outsideRay,clearTimings(){timing.frames.length=timing.build.length=timing.attach.length=0;},stats,gen,groundAt,demolish,buildingAhead,resetEdits,sync,sites,scene,camera,renderer,garden,pos,live,collision,edits:()=>edits,
  teleport(x,z){pos.set(x,groundAt(x,z)+1.75,z);vel.set(0,0,0);motion.reset?.();},turn(a,p=pitch){yaw=a;pitch=p;},
  lookAt(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-pos.z;yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));},hold(k,on=true){on?held.add(k):held.delete(k);},
  get ready(){return live.size>=9&&!queue.length&&!pending.size;},get fortReady(){return fort.debris.stats().physics!=='loading';},mode,realm,lock(){if(!phone&&!locked())try{canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}},unlock(){if(locked())document.exitPointerLock?.();}};
