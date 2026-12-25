@@ -15,7 +15,7 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
  const state={loaded:false,night:0,gain:1,enabled:true,world:'eden',beyondLoaded:false};
  const beyondA=grid(),beyondMin=shared(new T.Vector3()),beyondSize=shared(new T.Vector3(1,1,1)),beyondParams=shared(new T.Vector3()),beyondBounds=shared(new T.Vector4());
  // The two probe grids share one volume: where each sits in it (in texels), and the fine grid's box in the world (far away until loaded).
- // Showroom-only tuning of the night (neutral by default, so the expedition page keeps its exact look): x = a moonlit sky
+ // Tuning of the night (neutral by default, so the Free World keeps its own look; edenGraphics.nightLight in Nu Apple and Beyond Eden): x = a moonlit sky
  // floor added to the baked light (beyondFloor is its colour), y = a soft shoulder on bright baked light (lamp hot spots on
  // walls a metre from a lamp), z = the live point lights' near softening radius squared (m^2), w = how far live lamp
  // shadows also dim the baked light.
@@ -94,6 +94,9 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
  if(beyondBake.x>0.){
   mat3 invV=transpose(mat3(viewMatrix));vec3 w=cameraPosition+invV*(-vViewPosition),n=invV*geometryNormal;
   vec3 uvw=(w-beyondMin)/beyondSize;vec2 edge=smoothstep(vec2(0.),vec2(.035),uvw.xz)*smoothstep(vec2(0.),vec2(.035),1.-uvw.xz);
+  // Past the garden wall (z max, where the bake stops) stand Eden's first trees, seen from Nu Apple: they keep the night of
+  // the bake's last row instead of falling back to the day's sky. Only where the night look is on (not the Free World).
+  if(beyondTune.x>0.&&uvw.z>.5)edge.y=1.;
   vec3 light;float vis,local,contact=1.,amount=beyondBake.x*edge.x*edge.y;
   // The lightmap is the ground itself; steps, plinths and porches stand above the plane it was baked on, so they read the probes.
   if(n.y>.65&&w.y<.12){
@@ -109,7 +112,7 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
    if(fine>0.){du=(beyondGridO+clamp(du*beyondGridD,vec3(.5),beyondGridD-.5))/beyondAtlas;a=mix(a,texture(beyondProbeA,du),fine);b=mix(b,texture(beyondProbeA,du+vec3(0.,.5,0.)),fine);}
    light=a.rgb*a.rgb*a.rgb*beyondBake.y*max(1.+dot(b.xyz*2.-1.,n),.05);vis=b.w;local=a.a;
   }
-  // The camera's view of the night (beyondTune, 0 on the expedition page): bright baked light rolls off softly (lamp hot
+  // The camera's view of the night (beyondTune, 0 in the Free World): bright baked light rolls off softly (lamp hot
   // spots), and a little moonlit sky comes down everywhere, more on what faces up, less where things meet the ground.
   light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*(.6+.4*n.y)*contact;
   #ifdef BEYOND_LAMP_SHADE
