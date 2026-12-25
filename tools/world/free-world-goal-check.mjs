@@ -35,7 +35,8 @@ try {
   const z0 = await p.evaluate('openWorld.pos.z');
   await p.evaluate(`dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))`); await sleep(800); await p.evaluate(`dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))`);
   assert.ok(Math.abs((await p.evaluate('openWorld.pos.z')) - z0) < .05, 'no walking behind the title card');
-  await p.evaluate(`document.getElementById('fw-start').click()`); await sleep(900);
+  await p.evaluate(`document.getElementById('fw-start').click()`);
+  for(let i=0;i<400&&(await p.evaluate(`openWorld.mode.phase`))!=='play';i++)await new Promise(r=>setTimeout(r,100)); // START waits until the city behind the title is finished await sleep(900);
   report.started = await ev(p, `return {phase:openWorld.mode.phase,title:document.getElementById('fw-title').hidden,card:!document.getElementById('fw-goal').hidden,state:openWorld.mode.state()}`);
   assert.equal(report.started.phase, 'play'); assert.ok(report.started.card, 'the palace card shows');
   const target = report.started.state.target;
