@@ -1154,7 +1154,7 @@ window.createCityLife=function(T,parent,o={}){
   let model=null;try{model=GC().create(T,p.cLook??=seeded(p.seed,()=>citizenLook(p)));}catch{return null;}
   const g=new T.Group();g.name='Nu Apple citizen';g.add(model.root);root.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
-  const b={p,g,model,clip:null,tick:Math.random()*4|0,a:p.nu?0:1};bodies.set(p,b);hide(p);dress(b);return b;
+  const b={p,g,model,clip:null,tick:Math.random()*4|0,a:p.nu&&(p.ped||p.res!=null)?0:1};bodies.set(p,b);hide(p);dress(b);return b;
  }
  function dropBody(p){const b=bodies.get(p);if(!b)return;bodies.delete(p);try{GC().dispose(b.model);}catch{}root.remove(b.g);}
  function assignBodies(dt){

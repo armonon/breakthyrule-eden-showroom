@@ -119,7 +119,9 @@ root.createNuAppleBuild=function({T,district,ground=()=>0,mobile=false,clock=()=
  function grow(){if(!active)return;const p=Math.max(.03,W.progress(active.w,shown.d));if(Math.abs(p-active.at)<.002)return;active.at=p;for(const m of active.ms){const marks=m.userData.marks;let n=0;for(const [o,c] of marks){if(o<=p)n=c;else break;}m.geometry.setDrawRange(0,n);m.visible=n>0;}}
  // A roof that has been blown away takes its garden with it, until the reboot.
  function ruins(){const now=new Set();for(const s of W.SITES)if(s.lm&&!now.has(s.lm)){const st=district.breaker?.inspect?.().sites?.find(q=>q.id===s.lm);const c=st&&!st.toppled&&st.gone?district.breaker.column?.(s.lm,s.x,s.z):null;if(st?.toppled||c?.gone&&c.top<s.y-1.6)now.add(s.lm);}if([...now].join()!==[...ruined].join()){for(const id of now)if(!ruined.has(id))for(const s of W.SITES)if(s.lm===id)ruin?.gone(s.id);ruined=now;sig='';}}
- function update(t){if(t>=checkAt||t<checkAt-10){checkAt=t+2;ruins();if(!waiting())follow();}grow();ruin?.update(t);}
+ function update(t){if(t>=checkAt||t<checkAt-10){checkAt=t+2;ruins();if(!waiting())follow();}grow();
+  // A fault in the breaking must not cost the town its buildings: they stand whole again and can no longer be broken.
+  if(ruin&&!ruin.off)try{ruin.update(t);}catch(e){console.warn('Nu Apple ruins stopped.',e);ruin.off=true;ruin.dispose();solid();}}
  const progressOf=w=>shown?W.progress(w,shown.d):1;progressOf.list=()=>shown?.list||[];
  const ruin=root.createNuAppleRuin?.({T,district,group,mobile,materials:M,find,models,ask,meshes,solid:()=>shown&&solid(),stand:progressOf})||null;
  const drawn=f=>{for(const c of group.children)if(c.visible&&c.name!=='Landmark debris')c.traverse(o=>{if(o.isMesh&&o.geometry.index)f(o);});};

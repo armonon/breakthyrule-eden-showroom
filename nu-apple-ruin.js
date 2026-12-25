@@ -51,7 +51,9 @@ root.createNuAppleRuin=function({T,district,group,mobile,materials:M,find,models
  const piece=(F,key)=>cut(F.by[key],F.i,key.endsWith('~')?(F.limit?0:Infinity):F.limit?.(key));
  function ahead(){const v=root.edenCamera?.position;if(!v||works.size&&brk.inspect().chunks)return;if(now>=(ahead.at||0)||now<ahead.at-5){ahead.at=now+1;let best=null,d=mobile?26:42;for(const w of stand.list()){const s=W.site(w.site);if(!s||works.has(s.id))continue;const q=Math.hypot(v.x-s.x,v.z-s.z)-(made?.id===s.id?4:0);if(q<d){d=q;best=s.id;}}
    const F=best&&find(best);if(!F||F.limit){if(!best)made=forget();}else if(made?.id!==best||made.by!==F.by||made.i!==F.i){forget();made={id:best,by:F.by,i:F.i,todo:keysOf(F),got:new Map()};}}
-  if(made?.todo.length){const k=made.todo.pop();made.got.set(k,piece(made,k));}else if(made&&!made.g){made.g=body(find(made.id),made.id,made.got);made.g.visible=false;}else if(made&&!made.st){const F=find(made.id);made.site=siteOf(F,made.id);made.st=brk.prepare(made.site,made.g);if(!made.st)forget();}}
+  // (its part of town may have been drawn anew, or taken away, since the last step)
+  if(!made||made.st)return;const F=find(made.id);if(!F||F.limit||F.by!==made.by||F.i!==made.i){forget();return;}
+  if(made.todo.length){const k=made.todo.pop();made.got.set(k,piece(made,k));}else if(!made.g){made.g=body(F,made.id,made.got);made.g.visible=false;}else{made.site=siteOf(F,made.id);made.st=brk.prepare(made.site,made.g);if(!made.st)forget();}}
  function forget(){if(made?.g){group.remove(made.g);made.g.traverse(o=>o.geometry?.dispose());}else if(made)for(const g of made.got.values())g?.dispose();return made=null;}
  // Is there open street that way for something this tall to lie down in?
  const mine=o=>o.works||o.extra&&o[4]<.4;
@@ -155,5 +157,5 @@ root.createNuAppleRuin=function({T,district,group,mobile,materials:M,find,models
   gone(id){const R=works.get(id)||take(id);if(!R?.st)return;if(R.rise)lift(R);R.phase='gone';R.since=now;R.site.land=0;brk.fall(id);lightsOut(R);},
   busy:()=>works.size>0,
   inspect:()=>({works:[...works.values()].map(R=>({site:R.id,kind:R.w.kind,phase:R.phase,lost:R.st?+brk.lostFraction(R.id).toFixed(2):1,toppled:!!R.st?.toppled,strikes:R.st?+R.st.strikes.toFixed(2):null,p:R.p==null?null:+R.p.toFixed(2),rise:!!R.rise,solids:R.solids?.length??null})),...(({chunks,topples,ruins,fragments,dust})=>({chunks,topples,ruins,fragments,dust}))(brk.inspect())}),
-  ahead:()=>made&&{site:made.id,left:made.todo.length+!made.g+!made.st},dispose(){forget();main.listeners.delete(heard);}};};
+  ahead:()=>made&&{site:made.id,left:made.todo.length+!made.g+!made.st},dispose(){forget();main.listeners.delete(heard);for(const R of [...works.values()])try{drop(R);}catch{works.delete(R.id);}brk.reset();}};};
 })(window);
