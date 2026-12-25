@@ -98,3 +98,6 @@
 }
 @media (max-height:440px){.fw-card{gap:7px;padding:12px 14px}.fw-name{font-size:34px}.fw-keys{grid-template-columns:repeat(4,auto);margin:2px 0}.fw-pitch{font-size:11px;line-height:1.5}.fw-actions{flex-direction:row;gap:14px;margin-top:2px}}
 @media (prefers-reduced-motion:reduce){#fw-title.in .fw-card>*,#fw-title.in .fw-name{animation:none}#fw-title,#fw-banner,.fw-arrow{transition-duration:.01s}}
+/* The city is being finished behind the title (open-world.js warmCity): nothing of that shows. */
+body.fw-warming #fw-title{background:#050607!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#fw-title.waiting #fw-start{opacity:.75;letter-spacing:.08em;cursor:progress}
