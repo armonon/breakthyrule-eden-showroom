@@ -60,3 +60,6 @@ body.combat-armed.eden-menus .btr-world-tools *{pointer-events:none!important}
 /* The strip along the bottom of Eden (places, SHOP PHOTOS) is gone at the owner's request (December 2026): the MENU has all of it.
    Its buttons stay in the page, hidden, because the MENU presses them by id. */
 body.eden-menus .world-footer{display:none!important}
+
+/* A short window: the place's name stands beside the round buttons and the bag instead of running under them. */
+@media(max-height:700px) and (min-width:701px){body .world-caption{left:max(150px,calc(3.2% + 104px))!important}}

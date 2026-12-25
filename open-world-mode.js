@@ -151,7 +151,7 @@ G.createFreeWorldMode=function(){
    const s=O.spot,d=Math.hypot(s.x-px,s.z-pz),t=card.querySelector('.fw-g-track');
    let rel=Math.atan2(s.x-px,s.z-pz)-yaw,turn=-rel;turn+=Math.round((spin-turn)/(2*Math.PI))*2*Math.PI;spin=turn;arrow.hidden=false;arrow.style.transform='rotate('+spin.toFixed(3)+'rad)';
    if(now-checkAt<250)return;checkAt=now;
-   t.querySelector('span').textContent=d>34?'Follow the lanterns':phone?'Knock it down: Rocket':'Knock it down: press F';t.querySelector('b').textContent=km(d);
+   t.querySelector('span').textContent=d>34?(G.openWorld?.dark?'Follow the posts':'Follow the lanterns'):phone?'Knock it down: Rocket':'Knock it down: press F';t.querySelector('b').textContent=km(d);
    if(d>300){first='palace';drawCard();}
    else if(O.standing()<=count0*.9){O.fall();first='palace';book.earned.opening=Date.now();save();o.sound?.('found');pick(px,pz);drawCard();
     banner('DOWN IT GOES','Your first palace is waiting',(phone?'Tap Travel':'Press T')+' to go to its gates. Everything out there can be built or broken.');}
@@ -180,9 +180,9 @@ G.createFreeWorldMode=function(){
   /* ---- the title card */
   const title=$('fw-title');
   title.querySelector('.wl-kicker').textContent='BREAK THY RULE · LAND '+seed;
-  title.querySelector('.fw-pitch').textContent='Beyond the district the land never ends. Find the '+(TOTAL===14?'fourteen':TOTAL)+' palaces hidden in its far towns, and build or break anything on the way.';
-  title.querySelector('.fw-keys').innerHTML=(phone?[['Left thumb','walk · push far to run'],['Right thumb','look'],['JUMP · USE','the round buttons'],['Travel','in the palace card']]
-   :[['W A S D','move'],['Shift','sprint'],['Space','jump'],['C','crouch · slide'],['Mouse','look · click to use'],['1–9','tools'],['F · G','rocket · charge'],['T','travel']]).map(([k,v])=>`<li><kbd>${esc(k)}</kbd><span>${esc(v)}</span></li>`).join('');
+  const asked=new URLSearchParams(location.search),city=!!G.createOpenWorldApple&&asked.get('dark')!=='0'&&asked.get('city')!=='0';title.querySelector('.fw-pitch').textContent=(city?'A dead, silent city and one torch. Eight pages: five lie in the streets, the Masons carry three. Nobody troubles you until you fire a gun or lay a hand on one of them. Past four pages, something else comes. ':'')+'Beyond the district the land never ends. Find the '+(TOTAL===14?'fourteen':TOTAL)+' palaces hidden in its far towns, and build or break anything on the way.';
+  title.querySelector('.fw-keys').innerHTML=(phone?[['Left thumb','walk · push far to run'],['Right thumb','look'],['JUMP · USE','the round buttons'],...(city?[['LIGHT','the torch'],['FIRE','draw, then shoot']]:[]),['Travel','in the palace card']]
+   :[['W A S D','move'],['Shift','sprint'],['Space','jump'],['C','crouch · slide'],['Mouse','look · click to use'],...(city?[['V','torch'],['X','draw · put away'],['F','take · open · break a door'],['1–9','guns in the city, tools outside']]:[['1–9','tools'],['F · G','rocket · charge']]),['T','travel']]).map(([k,v])=>`<li><kbd>${esc(k)}</kbd><span>${esc(v)}</span></li>`).join('');
   const go=$('fw-start');
   go.addEventListener('click',()=>begin(true));
   $('fw-newland').addEventListener('click',()=>{let n;do n=1+Math.floor(Math.random()*9998);while(n===seed);const q=new URLSearchParams(location.search);q.set('seed',n);location.search=q.toString();});
