@@ -43,11 +43,11 @@ try {
   await shot(p, '3-goal-hud');
   // The arrow turns with the view (its set angle; the drawn one eases there over 0.2 s): the palace a little to the right of where you look, the arrow leans right, and the
   // pillar of light stands right of the crosshair.
-  report.arrow = await ev(p, `const t=openWorld.mode.state().target,q=openWorld.pos,b=Math.atan2(t.x-q.x,t.z-q.z);openWorld.turn(b+.35,.05);await new Promise(r=>setTimeout(r,2000));
+  report.arrow = await ev(p, `const opening=/^(Follow|Knock)/.test(document.querySelector('.fw-g-track span').textContent),t=openWorld.mode.state().target,q=openWorld.pos,b=opening?0:Math.atan2(t.x-q.x,t.z-q.z);/* a land never visited points at the watchtower straight down the road first */openWorld.turn(b+.35,.05);await new Promise(r=>setTimeout(r,2000));
     const a=parseFloat(document.querySelector('.fw-arrow').style.transform.slice(7)),m={a:Math.cos(a),b:Math.sin(a)},v=new THREE.Vector3();openWorld.scene.getObjectByName('Palace beacon').getWorldPosition(v);v.project(openWorld.camera);
-    return {lean:+Math.atan2(m.b,m.a).toFixed(2),beamX:+v.x.toFixed(2)}`);
+    return {opening,lean:+Math.atan2(m.b,m.a).toFixed(2),beamX:+v.x.toFixed(2)}`);
   assert.ok(report.arrow.lean > .2 && report.arrow.lean < .5, 'the arrow leans right: ' + report.arrow.lean);
-  assert.ok(report.arrow.beamX > .05, 'the pillar stands right of the crosshair: ' + report.arrow.beamX);
+  assert.ok(report.arrow.opening || report.arrow.beamX > .05, 'the pillar stands right of the crosshair: ' + report.arrow.beamX);
   await shot(p, '3b-arrow-right');
   // Close to the palace: the beam and its name; onto the plaza: found.
   await p.evaluate(`openWorld.teleport(${target.x},${target.z}+140);openWorld.lookAt(${target.x},20,${target.z})`); await sleep(4000);
