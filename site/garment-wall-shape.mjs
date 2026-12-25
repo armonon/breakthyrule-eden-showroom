@@ -63,48 +63,50 @@ const ONLY='grid';
 // The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
 // a row's summed aspect ratio gives every picture in it the same height.
 function mountGrid(host,items,opts={}){
- // No title (owner's choice). Every garment on a Polaroid that tilts like a card in 3D; the section shows one row
- // until it is pressed, then all of them (owner's choice, 2026-12).
- if(!document.getElementById('gw-type-font'))document.head.append(h('link',{id:'gw-type-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Special+Elite&display=swap'}));
- const grid=h('div',{className:'gw-polgrid'});
+ // No title, no boxes (owner's choice, December 2026): the shirts themselves, in their 3D versions (item.still, item.piece). Under the
+ // pointer a shirt comes alive and turns; on a touch screen the archive's pieces, which have no page, turn when pressed.
+ // The products page shows every one (opts.full); a product page one row until it is pressed.
+ const grid=h('div',{className:'gw-shirts'});
  const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
  const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
- host.classList.add('gw-gridded','gw-pols','gw-game');host.append(grid,more,foot);
+ host.classList.add('gw-gridded','gw-bare');host.append(grid,more,foot);
  const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
- const cards=items.map((it,i)=>{
-  const pic=h('img',{alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480,src:it.thumb});
-  if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 46vw, 26vw';}
-  if(it.turn)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
-  const face=h('span',{className:'gw-pol-card'},
-   h('span',{className:'gw-pol-photo'},pic),
-   h('span',{className:'gw-pol-chin'},h('b',{textContent:it.name||'Archive piece'}),it.price?h('i',{textContent:it.price}):null),
-   h('span',{className:'gw-pol-gloss',ariaHidden:'true'}));
-  const card=it.href?h('a',{className:'gw-pol',href:it.href},face):h('div',{className:'gw-pol'},face);
-  // A hand-placed look: each Polaroid sits at its own small angle (fixed, so it never jumps between visits).
-  card.style.setProperty('--tilt',(((i*47)%9)-4)*.55+'deg');
-  card.addEventListener('pointermove',e=>{if(!fine.matches||still.matches)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-   card.style.setProperty('--ry',(x*16).toFixed(2)+'deg');card.style.setProperty('--rx',(-y*12).toFixed(2)+'deg');card.style.setProperty('--gx',(50+x*90).toFixed(1)+'%');});
-  card.addEventListener('pointerleave',()=>{card.style.removeProperty('--rx');card.style.removeProperty('--ry');card.style.removeProperty('--gx');});
-  return card;
+ const cards=items.map(it=>{
+  const pic=h('img',{alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:600,height:680,src:it.still||it.thumb});
+  if(!it.still&&it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:640px) 30vw, 17vw';}
+  if(it.turn&&!it.still)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
+  const kids=[h('span',{className:'gw-shirt-pic'+(it.light<.16?' is-dark':'')},pic),it.name?h('span',{className:'gw-shirt-name'},h('b',{textContent:it.name}),it.price?h('i',{textContent:it.price}):null):null];
+  return it.href?h('a',{className:'gw-shirt',href:it.href},...kids):h('div',{className:'gw-shirt'},...kids);
  });
  grid.append(...cards);
- let cols=0,open=!!opts.full;if(opts.full){more.hidden=true;host.classList.add('gw-full');}
+ // One live shirt for the whole wall: its viewer moves to the shirt being looked at.
+ const stage=h('span',{className:'gw-live',ariaHidden:'true'});let live=null,token=0,wait=0,on=null;
+ const make=async()=>{const m=await import('/site/recreations.mjs?v=4');const viewer=window.createGarmentViewer(stage,{...m.LOOK,spin:1.1,cacheLimit:4});viewer.setAuto(false);return {m,viewer,wearer:m.createWearer(viewer),list:await m.recreations()};};
+ async function wake(i){const it=items[i],card=cards[i];if(!it.piece||on===card||still.matches||window.btrSoftwareGL?.()||!window.createGarmentViewer||!window.THREE)return;const my=++token;rest(false);on=card;
+  const box=card.firstChild;stage.classList.remove('is-on');box.append(stage);
+  try{const L=await(live||=make().catch(e=>{live=null;throw e;}));const piece=L.list.find(p=>p.id===it.piece);if(!piece||my!==token)return;
+   if(!await L.wearer.show(piece)||my!==token)return;
+   L.viewer.setZoom(L.wearer.fill(box.clientWidth,box.clientHeight));L.viewer.view(piece.front?'front':'back');L.viewer.setAuto(true);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(my===token){stage.classList.add('is-on');card.classList.add('is-live');}}));
+  }catch{}}
+ function rest(end=true){if(end)token++;clearTimeout(wait);on?.classList.remove('is-live');stage.classList.remove('is-on');on=null;live?.then(L=>{if(!on)L.viewer.setAuto(false);}).catch(()=>{});}
+ cards.forEach((card,i)=>{
+  card.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||!fine.matches)return;clearTimeout(wait);wait=setTimeout(()=>wake(i),140);});
+  card.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')rest();});
+  if(!items[i].href)card.addEventListener('click',()=>{if(open&&!fine.matches)on===card?rest():wake(i);});
+ });
+ let cols=0,open=!!opts.full;if(open){more.hidden=true;host.classList.add('gw-full');}
  function show(){
   cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
   host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
-  more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;
-  foot.querySelector('.gw-hint').textContent=open?'Open a piece to buy it or see it worn.':`Press to see every one of the ${items.length}.`;
+  more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;foot.querySelector('.gw-hint').textContent=`${items.length} garments`;
  }
- function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?2:w<=980?3:w<=1320?4:5;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
- function expand(){if(open)return;open=true;show();
-  cards.forEach((c,i)=>{if(i<cols||still.matches)return;c.classList.remove('gw-in');void c.offsetWidth;c.style.setProperty('--d',Math.min(i-cols,24)*35+'ms');c.classList.add('gw-in');});}
- function collapse(){open=false;show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
- // While it is shut, a press anywhere on the section (a Polaroid included) opens it; once open, a Polaroid opens its piece.
- host.addEventListener('click',e=>{if(open){if(e.target===more)collapse();return;}
-  if(foot.contains(e.target))return;if(e.target.closest('a'))e.preventDefault();expand();});
- host.addEventListener('keydown',e=>{if(!open&&(e.key==='Enter'||e.key===' ')&&e.target.closest('.gw-pol')){e.preventDefault();expand();}});
+ function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?3:w<=900?4:w<=1040?5:6;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
+ function expand(){if(open)return;open=true;show();if(!still.matches)cards.forEach((c,i)=>{if(i>=cols){c.style.setProperty('--d',Math.min(i-cols,24)*25+'ms');c.classList.add('gw-in');}});}
+ function collapse(){open=false;rest();show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
+ more.addEventListener('click',()=>open?collapse():expand());
  lay();new ResizeObserver(lay).observe(host);
- window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,state:()=>({view:'polaroids',pieces:items.length,cols,open,shown:cards.filter(c=>!c.hidden).length})};
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,wake,state:()=>({view:'shirts',pieces:items.length,in3d:items.filter(i=>i.piece).length,cols,open,live:!!on&&stage.classList.contains('is-on'),shown:cards.filter(c=>!c.hidden).length})};
 }
 
 export async function mountGarmentWall(host,opts={}){

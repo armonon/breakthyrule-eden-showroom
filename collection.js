@@ -19,6 +19,19 @@ window.prepareCollectionModel=function(T,source){
  source.position.sub(center);const root=new T.Group();root.add(source);root.userData.size=size.toArray();return root;
 };
 
+// A garment as Eden shows it: remade from its photographs (site/recreations.mjs) where the catalogue names a piece, else its
+// older model. size: the largest picture on it, for pieces that hang in the world; without it, everything at full size.
+window.edenGarment=async function(T,item,size=0){
+ if(item.remade)try{
+  const remade=await import('/site/recreations.mjs?v=4'),source=await (size?remade.hanging(item.remade,size):remade.garment(item.remade));
+  if(source.userData.backFirst)source.rotation.y=Math.PI;// printed on the back alone: that side faces you
+  const model=window.prepareCollectionModel(T,source);model.userData.maps=source.userData.maps||[];
+  // Sleeves reach out from the body, so a piece may take more of the rail before it is made smaller than its neighbours.
+  model.userData.reach=.62;return model;
+ }catch(error){console.warn('Garment '+item.remade+': the older model is shown.',error);}
+ return window.prepareCollectionModel(T,(await window.showroomAssets.model(size&&item.rackModel||item.model)).scene);
+};
+
 window.createCollectionRack=function(T,scene,chrome,rod){
  const rack=new T.Group();rack.name='Break Thy Rule collection rack';
  rack.position.set(-13.12,0,.5);rack.rotation.y=Math.PI/2;scene.add(rack);
@@ -45,7 +58,7 @@ window.createCollectionRack=function(T,scene,chrome,rod){
  });
  return {rack,slots,place(index,model){
   const slot=slots[index];if(!slot||slot.userData.model)return null;
-  const copy=model.clone(true),size=model.userData.size,scale=Math.min(.48/size[0],.46/size[1]);
+  const copy=model.clone(true),size=model.userData.size,scale=Math.min((model.userData.reach||.48)/size[0],.46/size[1]);
   copy.scale.setScalar(scale);copy.position.set(0,0,.045);copy.rotation.y=.13;copy.traverse(n=>{if(n.isMesh){n.userData.collectionIndex=index;n.castShadow=true;n.receiveShadow=true;}});
   slot.add(copy);slot.userData.model=copy;return copy;
  }};
