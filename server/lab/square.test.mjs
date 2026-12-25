@@ -444,3 +444,10 @@ test('retrying a made-garment checkout is the same order; editing the design fir
   await f.lab.designs.update(saved.id, { key: saved.key, project: project('Two') });
   assert.equal((await f.checkout('fixture_checkout_key_made1', items)).status, 409);
 });
+
+test('a preview site cannot reach the live Square account, whatever token it holds', () => {
+  const env = { SQUARE_ACCESS_TOKEN: 'x', SQUARE_LOCATION_ID: 'L1', SQUARE_ENVIRONMENT: 'production' };
+  assert.equal(createSquare({ env: { ...env, CONTEXT: 'deploy-preview' } }), null);
+  assert.equal(createSquare({ env: { ...env, CONTEXT: 'production' } }).mode, 'live');
+  assert.equal(createSquare({ env: { ...env, SQUARE_ENVIRONMENT: 'sandbox', CONTEXT: 'deploy-preview' } }).mode, 'test');
+});

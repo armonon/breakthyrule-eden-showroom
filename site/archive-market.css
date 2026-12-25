@@ -455,3 +455,8 @@ html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market #sideb
  #archive-market .reading-layout[data-view=archive]>.reading-sidebar{order:2;width:100%}
  #archive-market .reading-layout[data-view=archive]>.reading-content{width:100%}
 }
+
+/* The subjects and the category boxes are filled in by site/archive.js: keep their place until then, so nothing under them jumps. */
+#archive-market #library-topics:empty{min-height:70vh}
+#archive-market #library-categories:empty{min-height:130vh}
+@media(max-width:700px){#archive-market .reading-layout[data-view=library]>.reading-sidebar{order:2}}

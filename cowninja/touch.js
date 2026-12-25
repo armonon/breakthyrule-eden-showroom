@@ -5,7 +5,7 @@ export function createTouch({ root, keys, onAct, onWhistle, onLook, onAttack, on
   if (!coarse || !root) return { active: false };
   root.hidden = false; document.getElementById('cn-app')?.classList.add('cn-touching');
   root.innerHTML = `<div class="cn-stick" data-stick><i></i></div>
-    <div class="cn-pad"><button data-key="shift">RUN</button><button data-tap="act">USE</button><button data-key="space">JUMP</button><button data-tap="crouch">LOW</button><button data-tap="whistle">CALL</button><button data-tap="throw">THROW</button><button data-hold="attack">HIT</button><button data-hold="guard">BLOCK</button><button data-tap="dodge">DODGE</button></div>`;
+    <div class="cn-pad"><button data-xb="RB" data-key="shift">RUN</button><button data-xb="X" data-tap="act">USE</button><button data-xb="A" data-key="space">JUMP</button><button data-xb="B" data-tap="crouch">LOW</button><button data-xb="pad" data-dir="up" data-tap="whistle">CALL</button><button data-xb="pad" data-dir="left" data-tap="throw">THROW</button><button data-xb="RT" data-hold="attack">HIT</button><button data-xb="LT" data-hold="guard">BLOCK</button><button data-xb="Y" data-tap="dodge">DODGE</button></div>`;
   const stick = root.querySelector('[data-stick]'), knob = stick.firstElementChild;
   let stickId = null, lookId = null, lx = 0, ly = 0;
   const setStick = (dx, dy) => {

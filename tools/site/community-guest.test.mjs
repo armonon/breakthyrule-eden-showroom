@@ -273,3 +273,11 @@ test('a guest can post and reply under a name they choose', async () => {
   assert.equal((await f.call('posts', { ...auth, body: post({ body: '\u270e Someone else\nhi' }) })).status, 400);
   assert.equal((await f.call('posts', { ...auth, body: post({ body: 'y'.repeat(1995), name: 'Ava' }) })).status, 400);
 });
+
+test('nobody else can sign as the shop', async () => {
+  const f = fixture(), s = await f.boot(), auth = { cookie: s.cookie, csrf: s.csrfToken };
+  for (const name of ['Break Thy Rule', 'BREAKTHYRULE official', 'br3ak-thy-rul3', 'Br\u0435\u0430k Thy Rule', 'Admin', 'the 0wner', 'B.T.R', 'Shop Support'])
+    assert.equal((await f.call('posts', { ...auth, body: post({ name }) })).status, 400, name);
+  for (const name of ['Ruth', 'Ownersen', 'Modesty', 'Shopkeeper Lou', 'Rule Breaker', '\u6674'])
+    assert.equal((await f.call('posts', { ...auth, body: post({ name }) })).status, 200, name);
+});

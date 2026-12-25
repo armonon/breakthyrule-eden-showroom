@@ -5,6 +5,8 @@ export const TOUCH_LAYOUT = [
   ['AIM', 'Tap to aim, tap again to stop'], ['JUMP · CROUCH', 'Clamber; slide; in the air, slam'],
   ['NADE · SMOKE', 'Frag and smoke grenades'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
 ];
+// The letter each action has on a controller (pad.js); drawn by /pad-buttons.css.
+const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'X', reload: 'X', thrust: 'LB', scores: 'back', pause: 'start' };
 const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['scores', 'SCORES'], ['pause', 'II']];
 
 export function installTouch(ctx) {
@@ -18,7 +20,7 @@ export function installTouch(ctx) {
   if (!$('play').disabled) { const note = () => { $('menu-note').textContent = innerHeight > innerWidth ? 'Play it upright, or turn your phone sideways to see more.' : ''; }; addEventListener('resize', note); note(); }
 
   const el = document.createElement('div'); el.id = 'bl-touch';
-  el.innerHTML = `<div class="tz move"></div><div class="tz look"></div><div class="tstick"><i></i></div>` + BUTTONS.map(([id, label]) => `<button type="button" class="tb ${id}" aria-label="${label}">${label}</button>`).join('');
+  el.innerHTML = `<div class="tz move"></div><div class="tz look"></div><div class="tstick"><i></i></div>` + BUTTONS.map(([id, label]) => `<button type="button" class="tb ${id}" data-xb="${XB[id]}" aria-label="${label}">${label}</button>`).join('');
   document.body.append(el);
   const ring = el.querySelector('.tstick'), nub = ring.firstChild;
   const live = () => !ctx.paused() && game.phase !== 'menu' && game.phase !== 'over';

@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=48bba7dd6bf8';
-import { createFigure as boxFigure } from './fighters.js?v=48bba7dd6bf8';
-import { createLooks } from './looks.js?v=48bba7dd6bf8';
+import { TEAM, floorAt } from './arena.js?v=69b3c5fe5983';
+import { createFigure as boxFigure } from './fighters.js?v=69b3c5fe5983';
+import { createLooks } from './looks.js?v=69b3c5fe5983';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];

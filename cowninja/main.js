@@ -23,7 +23,7 @@ import { createBlood } from '/cowninja/blood.js';
 import { createGrimPost } from '/cowninja/post.js';
 import { createFoot } from '/cowninja/foot.js';
 import { createAudio } from '/cowninja/audio.js';
-import { createTouch } from '/cowninja/touch.js';
+import { createTouch } from '/cowninja/touch.js?v=2';
 import { createFight } from '/cowninja/fight.js';
 import { gameNow, advanceClock } from '/cowninja/clock.js';
 import { createSlaughter } from '/cowninja/slaughter.js';
@@ -560,7 +560,7 @@ async function boot() {
   let lockReleaseOk = false;
   document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') pauseGame(); });
   addEventListener('blur', () => { if (phase === 'play' && !paused && !touch.active) pauseGame(); });
-  if (touch.active) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cn-pause-btn'; b.textContent = 'II'; b.setAttribute('aria-label', 'Pause'); b.onclick = () => pauseGame(); $('cn-app').append(b); }
+  if (touch.active) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cn-pause-btn'; b.dataset.xb = 'start'; b.textContent = 'II'; b.setAttribute('aria-label', 'Pause'); b.onclick = () => pauseGame(); $('cn-app').append(b); }
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => openPanel(b.dataset.open));
   function openPanel(name) {
     panel.hidden = false; panel.dataset.show = name; for (const sec of panel.querySelectorAll('[data-panel]')) sec.hidden = sec.dataset.panel !== name;

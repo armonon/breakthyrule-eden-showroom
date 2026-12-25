@@ -2,7 +2,8 @@
    a few parts kept sharp (SPOTS), and BreakThyRule in cursive (BTR Ballet).
    Loaded at the top of index.html's <body>, so it covers the page before anything else draws. It shows when
    site/landing.js calls this a fresh opening (window.btrLanding.splash), or with ?splash; ?nocover skips it.
-   Any tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
+   Under the name turn the products page's four 3D icons (DOORS), links to their pages.
+   Any other tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
    While it is up the body carries btr-cover-open, so the hero film, crowd and backdrop stay paused under it.
    The small copy (about 100 KB) draws the dots; the full one (about 340 KB) follows for the sharp parts.
    Reduced motion: the dots stand still. Debug: window.btrSplash ({ open, close, state }). */
@@ -143,8 +144,78 @@
     }).catch(() => {});
   }
 
+  // The products page's four spinning 3D icons, each a link of its own: a press on one goes there instead of in.
+  // Their stills show at once; the live ones (site/product-portals.mjs) come after the art and the page's scripts.
+  const DOORS = [['eden', '/showroom', 'Eden'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
+  let doors = null, icons = null;
+  // The icons are bitmapped like the collage: one dot per DOT CSS pixels, a few levels a channel, hard edges.
+  // Finer on a phone, where they are small: whole screen pixels nearest 1.3 CSS px.
+  const dpr = window.devicePixelRatio || 1, DOT = innerWidth < 700 || innerHeight < 500 ? Math.ceil(1.33 * dpr - .01) / dpr : 2;
+  function dots(ctx, w, h) {
+    try {
+      const data = ctx.getImageData(0, 0, w, h), d = data.data, levels = 3;
+      for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+        if (d[i + 3] < 110) { d[i + 3] = 0; continue; }
+        const t = (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 - .5;
+        d[i + 3] = 255;
+        for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, Math.max(0, Math.round(d[i + k] / 255 * levels + t) / levels * 255));
+      }
+      ctx.putImageData(data, 0, 0);
+    } catch {}
+  }
+  // The stills the same way, so nothing smooth shows before the live ones arrive.
+  async function dotStill(img) {
+    try {
+      const pic = await load(img.dataset.src), box = img.parentElement.getBoundingClientRect();
+      const w = Math.max(1, Math.round(box.width / DOT)), h = Math.max(1, Math.round(box.height / DOT));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true }), k = Math.min(w / pic.naturalWidth, h / pic.naturalHeight);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(pic, (w - pic.naturalWidth * k) / 2, (h - pic.naturalHeight * k) / 2, pic.naturalWidth * k, pic.naturalHeight * k);
+      dots(ctx, w, h); img.src = c.toDataURL();
+    } catch { img.src = img.dataset.src; }
+  }
+  const onDoor = event => event?.target?.closest?.('.splash-door');
+  function makeDoors() {
+    doors = document.createElement('nav'); doors.className = 'splash-doors'; doors.setAttribute('aria-label', 'Places');
+    Object.assign(doors.dataset, { apple: '/site/netlify-snippets/apple-leaf-optimized.glb', garments: '3', distance: '1.1' });
+    doors.innerHTML = DOORS.map(([kind, href, name]) => `<a class="splash-door" data-portal="${kind}" href="${href}"><span data-portal-stage aria-hidden="true"><img data-src="/site/portals/${kind}.webp?v=2" width="477" height="240" alt="" decoding="async" draggable="false"><canvas data-portal-canvas></canvas></span><strong>${name}</strong></a>`).join('');
+    return doors;
+  }
+  async function spin() {
+    if (reduce || navigator.connection?.saveData) return;
+    const nav = doors;
+    if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+    await new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1500 }));
+    // The page's own copy of the module, whatever version it carries.
+    const src = document.querySelector('script[src*="product-portals.mjs"]')?.src;
+    if (!src || !open || nav !== doors) return;
+    const { setupProductPortals } = await import(src);
+    if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
+  }
+
+  // The way in: a blade of black enamel with a polished steel edge and blackletter words (owner's choice; before it
+  // was a pixel-drawn game button). One drawing, sharp at any size; a light runs along it, faster under the pointer.
+  function shopButton(button, word) {
+    const half = 'M130 5 H196 C206 5 209 10 216 11 C211 14 210 17 212 20 C222 20 232 25 256 32';
+    const flip = 'C232 39 222 44 212 44 C210 47 211 50 216 53 C209 54 206 59 196 59 H64 C54 59 51 54 44 53 C49 50 50 47 48 44 C38 44 28 39 4 32 C28 25 38 20 48 20 C50 17 49 14 44 11 C51 10 54 5 64 5 Z';
+    const plate = half + ' ' + flip;
+    button.innerHTML = `<svg viewBox="0 0 260 64" aria-hidden="true" focusable="false"><defs>
+      <linearGradient id="shop-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#aeb6c2"/><stop offset=".48" stop-color="#3b414c"/><stop offset=".53" stop-color="#f4f6fa"/><stop offset=".78" stop-color="#8b93a1"/><stop offset="1" stop-color="#e9edf3"/></linearGradient>
+      <linearGradient id="shop-enamel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0b12"/><stop offset=".46" stop-color="#160508"/><stop offset=".5" stop-color="#070304"/><stop offset="1" stop-color="#26070c"/></linearGradient>
+      <linearGradient id="shop-sheen"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="shop-shape"><path d="${plate}"/></clipPath></defs>
+      <path d="${plate}" fill="url(#shop-enamel)"/>
+      <g clip-path="url(#shop-shape)"><rect class="shop-glow" width="260" height="64" fill="#b3152b"/><rect class="shop-sheen" x="-70" y="-10" width="46" height="84" fill="url(#shop-sheen)" transform="skewX(-22)"/></g>
+      <path d="${plate}" fill="none" stroke="#08080a" stroke-width="5"/><path d="${plate}" fill="none" stroke="url(#shop-steel)" stroke-width="2.6"/>
+      <path d="M44 32 l7 -4 7 4 -7 4z M202 32 l7 -4 7 4 -7 4z" fill="url(#shop-steel)"/>
+      <text x="130" y="45" text-anchor="middle"></text></svg>`;
+    button.querySelector('text').textContent = word;
+  }
+
   function enter(event) {
     if (!open || closing) return;
+    if (onDoor(event) && (event.type === 'click' || event.key === 'Enter')) return;
     if (event?.type === 'keydown' && !['Enter', ' ', 'Escape', 'ArrowDown', 'PageDown'].includes(event.key)) return;
     event?.preventDefault?.();
     if (landing.then) { closing = true; location.href = landing.then; return; }
@@ -157,7 +228,7 @@
     root.classList.add('is-leaving');
     html.classList.remove('btr-splashing'); document.body.classList.remove('btr-cover-open');
     removeEventListener('keydown', enter, true); removeEventListener('wheel', wheel, { passive: false });
-    setTimeout(() => { root.hidden = true; root.replaceChildren(); closing = false; dispatchEvent(new Event('resize')); }, reduce ? 50 : 950);
+    setTimeout(() => { root.hidden = true; icons?.destroy(); icons = null; root.replaceChildren(); closing = false; dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('btr:page-visibility')); }, reduce ? 50 : 950);
     try { scrollTo(0, 0); } catch {}
     document.querySelector('main')?.focus?.({ preventScroll: true });
   }
@@ -175,9 +246,9 @@
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
     const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
-    button.textContent = landing.then ? 'Continue' : 'Enter';
-    button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Enter Break Thy Rule');
-    root.append(art, shade, mark, button);
+    shopButton(button, landing.then ? 'Continue' : 'Shop');
+    button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Shop Break Thy Rule');
+    root.append(art, shade, mark, makeDoors(), button);
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
     root.addEventListener('click', enter);
     addEventListener('keydown', enter, true);
@@ -185,10 +256,11 @@
     let touchY = null;
     root.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
     root.addEventListener('touchend', e => { const y = e.changedTouches[0]?.clientY; if (touchY != null && y != null && touchY - y > 40) enter(e); touchY = null; });
-    queueMicrotask(() => button.focus({ preventScroll: true }));
-    show();
+    root.tabIndex = -1; queueMicrotask(() => root.focus({ preventScroll: true }));
+    doors.querySelectorAll('img').forEach(dotStill);
+    show(); spin().catch(() => {});
     let resizeTimer = 0;
-    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); } }, 200); });
+    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); doors.querySelectorAll('img').forEach(dotStill); } }, 200); });
   }
 
   window.btrSplash = { open: start, close, state: () => ({ open, shown, move: order[phase], detail: !!detail, cells: mosh ? [mosh.width, mosh.height] : null }) };
