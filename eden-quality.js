@@ -87,7 +87,8 @@ window.createAdaptiveResolution=function(renderer,{max=Math.min(devicePixelRatio
  const KEEP=3*864e5;let where=place,opened=remember?recall():null;
  function recall(){try{const k=JSON.parse(localStorage.getItem(remember)||'{}')[where];return k&&Date.now()-k.at<(k.cpu?KEEP/3:KEEP)&&Number.isFinite(k.ratio)?k:null;}catch{return null;}}
  function note(){if(!remember)return;try{const all=JSON.parse(localStorage.getItem(remember)||'{}');if(ratio>=max&&!cpuBound)delete all[where];else all[where]={ratio,cpu:cpuBound,at:Date.now()};localStorage.setItem(remember,JSON.stringify(all));}catch{}}
- const fit=k=>k?Math.max(min,Math.min(max,k.ratio)):max;
+ // (never lower than three quarters to begin with: half is blocky, and one bad evening must not bring it back every visit)
+ const fit=k=>k?Math.min(max,Math.max(min,.75,k.ratio)):max;
  // A sharpness known to suit is only tried upwards after two minutes, and one that climbed and fell again stays down.
  let climbedAt=-1e9;const TRY=12e4;if(opened){ratio=fit(opened);cpuBound=!!opened.cpu;climbWait=TRY;}
  renderer.setPixelRatio(ratio);

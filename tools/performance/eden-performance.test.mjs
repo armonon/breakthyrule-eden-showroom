@@ -103,3 +103,6 @@ test('sharpness is kept for each world on its own, and a phone that keeps up wri
  let heavy=false;const v=p.visit(r=>heavy?24*r*r:8);v.q.place('beyond');heavy=true;v.run(30);assert.equal(v.ratio(),.75);
  heavy=false;v.q.place('eden');assert.equal(v.ratio(),1);heavy=true;v.q.place('beyond');assert.equal(v.ratio(),.75);
 });
+test('a phone that once fell to half sharpness still starts its next visit at three quarters',()=>{
+ const p=phoneVisits(),v=p.visit(r=>50*r*r);assert.equal(v.ratio(),.5);assert.equal(p.visit(()=>8,{seconds:3}).ratio(),.75);
+});
