@@ -70,6 +70,51 @@
  }
 
  function createArena(o){
+  // The dead city (the Free World, open-world-apple.js hands in o.deadCity). The same match with other rules: nobody is
+  // anybody's enemy until you fire a gun or lay a hand on one of the lodge. Then the city wakes (chaos) and comes for you
+  // alone, until you have been quiet and out of sight for a while. Eight pages: five lie about, three are carried by the
+  // Masons. The temple is locked; with all eight you break its door in. Without o.deadCity nothing here changes.
+  const DEAD=o.deadCity||null,DEAD_PAGES=8,DEAD_HELD=3;let chaosUntil=-1,wasChaos=false,ram=0,ramAt=-9,shutHint=-99;
+  const chaos=()=>!!DEAD&&clock<chaosUntil;
+  function arm(b,on){if(!on)b.model.motion?.hold?.(null);else if(!b.K?.unarmed)setBotWeapon(b,b.weapon);b.model.motion?.aimAt?.(null);}
+  function sleepBot(b){b.alive=false;b.asleep=true;b.retire=false;b.respawnAt=Infinity;b.root.visible=false;b.target=null;b.goal=null;b.path=[];}
+  function provoke(why='shot',secs=70){
+   if(!DEAD||!active||hall.state!=='idle'||!player?.alive)return false;const was=chaos();chaosUntil=Math.max(chaosUntil,clock+secs);if(was)return true;
+   wasChaos=true;player.protectUntil=0;for(const b of bots){if(b.asleep){b.asleep=false;respawnBot(b);}else if(b.alive){b.retire=false;arm(b,true);b.goal=null;b.think=rand(.1,.9);b.aimT=1;}}
+   DEAD.onChaos?.(why);return true;}
+  function calmDown(quiet=false){chaosUntil=-1;if(!wasChaos)return;wasChaos=false;for(const b of bots){if(!b.alive)continue;b.state='roam';b.target=null;b.seen=null;b.goal=null;b.path=[];b.restUntil=0;arm(b,false);if(b.sleeper)b.retire=true;}if(!quiet)DEAD.onCalm?.();}
+  // Calm: from one landmark's door to another at a slow walk, standing a while at each. Chaos: straight to you.
+  function deadRoam(b,p){
+   b.state='roam';if(chaos()){const q=player?.alive?posOf(player):null;
+    // Three at a time come at you; the rest close the ring and wait their turn.
+    if(q&&p.distanceTo(q)<(b.ring??=rand(6,10))&&los(eyeOf(b),eyeOf(player))){b.goal=null;b.path=[];b.heading=Math.atan2(q.x-p.x,q.z-p.z);return;}
+    if(q&&(!b.goal||b.goal.distanceTo(q)>4)){b.goal=q.clone().setY(0);b.path=findPath(p,b.goal);}return;}
+   const lead=b.kind==='order'&&b.leader?.alive&&b.leader!==b?b.leader:null;
+   if(lead){const g=lead.root.position.clone().add(b.slot.clone().applyAxisAngle(new T.Vector3(0,1,0),lead.root.rotation.y));if(g.distanceTo(p)>1.3){b.goal=g;b.path=findPath(p,g);}else{b.path=[];b.heading=lead.root.rotation.y;}return;}
+   if(b.goal&&p.distanceTo(b.goal)<2.5){b.goal=null;b.path=[];b.restUntil=clock+rand(5,16);}
+   if(!b.goal&&clock>(b.restUntil||0))for(let i=0;i<8;i++){const lm=pick(layout.landmarks),g=new T.Vector3(lm.x+rand(-6,6),0,lm.z+lm.d/2+rand(3,8));if(!blocked(g)&&g.distanceTo(p)<75){b.goal=g;b.path=findPath(p,g);break;}}}
+  // The Masons carry what does not lie about. dealt again with every new hunt, and after you have been taken.
+  function dealToMasons(){let held=pages.filter(pg=>pg.state==='carried'&&pg.carrier?.kind==='mason').length;
+   for(const b of bots){if(b.kind!=='mason'||!b.alive||held>=DEAD_HELD||pagesOf(b))continue;const pg=pick(pages.filter(x=>x.state==='home'));if(!pg)break;if(pg.loot)removeLoot(pg.loot);Object.assign(pg,{loot:null,state:'carried',carrier:b,since:clock});held++;}}
+  const lockedDoor=d=>!!DEAD&&d.lm.id==='temple'&&!d.leaves.every(l=>l.gone);
+  function ramDoor(){const n=pagesOf(player),q=posOf(player),d=doors.filter(lockedDoor).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];
+   if(!d||Math.hypot(d.x-q.x,d.z-q.z)>3.2)return false;if(n<DEAD_PAGES)return true;if(clock-ramAt<.55)return true;if(clock-ramAt>6)ram=0;ramAt=clock;ram++;
+   if(ram>=4){smashDoor(d,new T.Vector3(0,0,-Math.sign(q.z-d.z)||1),8);ram=0;DEAD.onBreakIn?.();}
+   else{snd('door-smash',new T.Vector3(d.x,1,d.z),.55);for(const l of d.leaves)l.v+=l.side*d.end*3;o.onImpact?.(new T.Vector3(d.x,1,d.z),.45);}return true;}
+  function deadTemple(){
+   const n=pagesOf(player),q=posOf(player),lm=layout.landmarks.find(l=>l.id==='temple');player.ramming=false;if(!player.alive)return;
+   if(Math.abs(q.x-lm.x)<lm.w/2-.4&&Math.abs(q.z-lm.z)<lm.d/2-.5&&n>=DEAD_PAGES){
+    for(const pg of pages)if(pg.carrier===player){pg.state='delivered';pg.carrier=null;}snd('page-deliver',null,.7);snd('holy-choir',null,.45);player.score=(player.score||0)+POINTS.ceremony;window.EdenWallet?.add?.(1500,'pages');hud.showCash?.();
+    calmDown(true);DEAD.onHome?.();pages=[];scatterPages();for(const b of bots)if(b.kind==='mason'&&!b.alive)respawnBot(b);dealToMasons();return;}
+   const d=doors.find(x=>lockedDoor(x)&&Math.hypot(x.x-q.x,x.z-q.z)<3.2);
+   if(d){if(n>=DEAD_PAGES)player.ramming=true;else if(clock-shutHint>9){shutHint=clock;hud.note('THE MOON TEMPLE IS LOCKED',`${n} of ${DEAD_PAGES} pages`,'IT IS ONLY WORTH BREAKING INTO WITH ALL EIGHT');}}}
+  // He has you (open-world-stalker.js, the third time): every page goes back into the city and you stand in the circle
+  // of the lodge, in the pyramid. They look. Walk out through the gate and they let you.
+  function taken(){
+   if(!DEAD||!player)return false;calmDown(true);for(const pg of pages)if(pg.carrier===player)placePage(pg,pageSpot(pg.i));
+   if(hall.state!=='idle'){release();hall.state='idle';}for(const b of bots)if((b.kind==='mason'||b.kind==='order')&&!b.alive){b.asleep=false;respawnBot(b);}dealToMasons();
+   player.protectUntil=clock+5;bloodHit=0;combat.holster();gather('taken');const g=SOUL_SPOT();o.placePlayer(g.x,g.z,g.x,g.z-12);combat.syncLook();hud.update();return true;}
+  function dressCarrier(b){const has=b.alive&&!b.hall&&pagesOf(b)>0;if(has&&!b.sheet){b.sheet=pageSheet(12,.3);b.sheet.position.set(.27,1.02,.2);b.sheet.rotation.set(-.25,.25,.12);b.sheet.traverse(n=>{n.userData.noHit=true;n.raycast=()=>{};});b.root.add(b.sheet);}if(b.sheet)b.sheet.visible=has;}
   const BOT_MELEE={botBash:{windup:.22,recover:1.1,reach:2.6,damage:45,tier:'heavy'},botChop:{windup:.35,recover:.75,reach:2.2,damage:44,tier:'heavy'}};
   const botMove=id=>window.EdenMelee?.move(id)||BOT_MELEE[id];
   const {T,scene,camera,combat,garden,layout}=o;
@@ -88,7 +133,7 @@
   // wall never lifts it onto the top in one frame), on a quarter-metre grid.
   const feetY=(x,z,from)=>{const k=(Math.round(x*4)*8192+Math.round(z*4))*64+Math.round((from+8)*2);let y=feetCache.get(k);if(y===undefined){try{y=combat.groundAt(x,z,from+.5)??0;}catch{y=0;}if(!Number.isFinite(y)||Math.abs(y)>6)y=0;if(feetCache.size>40000)feetCache.clear();feetCache.set(k,y);}return y;};
   const feetCache=new Map();
-  const groundY=(x,z)=>{const k=Math.round(x)*4096+Math.round(z);let y=groundCache.get(k);if(y===undefined){try{y=combat.groundAt(Math.round(x),Math.round(z),8)??0;}catch{y=0;}if(Math.abs(y)>6)y=0;groundCache.set(k,y);}return y;};
+  const groundY=(x,z)=>{const k=Math.round(x)*4096+Math.round(z);let y=groundCache.get(k);if(y===undefined){try{y=combat.groundAt(Math.round(x),Math.round(z),DEAD?2.2:8)??0;}catch{y=0;}if(Math.abs(y)>6)y=0;groundCache.set(k,y);}return y;};
   // Line of sight against building footprints (analytic, 2D slab test). Buildings are taller than anyone.
   const walls=()=>garden.district?.walls||[];
   function segBlocked(a,b){
@@ -451,6 +496,7 @@
    if(target.hall&&target.watch&&attacker!==player)return {killed:false};
    if(attacker===player&&target.hall&&target.watch)betray('shot');
    if(phase==='countdown')return {killed:false};
+   if(DEAD&&attacker===player&&target.bot&&!target.hall)provoke('attack');
    if(!target.bot&&godMode)return {killed:false};
    if(target===player&&clock<(player.protectUntil||0))return {killed:false};
    // Striking anyone ends your own protection: it is there to look around in, not to fight from.
@@ -534,7 +580,7 @@
     combat.holster();hud?.prompt(null);player.focus=null;player.killedBy=attacker&&attacker!==target?nameOf(attacker):null;
     // Die at night and your soul is taken to the Gathering inside the pyramid; you rise again at its gate, a long
     // way from the temple.
-    player.soul=nightLevel()>.5&&hall.state==='idle';player.respawnAt=clock+(player.soul?SOUL_TIME:RESPAWN_PLAYER);
+    player.soul=!DEAD&&nightLevel()>.5&&hall.state==='idle';player.respawnAt=clock+(player.soul?SOUL_TIME:RESPAWN_PLAYER);
     snd(player.soul?'demon-laugh':Math.random()<.2?'sad-trombone':'crowd-gasp',null,.35,{delay:.6});
     announce(player.soul?'YOUR SOUL IS TAKEN':player.killedBy?`TAKEN BY ${player.killedBy}`:'YOU FELL');try{playerReactions?.clear?.();}catch{}o.onDeath?.();
     if(player.soul)setTimeout(()=>{if(active&&player&&!player.alive&&player.soul){const g=SOUL_SPOT();o.placePlayer(g.x,g.z,g.x,g.z-12);combat.syncLook();bloodHit=0;o.onSoul?.(true);announce('THE GATHERING · YOUR SOUL WAITS');}},1100);
@@ -602,13 +648,13 @@
     if(L&&U&&open[c-w-1])visit(c,c-w-1,D);if(R&&U&&open[c-w+1])visit(c,c-w+1,D);if(R&&N&&open[c+w+1])visit(c,c+w+1,D);if(L&&N&&open[c+w-1])visit(c,c+w-1,D);}
    return [];
   }
-  function findPath(from,to){
+  function findPath(from,to,every=3){
    if(grid&&wallsKey()!==gridWalls)buildGrid();
    if(!grid)return [to.clone()];
    const c=v=>[clamp(Math.floor(v.x-B[0]),0,grid.width-1),clamp(Math.floor(v.z-B[2]),0,grid.height-1)];
    const [ax,az]=c(from),[bx,bz]=c(to);
    try{const path=searchPath(ax,az,bx,bz);if(!path.length)return [to.clone()];
-    const out=[];for(let i=2;i<path.length;i+=3)out.push(new T.Vector3(B[0]+path[i][0]+.5,0,B[2]+path[i][1]+.5));out.push(to.clone());return out;}catch{return [to.clone()];}
+    const out=[];for(let i=every-1;i<path.length;i+=every)out.push(new T.Vector3(B[0]+path[i][0]+.5,0,B[2]+path[i][1]+.5));out.push(to.clone());return out;}catch{return [to.clone()];}
   }
 
   /* ---------------------------------------------------------------- bot brain */
@@ -680,6 +726,7 @@
   function botFloor(b,x,z,y){if(b.climb){const f=o.parkour?.()?.floorAt(x,z,y+.6);if(Number.isFinite(f)&&Math.abs(f-y)<.7)return f;return y;}return feetY(x,z,y);}
   function roofStep(next,p){const P=o.parkour?.();if(!P)return false;const y=P.floorAt(next.x,next.z,p.y+.6);return Number.isFinite(y)&&Math.abs(y-p.y)<.65&&!P.solid(next.x,next.z,y+.3,y+1.6,.28);}
   function updateBot(b,dt){
+   if(DEAD){if(b.asleep)return;if(b.kind==='mason')dressCarrier(b);if(b.retire&&b.alive&&(!player||posOf(player).distanceTo(b.root.position)>30)){sleepBot(b);return;}if(!b.alive&&b.sleeper&&!chaos()&&clock-b.deathT>12){sleepBot(b);return;}}
    // After a fall the body gets up where it lies, with the get-up clip (character-motion.js); the bot goes with it.
    if(b.model.motion&&!b.model.motion.onGetUp)b.model.motion.onGetUp=off=>{const q=b.root.position,n=q.clone().add(off);if(!blocked(n)){q.x=n.x;q.z=n.z;q.y=botFloor(b,q.x,q.z,q.y);}};
    const nearShadow=!window.edenBaked?.dynamicShadowOnly()||b.root.position.distanceToSquared(camera.position)<22*22;
@@ -712,11 +759,12 @@
     let best=null,bd=1e9;const sight=b.weapon==='sniper'?120:b.weapon==='rifle'?70:45;
     const attacked=b.seen&&b.seen.alive&&clock-b.lastHurt<4?b.seen:null;
     let reach=b.state==='rush'?4.5:b.weapon==='axe'?9:sight;if(b.K?.sight)reach=lerp(b.K.sight[0],b.K.sight[1],nightLevel());
-    for(const c of combatants()){if(c===b||(b.team&&c.team===b.team))continue;const raw=posOf(c).distanceTo(p),d=raw/(1+Math.min(POWER_MAX,c.power||0)*.25),glow=(c.power||0)>=POWER_GLOW;if(c===player&&(clock<(player.protectUntil||0)||c!==attacked&&(crowded(b)||!glow&&!noticesPlayer(b,raw))))continue;if((d<reach*(glow?1.6:1)||c===attacked&&d<sight)&&d<bd&&(b.kind==='zombie'&&d<6||los(eye,eyeOf(c)))){best=c;bd=d;}}
+    for(const c of combatants()){if(c===b||(b.team&&c.team===b.team)||DEAD&&(c!==player||!chaos()&&!b.hall))continue;const raw=posOf(c).distanceTo(p),d=raw/(1+Math.min(POWER_MAX,c.power||0)*.25),glow=(c.power||0)>=POWER_GLOW;if(c===player&&(clock<(player.protectUntil||0)||c!==attacked&&(crowded(b)||!glow&&!noticesPlayer(b,raw))))continue;if((d<reach*(glow?1.6:1)||c===attacked&&d<sight)&&d<bd&&(b.kind==='zombie'&&d<6||los(eye,eyeOf(c)))){best=c;bd=d;}}
+    if(best&&chaos())chaosUntil=Math.max(chaosUntil,clock+14);// while one of them sees you it is not over
     if(best&&(b.state!=='fight'||b.target!==best)){if(b.target!==best)b.aimT=b.reaction;b.target=best;b.state='fight';}
     if(b.kind==='rival'&&b.state==='fight'&&b.target&&!attacked&&b.weapon==='axe'&&posOf(b.target).distanceTo(p)>12){b.state='loot';b.target=null;b.goal=null;}
-    if(!best&&b.state==='fight'&&(!b.target?.alive||b.target===player&&clock<(player.protectUntil||0)||posOf(b.target).distanceTo(p)>60)){b.state='roam';b.target=null;b.goal=null;}
-    if(b.kind!=='rival'){if(b.state!=='fight')kindRoam(b,p);}else{
+    if(!best&&b.state==='fight'&&(!b.target?.alive||DEAD&&!b.hall&&crowded(b)||b.target===player&&clock<(player.protectUntil||0)||posOf(b.target).distanceTo(p)>60)){b.state='roam';b.target=null;b.goal=null;}
+    if(b.kind!=='rival'||DEAD){if(b.state!=='fight')kindRoam(b,p);}else{
     // Heal when safe
     if(b.state!=='fight'&&b.hp<60&&(b.heals.medkit||b.heals.bandage)&&clock-b.lastHurt>4){if(b.heals.medkit){b.heals.medkit--;b.hp=Math.min(100,b.hp+60);}else{b.heals.bandage--;b.hp=Math.min(75,b.hp+15);}}
     // Zone pressure
@@ -811,14 +859,15 @@
    if(player?.alive){const q=posOf(player),dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(Math.abs(p.y-q.y)<1&&d<.9&&d>1e-4){const push=(.9-d)*(1+(player.speed||0)*.4);const np=p.clone();np.x+=dx/d*push*dt*6;np.z+=dz/d*push*dt*6;if(!blocked(np)){p.x=np.x;p.z=np.z;}
     if((player.speed||0)>4.8&&clock-b.lastFlinch>.9){b.lastFlinch=clock;b.model.motion?.hit?.(new T.Vector3(dx/d,0,dz/d),.9);}}}
    if(b.kind==='zombie'){if(b.state!=='fight')speed=Math.min(speed,1.1);}else if(b.K?.speed)speed*=b.K.speed*(b.K.nightSpeed?lerp(1,b.K.nightSpeed/b.K.speed,nightLevel()):1);
+   if(DEAD&&!b.hall&&!chaos()&&b.state!=='fight')speed=Math.min(speed,b.kind==='order'&&b.leader!==b?1.5:1.25);
    if((b.limpT||0)>0){b.limpT-=dt;speed*=.62;} // a leg that was shot
    // Bodies have weight: the bot eases up to the speed and heading it wants (about a quarter second) and brakes a little
    // harder than it starts, so a change of mind or a strafe flip curves instead of snapping, and the legs read a steady pace.
    b.mv??=new T.Vector3();const want=move.lengthSq()>0?move.normalize().multiplyScalar(speed):move.set(0,0,0);
    {const reverse=b.mv.lengthSq()>.25&&want.lengthSq()>.25&&b.mv.dot(want)<0,rate=!want.lengthSq()?9:reverse?10:7;b.mv.lerp(want,1-Math.exp(-rate*dt));if(b.mv.lengthSq()<.0025)b.mv.set(0,0,0);}
    if(b.mv.lengthSq()>0){const next=p.clone().addScaledVector(b.mv,dt);
-    if(roofing?roofStep(next,p):b.hall?!hallBlocked(next):!blocked(next)&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
-    else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal);}}}
+    if(roofing?roofStep(next,p):b.hall?!hallBlocked(next):(!blocked(next)||DEAD&&blocked(p))&&next.x>B[0]+1&&next.x<B[1]-1&&next.z>B[2]+1&&next.z<B[3]-1){p.x=next.x;p.z=next.z;}
+    else{b.mv.multiplyScalar(.3);if(b.goal&&b.repath<=0){b.repath=1.5;b.path=findPath(p,b.goal,DEAD?1:3);/* every cell, from the middle of this one: off the corner it is caught on */}}}
    const pace=b.mv.length();b.stride=Math.min(1,pace/Math.max(.5,speed||3.6));
    if(b.hall)p.y=hall.floorY;else if(roofing){const y=o.parkour?.()?.floorAt(p.x,p.z,p.y+.6);if(Number.isFinite(y)&&Math.abs(y-p.y)<.7)p.y=y;}else{const y=feetY(p.x,p.z,p.y);p.y=y<p.y?Math.max(y,p.y-dt*9):y;} // steps up at once, falls off an edge rather than teleporting down
    // The body turns at a person's rate (at most about 9 rad/s), not in a snap.
@@ -917,6 +966,7 @@
   }
   function interact(){
    if(phase!=='live'||!player?.alive)return true;
+   if(DEAD&&ramDoor())return true;
    if(atGate())return gather('gate'),true;const f=player.focus;if(!f)return false;
    if(f.forge){refineGun();return true;}
    if(f.takedown){if(!startTakedown(f.takedown))announce('NO ROOM FOR A TAKEDOWN');return true;}
@@ -928,6 +978,7 @@
   // Agents track you across the district; zombies drift about their horde's ground and come for anyone within 45 m;
   // the hooded walk behind their leader between the landmarks, and come for you from further away at night.
   function kindRoam(b,p){
+   if(DEAD){deadRoam(b,p);return;}
    b.state='roam';const pp=player?.alive?posOf(player):null,dp=pp?pp.distanceTo(p):1e9;let goal=null;
    const wander=(c,r)=>{for(let i=0;i<6;i++){const g=new T.Vector3(c.x+rand(-r,r),0,c.z+rand(-r,r));if(!blocked(g)&&g.x>B[0]+2&&g.x<B[1]-2&&g.z>B[2]+2&&g.z<B[3]-2)return g;}return null;};
    const arrived=!b.goal||p.distanceTo(b.goal)<2.5;
@@ -948,6 +999,7 @@
   // How many of each, by device: phones carry fewer bodies. ?enemies=0 turns the new kinds off (rivals only, as before).
   function lineup(){
    const lite=!!(typeof window.edenRenderProfile==='function'?window.edenRenderProfile():window.edenRenderProfile)?.mobile,off=/[?&]enemies=0/.test(location.search)||!window.EdenEnemies;
+   if(DEAD)return DEAD.lineup||(lite?[['mason',3],['order',2],['agent',1],['rival',2]]:[['mason',3],['order',4],['agent',2],['rival',3]]);
    return off?[['rival',7]]:[['rival',lite?4:5],['agent',2],['order',3],['zombie',lite?3:6]];
   }
   function payKill(target,meta){
@@ -1101,16 +1153,16 @@
   const inHall=q=>{const c=PYRAMID();return Math.abs(q.x-c.x)<17.2&&Math.abs(q.z-c.z)<17.2&&Math.hypot(q.x-c.x,q.z-c.z)>1.35;};
   const hallBlocked=q=>!inHall(q)||!!garden.pyramid?.blocks?.(q);
   const playerInHall=()=>!!garden.pyramid?.gathering?.inspect?.().inside;
-  function atGate(){if(hall.state!=='idle'||!window.edenStory?.has('pages')||!player?.alive)return false;const c=PYRAMID(),q=posOf(player);return Math.hypot(q.x-c.x,q.z-(c.z+24.3))<3.6;}
+  function atGate(){if(DEAD||hall.state!=='idle'||!window.edenStory?.has('pages')||!player?.alive)return false;const c=PYRAMID(),q=posOf(player);return Math.hypot(q.x-c.x,q.z-(c.z+24.3))<3.6;}
   function hallFloor(){let g=null;scene.traverse(n=>{if(!g&&n.name==='The masked gathering')g=n;});const c=PYRAMID();return g?g.getWorldPosition(new T.Vector3()).y:groundY(c.x,c.z);}
   function gather(why){
    if(hall.state!=='idle'||phase!=='live')return false;
    const list=bots.filter(b=>b.alive&&b.kind!=='zombie'&&!b.takedown);if(!list.length)return false;
    Object.assign(hall,{state:'gathering',bots:list,announced:false,keyTaken:false,wasInside:false,floorY:hallFloor()});
    const c=PYRAMID(),n=list.length,gap=.6;
-   o.card?.('THEY ARE GATHERING',why==='gate'?'YOU CALLED THEM · EVERY FIGURE IN THE DISTRICT GOES TO THE PYRAMID':'THE PAGES ARE IN · EVERY FIGURE IN THE DISTRICT GOES TO THE PYRAMID','THE GATHERING',3800);
+   if(!DEAD)o.card?.('THEY ARE GATHERING',why==='gate'?'YOU CALLED THEM · EVERY FIGURE IN THE DISTRICT GOES TO THE PYRAMID':'THE PAGES ARE IN · EVERY FIGURE IN THE DISTRICT GOES TO THE PYRAMID','THE GATHERING',3800);
    list.forEach((b,i)=>{b.frozen=true;b.target=null;b.goal=null;b.path=[];b.lunge=null;b.stagger=null;
-    setTimeout(()=>{if(!active||!b.alive||hall.state==='idle'){b.frozen=false;return;}dropPages(b);
+    setTimeout(()=>{if(!active||!b.alive||hall.state==='idle'){b.frozen=false;return;}if(!DEAD)dropPages(b);
      const leave=done=>window.edenMatrix?.unform?window.edenMatrix.unform(T,b.root,{duration:1.25,onDone:done}):(b.root.visible=false,done());
      leave(()=>{if(!b.alive){b.frozen=false;return;}
       // A ring between the candles and the masked guests, open toward the door so you can walk up to the altar.
@@ -1133,8 +1185,9 @@
   function updateHall(dt){
    if(hall.state==='idle'){if(atGate()&&clock-hall.gateNoteAt>12){hall.gateNoteAt=clock;hud?.note('THE PYRAMID GATE','PRESS E · CALL THEM ALL IN','THE EIGHT PAGES ARE IN · EVERY FIGURE WILL COME');}return;}
    const inside=playerInHall();
-   if(hall.state==='watch'&&inside&&!hall.announced){hall.announced=true;o.card?.('THEY ARE ALL WATCHING','ONE OF YOU MAY TAKE THE KEY FROM THE ALTAR AND LEAVE','THE GATHERING',4600);}
+   if(hall.state==='watch'&&inside&&!hall.announced){hall.announced=true;if(!DEAD)o.card?.('THEY ARE ALL WATCHING','ONE OF YOU MAY TAKE THE KEY FROM THE ALTAR AND LEAVE','THE GATHERING',4600);}
    if(inside)hall.wasInside=true;
+   if(DEAD&&hall.wasInside&&!inside&&player?.alive&&hall.state!=='gathering'){release();hall.state='idle';DEAD.onFree?.();return;}
    // Took the one key and walked out without a shot: they let you go.
    if(hall.state==='watch'&&hall.keyTaken&&hall.wasInside&&!inside){hall.state='done';o.card?.('YOU TOOK THE KEY AND LEFT','THEY LET YOU GO · IT OPENS THE BLACK CUBE IN THE GARDEN VALLEY','THE GATHERING',4200);release();hall.state='idle';}
    if(hall.state==='cleared'&&clock>=hall.releaseAt){release();hall.state='idle';}
@@ -1168,7 +1221,7 @@
    const spot=spawnFor(b);b.takedown=null;b.model.motion?.stop?.('stealthVictim',0);b.model.motion?.revive?.();b.root.position.set(spot.x,groundY(spot.x,spot.z),spot.z);b.root.rotation.set(0,rand(0,TAU),0);
    Object.assign(b,{mv:null,stagger:null,stunT:0,limpT:0,hurtSum:0,lastFold:-9,lastStep:-9,lastLeg:-9,lastArm:-9,hp:100,shield:SHIELD_BOT,shieldMax:SHIELD_BOT,armor:0,armorMax:0,garment:null,alive:true,respawnAt:0,lastHurt:-9,lastFlinch:-9,flinchT:0,dodgeT:0,bashT:0,deathT:0,target:null,goal:null,seen:null,healing:null,healT:0,fireT:0,reloadT:0,aimT:0,think:rand(0,.3),repath:0,strafeT:0,stride:0,heading:b.root.rotation.y,heals:{bandage:0,medkit:0},state:'roam'});
    b.hp=b.hpMax||100;b.shield=b.shieldMax=b.K?.shield??SHIELD_BOT;
-   b.path.length=0;kitBot(b);formBot(b);rendererShadowDirty();
+   b.path.length=0;kitBot(b);if(DEAD&&!chaos())arm(b,false);formBot(b);rendererShadowDirty();
    // The dead rise: a zombie comes back lying on the ground and gets up (UAL2 LayToIdle), standing still until it is up.
    b.riseUntil=0;if(b.kind==='zombie'&&window.GardenAnim?.has?.('getUp')){const len=window.GardenAnim.duration('getUp')/.8;b.model.motion?.play?.('getUp',{fade:0,mask:'full',speed:.8});b.riseUntil=clock+len;}
   }
@@ -1192,7 +1245,7 @@
   // One independent clock: the day/night cycle runs on real time, the same for everyone and whether or not you are
   // in the match, so walking in never resets it.
   let worldOffset=0;const worldClock=()=>Date.now()/1000+worldOffset;
-  function nightLevel(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;let t=worldClock()%total;if(t<CYCLE.day)return 0;t-=CYCLE.day;if(t<CYCLE.dusk)return smooth01(t/CYCLE.dusk);t-=CYCLE.dusk;if(t<CYCLE.night)return 1;t-=CYCLE.night;return 1-smooth01(Math.min(1,t/CYCLE.dawn));}
+  function nightLevel(){if(DEAD)return 1;const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;let t=worldClock()%total;if(t<CYCLE.day)return 0;t-=CYCLE.day;if(t<CYCLE.dusk)return smooth01(t/CYCLE.dusk);t-=CYCLE.dusk;if(t<CYCLE.night)return 1;t-=CYCLE.night;return 1-smooth01(Math.min(1,t/CYCLE.dawn));}
   function untilNight(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn,t=worldClock()%total;return t<CYCLE.day?CYCLE.day-t:t<CYCLE.day+CYCLE.dusk+CYCLE.night?-(CYCLE.day+CYCLE.dusk+CYCLE.night-t):total-t+CYCLE.day;}
   const temple=()=>{const lm=layout.landmarks.find(l=>l.id==='temple')||layout.landmarks[0];return new T.Vector3(lm.x,0,lm.z+lm.d/2+3);};
   // ---- the eight lost pages
@@ -1219,7 +1272,7 @@
    if(attendant){attendant.page=null;attendant.fetch=null;attendant.think=0;}
    for(const pg of pages)if(pg.state!=='carried'&&pg.loot&&loot.includes(pg.loot))removeLoot(pg.loot);
    // Pages someone is still carrying stay theirs; everything else scatters again.
-   const kept=pages.filter(pg=>pg.state==='carried'&&pg.carrier?.alive);pages=kept.slice();const fairs=window.edenBag?.deal(PAGE_TOTAL-kept.length,kept.map(pg=>pg.fair))||[];for(let i=0;i<PAGE_TOTAL;i++){if(kept.some(pg=>pg.i===i))continue;const pg={i,fair:fairs.pop(),state:'home',carrier:null,loot:null,since:clock,by:null};pages.push(pg);placePage(pg,pageSpot(i));}
+   const kept=pages.filter(pg=>pg.state==='carried'&&pg.carrier?.alive);pages=kept.slice();const fairs=window.edenBag?.deal((DEAD?DEAD_PAGES:PAGE_TOTAL)-kept.length,kept.map(pg=>pg.fair))||[];for(let i=0;i<(DEAD?DEAD_PAGES:PAGE_TOTAL);i++){if(kept.some(pg=>pg.i===i))continue;const pg={i,fair:fairs.pop(),state:'home',carrier:null,loot:null,since:clock,by:null};pages.push(pg);placePage(pg,pageSpot(i));}
    for(const c of [player,...bots])if(c)c.delivered=0;
   }
   function takePage(c,l){const pg=pages.find(pg=>pg.loot===l);removeLoot(l);if(!pg)return;pg.loot=null;pg.state='carried';pg.carrier=c;pg.since=clock;}
@@ -1250,13 +1303,14 @@
    // Pages left out too long go back to a page spot.
    for(const pg of pages){
     if(pg.state==='loose'&&clock-pg.since>PAGE_RESET){placePage(pg,pageSpot(pg.i));pushFeed(`<i>PAGE ${pg.i+1} RETURNED TO ITS PLACE</i>`);}
-    else if(pg.state==='home'&&clock-pg.since>PAGE_SHUFFLE){placePage(pg,pageSpot(pg.i,pg.loot?.pos));}
+    else if(!DEAD&&pg.state==='home'&&clock-pg.since>PAGE_SHUFFLE){placePage(pg,pageSpot(pg.i,pg.loot?.pos));}
     else if(pg.state==='carried'&&!pg.carrier?.alive)placePage(pg,pageSpot(pg.i),true);
     // (state 'watcher': in the Watcher's hand on the way home)
    }
    // The Moon Temple: open (gold) at night, shut (dim red) by day.
-   const open=templeOpen();
+   const open=DEAD?!!player&&pagesOf(player)>=DEAD_PAGES:templeOpen();
    if(templeRing){templeRing.children[0].material.color.set(open?0xffd27a:0x7a2c22);templeRing.children[0].material.opacity=open?.85:.35;templeRing.children[1].material.color.set(open?0xffd27a:0x7a2c22);templeRing.children[1].material.opacity=open?.2+.08*Math.sin(clock*3):.05;}
+   if(DEAD){if(player)deadTemple();return;}
    for(const c of combatants()){if(!pagesOf(c)||posOf(c).distanceTo(temple())>6)continue;
     if(open)deliver(c);else if(c===player&&clock>(player.shutHint||0)){player.shutHint=clock+6;hud.prompt('THE MOON TEMPLE IS SHUT · IT OPENS WITH THE WATCH','epic');announce(`THE TEMPLE OPENS IN ${Math.ceil(untilNight())}s`);}}
    // Ping whoever carries the most pages.
@@ -1272,6 +1326,7 @@
    g.traverse(n=>{n.userData.noHit=true;n.raycast=()=>{};});g.visible=false;root.add(g);return g;
   }
   function updateNight(dt){
+   if(DEAD)return;
    const n=nightLevel();o.setNight(NIGHT_MAX); // it is always night; the clock now only opens the temple and wakes the Watcher
    if(n>.5&&lastNight<=.5)announce('THE WATCH BEGINS · THE MOON TEMPLE IS OPEN · THE WATCHER GROWS BOLD');
    if(n<=.5&&lastNight>.5)announce('THE WATCH ENDS · THE TEMPLE CLOSES · HOLD ON TO YOUR PAGES');
@@ -1436,7 +1491,7 @@
   function buildDoors(){
    const M=materials();doors=[];
    for(const lm of layout.landmarks){if(lm.id==='gardens')continue;
-    for(const end of [-1,1]){const z=lm.z+end*lm.d/2,g=new T.Group();g.position.set(lm.x,groundY(lm.x,z),z);root.add(g);
+    for(const end of [-1,1]){const z=lm.z+end*lm.d/2,g=new T.Group();/* the sill, never the porch roof above it (which is there or not, as the models load) */let sill=0;try{sill=combat.groundAt(lm.x,z,1.6)??0;}catch{}g.position.set(lm.x,Math.min(groundY(lm.x,z),sill),z);root.add(g);
      const leaves=[-1,1].map(side=>{const pivot=new T.Group();pivot.position.set(side*1.62,0,0);g.add(pivot);const leaf=box(1.58,2.82,.07,M.door||M.wood,pivot,-side*.8,1.41,0);box(.06,.18,.12,M.brass,pivot,-side*1.45,1.15,0);if(M.door){/* raised panels and iron straps, so a door has depth */for(const [py,ph] of [[.62,.9],[1.88,1.3]])for(const s2 of [1,-1])box(1.3,ph,.03,M.door,leaf,0,py-1.41,s2*.045).castShadow=false;for(const sy of [-.95,.95])box(1.5,.07,.02,M.doorIron,leaf,0,sy,.05).castShadow=false;}return {pivot,leaf,side,a:0,v:0,gone:false};});
      g.traverse(n=>{n.userData.noHit=true;});
      // Panels and straps join their leaf (one or two draws a leaf, not eight); the leaf itself still swings and flies off.
@@ -1457,8 +1512,9 @@
     if(d.brokenAt&&clock-d.brokenAt>60){for(const l of d.leaves){l.leaf.parent?.remove(l.leaf);l.leaf.position.set(-l.side*.8,1.41,0);l.leaf.rotation.set(0,0,0);l.pivot.add(l.leaf);l.gone=false;l.debris=null;l.a=0;l.v=0;}d.brokenAt=0;}
     let push=0;
     for(const c of people){const p=posOf(c),dx=p.x-d.x,dz=p.z-d.z;if(Math.abs(dx)>1.9||Math.abs(dz)>1.6)continue;
+     if(lockedDoor(d)&&!(c===player&&(player.speed||0)>6.2&&pagesOf(player)>=DEAD_PAGES))continue;// the temple's own door gives way to a run only with all eight
      const sp=c===player?(player.speed||0):c.stride*3.6;
-     if(c===player&&sp>6.2&&Math.abs(dz)<.9&&d.leaves.some(l=>!l.gone&&Math.abs(l.a)<.7)){const dir=new T.Vector3(0,0,-Math.sign(dz)||1);smashDoor(d,dir,sp);announce('SMASHED THROUGH');continue;}
+     if(c===player&&sp>6.2&&Math.abs(dz)<.9&&d.leaves.some(l=>!l.gone&&Math.abs(l.a)<.7)){const dir=new T.Vector3(0,0,-Math.sign(dz)||1);smashDoor(d,dir,sp);announce('SMASHED THROUGH');if(DEAD&&d.lm.id==='temple')DEAD.onBreakIn?.();continue;}
      push=-Math.sign(dz)*(1.45)*(1-Math.max(0,Math.abs(dz)-.6)/1);}
     for(const l of d.leaves){
      if(l.gone){if(l.debris&&l.debris.t<20){const b=l.debris;b.t+=dt;if(l.leaf.position.y>.06||b.vel.y>0){b.vel.y-=9.8*dt;l.leaf.position.addScaledVector(b.vel,dt);l.leaf.rotation.x+=b.spin.x*dt;l.leaf.rotation.y+=b.spin.y*dt;l.leaf.rotation.z+=b.spin.z*dt;if(l.leaf.position.y<.06){l.leaf.position.y=.06;b.vel.multiplyScalar(.3);b.vel.y=Math.abs(b.vel.y)>1.2?-b.vel.y*.3:0;b.spin.multiplyScalar(.4);}}}continue;}
@@ -1554,9 +1610,13 @@
   // a crouch almost nothing. One already fighting you keeps track of you.
   // How many may come at you at once: one until your first kill, two until your fourth, then three. A zombie horde is a horde, and whoever you
   // hurt yourself always answers.
-  function crowded(b){if(b.kind==='zombie'||b.hall||b.target===player)return false;const most=player.kills>=4?3:player.kills?2:1;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.kind!=='zombie'&&q.state==='fight'&&q.target===player&&++n>=most)return true;return false;}
+  function crowded(b){
+   // The dead city: the nearest three have the turn. One who comes closer takes it from one stuck behind the ring.
+   if(DEAD&&!b.hall&&player){const at=posOf(player),mine=b.root.position.distanceTo(at),on=b.state==='fight'&&b.target===player;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.state==='fight'&&q.target===player&&q.root.position.distanceTo(at)<mine+(on?0:3)&&++n>=3)return true;return false;}
+   if(b.kind==='zombie'||b.hall||b.target===player)return false;const most=player.kills>=4?3:player.kills?2:1;let n=0;for(const q of bots)if(q!==b&&q.alive&&q.kind!=='zombie'&&q.state==='fight'&&q.target===player&&++n>=most)return true;return false;}
   function noticesPlayer(b,raw){
    if(b.state==='fight'&&b.target===player)return true;
+   if(DEAD&&chaos()&&raw<30)return true;// they are looking for you: in plain sight is seen (the caller checks the line)
    const q=b.root.position,pp=posOf(player),dx=pp.x-q.x,dz=pp.z-q.z,d=Math.hypot(dx,dz)||1,h=b.root.rotation.y;
    if((Math.sin(h)*dx+Math.cos(h)*dz)/d>.17)return true;
    const m=o.movement?.(),speed=m?Math.hypot(m.velocity.x,m.velocity.z):0,hear=m?.crouched?1.4:speed>5.5?14:speed>.6?4.5:2.2;
@@ -1768,7 +1828,7 @@
   async function start({walkIn=false}={}){
    entering=true;
    try{
-    await build();hud.el.classList.add('on');hud.hideEnd();hud.el.classList.add('loading');hud.announce('ENTERING NU APPLE…');
+    await build();hud.el.classList.add('on');hud.hideEnd();hud.el.classList.add('loading');if(!DEAD)hud.announce('ENTERING NU APPLE…');
     await combat.ready();hud.el.classList.remove('loading');
     clearMatch();pads=[];active=true;suspended=false;phase='live';countdown=0;clock=0;ended=null;matchStart=0;
     o.setNight(NIGHT_MAX);combat.setHudMode('arena');document.body.classList.add('battle-on');
@@ -1796,11 +1856,11 @@
      for(const [kind,n] of lineup())for(let k=0;k<n;k++){if(!active)break;
       const proto={kind,leader},spot=spawnFor(proto),b=makeBot(i++,new T.Vector3(spot.x,groundY(spot.x,spot.z),spot.z),rand(0,TAU),kind);
       if(kind==='order'){if(!leader)leader=b;b.leader=leader;b.slot=new T.Vector3(k%2?1.4:-1.4,0,-1.6*Math.ceil(k/2));}
-      kitBot(b);b.state='roam';b.score=0;b.deaths=0;await new Promise(r=>setTimeout(r,16));}}
+      kitBot(b);b.state='roam';b.score=0;b.deaths=0;if(DEAD){arm(b,false);if(kind==='agent'||kind==='rival'){b.sleeper=true;sleepBot(b);}}await new Promise(r=>setTimeout(r,16));}}
     window.btrSfx?.warm?.(['zombie-moan','zombie-attack','zombie-death','zombie-scream','order-chant','order-attack','order-death','agent-radio','agent-pain','pain-m','pain-f','death-m','death-f','scream-m','scream-f','punch-hit','punch-face','whoosh-punch','whoosh-axe','block-hit','tackle','body-fall','axe-hit','kick-hit','bone-crack','explosion','bullet-flyby','ricochet','bullet-hit-flesh','blood-splat','shell-drop','reload-mag','pump-rack','weapon-draw','weapon-switch','loot-pickup','page-pickup','cash','stinger-kill','grunt-attack-m','grunt-attack-f',...Object.values(VICE).map(v=>v[0])]);
-    scatterPages();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce('NU APPLE · FIND THE 8 LOST PAGES');
+    scatterPages();if(DEAD)dealToMasons();kitPlayer();hud.showCash();if(window.edenStory?.has('pages'))o.onPagesComplete?.(false);hud.update();hud.feed();hud.announce(DEAD?'':'NU APPLE · FIND THE 8 LOST PAGES');
     // The screen shows the weapons and nothing else, so what to do is said once, in the page card, soon after arriving.
-    if(!window.edenStory?.has('pages')){let tries=0;const tell=()=>{if(!active)return;if(document.querySelector('#world-loading:not([hidden])')&&tries++<60){setTimeout(tell,1000);return;}
+    if(!DEAD&&!window.edenStory?.has('pages')){let tries=0;const tell=()=>{if(!active)return;if(document.querySelector('#world-loading:not([hidden])')&&tries++<60){setTimeout(tell,1000);return;}
      setTimeout(()=>{if(active&&player?.alive)hud.note('YOUR GOAL','Find eight lost pages','THEY GLOW ON THE GROUND AND THE ROOFS · TAKE THEM TO THE MOON TEMPLE');},1500);};tell();}
    }finally{entering=false;}
   }
@@ -1812,7 +1872,7 @@
    active=true;suspended=false;hud.el.classList.add('on');document.body.classList.add('battle-on');combat.setHudMode('arena');o.setNight(NIGHT_MAX);
    combat.arsenal.set(savedArsenal&&savedArsenal.owned?.length?savedArsenal:{owned:['axe','pistol'],reserve:{pistol:24},loaded:{pistol:12}});
    if(player&&!player.alive)player.respawnAt=Math.min(player.respawnAt??clock,clock+1);
-   hud.update();announce('BACK IN NU APPLE');
+   hud.update();if(!DEAD)announce('BACK IN NU APPLE');
   }
   async function enter(){if(active||entering)return;if(suspended&&player){resume();return;}await start({walkIn:true});}
   function finish(won){if(phase==='ended')return;snd(won?'victory':'defeat',null,.5,{delay:.5});snd(won?'crowd-cheer':'crowd-boo',null,.3,{delay:.8});phase='ended';ended={won,at:clock};setTimeout(()=>hud.end(won),won?600:1400);}
@@ -1823,12 +1883,13 @@
    if(!active)return;
    clock+=dt;
    if(phase==='countdown'){const was=Math.ceil(countdown);countdown-=dt;if(Math.ceil(countdown)!==was&&countdown>0)snd('countdown-beep',null,.35);hud.count(Math.ceil(countdown));if(countdown<=0){phase='live';matchStart=clock;hud.count(0);snd('countdown-go',null,.35);snd('air-horn',null,.3,{delay:.15});hud.announce('GO · THE CACHE IS OPEN');}}
+   if(DEAD&&wasChaos&&(!chaos()||player&&!player.alive))calmDown(!!player&&!player.alive);// it passes, or they have had you
    updateZone(dt);updateNight(dt);updatePages(dt);updateHall(dt);updateDoors(dt);updateRuins();updateNades(dt);updateForge(dt);bloodHit=Math.max(0,bloodHit-dt*.9);
    if(Math.floor(clock)!==Math.floor(clock-dt))restock();
    // Once a second: something near you makes its noise (a zombie moans, the hooded chant, an agent's earpiece
    // crackles, the Watcher breathes), and night falls with a swell.
    if(player&&Math.floor(clock)!==Math.floor(clock-dt)){const q=posOf(player),near=bots.filter(b=>b.alive&&!b.hall&&['zombie','order','agent'].includes(b.kind)&&b.root.position.distanceToSquared(q)<1444);
-    if(near.length&&Math.random()<.28){const b=pick(near);snd(b.kind==='zombie'?(Math.random()<.2?'zombie-scream':'zombie-moan'):b.kind==='order'?pick(['order-chant','order-chant','cult-drum','cult-bell']):'agent-radio',b.root.position,b.kind==='agent'?.6:.85,{optional:true});}
+    if(near.length&&(!DEAD||chaos())&&Math.random()<.28){const b=pick(near);snd(b.kind==='zombie'?(Math.random()<.2?'zombie-scream':'zombie-moan'):b.kind==='order'?pick(['order-chant','order-chant','cult-drum','cult-bell']):'agent-radio',b.root.position,b.kind==='agent'?.6:.85,{optional:true});}
     if(attendant&&attendant.pos.distanceTo(q)<30&&Math.random()<.12)snd(Math.random()<.4?'demon-growl':'watcher-near',attendant.pos,.9);
     const dark=nightLevel()>.5;if(sndDark===false&&dark)snd('stinger-night',null,.45);sndDark=dark;}
    // The announcers (announcer.js) get a look at the match once a second: where you are, how you are, who is near.
@@ -1901,6 +1962,9 @@
    inspect:()=>({active,phase,clock:+clock.toFixed(1),alive:combatants().length,night:+nightLevel().toFixed(2),attendant:attendant&&{x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1),stunned:clock<attendant.stunUntil},pages:player?pagesOf(player):0,power:player?.power||0,pageState:pages.map(pg=>pg.state),delivered:pages.filter(pg=>pg.state==='delivered').length,pinged:pinged?nameOf(pinged):null,watcher:attendant&&{mode:attendant.mode,page:attendant.page?attendant.page.i:null,x:+attendant.pos.x.toFixed(1),z:+attendant.pos.z.toFixed(1)},templeOpen:templeOpen(),soul:!!player?.soul,pads:pads.length,player:player&&{alive:player.alive,stomps:player.stomps||0,rams:player.rams||0,score:player.score||0,deaths:player.deaths||0,hp:Math.round(player.hp),shield:Math.round(player.shield),armor:Math.round(player.armor),garment:player.garment?.name||null,heals:player.heals,kills:player.kills},
     cash:window.EdenWallet?.get(),bots:bots.map(b=>({kind:b.kind,dressed:!!b.dressed,name:b.name,score:b.score||0,kills:b.kills||0,alive:b.alive,hp:Math.round(b.hp),shield:Math.round(b.shield),down:+(b.model.motion?.downAmount?.()||0).toFixed(2),state:b.state,weapon:b.weapon,armor:b.armor,x:+b.root.position.x.toFixed(1),z:+b.root.position.z.toFixed(1)})),
     zone:zone&&{phase:zone.phase,state:zone.state,r:+zone.r.toFixed(1),x:+zone.center.x.toFixed(1),z:+zone.center.z.toFixed(1)},chests:chests.filter(c=>c.open).length+'/'+chests.length,loot:loot.length,arsenal:combat.arsenal.inspect()}),
+   // The dead city (o.deadCity): see the top of createArena.
+   dead_city:DEAD?{note:(...a)=>hud?.note(...a),provoke,taken,chaos:()=>chaos()?chaosUntil-clock:0,held:()=>player?pagesOf(player):0,need:DEAD_PAGES,ramming:()=>!!player?.ramming,rammed:()=>ram,hall:()=>hall.state,
+    doors:()=>doors.filter(lockedDoor).map(d=>[d.x,d.z,3.3,1.1,3]),lodge:()=>bots.filter(b=>b.alive&&!b.asleep).map(b=>({kind:b.kind,x:b.root.position.x,z:b.root.position.z,pages:pagesOf(b),hall:!!b.hall})),pageSpots:()=>pages.filter(p2=>p2.loot).map(p2=>p2.loot.pos.toArray()),give(n=1){let k=0;for(const pg of pages.slice().sort((a,b)=>(a.state==='carried')-(b.state==='carried')))if(k<n&&pg.carrier!==player){if(pg.loot)removeLoot(pg.loot);Object.assign(pg,{loot:null,state:'carried',carrier:player,since:clock});k++;}return pagesOf(player);}}:null,
    gather:why=>gather(why||'debug'),betray:why=>betray(why||'debug'),hallKey(){hall.keyTaken=true;},hallGreed(){betray('greed');},
    hall:()=>({state:hall.state,count:hall.bots.length,alive:hall.bots.filter(b=>b.alive).length,watching:hall.bots.filter(b=>b.alive&&b.watch).length,keyTaken:hall.keyTaken}),
    _debug:{bot:(i=0)=>bots.filter(b=>b.alive&&!b.hall)[i],hunt:(i=0)=>{const b=bots.filter(b=>b.alive&&!b.hall)[i];if(!b)return null;b.state='fight';b.target=player;b.think=9;return {x:b.root.position.x,z:b.root.position.z,kind:b.kind};},botAt:(i,x,z)=>{const b=bots.filter(b=>b.alive&&!b.hall)[i];if(!b)return null;b.root.position.set(x,feetY(x,z,0),z);b.climb=null;b.path=[];return true;},climbs:()=>({started:climbStarts,routes,now:bots.filter(b=>b.alive&&b.climb).map(b=>({phase:b.climb.phase,x:+b.root.position.x.toFixed(2),y:+b.root.position.y.toFixed(2),z:+b.root.position.z.toFixed(2),top:b.climb.top}))}),pathCheck:(count=200)=>{const free=[],G=grid;for(let x=0;x<G.width;x++)for(let y=0;y<G.height;y++)free.push([x,y]);const len=p=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return s;};let same=0,bad=[],mine=0,lib=0,worst=0,none=0;for(let i=0;i<count;i++){const a=pick(free),b=pick(free);let t=performance.now();const p=searchPath(...a,...b);t=performance.now()-t;mine+=t;worst=Math.max(worst,t);t=performance.now();const q=finder.findPath(...a,...b,G.clone());lib+=performance.now()-t;if(!q.length)none++;if(!!p.length===!!q.length&&Math.abs(len(p)-len(q))<.01)same++;else bad.push([a,b,len(p),len(q)]);}return {count,same,none,mine:mine/count,worst,lib:lib/count,bad:bad.slice(0,3)};},path:(a,b)=>findPath(new T.Vector3(a[0],0,a[1]),new T.Vector3(b[0],0,b[1])).map(v=>[+v.x.toFixed(1),+v.z.toFixed(1)]),forge:()=>forge&&{x:forge.pos.x,z:forge.pos.z},refineGun:()=>refineGun(),forgeOffer:()=>forgeOffer(),reboot:()=>reboot(),rebootIn:()=>toReboot(),get bots(){return bots;},get muzzleLight(){return muzzleLight;},shoot(b,target=player,hold=0){if(!(b?.alive&&target))return;botShoot(b,target,W(b.weapon==='axe'?'pistol':b.weapon),posOf(b).distanceTo(posOf(target)));muzzleHold=hold;},/* hold: keep the flash lit that long, for stills */get reactions(){return reactions;},get player(){return player;},get loot(){return loot;},get chests(){return chests;},interact,damage,god(v=true){godMode=v;},place:(x,z,lx,lz,dp=0)=>{o.placePlayer(x,z,lx,lz);combat.syncLook(dp);},skip(t){countdown=0;clock+=t||0;},setZone(r){if(zone){zone.r=r;}},get pages(){return pages;},get watcher(){return attendant;},dropPages,deliver,placePage,setPower,night(){const total=CYCLE.day+CYCLE.dusk+CYCLE.night+CYCLE.dawn;worldOffset+=CYCLE.day+CYCLE.dusk+1-worldClock()%total;},blood(v){bloodHit=v;}}

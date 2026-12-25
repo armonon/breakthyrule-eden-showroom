@@ -19,7 +19,7 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
  // Light is baked in from above (canvas top is up on a wall): edges catch light on top, shadow underneath.
  const SIZE=phone?256:512,S=SIZE,PX=S/512;
  function canvas(){const c=document.createElement('canvas');c.width=c.height=SIZE;return c;}
- function finish(c){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=phone?1:4;return t;}
+ function finish(c){const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=phone?1:2;return t;}   // 2, not 4: twice the filtering was the dearest thing in these shaders and hard to tell apart
  // Smooth wrapped value noise in 0..1, cx by cy cells across the tile (stretch it by making them differ).
  function smooth(cx,cy,salt){
   const grid=new Float32Array(cx*cy),out=new Float32Array(S*S);
@@ -147,6 +147,67 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
  const maps={stone:stoneTexture(),wood:woodTexture(),thatch:thatchTexture(),metal:metalTexture()};
  const materials={};
  for(const name of F.MATERIAL_NAMES)materials[name]=new T.MeshLambertMaterial({map:maps[name],vertexColors:true});
+
+ /* ------------------------------------------------------------ weathering */
+ // The textures tile every 2 m, so a long wall reads as wallpaper. Each corner of the mesh (every half metre) works
+ // out a tint from noise at its world position and hands it to the pixels: blotches a couple of metres across with a
+ // warm-cool drift, and, where the host asks for it (air.set), damp and moss at the foot of a wall and the colour of
+ // the host's sky behind it, which the fog then fades to instead of one flat colour. It is all arithmetic done per
+ // corner, so a pixel pays one multiply: no textures, passes, draws or per-pixel lookups are added.
+ // (Measured in software GL: a mipmapped noise lookup per pixel cost two thirds of the ground's whole shader, and
+ // lookups per corner were not free either; arithmetic per corner does not show up at all.)
+ // air.patch(material, look, {vertex, fragment}) gives any other Lambert material the same.
+ const AIR_GLSL=`
+uniform vec4 fortAir;uniform vec4 fortLook;uniform vec3 fortOrigin;uniform vec3 fortSun;uniform vec3 fortHorizon;uniform vec3 fortZenith;uniform vec3 fortGlow;
+varying vec3 vFortW;
+// Value noise, 0..1, a lump per unit (one sin for the four corners).
+float fortPatch(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(0.,1.,57.,58.)+dot(i,vec2(1.,57.)))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+// The sky's colour in direction d: haze at the horizon, blue overhead, a warm glow round the sun.
+vec3 fortSky(vec3 d){float h=clamp(d.y,0.,1.),s=max(dot(d,fortSun),0.),s2=s*s,s4=s2*s2,s16=s4*s4*s4*s4;
+ return mix(fortZenith,fortHorizon,exp(-h*3.6))+fortGlow*(s4*.22+s16*s16*.5)*(.35+.65*exp(-h*2.));}
+// The same near the horizon, for fog: what the sky is where distant things stand in front of it.
+vec3 fortHaze(vec3 d){float s=max(dot(d,fortSun),0.);s*=s;return fortHorizon+(fortZenith-fortHorizon)*min(max(d.y,0.)*3.2,.8)+fortGlow*(s*s*.22);}
+// How much cloud stands over the point xz of the cloud deck (0 clear, 1 thick). The sky and the shadows share it.
+float fortCloud(vec2 xz){vec2 p=xz*.0045+fortAir.x*vec2(.01,.004);return smoothstep(.48,.8,fortPatch(p)*.62+fortPatch(p*2.3+7.)*.26+fortPatch(p*5.1+3.)*.12);}
+`;
+ const air={uniforms:{fortAir:{value:new T.Vector4(0,0,0,0)},fortOrigin:{value:new T.Vector3()},fortSun:{value:new T.Vector3(0,1,0)},fortHorizon:{value:new T.Color(0xffffff)},fortZenith:{value:new T.Color(0xffffff)},fortGlow:{value:new T.Color(0)}},
+  sky:false,deck:320,glsl:AIR_GLSL,
+  // look: [tone, hue drift, moss at the foot, damp at the foot]. vertex: GLSL in place of the wall tint (it has the
+  // world position fortW and sets vFortTint); fragment: GLSL run on diffuseColor after the tint (it has vFortW).
+  patch(m,look,{vertex='',fragment=''}={}){
+   const own={value:new T.Vector4(look[0],look[1],look[2],look[3])},before=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m);
+   m.onBeforeCompile=(sh,r)=>{before?.call(m,sh,r);Object.assign(sh.uniforms,air.uniforms,{fortLook:own});
+    const defs=(phone?'':'#define FORT_FINE\n')+(air.sky?'#define FORT_SKY\n':'')+AIR_GLSL+'varying vec3 vFortTint;\n#ifdef FORT_SKY\nvarying vec3 vFortHaze;\n#endif\n';
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+defs)
+     .replace('#include <project_vertex>',`#include <project_vertex>
+{vec4 fortW=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+fortW=instanceMatrix*fortW;
+#endif
+fortW=modelMatrix*fortW;
+#ifdef FORT_SKY
+vFortHaze=fortHaze(normalize(fortW.xyz-cameraPosition));
+#endif
+fortW.xyz+=fortOrigin;vFortW=fortW.xyz;
+${vertex||`vec2 fp=vec2(fortW.x+fortW.z*.6,fortW.y+fortW.z*.8-fortW.x*.3);float fa=fortPatch(fp*.42),fb=fortPatch(fp*.13+5.);
+vFortTint=(1.+fortLook.x*(fa*1.2+fb*.8-1.)*1.3)*mix(vec3(1.+fortLook.y,1.,1.-fortLook.y),vec3(1.-fortLook.y,1.,1.+fortLook.y),fb);
+#if defined(FORT_SKY)&&!defined(USE_INSTANCING)
+float foot=clamp((fortW.y-fortAir.z)/(.5+fa*1.5),0.,1.);foot=1.-foot*(2.-foot);
+vFortTint*=mix(vec3(1.),vec3(.66,.82,.5),fortLook.z*foot*smoothstep(.3,.6,fb*.6+fa*.4))*(1.-fortLook.w*foot);
+#endif`}
+}`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+defs)
+     .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vFortTint;\n'+fragment)
+     // Before tone mapping and the output colour space, so it matches a sky drawn through the same two steps.
+     .replace('#include <tonemapping_fragment>','#if defined(FORT_SKY)&&defined(USE_FOG)\n#ifdef FOG_EXP2\ngl_FragColor.rgb=mix(gl_FragColor.rgb,vFortHaze,1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth));\n#else\ngl_FragColor.rgb=mix(gl_FragColor.rgb,vFortHaze,smoothstep(fogNear,fogFar,vFogDepth));\n#endif\n#endif\n#include <tonemapping_fragment>')
+     .replace('#include <fog_fragment>','#ifndef FORT_SKY\n#include <fog_fragment>\n#endif');};
+   m.customProgramCacheKey=()=>(key?key():'')+'|fort-air'+(air.sky?1:0)+(phone?'p':'d')+(vertex||fragment?'x'+vertex.length+'.'+fragment.length:'');m.needsUpdate=true;return m;},
+  // The host's sky: sun direction, horizon, zenith and glow colours, cloud shadow strength, the level of flat ground.
+  set({sun,horizon,zenith,glow,clouds=0,ground=0}){const u=air.uniforms;u.fortSun.value.copy(sun).normalize();u.fortHorizon.value.set(horizon);u.fortZenith.value.set(zenith);u.fortGlow.value.set(glow);
+   u.fortAir.value.set(0,clouds,ground,air.deck);if(!air.sky){air.sky=true;for(const m of patched)m.needsUpdate=true;}},
+  time(t){air.uniforms.fortAir.value.x=t;},origin(x,z){air.uniforms.fortOrigin.value.set(x,0,z);}};
+ const patched=[],LOOK={stone:[.34,.045,.75,.3],wood:[.3,.03,.25,.34],thatch:[.26,.04,0,.12],metal:[.2,.02,0,.2]};
+ for(const name of F.MATERIAL_NAMES)patched.push(air.patch(materials[name],LOOK[name]||LOOK.stone));
  // The colour a broken face is multiplied by: the inside of the material, paler and drier than its weathered skin.
  const CORE={stone:[.9,.88,.85],wood:[1.3,1.16,.92],thatch:[1.1,1.05,.8],metal:[1.45,1.45,1.5]};
  const DUST={stone:[.72,.7,.66],wood:[.62,.48,.32],thatch:[.74,.66,.4],metal:[.5,.5,.53]};
@@ -382,9 +443,9 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
  const pm=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:400}},
   vertexShader:'attribute float size;attribute vec4 tint;varying vec4 vTint;uniform float scale;void main(){vTint=tint;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*scale/max(.1,-mv.z),512.);gl_Position=projectionMatrix*mv;}',
   fragmentShader:'varying vec4 vTint;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.25,d)*vTint.a;if(a<.004)discard;gl_FragColor=vec4(vTint.rgb,a);\n#include <colorspace_fragment>\n}'});
- const points=new T.Points(pg,pm);points.frustumCulled=false;points.renderOrder=4;scene.add(points);
+ const points=new T.Points(pg,pm);points.frustumCulled=false;points.renderOrder=4;scene.add(points);let wasLive=true,drawn=false;points.onAfterRender=()=>{drawn=true;};   // drawn once (empty) so its shader is compiled before the first shot
  function particle(x,y,z,vx,vy,vz,life,s0,s1,r,g,b,a,gravity=0,drag=1.5){
-  const i=cursor;cursor=(cursor+1)%MAXP;const p=parts[i];p.life=p.max=life;p.vx=vx;p.vy=vy;p.vz=vz;p.g=gravity;p.s0=s0;p.s1=s1;p.a=a;p.drag=drag;
+  const i=cursor;cursor=(cursor+1)%MAXP;const p=parts[i];points.visible=true;wasLive=true;p.life=p.max=life;p.vx=vx;p.vy=vy;p.vz=vz;p.g=gravity;p.s0=s0;p.s1=s1;p.a=a;p.drag=drag;
   pp[i*3]=x;pp[i*3+1]=y;pp[i*3+2]=z;pt[i*4]=r;pt[i*4+1]=g;pt[i*4+2]=b;pt[i*4+3]=a;ps[i]=s0;
  }
  const fxRandom=rng(99);
@@ -404,11 +465,14 @@ root.createFortRenderer=function({T,scene,world,phone=false,shadows=false}){
     const k=1-p.life/p.max,f=Math.max(0,1-p.drag*dt);p.vx*=f;p.vz*=f;p.vy=p.vy*f-p.g*dt;pp[i*3]+=p.vx*dt;pp[i*3+1]+=p.vy*dt;pp[i*3+2]+=p.vz*dt;
     if(p.g&&pp[i*3+1]<.03){pp[i*3+1]=.03;p.vy*=-.3;p.vx*=.5;p.vz*=.5;}
     ps[i]=p.s0+(p.s1-p.s0)*k;pt[i*4+3]=p.a*(1-k)*(k<.08?k/.08:1);}
-   pg.attributes.position.needsUpdate=pg.attributes.size.needsUpdate=pg.attributes.tint.needsUpdate=true;return live;},
+   // Nothing alive: one last upload hides the ones that just died, then no uploads and no draw until the next one.
+   if(live||wasLive)pg.attributes.position.needsUpdate=pg.attributes.size.needsUpdate=pg.attributes.tint.needsUpdate=true;
+   points.visible=live>0||!drawn;wasLive=live>0;return live;},
   resize(height,fov){pm.uniforms.scale.value=height/(2*Math.tan(fov*Math.PI/360));}
  };
 
- return {materials,maps,groundTexture,changed,rebuildAll,flush,groupMesh,chunkGeometry,syncOutlines,ghost,mark,fx,DUST,group,
+ return {materials,maps,air,groundTexture,changed,rebuildAll,flush,groupMesh,chunkGeometry,syncOutlines,ghost,mark,fx,DUST,group,
+  rev:()=>rebuilt,
   stats:()=>({tiles:tiles.size,meshes:[...tiles.values()].reduce((n,t)=>n+t.meshes.size,0),rebuilt,outlines:outlines.size})};
 };
 })(typeof window!=='undefined'?window:globalThis);

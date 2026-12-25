@@ -1095,7 +1095,7 @@ window.createCityLife=function(T,parent,o={}){
  function dress(b){// the coat and trousers ride on the body's own geometry, which is new whenever the body is (re)built
   const p=b.p,m=b.model.root.children.find(c=>c.isSkinnedMesh);if(!p.nu||!m||b.dressed===m.geometry)return;
   const c=new T.Color(p.nu.coat),l=new T.Color(p.nu.legs);
-  b.coatA=new T.InstancedBufferAttribute(new Float32Array([c.r,c.g,c.b,(p.nu.long?1:0)+(p.nu.hood?2:0)]),4);b.legsA=new T.InstancedBufferAttribute(new Float32Array([l.r,l.g,l.b,b.a]),4);
+  b.coatA=new T.InstancedBufferAttribute(new Float32Array([c.r,c.g,c.b,(p.nu.long?1:0)+(p.nu.hood?2:0)+(p.nu.hat?(farCrowd()?.heads?.[p.nu.id]?.line||0)/10:0)]),4);b.legsA=new T.InstancedBufferAttribute(new Float32Array([l.r,l.g,l.b,b.a]),4);
   m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;}
  // one hand-over step for a person shared with the far crowd: fade the body in (or out when leaving), tell the far crowd
  // where they are and how whole the body is, put the hat on; true when they have gone back to the far crowd
@@ -1110,7 +1110,7 @@ window.createCityLife=function(T,parent,o={}){
   hats??=makeHats(F);if(hats.n>BODY_MAX*2-2)return;
   const put=(kind,bone,x,y,z,sx,sy,sz,c)=>{const i=hats.n++;hatM.multiplyMatrices(bone.matrixWorld,hatS.makeTranslation(x,y,z)).multiply(hatS.makeScale(sx,sy,sz));hats.m.setMatrixAt(i,hatM);hats.m.setColorAt(i,col.set(c));hats.nuHat.array[i*2]=kind;hats.nuHat.array[i*2+1]=a;};
   hb.updateWorldMatrix(true,false);
-  if(nu.hat||nu.hood){const s=nu.hood?1:hd.r/HAT_R;put(nu.hood?5:HAT_KINDS.indexOf(nu.hat),hb,hd.x,hd.y,hd.z,s,s,s,nu.hood?nu.coat:nu.hatC);}
+  if(nu.hat||nu.hood){const s=nu.hood?1:hd.r/HAT_R,sz=nu.hood?1:hd.rz/HAT_R;put(nu.hood?5:HAT_KINDS.indexOf(nu.hat),hb,hd.x,hd.y,hd.z,s,1,sz,nu.hood?nu.coat:nu.hatC);}
   const h=hd.hip;if(h)put(nu.long?6:7,rb,h.x,h.y,h.z,h.rx/HIP_X,1,h.rz/HIP_Z,nu.coat);}
  const col=new T.Color();
  function hand(p){const F=farCrowd();if(!F||p.hand)return;p.hand={x:p.x,z:p.z,yaw:p.yaw,v:0,run:false,a:0};F.hold(p.ped||p.res,p.hand);}
@@ -1194,6 +1194,10 @@ window.createCityLife=function(T,parent,o={}){
   // the match's rule: nearer bodies animate every frame, far ones and those behind you less often
   const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=mobile?(behind?8:(d>30?5:d>16?3:2)+(window.edenShed||0)):behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
   if(++b.tick%every===0)b.model.animate?.(now,id?0:clamp(p.v/4.2,0,1));
+  // The scene's matrix pass (static-freeze) stops updating whatever stood still and sees a step only later in the frame, and
+  // updateWorldMatrix does not carry a parent's move down to a frozen child: hats, skirts, signs and pistols placed below
+  // would trail behind a walking body. Both groups above the bones are brought up to date here.
+  g.updateMatrix();b.model.root.updateMatrix();
   // a sign in both hands, a pistol in the right
   hide(p);const i=p.slot,by=b.model.byName||{};
   const hl=by['wrist.L'],hr=by['wrist.R'];

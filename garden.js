@@ -117,6 +117,17 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  const roadMaterial=new T.MeshStandardMaterial({map:roadMap,bumpMap:roadBump,bumpScale:.035,color:0xf2ece2,roughness:.88});
  const vergeMap=surface('/assets/eden-grass-color.jpg',1);vergeMap.repeat.set(60,8);
  const vergeMaterial=new T.MeshStandardMaterial({map:vergeMap,color:0xa4bd79,roughness:1});
+ // The verge's sheet lies over the garden's ground and began in a ruler-straight line: its first metres now thin out in
+ // tongues and tufts of turf, so the worn earth gives way to grass. matrix-world.js chains its night surface onto this.
+ vergeMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec2 vVerge;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vVerge=(modelMatrix*vec4(transformed,1.)).xz;');
+  shader.fragmentShader=`varying vec2 vVerge;
+float vergeHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vergeHash(i),vergeHash(i+vec2(1,0)),f.x),mix(vergeHash(i+vec2(0,1)),vergeHash(i+vec2(1,1)),f.x),f.y);}
+`+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {float inside=${roadStart.toFixed(1)}-vVerge.y;if(inside<5.){float n=vergeNoise(vVerge*.42)*.55+vergeNoise(vVerge*1.5)*.28+vergeNoise(vVerge*9.)*.17;
+  if(smoothstep(0.,1.3,inside-n*4.2+.5)*step(0.,inside)<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.96+.02)discard;}}`);
+ };
  const roadGeometry=new T.PlaneGeometry(roadWidth,roadLength),vergeGeometry=new T.PlaneGeometry(180,roadLength);
  const edgeGeometry=kerbs();
  function kerbs(){const g=new T.BoxGeometry(.14,.10,roadLength),n=g.attributes.position.count,out=new T.BufferGeometry(),x=roadWidth/2+.07;

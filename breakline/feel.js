@@ -2,12 +2,12 @@
 // looks and sounds like, side swaps, the match's story for the end screen. The controller (pad.js), touch (touch.js),
 // death replay (replay.js), announcer (voice.js) and settings panels (settings-ui.js) sit beside it.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
-import { installPad } from './pad.js?v=98dc5c29874c';
-import { installTouch } from './touch.js?v=98dc5c29874c';
-import { installReplay } from './replay.js?v=98dc5c29874c';
-import { installVoice } from './voice.js?v=98dc5c29874c';
-import { installSettings } from './settings-ui.js?v=98dc5c29874c';
-import { installStory } from './story.js?v=98dc5c29874c';
+import { installPad } from './pad.js?v=69b3c5fe5983';
+import { installTouch } from './touch.js?v=69b3c5fe5983';
+import { installReplay } from './replay.js?v=69b3c5fe5983';
+import { installVoice } from './voice.js?v=69b3c5fe5983';
+import { installSettings } from './settings-ui.js?v=69b3c5fe5983';
+import { installStory } from './story.js?v=69b3c5fe5983';
 
 export const DEFAULTS = {
   adsSens: 1, invertY: false, aimToggle: false, keys: {}, replay: true, announcer: true,
@@ -15,9 +15,9 @@ export const DEFAULTS = {
 };
 export const ACTIONS = [
   ['forward', 'w', 'Forward'], ['back', 's', 'Back'], ['left', 'a', 'Left'], ['right', 'd', 'Right'], ['jump', ' ', 'Jump'],
-  ['crouch', 'c', 'Crouch · slide · slam'], ['sprint', 'shift', 'Sprint'], ['thrust', 'q', 'Thrust'], ['melee', 'f', 'Melee'],
-  ['grenade', 'g', 'Grenade'], ['smoke', 'x', 'Smoke grenade'], ['reload', 'r', 'Reload'], ['use', 'e', 'Use · take · drop'], ['weapon1', '1', 'First weapon'],
-  ['weapon2', '2', 'Second weapon'], ['swap', 'y', 'Switch weapon'], ['scores', 'tab', 'Scores'],
+  ['crouch', 'c', 'Crouch'], ['sprint', 'shift', 'Sprint · hold breath'], ['thrust', 'q', 'Lean left (arcade: thrust)'], ['melee', 'f', 'Use · take · drop (arcade: melee)'],
+  ['grenade', 'g', 'Grenade'], ['smoke', 'x', 'Smoke grenade'], ['reload', 'r', 'Reload'], ['use', 'e', 'Lean right (arcade: use · take · drop)'], ['weapon1', '1', 'First weapon'],
+  ['weapon2', '2', 'Second weapon'], ['swap', 'y', 'Switch weapon'], ['scores', 'tab', 'Scores'], ['walk', 'z', 'Walk slowly'],
 ];
 const CLICK_BUFFER = .14;
 
@@ -35,7 +35,7 @@ export function install(ctx) {
   // A pressed key becomes the key main.js knows for that action; a default key that has been moved away does nothing.
   feel.mapKey = k => {
     for (const [action, def] of ACTIONS) if (keyOf(action) === k) return def;
-    if (k === 'v') return 'f';                                    // second melee key, unless bound to something else
+    if (k === 'v') return ctx.rules().sim ? 'v' : 'f';            // second melee key, unless bound to something else (realistic: the melee key, as F is use there)
     return ACTIONS.some(a => a[1] === k) ? null : k;
   };
 
@@ -77,7 +77,7 @@ export function install(ctx) {
   };
   hooks.on('fire', (f, w, W) => {
     lastShot.set(w, f.clock);
-    if (f === game.me) feel.kickShot(w, W);
+    if (f === game.me && !ctx.rules().sim) feel.kickShot(w, W);   // the realistic rules kick the aim themselves (sim.js kick)
   });
   function recover(dt) {
     if (rec.x || rec.y) {

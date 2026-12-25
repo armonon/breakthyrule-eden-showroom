@@ -23,7 +23,7 @@ import { createBlood } from '/cowninja/blood.js';
 import { createGrimPost } from '/cowninja/post.js';
 import { createFoot } from '/cowninja/foot.js';
 import { createAudio } from '/cowninja/audio.js';
-import { createTouch } from '/cowninja/touch.js';
+import { createTouch } from '/cowninja/touch.js?v=2';
 import { createFight } from '/cowninja/fight.js';
 import { gameNow, advanceClock } from '/cowninja/clock.js';
 import { createSlaughter } from '/cowninja/slaughter.js';
@@ -237,6 +237,8 @@ async function boot() {
   } });
   const killFloor = createKillFloor({ scene, assets, herd, fx });
   // Is anything that moves within r of (x, z)? The indoor tubes redraw their shadow maps only while it is (world.js).
+  // Anything alive within reach, moving or not: a cow shifting its weight in a pen still changes its shadow now and then.
+  world.idlersNear = (x, z, r) => { const r2 = r * r; for (const c of herd.cows) if (c.state !== 'lost' && (c.p.x - x) * (c.p.x - x) + (c.p.z - z) * (c.p.z - z) < r2) return true; return false; };
   world.moversNear = (x, z, r) => {
     const r2 = r * r, near = (px, pz) => (px - x) * (px - x) + (pz - z) * (pz - z) < r2;
     if (foot.state.active && near(foot.state.x, foot.state.z)) return true;
@@ -559,7 +561,7 @@ async function boot() {
   let lockReleaseOk = false;
   document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play') pauseGame(); });
   addEventListener('blur', () => { if (phase === 'play' && !paused && !touch.active) pauseGame(); });
-  if (touch.active) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cn-pause-btn'; b.textContent = 'II'; b.setAttribute('aria-label', 'Pause'); b.onclick = () => pauseGame(); $('cn-app').append(b); }
+  if (touch.active) { const b = document.createElement('button'); b.type = 'button'; b.className = 'cn-pause-btn'; b.dataset.xb = 'start'; b.textContent = 'II'; b.setAttribute('aria-label', 'Pause'); b.onclick = () => pauseGame(); $('cn-app').append(b); }
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => openPanel(b.dataset.open));
   function openPanel(name) {
     panel.hidden = false; panel.dataset.show = name; for (const sec of panel.querySelectorAll('[data-panel]')) sec.hidden = sec.dataset.panel !== name;
@@ -769,7 +771,7 @@ async function boot() {
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
     post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
     if (quality === 2 && gpuBound) renderer.setPixelRatio(1);
-    if (quality === 3) { if (gpuBound) renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; } }); }
+    if (quality === 3) { if (gpuBound) renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; o.shadow.needsUpdate = true; } }); }
     renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
 
@@ -824,11 +826,19 @@ async function boot() {
     aim: down => { if (phase !== 'play') return; if (down) { aim.on = true; aim.at = gameNow(); aim.checkedAt = 0; pointer.x = pointer.y = 0; } else if (aim.on) { aim.on = false; commandAt2D(0, 0); } } } });
   harden(); slaughter.reset(); showPasture();
   let last = performance.now(), acc = 0, hudAt = 0, beat = 0;
+  let introSkip = false, stillFrames = 0, stillSize = '';
   function frame(real) {
     const began = performance.now();
-    const raw = Math.min(.1, (real - last) / 1000); last = real;
     pad.update(real);
-    if (paused) { world.renderSky(renderer); post.render(); return; }   // the picture holds; nothing moves
+    // Behind the title screen the yard is a dark, blurred backdrop: it is simulated and drawn on every other frame
+    // (30 a second on a 60 Hz screen), which halves the page's work there. Play is never skipped.
+    if (phase === 'intro' && !paused && (introSkip = !introSkip) && real - last < 25) return;
+    const raw = Math.min(.1, (real - last) / 1000); last = real;
+    // Paused, the picture holds and nothing moves: it is drawn until the temporal anti-aliasing has settled, then only
+    // a few times a second (enough to follow a resize or a setting changed in the pause menu) or when the canvas changes size.
+    if (paused) { const size = renderer.domElement.width + 'x' + renderer.domElement.height; if (size !== stillSize) { stillSize = size; stillFrames = 0; }
+      if (stillFrames++ < 24 || stillFrames % 15 === 0) { world.renderSky(renderer); post.render(); } return; }
+    stillFrames = 0;
     if (real < hitStopUntil) { post.render(); return; }   // hit-stop: the blow hangs for a few frames
     const dt = raw * (window.EdenMelee?.timeScale() ?? 1); acc += dt; advanceClock(dt * 1000);
     const now = gameNow();   // game time: pauses, hit-stops and hidden tabs do not count
@@ -837,7 +847,7 @@ async function boot() {
     while (acc >= STEP && steps < 4) { tick(live); acc -= STEP; steps++; }
     if (steps === 4) acc = 0;
     const time = now / 1000, a = actor();
-    cow.update(dt); world.update(time, a); farmers.update(dt, time, live); truck.update(dt, live); slaughter.update(dt, time, { live, alarm }); killFloor.update(dt, time, { status: slaughter.status(), actor: a, eye: camera.position, lines: slaughter.lines }); herd.update(dt, time, a); blood.update(dt); blasts.update(dt, time); police.update(dt, time, live); tracer.update(now);
+    cow.update(dt); world.update(time, a); farmers.update(dt, time, live); truck.update(dt, live); slaughter.update(dt, time, { live, alarm }); killFloor.update(dt, time, { status: slaughter.status(), actor: a, eye: camera.position, lines: slaughter.lines }); herd.update(dt, time, a, camera.position); blood.update(dt); blasts.update(dt, time); police.update(dt, time, live); tracer.update(now);
     // Dragging: the body comes along behind you at a walk; climbing, jumping or getting on a cow lets go.
     // The herd at a run kicks up dust; standing cows near you breathe out into the cold.
     for (const c of herd.cows) { if (c.state === 'lost' || c.state === 'saved') continue; const near = Math.hypot(c.p.x - a.x, c.p.z - a.z); if (near > 45) continue;

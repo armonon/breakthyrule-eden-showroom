@@ -2,7 +2,7 @@
 // and the key it is locked with, in this browser, before it is sent: the server keeps a block it cannot read
 // (server/reading/sync.mjs). Anyone with the code can open the collection, so it is shown only when asked for.
 // window.btrReadingSync: code(), start(), join(code), stop({ forget }), sync(), state().
-import * as store from '/site/reading-store.mjs?v=rr0945e56133';
+import * as store from '/site/reading-store.mjs?v=rr20155f7910';
 const KEY = 'btr-reading-code', LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', API = '/api/reading';
 let etag = null, last = '', busy = null, timer = 0, note = { at: 0, error: '' };
 const tell = () => document.dispatchEvent(new CustomEvent('btr:reading-sync'));

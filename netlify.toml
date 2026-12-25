@@ -206,6 +206,12 @@ status = 200
 force = true
 
 [[redirects]]
+from = "/api/book-pictures"
+to = "/.netlify/functions/book-pictures"
+status = 200
+force = true
+
+[[redirects]]
 from = "/api/book-page"
 to = "/.netlify/functions/book-page"
 status = 200

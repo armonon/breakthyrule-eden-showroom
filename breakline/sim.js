@@ -14,14 +14,18 @@
 //   back(f)                    free for all: somebody who fell is back in
 //   broke falling landed shake slam spring rebuilt   the breakable building (shake-sim.js)
 //   shot(f, x, y, z, wall)     now carries whether the line ended on a wall
+// The realistic rules (rules.sim, the default; settings.arcade or a map's own preset turns them off): the body is
+// sim-walk.js, and the gun answers to it: `handle` below. Recoil is handed to whoever owns the aim as f.k.rcP / rcY
+// (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
+// themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=98dc5c29874c';
-import { WEAPONS, PRESET, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=98dc5c29874c';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=98dc5c29874c';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=69b3c5fe5983';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=69b3c5fe5983';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=69b3c5fe5983';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=98dc5c29874c';
+import { NAMES } from './residents.js?v=69b3c5fe5983';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -58,9 +62,9 @@ export function createSim(o) {
   const game = o.game || {};
   let L = o.L, nav = o.nav, baseHolds = o.holds || findHolds(L, nav);
   const settings = o.settings || {};
-  const rulesNow = () => ({ ...PRESET, recharge: !!settings.recharge, ...(L.rules?.preset || {}) });
+  const rulesNow = () => { const r = { ...PRESET, sim: PRESET.sim && !((settings.arcade || settings.move === 'arcade') && !game.online), recharge: !!settings.recharge, ...(L.rules?.preset || {}) }; if (L.boxes.world) r.sim = false; if (r.sim) { r.headMul = SIM.headMul; r.past = true; } return r; };
   let rules = rulesNow();
-  const bindLayout = () => { game.level = game.dig = game.shake = game.falls = game.wet = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
+  const bindLayout = () => { if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99; game.level = game.dig = game.shake = game.falls = game.wet = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
   const emit = (name, a, b, c, d, e, g) => hooks.emit(name, a, b, c, d, e, g);
   let rng = makeRng(o.seed ?? 1);
   const rand = () => rng();
@@ -144,14 +148,14 @@ export function createSim(o) {
 
   // ---------------------------------------------------------------- bodies and shots
   const eyeOf = f => f.ctl && !f.bot && f.alive ? [f.ctl.position.x, f.ctl.position.y, f.ctl.position.z] : [f.x, f.y + (f.crouch > .5 ? 1.15 : 1.62), f.z];
-  const dirOf = f => { const cp = Math.cos(f.pitch); return [Math.sin(f.yaw) * cp, Math.sin(f.pitch), Math.cos(f.yaw) * cp]; };
+  const dirOf = f => { const p = f.pitch + (f.sp || 0), y = f.yaw + (f.sy || 0), cp = Math.cos(p); return [Math.sin(y) * cp, Math.sin(p), Math.cos(y) * cp]; };
   // Where a fighter was `back` ticks ago (lag compensation: the server keeps a short history), or is now.
   const POSES = 20;
   function recordPoses() {
     const h = game.hist || (game.hist = []);
     game.histAt = ((game.histAt ?? -1) + 1) % POSES;
     const row = h[game.histAt] || (h[game.histAt] = []);
-    for (let i = 0; i < game.fighters.length; i++) { const f = game.fighters[i], r = row[i] || (row[i] = {}); r.x = f.x; r.y = f.y; r.z = f.z; r.crouch = f.crouch; r.alive = f.alive; }
+    for (let i = 0; i < game.fighters.length; i++) { const f = game.fighters[i], r = row[i] || (row[i] = {}); r.x = f.x; r.y = f.y; r.z = f.z; r.crouch = f.crouch; r.alive = f.alive; r.lx = f.lx || 0; r.lz = f.lz || 0; }
   }
   function poseOf(f, i) {
     if (!game.rewind || !game.hist?.length) return f;
@@ -160,8 +164,9 @@ export function createSim(o) {
   }
   function hitFighter(o, ox, oy, oz, dx, dy, dz, pose = o) {
     const cr = pose.crouch > .5, headY = pose.y + (cr ? 1.28 : 1.68);
-    const th = raySphere(ox, oy, oz, dx, dy, dz, pose.x, headY, pose.z, .17), tb = rayCyl(ox, oy, oz, dx, dy, dz, pose.x, pose.z, .36, pose.y + .05, pose.y + (cr ? 1.15 : 1.52));
-    return th < tb ? { t: th, head: true } : tb < Infinity ? { t: tb, head: false } : null;
+    // A leaning head is out to the side of the body (lx, lz); a hit low on the body is a leg (the realistic rules count it less).
+    const th = raySphere(ox, oy, oz, dx, dy, dz, pose.x + (pose.lx || 0), headY, pose.z + (pose.lz || 0), .17), tb = rayCyl(ox, oy, oz, dx, dy, dz, pose.x, pose.z, .36, pose.y + .05, pose.y + (cr ? 1.15 : 1.52));
+    return th < tb ? { t: th, head: true } : tb < Infinity ? { t: tb, head: false, leg: oy + dy * tb < pose.y + (cr ? .45 : SIM.legTop) } : null;
   }
   function trace(f, dx, dy, dz, maxD, assist = 0) {
     const [ox, oy, oz] = eyeOf(f);
@@ -182,7 +187,18 @@ export function createSim(o) {
   }
 
   // The first shot after a pause goes where the dot is (a shotgun's cone and an unscoped long rifle stay as they are).
+  // The realistic rules: no blooming reticle, the cone is the state of the gun and the body. Sights up, standing still,
+  // settled: the first shot goes exactly where the sights point. The hip is honestly loose; moving, the air, a landing,
+  // empty lungs and being hit open it; a crouch steadies it.
+  function coneSim(f, w) {
+    const W = WEAPONS[w.kind], Q = SIM.spread, ads = f.ads || 0, sp = Math.hypot(f.vx, f.vz), tired = 1 - (f.stam ?? 100) / 100;
+    const rested = f.clock - (w.lastShot ?? -9) > Math.max(.35, W.rate * 1.4);
+    let c = W.pellets ? W.spread + (W.adsSpread - W.spread) * ads : Math.max(Q.hipMin, W.spread * Q.hip) * (1 - ads) + W.adsSpread * ads * (rested ? 0 : 1);
+    c += sp * (Q.move + (Q.moveAds - Q.move) * ads) + (f.air ? Q.air : 0) + Math.min(1, (f.landT || 0) / .4) * Q.land + tired * Q.tired * (1 - .5 * ads) + (f.flinch || 0) * Q.flinch + w.bloom;
+    return c * (f.crouch > .5 ? Q.crouch : 1);
+  }
   function cone(f, w) {
+    if (rules.sim) return coneSim(f, w);
     const W = WEAPONS[w.kind], base = f.in?.aim ? W.adsSpread : W.spread;
     const first = !W.pellets && w.kind !== 'halflight' && f.clock - (w.lastShot ?? -9) > Math.max(.3, W.rate * 1.3);
     return base * (first ? .3 : 1) + w.bloom;
@@ -194,7 +210,7 @@ export function createSim(o) {
     if (k.click <= 0) return false;
     const w = f.weapons[f.slot]; if (!w) return false;
     const W = WEAPONS[w.kind];
-    const ready = !f.flag && !w.burstLeft && w.cool - DT <= 0 && (w.reloading <= 0 || (W.perShell && w.mag > 0)) && !(f.sprinting && !i.fire);
+    const ready = !f.flag && !w.burstLeft && w.cool - DT <= 0 && (w.reloading <= 0 || (W.perShell && w.mag > 0)) && !(f.sprinting && !i.fire) && !(rules.sim && (f.raise < 1 || f.busy));
     if (ready) { k.click = 0; return true; }
     k.click -= DT; return false;
   }
@@ -202,7 +218,9 @@ export function createSim(o) {
   function fire(f, w) {
     const W = WEAPONS[w.kind], human = !f.bot;
     w.mag--; f.firedAt = f.clock;
-    const spread = human ? cone(f, w) : (W.adsSpread + W.spread) / 2 + (DIFFICULTY[game.teamDifficulty?.[f.team] || settings.difficulty] || DIFFICULTY.normal).wobble + w.bloom;
+    const wob = human ? 0 : (DIFFICULTY[game.teamDifficulty?.[f.team] || settings.difficulty] || DIFFICULTY.normal).wobble;
+    const spread = rules.sim ? coneSim(f, w) + wob * .6 : human ? cone(f, w) : (W.adsSpread + W.spread) / 2 + wob + w.bloom;
+    if (rules.sim && !W.hammer) kick(f, w, W);
     w.lastShot = f.clock;
     w.bloom = Math.min(W.bloom * 6, w.bloom + W.bloom);
     if (W.hammer) { emit('fire', f, w, W, true); X?.slam(f, w, { eye: eyeOf(f), dir: dirOf(f), range: W.range }); f.swing = 1; return; }
@@ -216,10 +234,43 @@ export function createSim(o) {
       const end = tr.best ? tr.best.t : Math.min(tr.wall.t, W.range);
       const ex = tr.ox + dx * end, ey = tr.oy + dy * end, ez = tr.oz + dz * end;
       if (i < 4 && !quiet()) emit('shot', f, ex, ey, ez, !tr.best && end < W.range ? 1 : 0);
-      if (tr.best) { damage(tr.best.o, damageAt(W, end), f, { head: tr.best.head, precision: W.precision, weapon: w.kind, dir: [dx, dz] }); landed = true; }
+      if (tr.best) { damage(tr.best.o, damageAt(W, end) * (rules.sim ? tr.best.leg ? SIM.dmg * SIM.leg : tr.best.head ? 1 : SIM.dmg : 1), f, { head: tr.best.head, precision: W.precision, weapon: w.kind, dir: [dx, dz] }); landed = true; }
       else if (X && end < W.range) X.wall(f, tr.wall.box, ex, ey, ez, W);
     }
     emit('fire', f, w, W, landed);
+  }
+
+  // Recoil you have to hold down: each shot moves the aim by the gun's pattern, more from the hip, moving, in the air or
+  // out of breath, less crouched. Part of it (SIM.recoil.settle) comes back by itself a moment after the last shot; the
+  // rest stays where it climbed to. The sideways wander is hashed from the shot's number: no generator is spent on it.
+  const hash = n => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
+  function kick(f, w, W) {
+    const k = f.k || (f.k = blankKit()), Q = SIM.recoil, p = W.kick;
+    if (f.clock - (w.lastShot ?? -9) > Math.max(.3, W.rate * 1.3 + .1)) w.shots = 0;
+    const n = w.shots | 0, i = n < p.length ? n : p.length - W.loop + (n - p.length) % W.loop; w.shots = n + 1;
+    const ads = f.ads || 0, sp = Math.hypot(f.vx, f.vz), tired = 1 - (f.stam ?? 100) / 100;
+    const m = (W.rec || 2) * (Q.hip + (1 - Q.hip) * ads) * (f.crouch > .5 ? Q.crouch : 1) * (1 + sp * Q.move) * (f.air ? Q.air : 1) * (1 + tired * Q.tired) * (Math.abs(f.lean || 0) > .5 ? Q.lean : 1);
+    k.shotNo = (k.shotNo | 0) + 1;
+    const h = hash(k.shotNo * 7919 + f.id * 104729), up = p[i][0] * m * (.9 + h * .2), side = (p[i][1] * 1.6 + (hash(k.shotNo * 31 + f.id) - .5) * p[i][0] * .7) * m;
+    k.rcP += up; k.rcY += side; k.backP += up * Q.settle; k.backY += side * Q.side; k.kickAt = f.clock;
+  }
+  // The part that comes back, and the hit that knocks the sights about. Whatever the hands already pulled back is not
+  // given back a second time (the aim's own movement against the kick is taken off what is owed).
+  function settle(f) {
+    const k = f.k; if (!k) return; const Q = SIM.recoil;
+    if (k.backP || k.backY) {
+      const I = f.in, dp = I ? I.pitch - k.seenP - k.gaveP : 0;
+      if (I && dp * k.backP < 0) k.backP = Math.abs(dp) >= Math.abs(k.backP) ? 0 : k.backP + dp;
+      if (f.clock - k.kickAt > Q.wait) { const a = 1 - Math.exp(-DT * Q.rate), sp = k.backP * a, sy = k.backY * a; k.rcP -= sp; k.rcY -= sy; k.backP -= sp; k.backY -= sy; if (Math.abs(k.backP) + Math.abs(k.backY) < 1e-4) k.backP = k.backY = 0; }
+    }
+    if (f.in) { k.seenP = f.in.pitch; k.gaveP = k.rcP; }
+  }
+  // For whoever holds the aim: add what the gun did to it (the page does the same to its own view in feedInput).
+  function takeRecoil(f) { const k = f.k; if (!k) return; f.in.pitch = Math.max(-1.3, Math.min(1.3, f.in.pitch + k.rcP)); f.in.yaw += k.rcY; k.rcP = k.rcY = 0; }
+  // The sights' own wander while aimed: breathing, worse when tired, moving, just hit or gasping; a held breath stills it.
+  function sway(f, W, S) {
+    const t = S.n * DT, sp = Math.hypot(f.vx, f.vz), a = (W.sway || .003) * S.ads * (1 + 1.8 * (1 - S.stam / 100)) * (S.crouch > .5 ? .6 : 1) * (1 + Math.min(1.6, sp * .4)) * (1 + (f.flinch || 0) * 2.5) * (S.hold ? .15 : 1) * (S.gasp > 0 ? 2.2 : 1) * (1 + Math.min(1, S.land / .4));
+    f.sy = a * Math.sin(t * 1.13 + Math.sin(t * .41) * 1.4); f.sp = a * .75 * Math.sin(t * 1.71 + 1.3);
   }
 
   function tickWeapon(f, dt, { held, pressed, reload, sprinting }) {
@@ -227,16 +278,19 @@ export function createSim(o) {
     w.cool -= dt; w.burstCool -= dt; w.bloom = Math.max(0, w.bloom - dt * W.bloom * 8);
     if (w.reloading > 0) {
       w.reloading -= dt;
-      if (w.reloading <= 0) {
+      // The realistic rules: the magazine is in at SIM.seat of the way (from there a sprint or a swap no longer loses it),
+      // and a round already in the barrel stays there (mag + 1).
+      if (rules.sim && !W.perShell) { if (!w.seated && w.reloading <= w.full * (1 - SIM.seat)) { w.seated = true; const cap = W.mag + (W.chamber && w.mag > 0 ? 1 : 0), n = Math.min(cap - w.mag, w.reserve); w.mag += n; w.reserve -= n; } }
+      else if (w.reloading <= 0) {
         if (W.perShell) { if (w.reserve > 0 && w.mag < W.mag) { w.mag++; w.reserve--; if (w.mag < W.mag && w.reserve > 0) w.reloading = W.reload; } }
         else { const n = Math.min(W.mag - w.mag, w.reserve); w.mag += n; w.reserve -= n; }
       }
       if (pressed && W.perShell && w.mag > 0) w.reloading = 0;   // a shell reload can be cut short to shoot
       else return;
     }
-    if ((reload || (w.mag === 0 && (held || pressed))) && w.mag < W.mag && w.reserve > 0 && w.reloading <= 0 && !w.burstLeft) { w.reloading = W.reload; emit('reload', f, w); return; }
+    if ((reload || (w.mag === 0 && (held || pressed))) && w.mag < W.mag + (rules.sim && W.chamber && !W.perShell && w.mag > 0 ? 1 : 0) && w.reserve > 0 && w.reloading <= 0 && !w.burstLeft) { w.reloading = w.full = W.reload * (rules.sim && !W.perShell && w.mag === 0 ? SIM.emptyReload : 1); w.seated = false; emit('reload', f, w); return; }
     if (w.burstLeft > 0) { if (w.burstCool <= 0 && w.mag > 0) { fire(f, w); w.burstLeft--; w.burstCool = W.burstGap; } if (!w.mag) w.burstLeft = 0; return; }
-    if (sprinting || f.flag) return;
+    if (sprinting || f.flag || rules.sim && (f.raise < 1 || f.busy)) return;
     if ((W.auto ? held : pressed) && w.cool <= 0 && w.mag > 0) {
       w.cool = W.rate;
       if (W.burst) { w.burstLeft = W.burst; w.burstCool = 0; fire(f, w); w.burstLeft--; w.burstCool = W.burstGap; }
@@ -249,7 +303,9 @@ export function createSim(o) {
     if (by && by.team === o.team && by !== o) return;   // no friendly fire
     if (o.safeUntil > o.clock && by !== o) return;       // just back in (free for all)
     const hadShield = o.shield > 0, hp0 = o.shield + o.health;
-    const r = applyDamage(o, amount, { head, precision, kill, headKill: rules.headKill, headMul: rules.headMul });
+    const r = applyDamage(o, amount, { head, precision, kill, headKill: rules.headKill, headMul: rules.headMul, past: rules.past });
+    // Being hit knocks the sights about and lets the breath go (the realistic rules); the view is punched a little, never flashed.
+    if (rules.sim && by !== o && o.alive) { const F = SIM.flinch, a = Math.min(1, amount / 20); o.flinch = Math.min(1.5, (o.flinch || 0) + F.hit * a); if (o.k) { o.k.hitNo = (o.k.hitNo | 0) + 1; const h = hash(o.k.hitNo * 613 + o.id); o.k.rcP += F.punch * a * (.5 + h); o.k.rcY += F.punch * a * (h - .5) * 2; } }
     o.hurtThisRound = true; o.lastHurtBy = by;
     if (by && by !== o) by.damage += Math.max(0, hp0 - o.shield - o.health);
     emit('figure', 'hit', o, hadShield && !r.popped, { dir, head, amount, killed: r.killed });
@@ -362,14 +418,32 @@ export function createSim(o) {
     const mx = x - c.position.x, mz = z - c.position.z; c.position.x = x; c.position.z = z; c.aim.x += mx; c.aim.z += mz;
   }
   const ev = (...a) => { if (!game.predicting) emit(...a); };   // a page running its own movement ahead of the server says nothing
-  const blankKit = () => ({ thrust: { cool: 0, t: 0, dx: 0, dz: 0 }, pound: null, hover: 0, charge: null, sprintBlock: 0, click: 0, knock: null });
+  const blankKit = () => ({ thrust: { cool: 0, t: 0, dx: 0, dz: 0 }, pound: null, hover: 0, charge: null, sprintBlock: 0, click: 0, knock: null, rcP: 0, rcY: 0, backP: 0, backY: 0, kickAt: -9, seenP: 0, gaveP: 0, shotNo: 0, hitNo: 0, inp: { heldMask: 0, edges: 0, yaw: 0, pitch: 0, aim: false, adsT: .2, outT: .2, weight: 0, flag: false, breath: false, shaken: false } });
   function wishDir(f) {
     const h = f.in.held, fw = (h & 1 ? 1 : 0) - (h & 2 ? 1 : 0), st = (h & 8 ? 1 : 0) - (h & 4 ? 1 : 0);
     const y = f.in.yaw, fx = Math.sin(y), fz = Math.cos(y), rx = -Math.cos(y), rz = Math.sin(y);
     let dx = fx * fw + rx * st, dz = fz * fw + rz * st; const l = Math.hypot(dx, dz); if (l < .1) return [fx, fz]; return [dx / l, dz / l];
   }
+  // The realistic body (sim-walk.js): the keys go to it with what the gun in hand weighs and how fast it comes up; what
+  // it says back (stamina, lean, sights, gun up) is copied onto the fighter for the gun, the view and the bots to read.
+  function walkTick(f) {
+    const c = f.ctl, k = f.k, I = f.in, S = c.state, J = k.inp, w = f.weapons[f.slot], W = WEAPONS[w?.kind] || WEAPONS.warden;
+    let yaw = I.yaw % (Math.PI * 2); if (yaw > Math.PI) yaw -= Math.PI * 2; if (yaw < -Math.PI) yaw += Math.PI * 2;
+    J.heldMask = k.sprintBlock > 0 ? I.held & ~16 : I.held; J.edges = I.edges; I.edges = 0; J.yaw = yaw; J.pitch = I.pitch;
+    J.aim = !!I.aim && !(w && w.reloading > 0 && !w.seated); J.adsT = W.ads; J.outT = W.sprintOut; J.weight = W.weight || 0; J.flag = !!f.flag; J.breath = !!W.breath; J.shaken = (f.flinch || 0) > .25;
+    c.pace = f.pace ?? 1;
+    c.step(J, c.tick + 1);
+    if (k.knock) { c.shove(k.knock[0] * DT, k.knock[1] * DT); k.knock[0] *= .9; k.knock[1] *= .9; if (Math.hypot(k.knock[0], k.knock[1]) < .2) k.knock = null; }
+    f.x = S.x; f.y = S.y; f.z = S.z; f.yaw = yaw; f.pitch = I.pitch; f.vx = S.vx; f.vz = S.vz; f.air = !!S.air; f.crouch = S.crouch;
+    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.hold = !!S.hold;
+    f.lx = c.position.x - S.x; f.lz = c.position.z - S.z;
+    sway(f, W, S); if (!game.replaying) settle(f);   // a replay after the server's word moves the body again, not the aim
+    // A sprint (or a climb) with the magazine not yet in loses the reload.
+    if (w && w.reloading > 0 && !w.seated && !W.perShell && (S.sprint || S.mk)) { w.reloading = 0; if (!game.predicting) emit('kit', f, 'unload', 0, 0, 0); }
+  }
   function playerTick(f) {
     const c = f.ctl, k = f.k, I = f.in; if (!c) return;
+    if (c.walker) return walkTick(f);
     const pose0 = c.readPose(), m0 = c.motion.inspect(), floor0 = floorAt(L.boxes, pose0.x, pose0.z, pose0.y + .3);
     // The floor under someone standing still can go (a breakable building): the shared movement only looks when it walks.
     if (L.boxes.world && !m0.airborne && !c.parkour.active() && L.boxes.world.void(pose0.x, pose0.z, pose0.y)) c.motion.set(pose0.y - floor0, 0);
@@ -439,18 +513,18 @@ export function createSim(o) {
     const pressed = takeClick(f);
     if ((pressed || I.fire) && f.sprinting) k.sprintBlock = .35;
     k.sprintBlock -= DT;
-    if (I.melee) { I.melee = false; if (!startCharge(f)) melee(f); }
+    if (I.melee) { I.melee = false; if (!(f.busy && rules.sim) && !startCharge(f)) melee(f); }
     if (I.frag) { I.frag = false; if (!f.flag) throwFrag(f); }
     if (I.smoke) { I.smoke = false; if (!f.flag) throwFrag(f, null, 'smoke'); }
     if (I.thrust) { I.thrust = false; startThrust(f); }
     tickWeapon(f, DT, { held: I.fire, pressed, reload, sprinting: f.sprinting && !I.fire });
   }
   function startCharge(f) {   // a melee press at a sprint is a shoulder charge
-    const k = f.k; if (!(f.sprinting && !k.charge && !f.flag)) return false;
+    const k = f.k; if (rules.sim || !(f.sprinting && !k.charge && !f.flag)) return false;
     k.charge = { t: .28, dx: Math.sin(f.yaw) * 11, dz: Math.cos(f.yaw) * 11 }; f.meleeCool = 1.1; f.swing = 1; ev('kit', f, 'charge', f.x, f.y, f.z); return true;
   }
   function startThrust(f) {
-    const k = f.k; if (k.thrust.cool > 0 || f.flag) return;
+    const k = f.k; if (rules.sim || k.thrust.cool > 0 || f.flag) return;
     // rules.grounded (SHAKE IT UP): no jets. A dodge is a hard push off the ground, so it needs ground.
     if (rules.grounded) { if (f.air || f.ctl.motion.inspect().airborne) return; const [dx, dz] = wishDir(f); k.thrust = { cool: 1.3, t: .24, dx: dx * 9.5, dz: dz * 9.5 }; ev('kit', f, 'thrust', f.x, f.y, f.z); return; }
     const [dx, dz] = wishDir(f); k.thrust = { cool: 2.4, t: .2, dx: dx * 17, dz: dz * 17 }; ev('kit', f, 'thrust', f.x, f.y, f.z);
@@ -468,7 +542,7 @@ export function createSim(o) {
   }
   function swap(f, i) {
     if (f.flag || !f.weapons[i] || i === f.slot) return;
-    f.weapons[f.slot].reloading = 0; f.weapons[f.slot].burstLeft = 0; f.slot = i; f.weapons[i].cool = Math.max(f.weapons[i].cool, .35); emit('kit', f, 'swap', 0, 0, 0);
+    { const o = f.weapons[f.slot]; if (!(rules.sim && o.seated)) o.reloading = 0; else o.reloading = Math.min(o.reloading, .01); o.burstLeft = 0; } f.slot = i; f.weapons[i].cool = Math.max(f.weapons[i].cool, rules.sim ? WEAPONS[f.weapons[i].kind].draw || .35 : .35); emit('kit', f, 'swap', 0, 0, 0);
   }
 
   // ---------------------------------------------------------------- bots
@@ -480,12 +554,26 @@ export function createSim(o) {
     if (f.wantMelee) melee(f);
     if (f.wantFrag) throwFrag(f, f.wantFrag);
     if (f.wantSmoke) { throwFrag(f, f.wantSmoke, 'smoke'); f.wantSmoke = null; }
+    if (rules.sim) botHandle(f);
     tickWeapon(f, DT, { held: f.wantFire, pressed: f.wantFire, reload: f.wantReload, sprinting: false });
+    if (rules.sim) { const k = f.k, B = f.brain.B; f.pitch += k.rcP; f.yaw += k.rcY; B.kp = (B.kp || 0) + k.rcP; B.ky = (B.ky || 0) + k.rcY; k.rcP = k.rcY = 0; }
     // Swapping drops the old gun at its feet, so a bot takes one thing at a time and keeps a new gun for a while
     // (between two dropped guns it used to trade them back and forth for ever inside one tick).
     const near = game.pickups.find(p => p.ready && Math.hypot(p.x - f.x, p.z - f.z) < 1.1 && Math.abs(p.y - f.y) < 1 && (!p.dropped || f.clock > (f.swapAt || 0)));
     if (near) { const held = f.weapons[f.slot].kind; take(f, near); if (f.weapons[f.slot].kind !== held) f.swapAt = f.clock + 6; }
     const F = game.flag; if (f.wantFlag && F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.2 && Math.abs(F.y - f.y) < 1.2) grabFlag(f);
+  }
+
+  // A bot's hands under the realistic rules, the same numbers a person's body gives: the gun is down while it runs and
+  // comes up in the weapon's own time, the sights take theirs, a sprint spends breath, what the gun kicks comes back slowly.
+  function botHandle(f) {
+    const w = f.weapons[f.slot], W = WEAPONS[w.kind], B = f.brain.B, k = f.k || (f.k = blankKit()), sp = Math.hypot(f.vx, f.vz), T = SIM.stamina;
+    const running = sp > SIM.speed.jog + .7;
+    f.raise = running || f.busy ? Math.max(0, (f.raise ?? 1) - DT * 7) : Math.min(1, (f.raise ?? 1) + DT / W.sprintOut);
+    f.ads = B.target && f.raise >= 1 && !(w.reloading > 0 && !w.seated) ? Math.min(1, (f.ads || 0) + DT / W.ads) : Math.max(0, (f.ads || 0) - DT / (W.ads * .7));
+    if (running) { f.stam = Math.max(0, (f.stam ?? 100) - T.sprint * DT); f.restT = 0; } else if ((f.restT = (f.restT || 0) + DT) > T.wait) f.stam = Math.min(100, (f.stam ?? 100) + (sp < 3 ? T.rest : T.jog) * DT);
+    if (f.stam <= 0) f.spent = true; else if (f.spent && f.stam >= T.back) f.spent = false;
+    if (k.backP || k.backY) { if (f.clock - k.kickAt > SIM.recoil.wait) { const a = 1 - Math.exp(-DT * SIM.recoil.rate); k.backP -= k.backP * a; k.backY -= k.backY * a; if (Math.abs(k.backP) + Math.abs(k.backY) < 1e-4) k.backP = k.backY = 0; } }
   }
 
   // ---------------------------------------------------------------- pickups and the flag
@@ -505,7 +593,7 @@ export function createSim(o) {
         if (f.bot && WEAPONS[f.weapons[slot].kind].power) return;
         const old = f.weapons[slot];
         if (old && (old.mag || old.reserve)) addPickup(old.kind, f.x + .4, f.y, f.z + .3, { mag: old.mag, reserve: old.reserve });
-        f.weapons[slot] = { kind: p.kind, mag: p.ammo ? p.ammo.mag : W.mag, reserve: p.ammo ? p.ammo.reserve : W.reserve, cool: .3, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0 };
+        f.weapons[slot] = { kind: p.kind, mag: p.ammo ? p.ammo.mag : W.mag, reserve: p.ammo ? p.ammo.reserve : W.reserve, cool: rules.sim ? W.draw || .3 : .3, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false };
         f.slot = slot; old && (old.mag = 0);
       }
     }
@@ -527,7 +615,7 @@ export function createSim(o) {
     Object.assign(game, { fighters: [], score: [0, 0], round: 0, roundWins: [], swapped: false, side: [-1, 1], holds: baseHolds, timeIn: 0, hist: null, histAt: 0, firstBlood: false, overtime: false });
     game.grenades.length = 0; emit('pickups'); game.pickups.length = 0;   // the page takes the pictures of the old ones down
     for (const c of game.clouds) c.on = false;
-    rules = game.rules = rulesNow();
+    rules = game.rules = rulesNow(); if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99;
     if (game.practice) rules.ffa = false;   // the range is the player against three targets everywhere
     const ffa = rules.ffa, seats = ffa ? Math.min(SEATS, rules.players) : 0;
     if (ffa) Object.assign(game, { score: Array(seats).fill(0), side: Array.from({ length: seats }, (_, i) => i % 2 ? 1 : -1), boards: [], pads: [] });
@@ -537,7 +625,7 @@ export function createSim(o) {
       if (game.practice && team === 0 && i > 0) continue;
       const id = game.fighters.length, h = humans.includes(id);
       const f = makeFighter({ id, name: h ? 'YOU' : pool[k++ % pool.length], team, bot: !h, rules });
-      f.meleeCool = 0; f.slotIdx = i; f.k = blankKit(); f.in = blankInput();
+      f.meleeCool = 0; f.slotIdx = i; f.k = blankKit(); f.in = blankInput(); Object.assign(f, FRESH);
       game.fighters.push(f);
       if (f.bot) f.brain = createBrain(f, game); else if (makeController) f.ctl = makeController();
       emit('figure', 'make', f);
@@ -569,13 +657,15 @@ export function createSim(o) {
     if (rules.ffa) for (const f of game.fighters) f.alive = false;   // placed one after the other, each away from those before
     for (const f of game.fighters) {
       const sp = rules.ffa ? openSpot(f) : L.spawns[spawnTeam(f.team)][f.slotIdx];
-      Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null });
+      Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
+      if (f.bot) f.k = blankKit();
       arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
       if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
     }
     emit('round', game.round);
   }
+  const FRESH = { raise: 1, ads: 0, stam: 100, lean: 0, lx: 0, lz: 0, sy: 0, sp: 0, flinch: 0, landT: 0, busy: false, spent: false, hold: false, restT: 9 };
   function launch(f, to, dur = 1.15, arc = L.arc ?? 4.2) { const from = { x: f.x, y: f.y, z: f.z }; f.launch = { t: 0, dur, from, to, arc }; emit('launch', f); }
   function stepLaunch(f, dt) {
     const L2 = f.launch; L2.t += dt; const k = Math.min(1, L2.t / L2.dur);
@@ -695,7 +785,7 @@ export function createSim(o) {
   }
   function tickInner() {
     game.timeIn = (game.timeIn || 0) + DT;
-    for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); }
+    for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); if (f.flinch > 0) f.flinch = Math.max(0, f.flinch - DT * SIM.flinch.fade); }
     // Clouds age, and who is scoped is looked at ten times a second.
     for (let i = 0; i < CLOUDS; i++) { const c = game.clouds[i]; if (c.on && (c.age += DT) >= c.life) c.on = false; }
     if ((scopeClock += DT) >= .1) { scopeClock = 0; tickScopes(); }
@@ -706,7 +796,8 @@ export function createSim(o) {
       if (game.phaseT <= 0) {
         game.phase = 'live'; game.liveAt = game.timeIn;
         if (!rules.ffa) for (const b of L.barriers) setBarrier(b, false);   // in a free for all the launch bays stay shut
-        if (!rules.ffa) for (const f of game.fighters) { const pad = L.spawns[spawnTeam(f.team)][f.slotIdx], to = L.landings[spawnTeam(f.team)][f.slotIdx]; if (!f.bot && f.ctl) { f.x = f.ctl.position.x; f.z = f.ctl.position.z; } if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
+        if (!rules.ffa) for (const f of game.fighters) { const pad = L.spawns[spawnTeam(f.team)][f.slotIdx], to = L.landings[spawnTeam(f.team)][f.slotIdx]; if (!f.bot && f.ctl) { f.x = f.ctl.position.x; f.z = f.ctl.position.z; } if (rules.sim && !game.practice) continue;   // the realistic rules: the barrier drops and everyone walks out
+          if (Math.abs(f.x - pad.x) < 1.2 && Math.abs(f.z - pad.z) < 1.2 || f.bot) { if (f.bot) { f.x = pad.x; f.z = pad.z; } launch(f, to); } }
         if (game.practice) for (const f of game.fighters) if (f.bot) { const [x, z] = rangeSpot(f); f.launch = null; f.x = x; f.z = z; f.y = floorAt(L.boxes, x, z, 3); }
         emit('announce', 'GO'); emit('go');
       }
@@ -752,6 +843,6 @@ export function createSim(o) {
   }
 
   Object.assign(game, { los, sight, nav, holds: baseHolds, L }); bindLayout();
-  return { game, tick, predictTick, newMatch, seat, setLayout, startRound, damage, explode, throwFrag, swap, take, cone, takeClick, eyeOf, dirOf, trace, hitFighter, pushOut, smoked, sightBlocked, addCloud, blankInput, blankKit,
+  return { game, tick, predictTick, newMatch, seat, setLayout, startRound, damage, explode, throwFrag, swap, take, cone, takeClick, kick, takeRecoil, tickWeapon, eyeOf, dirOf, trace, hitFighter, pushOut, smoked, sightBlocked, addCloud, blankInput, blankKit,
     get rules() { return rules; }, rand, setSeed: s => { rng = makeRng(s); game.rng = rand; }, keepHistory: v => { game.keepHistory = v; } };
 }

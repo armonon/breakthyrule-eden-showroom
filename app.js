@@ -242,17 +242,10 @@ if(recoveringGL&&mobileDevice)renderProfile.max=Math.min(renderProfile.max,.75);
 // Layout reads belong to resize observers, not to every projected HUD label.
 const viewport={width:stage.clientWidth,height:stage.clientHeight};let shelfWidth=160;
 new ResizeObserver(entries=>{const entry=entries[0];if(entry.contentRect.width>0)shelfWidth=entry.contentRect.width;}).observe($('shelf-actions'));
-try{renderer=new T.WebGLRenderer({alpha:true,antialias:renderProfile.antialias,powerPreference:'high-performance'});}catch{fallback();return;}
-// Shader error checks read each program's log, which waits for compilation to finish there and then (seconds of
-// freeze entering a world, and a hitch each time a new material appears). ?debug turns them back on.
-renderer.debug.checkShaderErrors=/[?&]debug\b/.test(location.search);
-renderer.setPixelRatio(renderProfile.max);renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.setClearColor(0xc7d9b8,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping;renderer.toneMappingExposure=1.5;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;stage.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','Garden of Eden with a sunlit fruit tree, wildflowers, a reflective pond, stone paths and the Break Thy Rule collection in an open garden pavilion.');renderer.domElement.setAttribute('role','img');
+// The renderer and the lights are the shared engine's (eden-quality.js).
+try{renderer=window.edenCreateRenderer(T,{alpha:true,antialias:renderProfile.antialias,ratio:renderProfile.max,width:stage.clientWidth,height:stage.clientHeight,mobile:mobileDevice});}catch{fallback();return;}
+renderer.setClearColor(0xc7d9b8,0);stage.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','Garden of Eden with a sunlit fruit tree, wildflowers, a reflective pond, stone paths and the Break Thy Rule collection in an open garden pavilion.');renderer.domElement.setAttribute('role','img');
 window.showroomEnableKTX2(renderer);
-// Phones: three.js shrinks any image texture larger than maxTextureSize as it uploads it. At a phone's 1x drawing
-// ratio a 512 px map is about screen-sized, and every texture here is uncompressed RGBA (about 1.4 MB at 512 px with
-// mips, 5.6 MB at 1024, 22 MB at 2048). Eden alone was ~650 MB of WebGL memory and Beyond Eden ~2 GB, far past what
-// iOS Safari allows a tab; this cap is the largest single saving. Shadow maps are sized separately and unaffected.
-if(mobileDevice)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,512);
 window.edenBaked=window.createEdenBakedLight(T,{beyondUrl:'/assets/beyond-night/',onShadowChange:()=>{renderer.shadowMap.needsUpdate=true;}}); // before any material compiles
 const scene=new T.Scene();scene.background=null;
 // The world root never moves. Left on, its own matrix update marked every object in the scene as changed every
@@ -265,29 +258,17 @@ const smallCull=renderProfile.mobile&&!/[?&]cull=0/.test(location.search)?window
 const camera=new T.PerspectiveCamera(44,stage.clientWidth/stage.clientHeight,.05,220),aim=new T.Vector3(0,1.2,-1.4),targetAim=aim.clone(),targetPosition=new T.Vector3();
 renderer.domElement.tabIndex=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hemi=new T.HemisphereLight(0xdceffc,0x5a6538,1.35);scene.add(hemi);
-const light=new T.DirectionalLight(0xffe4ad,3.2);light.position.set(-23,19,-48);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:110});light.shadow.normalBias=.035;light.shadow.bias=-.00015;light.shadow.radius=3;scene.add(light);
-const fill=new T.DirectionalLight(0xe4edff,.35);fill.position.set(10,9,18);scene.add(fill);
+const {hemi,sun:light,fill}=window.edenLightRig(T,scene);Object.assign(light.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:110});light.shadow.radius=3;
 const lighting=createEdenLighting(T,renderer,scene,{sun:light,hemi,camera,mobile:mobileDevice});window.edenLighting=lighting;window.edenScene=scene;window.edenCamera=camera;
 const post=createEdenPost(T,renderer,scene,camera,{enabled:!mobileDevice});window.edenPost=post;window.edenFollowStyle?.(post,()=>{try{requestDraw();}catch{}});
 // Slow frames lower the pixel ratio first; still slow at the floor, the post effects step down: the realism extras
 // (wet ground, motion blur, depth of field, cloud shadows, haze, eye adaptation, air particles), then ambient occlusion,
 // then light shafts and lens flare, then bloom.
-const postSteps=[{wet:0,motionBlur:0,turnBlur:0,dof:0,clouds:0,haze:0,exposure:0,air:0},{ao:0},{rays:0,flare:0,glare:0},{bloom:0}];let postStep=0;
+const postSteps=window.edenGraphics.shed;let postStep=0;
 const quality=createAdaptiveResolution(renderer,{...renderProfile,onFloor(){shadowsGivenUp=true;if(postStep<postSteps.length){const step=postSteps[postStep++];post.set(step);if('air' in step){realism={clouds:0,dof:0};realismShown='';atmosphere?.set({dust:0,fireflies:0,cones:0,life:0});}requestDraw();}}});window.edenQuality=quality;
 // Graphics setting (PLAY menu): Low keeps laptops and phones smooth, High turns everything on. The first visit picks
 // one from the device (phones and small or low-memory machines: Low; integrated GPUs: Medium; otherwise High).
-const GRAPHICS={
- // samples: multisampling of the scene target. The temporal filter (TAA) already smooths every edge, and 4x MSAA on a
- // half-float target cost a quarter of the frame on the GPU, so only PHOTOREAL keeps it.
- // Realism extras: exposure/haze/clouds are near-free folds into the final pass; motion blur and depth of field run only
- // while sprinting or inspecting; wet ground (a half-resolution ray march) only on High and Photoreal at night.
- low:{label:'LOW',post:false,samples:0,ratio:1,shadow:1024,ao:0,bloom:0,rays:0,flare:0,glare:0,exposure:0,haze:0,clouds:0,wet:0,dof:0,motionBlur:0,air:0},
- medium:{label:'MEDIUM',post:true,samples:0,ratio:1.25,shadow:2048,ao:0,bloom:.26,rays:0,flare:.8,glare:.9,exposure:1,haze:.3,clouds:.3,wet:0,dof:.8,motionBlur:.3,air:1},
- high:{label:'HIGH',post:true,samples:0,ratio:1.5,shadow:4096,ao:.8,bloom:.26,rays:.7,flare:.8,glare:.9,photo:'lite',exposure:1,haze:.3,clouds:.3,wet:.8,dof:1,motionBlur:.4,air:1},
- // Real captured content (eden-photoreal.js), for strong GPUs. Only ever chosen by hand.
- photo:{label:'PHOTOREAL',post:true,samples:4,ratio:1.5,shadow:4096,ao:.8,bloom:.16,rays:.35,flare:.25,glare:.9,photo:'full',exposure:1,haze:.25,clouds:.3,wet:.8,dof:1,motionBlur:.4,air:1}
-};
+const GRAPHICS=window.edenGraphics.levels;   // eden-quality.js: one table for Eden, Nu Apple, Beyond Eden and the Free World
 function autoGraphics(){
  if(mobileDevice||(navigator.deviceMemory&&navigator.deviceMemory<=4))return 'low';
  try{const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info'),name=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'';if(/intel|uhd|iris|mali|adreno|powervr|swiftshader|llvmpipe/i.test(name))return 'medium';}catch{}
@@ -335,6 +316,10 @@ Promise.allSettled([garden.ready,gardenLibrary.ready]).then(()=>{
  // The Photoreal setting may already have hidden these; they still merge, for when it is switched off.
  const swapped=[garden.stones,garden.pond.lilies],shown=swapped.map(o=>o.visible);for(const o of swapped)o.visible=true;
  for(const [name,options] of [['Garden of Eden',{skip:o=>o.name==='Endless road section'||o.name==='Eden stones'||o.name==='Eden lilies'}],['Eden stones',{}],['Eden lilies',{}],['Eden amphitheater',{}],['Museum',{skip:o=>o.layers.mask===4}],['Break Thy Rule garden pavilion',{}],['Open library beside the apple tree',{skip:o=>o.userData.dynamic}]])stats[name]=mergeStaticMeshes(T,scene.getObjectByName(name),options);
+ // Things under about a hand's width are smaller than a texel of the sun's shadow map: they add a draw each time the
+ // shadows are redrawn and nothing to the picture, so they stop casting (knobs, brass fittings, small plaques).
+ {let small=0;const ball=new T.Sphere();scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||!o.castShadow||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry?.attributes?.position)return;
+   if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);if(ball.radius<.16){o.castShadow=false;small++;}});stats.smallShadows=small;}
  swapped.forEach((o,i)=>{o.visible=shown[i];});
  window.edenBatching=stats;renderer.shadowMap.needsUpdate=true;requestDraw();
 });
@@ -417,18 +402,10 @@ let roadCaption='';
 let shadowsGivenUp=false;
 // Firing ends a sprint until Shift is pressed again (combat.js cancelSprint).
 let lastTrigger=-1e9;addEventListener('pointerdown',e=>{if(e.button===0&&combat?.armed?.())lastTrigger=performance.now();},true);let sprintNow=false,sprintCut=false;addEventListener('keyup',e=>{if(e.key==='Shift')sprintCut=false;});addEventListener('keydown',e=>{if(e.key==='Shift'&&!e.repeat)sprintCut=false;});
-const BODYCAM={low:{lens:0,chroma:0,air:0,grade:0,turnBlur:0,sensor:0,block:0,flashClip:0,exposureScene:0},
- medium:{haze:.45,lens:.045,chroma:.0016,air:1,cones:1,grade:1,bloom:.42,bloomThreshold:.72,grain:.04,aoRadius:1.1,exposure:1.3,exposureUp:2.2,exposureDown:.8,exposureAuto:.38,exposureKey:.16,exposureMin:.72,exposureMax:2.3,exposureScene:18,turnBlur:.55,sensor:.03,block:.4,flashClip:.8},
- high:{haze:.5,lens:.06,chroma:.0022,air:1,cones:1,grade:1,bloom:.5,bloomThreshold:.7,grain:.04,aoRadius:1.2,exposure:1.3,exposureUp:2.2,exposureDown:.8,exposureAuto:.38,exposureKey:.16,exposureMin:.72,exposureMax:2.3,exposureScene:18,turnBlur:.7,sensor:.036,block:.5,flashClip:1}};BODYCAM.photo=BODYCAM.high;
-// The night as this camera sees it (eden-baked-light.js tune): a moonlit sky floor so shapes read about 10 m into an unlit
-// lane, a soft roll-off of bright baked light, and lamps that are small sources rather than points (no white wall a metre
-// from a lamp), and the live lamp shadows (High) dimming the baked lamp light too. Every quality level; the expedition
-// page never sets it.
-const BODYCAM_NIGHT={floor:.06,knee:.5,near:.9,shade:.7};
+const {night:BODYCAM,nightLight:BODYCAM_NIGHT,day:BODYCAM_OFF}=window.edenGraphics;
 // Live shadows from the lamps nearest you (night-district.js): desktop High only. Decided by the graphics setting alone,
 // never per frame or per world, since the number of shadowed lights is part of every material's program.
 const LAMP_SHADOWS=2;
-const BODYCAM_OFF={lens:0,chroma:0,air:0,cones:0,grade:0,aoRadius:.7,bloomThreshold:.9,exposureUp:.7,exposureDown:.7,exposureAuto:0,exposureKey:.18,exposureMin:.55,exposureMax:1.6,exposureScene:0,turnBlur:0,sensor:0,block:0,flashClip:0};
 // Body-camera switches. The chest-mounted view and free aim apply in Beyond Eden on foot in first person (not in the
 // expedition, a pocket world or the online arena). Free aim is the setting `bodycamAim` (window.edenSettings, on unless
 // set to false): off, the weapon stays centred and the crosshair returns. `chest` is a debug switch for the view alone.
@@ -473,7 +450,7 @@ function updateRealism(){const pocket=pockets?.inside(camera.position)||null,ins
  post.set(postStep>0?{exposure:0,turnBlur:0,haze:0}:beyond?(reduced?{turnBlur:0}:{}):{exposure:GRAPHICS[graphics].exposure});post.set({clouds:inside?0:realism.clouds,dof:state.view!=='free'&&state.view!=='spawn'?realism.dof:0});}
 // gradeFor(inside) is also what a doorway draws the other side with (pocket-worlds.js), so a room seen through its door
 // already has the colour it will have once you step in, and its shaders are compiled once, with the grade they keep.
-function gradeFor(inside){return inside?[T.NeutralToneMapping,.9]:[T.AgXToneMapping,worlds?.world()==='beyond'?2.25:photoreal?.level==='full'?1.8:photoreal?.active?1.65:1.5];}
+function gradeFor(inside){return inside?[T.NeutralToneMapping,.9]:[T.AgXToneMapping,window.edenGraphics.exposure[worlds?.world()==='beyond'?'night':photoreal?.level==='full'?'photo':photoreal?.active?'lite':'garden']];}
 let lutShown=1,gradeAt=0;
 function updateGrade(){const inside=!!pockets?.inside(camera.position),[tone,exposure]=gradeFor(inside);interiorGrade=inside;renderer.toneMapping=tone;renderer.toneMappingExposure=exposure;
  // The film LUT covers the whole screen, the doorway too: ease it over a third of a second so the threshold never snaps.

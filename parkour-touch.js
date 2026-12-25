@@ -14,8 +14,8 @@
  root.createParkourTouch=function({host=document.body,shown=()=>false,read=()=>null,key,crouch}){
   const GRIPS=new Set(['hang','bar','pipe','rope','zip']);
   const el=document.createElement('div');el.id='parkour-touch';el.hidden=true;el.setAttribute('aria-label','Parkour moves');
-  const make=(act,label,aria)=>{const b=document.createElement('button');b.type='button';b.className='pt-btn pt-'+act;b.dataset.act=act;b.textContent=label;b.setAttribute('aria-label',aria);b.hidden=true;el.append(b);return b;};
-  const btn={down:make('down','DOWN','Hold to climb down the wall'),kick:make('kick','KICK OFF','Kick off the wall'),letgo:make('letgo','LET GO','Let go'),hang:make('hang','HANG','Hold, then walk over the edge to hang from it')};
+  const make=(act,xb,label,aria)=>{const b=document.createElement('button');b.type='button';b.className='pt-btn pt-'+act;b.dataset.act=act;b.dataset.xb=xb;b.textContent=label;b.setAttribute('aria-label',aria);b.hidden=true;el.append(b);return b;};
+  const btn={down:make('down','RB','DOWN','Hold to climb down the wall'),kick:make('kick','A','KICK OFF','Kick off the wall'),letgo:make('letgo','B','LET GO','Let go'),hang:make('hang','B','HANG','Hold, then walk over the edge to hang from it')};
   const hostNow=()=>(typeof host==='function'?host():host)||document.body;hostNow().append(el);
   const ends=new Map(),timers=new Set();let mode=null,on=false;
   const later=(fn,ms)=>{const t=setTimeout(()=>{timers.delete(t);fn();},ms);timers.add(t);};

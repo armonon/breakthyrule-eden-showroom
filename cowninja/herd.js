@@ -181,7 +181,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     return near ? best : null;
   }
 
-  function update(dt, wallTime, focus = null) {
+  function update(dt, wallTime, focus = null, eye = null) {   // eye: where the camera is (detail that cannot be seen from there is left out)
     // The herd keeps its own clock (game time from its own steps), so a pause or a test harness can't skew its timers.
     clock += dt; frameNo++; const time = clock;
     if (navDirty) { nav.rebuild(); navDirty = false; field = null; }
@@ -326,6 +326,8 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       c.gait += dt * (.5 + c.speed * .19) * moving;
       c.model.group.position.set(c.p.x, Math.abs(Math.sin(c.gait * Math.PI * 2)) * .05 * run, c.p.z); c.model.group.rotation.y = -c.yaw; c.model.group.rotation.z = -c.turn * .12 * run;
       const far = focus ? Math.hypot(c.p.x - focus.x, c.p.z - focus.z) : 0, grp = c.model.group; grp.visible = far < SEEN;
+      // The eyes are a mesh of their own, a few centimetres across: beyond 45 m of the camera they are less than a pixel.
+      if (c.model.eyes?.length) { const ex = eye ? c.p.x - eye.x : 0, ez = eye ? c.p.z - eye.z : 0, shown = eye ? ex * ex + ez * ez < 2025 : far < 45; for (const m of c.model.eyes) m.visible = shown; }
       // Far off (not animated), a cow's matrices are brought up to date every fourth frame, staggered across the herd.
       grp.matrixWorldAutoUpdate = far < 70; if (far >= 70 && grp.visible && (frameNo + c.slot) % 4 === 0) grp.updateMatrixWorld(true);
       if (far < 70) animateCow(c.model, { gait: c.gait, run, moving, charge: charging && c.state === 'free' ? 1 : 0, time: time + c.slot * 1.7, graze: graze * (1 - moving), turn: c.turn || 0, recoil: c.stun > 0 && c.hitGate ? Math.sin(Math.min(1, c.stun / H.bounceStun) * Math.PI) : 0, toss: c.state === 'penned' && Math.sin(time * .7 + c.slot * 3.1) > .985 ? 1 : 0, stumble: c.flee && time < c.flee.until && c.speed > 3 ? Math.max(0, Math.sin(time * 5 + c.slot)) * .5 : 0 });
