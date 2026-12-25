@@ -188,3 +188,16 @@ html body.silkroad-product .product-page{min-height:720px}
 /* How we operate sits at the top of a garment's page (owner's choice), between the breadcrumb and the garment. */
 html body.silkroad-product .studio-postcard-stack.studio-process-top { width:calc(100% - 64px);max-width:1376px;margin:6px auto 22px;transform:none; }
 @media(max-width:560px){html body.silkroad-product .studio-postcard-stack.studio-process-top{width:calc(100% - 32px)}}
+
+/* Phones: the piece, its price and the next step at the foot of the screen (mountBuyBar in product-studio.mjs). */
+html body.silkroad-product .studio-buybar { display:none; }
+@media(max-width:900px){
+ html body.silkroad-product .studio-buybar { position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#11120f;border-top:1px solid #6f7b52;color:#f4f3ed;transition:transform .2s; }
+ html body.silkroad-product .studio-buybar > div { min-width:0;display:grid;gap:2px; }
+ html body.silkroad-product .studio-buybar-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/1.3 'DM Sans',sans-serif; }
+ html body.silkroad-product .studio-buybar strong { font:700 16px/1.2 'Courier New',monospace;color:#d8df6b; }
+ html body.silkroad-product .studio-buybar .studio-save { flex:none;min-height:46px;padding:0 20px;border:1px solid #d8df6b;border-radius:0;background:#b9c46a!important;color:#11120f!important;font:700 14px/1.2 'Courier New',monospace!important;box-shadow:none; }
+ html body.silkroad-product .studio-buybar .studio-save:disabled { opacity:.6; }
+ html body.silkroad-product .studio-buybar.is-away,html body.silkroad-product.graphics-editing .studio-buybar { transform:translateY(110%);visibility:hidden; }
+}
+@media(prefers-reduced-motion:reduce){html body.silkroad-product .studio-buybar{transition:none}}
