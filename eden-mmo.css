@@ -89,3 +89,15 @@ body.eden-mobile-explore :is(.em-brand,.em-top-actions button){background:linear
 body.eden-mobile-explore .em-brand strong{font-family:var(--mmo-serif)!important;font-weight:400!important;color:var(--mmo-gold-hi)!important;text-shadow:0 2px 0 #000,0 0 10px rgb(201 162 74 / .35)!important}
 body.eden-mobile-explore .em-brand small{color:var(--mmo-green-dim)!important;font-family:var(--mmo-mono)!important}
 body.eden-mobile-explore .em-top-actions button:active{color:var(--mmo-green)!important;border-color:var(--mmo-green)!important}
+/* Settings: one dark well behind each set of switches (they sat on the old white card), names and notes large enough to
+   read, 44 px to press on a touch screen, and the narrow screen's sticky header in the menu's own stone. */
+@media(max-width:700px){:is(#play-menu,#controls-card) header{background:linear-gradient(#2b2519,#1a170f)!important;border-bottom:1px solid var(--mmo-bronze)!important}}
+#play-menu :is(.ps-choice,.play-graphics-options){background:#0f0d08!important;border:1px solid var(--mmo-bronze-dk,#4a3a1c)!important;border-radius:6px!important;padding:3px!important;gap:3px}
+#play-menu :is(.ps-choice button,.play-graphics-options button){min-height:32px;padding:0 13px!important;font-size:13px!important}
+#play-menu .ps-select{background:linear-gradient(var(--mmo-stone-3),var(--mmo-stone-2))!important;color:var(--mmo-parch)!important;border:1px solid var(--mmo-bronze)!important;min-height:36px;font-size:14px!important}
+#play-menu .ps-row{font-size:13px;letter-spacing:.06em}#play-menu .ps-row output{font-size:14px}
+#play-menu :is(.play-settings-grid small,.play-graphics small){font-size:13px!important;line-height:1.45;letter-spacing:.02em;text-transform:none!important}
+#play-menu .ps-reset{min-height:36px;padding:0 18px;font-size:13px!important}
+@media(pointer:coarse){#play-menu :is(.ps-choice button,.play-graphics-options button,.ps-select,.ps-reset){min-height:44px}#play-menu .ps-row input[type=range]{height:36px;margin:0}}
+/* A narrow screen: the value stands beside its name, the slider runs under both. */
+@media(max-width:560px){#play-menu .ps-row input[type=range]{order:3}}

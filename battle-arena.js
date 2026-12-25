@@ -1018,7 +1018,7 @@
     <div class="ar-announce"></div><div class="ar-page-note" role="status" aria-live="assertive"><i aria-hidden="true"></i><div><small></small><strong></strong><span></span></div></div><div class="ar-blood" aria-hidden="true"><i></i></div><div class="ar-pages" aria-live="polite"></div><div class="ar-power"></div><div class="ar-power-glow" aria-hidden="true"></div>
     <div class="ar-prompt"><kbd>F</kbd><span></span></div>
     <div class="ar-cash"><b></b><button class="ar-market-btn" type="button">BUY <kbd>M</kbd></button><span class="ar-cash-pop"></span></div>
-    <div class="ar-market" hidden role="dialog" aria-label="Black market"><h3>BLACK MARKET</h3><p class="ar-market-cash"></p><div class="ar-market-list"></div><button class="ar-market-close" type="button">CLOSE</button></div>
+    <div class="ar-market" hidden role="dialog" aria-label="Black market"><header><h3>Black Market</h3><p class="ar-market-cash"></p><button class="ar-market-close" type="button" aria-label="Close the market">×</button></header><p class="ar-market-poor" hidden>Take down enemies to win cash.</p><div class="ar-market-list"></div></div>
     <div class="ar-vitals"><div class="ar-shimmer"></div><div class="ar-bar ar-shield"><i></i><span></span></div><div class="ar-bar ar-armor"><i></i><span></span></div><div class="ar-bar ar-hp"><i></i><span></span></div><div class="ar-heals"></div><div class="ar-heal-progress"><i></i></div></div>
     <div class="ar-end" hidden><div class="ar-end-card"><span class="ar-end-kicker"></span><h2></h2><p class="ar-end-stats"></p><div class="ar-loadout"></div><div class="ar-end-actions"><button class="ar-again">PLAY AGAIN</button><button class="ar-leave">LEAVE ARENA</button></div></div></div>
     <button class="ar-exit" title="Leave the arena">LEAVE</button>`;
@@ -1030,7 +1030,8 @@
    q('.ar-market-list').innerHTML=MARKET.map(m=>`<button type="button" data-id="${m.id}"><b>${m.label}</b><span>${window.EdenWallet?.format(m.price)||'$'+m.price}</span></button>`).join('');
    q('.ar-market-list').onclick=e=>{const btn=e.target.closest('button[data-id]');if(btn)buy(btn.dataset.id);};
    const showCash=()=>{const W2=window.EdenWallet;if(!W2)return;text('.ar-cash b',W2.format(W2.get()));text('.ar-market-cash','CASH '+W2.format(W2.get()));
-    for(const btn of q('.ar-market-list').querySelectorAll('button'))btn.disabled=MARKET.find(m=>m.id===btn.dataset.id).price>W2.get();};
+    for(const btn of q('.ar-market-list').querySelectorAll('button'))btn.disabled=MARKET.find(m=>m.id===btn.dataset.id).price>W2.get();
+    q('.ar-market-poor').hidden=MARKET.some(m=>m.price<=W2.get());};
    window.EdenWallet?.onChange(showCash);let popT=0;q('.ar-leave').onclick=q('.ar-exit').onclick=()=>exit();
    let toastT=0,annT=0,pageT=0,lastMap=-Infinity;const map=q('.ar-map').getContext('2d');
    const toMap=(x,z)=>[(x-B[0])/(B[1]-B[0])*180,(z-B[2])/(B[3]-B[2])*160];

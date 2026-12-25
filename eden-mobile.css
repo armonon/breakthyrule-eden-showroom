@@ -105,3 +105,12 @@ body.eden-mobile-explore :is(#npc-prompt,#music-prompt,#door-prompt,#retry-rack)
 body.eden-mobile-explore:is(.eden-mobile-fight,:has(#eden-bout:not([hidden]))) :is(#npc-prompt,#music-prompt){display:none!important}
 body.fight-night #eden-mobile-hud :is(.em-tip,.em-feedback,.em-place){display:none}
 body.eden-mobile-explore.fight-night #fight-hud{top:calc(118px + env(safe-area-inset-top))}
+/* The menu's lettering: names 16, notes 13, headings 12 (they were 12, 10 and 11), cards no taller for it.
+   On its side the header is one low line, so two whole rows of places show under it. */
+#eden-mobile-menu .em-menu-body button{font-size:14px;line-height:1.3;padding:10px 12px}
+#eden-mobile-menu .em-menu-body button strong{font-size:16px;line-height:1.2}
+#eden-mobile-menu .em-menu-body button small{font-size:13px;line-height:1.3}
+#eden-mobile-menu .em-destinations button{align-content:center;min-height:68px}
+#eden-mobile-menu .em-menu-body h3{font-size:12px}
+@media(max-height:500px) and (orientation:landscape){#eden-mobile-menu{width:min(100%,680px);max-height:calc(100svh - 12px)}#eden-mobile-menu header{padding:8px 22px}#eden-mobile-menu header small{display:none}#eden-mobile-menu h2{margin:0;font-size:24px}#eden-mobile-menu .em-destinations button{min-height:60px}}
+#eden-mobile-menu .em-how p{font-size:13px;line-height:1.55}#eden-mobile-menu .em-home{font-size:14px;padding:14px 0}
