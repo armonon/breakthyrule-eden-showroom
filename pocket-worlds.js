@@ -84,7 +84,7 @@ window.createPocketWorlds=function createPocketWorlds(T,scene,renderer,camera){
  }
  const rect=(x0,x1,z0,z1)=>[x0,x1,z0,z1],within=(p,r)=>p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3];
 
- const CROP=!/[?&]portalcrop=0\b/.test(location.search); // ?portalcrop=0 draws the whole screen behind every doorway (A/B)
+ const CROP=!/[?&]portalcrop=0\b/.test(typeof location==='undefined'?'':location.search); // ?portalcrop=0 draws the whole screen behind every doorway (A/B)
  const places=[],compact=matchMedia('(max-width:700px), (pointer:coarse)').matches;
  // position/rotation: the doorway in the garden. offset: where its world is built (its floor ends up at y = 0).
  // width/height: the opening. beyond/behind: how far the real and far tunnels run past the threshold.
