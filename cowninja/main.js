@@ -59,6 +59,16 @@ async function boot() {
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x10151a); scene.fog = new THREE.FogExp2(0x12171c, .011);
   const camera = new THREE.PerspectiveCamera(62, container.clientWidth / container.clientHeight, .1, matchMedia?.('(pointer: coarse)').matches && STYLE === 'photo' ? 190 : 320);
+  // Phones: a thing about four pixels across or less (a shackle, a tag, a box far off) costs a whole draw and is not seen. It is
+  // left out inside the frustum test, as Eden does (eden-quality.js createSmallCull); bodies are always drawn.
+  if (matchMedia?.('(pointer: coarse)').matches) {
+    const proto = THREE.Frustum.prototype, base = proto.intersectsObject, at = new THREE.Vector3(), K2 = .006 * .006;
+    proto.intersectsObject = function (o) {
+      if (!base.call(this, o)) return false; if (o.isSkinnedMesh || !o.geometry) return true;
+      const g = o.isInstancedMesh ? o : o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+      return r * r >= K2 * at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceToSquared(camera.position);
+    };
+  }
   // The main game's character scripts take three as an argument; some of its helpers also look for the global.
   window.THREE ||= THREE;
   status.textContent = 'Loading the yard…';
