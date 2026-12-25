@@ -19,11 +19,13 @@
 // real and fake tricks, one demigod at a time, pickpockets and car thieves the cops catch, hustlers selling fake cures,
 // the homeless in doorways (the kind take them in), two gangs that each hold a block, an elected mayor. Stage 3, a city
 // that changes: businesses open and close in the lit shopfronts; discoveries make ages (more neon, trams, new cars,
-// new clothes) and the city grows denser, never bigger. Stage 4, the city remembers players: what a player does is seen
+// new clothes) and the city grows denser, never bigger; its people build on the empty lots, corners and flat roofs
+// (nu-apple-works.js: houses that gain storeys, gangs' clubhouses, shrines, bandstands, stalls, tram stops, roof gardens),
+// paid for out of the rent. Stage 4, the city remembers players: what a player does is seen
 // by witnesses, told to friends, reported to the cops, and every block keeps its own opinion of every player.
 // Everything here is original: names, gangs, tricks, cures and businesses are made up for this game.
 (function(root){
- const Brain=root.NpcBrain;
+ const Brain=root.NpcBrain,Works=root.NuAppleWorks;
  const VERSION=1,HOUR=150,START_HOUR=18;
  const clamp=(n,l=0,h=100)=>n<l?l:n>h?h:n,dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
 
@@ -126,9 +128,10 @@
  // ------------------------------------------------------------------ the city
  function create({seed=1,saved=null,walk,layout,people=118}={}){
   const grid=makeGrid(walk.cells?walk:decodeWalk(walk));
-  const LM=(layout.landmarks||[]).map(s=>({...s,use:USE[s.id]||'homes'}));
+  const LM=(layout.landmarks||[]).map(s=>({...s,use:USE[s.id]||'homes'})),houses=new Map();// houses: the ones residents built, by 'work-<id>'
   const S=saved?restore(saved):{version:VERSION,seed,rng:(seed*2654435761>>>0)||7,t:0,next:1,residents:[],shops:[],news:[],players:{},wanted:{},alerts:[],
    know:0,finds:[],era:0,mayor:null,election:null,demigod:null,gangs:{},preacher:null,day:0,target:people,shows:[],base:people,stats:{born:0,arrived:0,left:0,died:0,jailed:0,taken:0,opened:0,closed:0,stolen:0,exposed:0}};
+  S.works??=!saved?[]:Works.plan((S.t/HOUR+START_HOUR)/24).map(w=>({...w,done:w.t1<=(S.t/HOUR+START_HOUR)/24}));S.fund??=0;S.lastWork??=0;S.nextWork??=100;
   S.later??=0;S.times??={kind:'steady',until:0};
   const rnd=()=>{S.rng=(Math.imul(S.rng,1664525)+1013904223)>>>0;return S.rng/4294967296;};
   const pick=a=>a[Math.floor(rnd()*a.length)],between=(a,b)=>a+rnd()*(b-a);
@@ -139,7 +142,7 @@
   const spotOf=(x,z,road=false)=>{const i=grid.snap(x,z,road);return i<0?{x,z}:{x:grid.cx(i),z:grid.cz(i)};};
   for(const s of LM){s.front=spotOf(s.x,s.z+s.d/2+1.2);s.back=spotOf(s.x,s.z-s.d/2-1.2);s.homes=s.use==='order'?0:Math.max(4,Math.round(s.w*s.d/34));
    s.corners=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([a,b])=>spotOf(s.x+a*(s.w/2+2),s.z+b*(s.d/2+2)));}
-  const lm=id=>LM.find(s=>s.id===id)||LM[0];const bn=b=>String(b.name).replace(/^The /,'');// "on the Hotel block", not "on the The Hotel block"
+  const lm=id=>houses.get(id)||LM.find(s=>s.id===id)||LM[0];const bn=b=>String(b.name).replace(/^The /,'');// "on the Hotel block", not "on the The Hotel block"
   const useOf=u=>LM.find(s=>s.use===u)||LM[0];
   const blockOf=(x,z)=>{let best=LM[0],bd=1e9;for(const s of LM){const d=dist(x,z,s.x,s.z);if(d<bd){bd=d;best=s;}}return best;};
   // the shop fronts, in the same bays nu-apple-life.js uses, chosen the same way for everybody
@@ -150,7 +153,7 @@
    for(const sp of all){const k=sp.lm+sp.side;if((per.get(k)||0)>=2||shopSpots.length>=22)continue;if(shopSpots.some(o=>o.lm===sp.lm&&o.side===sp.side&&Math.abs(o.z-sp.z)<4))continue;per.set(k,(per.get(k)||0)+1);delete sp.h;shopSpots.push(sp);}}
   const pitches=[spotOf(PLAZA.x+6,PLAZA.z-4),spotOf(COMMONS.x-13,COMMONS.z),spotOf(COMMONS.x+13,COMMONS.z-3),spotOf(lm('playhouse').x,lm('playhouse').z+lm('playhouse').d/2+3)];
   const streets=[];for(let i=0;i<grid.cells.length;i+=37)if(grid.cells[i]===1)streets.push(i);
-  const anyStreet=()=>{const i=pick(streets);return {x:grid.cx(i),z:grid.cz(i)};};
+  const anyStreet=()=>{let i=pick(streets);for(let k=0;k<8&&!grid.open(i);k++)i=pick(streets);return {x:grid.cx(i),z:grid.cz(i)};};
   const doorways=LM.filter(s=>['chapel','shrine','theatre','hall'].includes(s.use)||s.id==='vibiana').flatMap(s=>[s.front,s.back]);
 
   // ------------------------------------------------------------------ people
@@ -161,7 +164,7 @@
   function bond(a,b,d){if(!a||!b||a===b)return;for(const [x,y] of [[a,b],[b,a]]){const v=clamp((x.friends[y.id]||0)+d,-100,100);if(Math.abs(v)<1)delete x.friends[y.id];else x.friends[y.id]=v;
    const ids=Object.keys(x.friends);if(ids.length>12){ids.sort((p,q)=>Math.abs(x.friends[p])-Math.abs(x.friends[q]));delete x.friends[ids[0]];}}}
   function homeFor(r){const counts=new Map();for(const o of S.residents)if(o.home)counts.set(o.home,(counts.get(o.home)||0)+1);
-   const room=LM.filter(s=>s.homes+Math.min(S.era,5)*1.5>(counts.get(s.id)||0));return room.length?pick(room).id:null;}
+   const room=[...LM,...houses.values()].filter(s=>s.homes+(s.built?0:Math.min(S.era,5)*1.5)>(counts.get(s.id)||0));return room.length?pick(room).id:null;}
   function makeResident({job=null,life=null,home,age}={}){
    const sex=rnd()<.5?'f':'m',traits=[];while(traits.length<2){const t=pick(TRAITS);if(!traits.includes(t)&&!APART.some(([a,b])=>(t===a&&traits.includes(b))||(t===b&&traits.includes(a))))traits.push(t);}
    let first=pick(FIRST[sex]),last=pick(LAST);for(let k=0;k<12&&S.residents.some(o=>o.first===first&&o.last===last);k++){first=pick(FIRST[sex]);last=pick(LAST);}// nobody shares a whole name
@@ -188,6 +191,53 @@
   function leave(r){r.inside=false;}
   const face=(r,x,z)=>{r.yaw=Math.atan2(x-r.x,z-r.z);};
 
+  // ------------------------------------------------------------------ what the residents build (nu-apple-works.js)
+  const now=()=>(S.t/HOUR+START_HOUR)/24,taken=new Set();// taken: the works whose ground is closed to walkers
+  const wordOf=w=>w.name||Works.KINDS[w.kind].word;
+  const placeOf=w=>{const s=Works.site(w.site);return s.lm?`the roof of the ${bn(lm(s.lm))}`:`the ${bn(blockOf(s.x,s.z))} block`;};
+  // Where the builders of the work under way stand: round the lot, or in at the door of the building under the roof.
+  function site(){const w=S.works.find(w=>!w.done);if(!w)return null;const s=Works.site(w.site);if(s.lm)return {w,roof:true,stand:lm(s.lm).front,x:s.x,z:s.z};
+   return {w,x:s.x,z:s.z,around:[[1,.3],[-1,-.2],[.3,1],[-.4,-1]].map(([a,b])=>spotOf(s.x+a*(s.w/2+1),s.z+b*(s.d/2+1)))};}
+  // A work on the ground closes the cells it stands on; whoever is standing there steps aside.
+  function stand(w){const s=Works.site(w.site);if(s.lm||taken.has(w.id))return;taken.add(w.id);
+   for(let x=Math.floor(s.x-s.w/2);x<s.x+s.w/2;x++)for(let z=Math.floor(s.z-s.d/2);z<s.z+s.d/2;z++){const i=grid.cellOf(x+.5,z+.5);if(i>=0)grid.cells[i]=0;}
+   for(const r of S.residents)if(!r.inside&&Math.abs(r.x-s.x)<s.w/2+.6&&Math.abs(r.z-s.z)<s.d/2+.6){const p=spotOf(r.x,r.z);r.x=p.x;r.z=p.z;}
+   cache.clear();for(const r of S.residents)if(r.goal&&!r.wait){r.path=null;r.pi=0;r.wait=true;if(!queue.includes(r))queue.push(r);}}// everybody under way plans again
+  // A finished house has rooms to let.
+  function letRooms(w){if(w.kind!=='townhouse'||!w.done&&w.level<2)return;const s=Works.site(w.site),f=[Math.sin(s.face),Math.cos(s.face)],out=(Math.abs(f[0])>.5?s.w:s.d)/2+1.2;
+   houses.set('work-'+w.id,{id:'work-'+w.id,name:w.name||'New House',x:s.x,z:s.z,w:s.w,d:s.d,use:'homes',built:true,homes:3*(w.done?w.level:w.level-1),front:spotOf(s.x+f[0]*out,s.z+f[1]*out),back:spotOf(s.x-f[0]*out,s.z-f[1]*out),corners:[spotOf(s.x+f[0]*out,s.z+f[1]*out)]});}
+  // Who wants what: every kind has people behind it, and a reason they would give.
+  function wishes(){const n=k=>S.works.filter(w=>w.kind===k).length,out=[],add=(weight,kind,by,name,why,who=null)=>{if(by&&weight>0&&S.era>=Works.KINDS[kind].era)out.push({weight,kind,by,name,why,who});};
+   const some=f=>{const l=S.residents.filter(r=>!r.jail&&!r.hosp&&f(r));return l.length?pick(l):null;};
+   const roofless=S.residents.filter(r=>r.life==='homeless').length,founder=some(r=>r.age>=30&&r.job!=='none'&&!r.life&&(has(r,'diligent')||has(r,'generous')||has(r,'proud')));
+   add(3+roofless,'townhouse',founder,founder&&founder.last+' House',roofless>2?`so ${roofless} people sleeping out can have a door of their own`:'because every room in the city is let');
+   for(const g of Object.values(S.gangs)){const m=S.residents.filter(r=>r.gang===g.id);if(m.length>3&&!S.works.some(w=>w.who===g.id))add(4,'clubhouse',m.sort((a,b)=>b.fame-a.fame)[0],`${cap(g.name)}' clubhouse`,'to have somewhere to meet out of the rain',g.id);}
+   if(n('shrine')<1+Math.floor(monks().length/3)){const m=monks();add(3,'shrine',m[0],'Shrine of the quiet order','for anyone who wants a minute of silence');}
+   {const m=some(r=>r.job==='musician');add(3-n('bandstand'),'bandstand',m,m&&m.first+"'s bandstand",'so there is music without standing in the road');}
+   {const m=some(r=>(r.job==='none'||r.job==='newsvendor'||r.job==='retired')&&!r.life&&!has(r,'lazy')),v=Works.STALLS.find((k,i)=>!S.works.some(w=>w.kind==='stall'&&w.style%4===i));add(4-n('stall'),'stall',m,m&&v&&`${m.last}'s ${v} stall`,'to earn a living from it',v?'stall:'+Works.STALLS.indexOf(v):null);}
+   if(S.finds.includes('tram')){const m=some(r=>r.job==='clerk'||r.job==='driver');add(3-n('tramstop'),'tramstop',m,'Tram stop','so nobody waits for the tram in the wet');}
+   {const m=some(r=>r.home&&!r.life&&(has(r,'kind')||has(r,'curious')||r.age>60));add(4+(S.later>6?3:0),'garden',m,m&&m.first+"'s roof garden",'because nothing green grew up there');}
+   return out;}
+  function works(d){
+   for(const w of S.works)if(!w.done&&now()>=w.t1){w.done=true;letRooms(w);const by=byId.get(w.by);if(by){by.fame=clamp(by.fame+8);remember(by,`finished ${wordOf(w)} on ${placeOf(w)}`,8);}
+     for(const r of S.residents.filter(r=>r.job==='builder').slice(0,2))remember(r,`put the last piece on ${wordOf(w)}`,5);note(`${cap(wordOf(w))} on ${placeOf(w)} is finished${w.level>1?', and bigger than before':''}.`,'building');}
+   if(S.works.some(w=>!w.done)||d-S.lastWork<Works.EVERY-1||S.times.kind==='bust')return;
+   const list=wishes().map(q=>({...q,sites:Works.SITES.filter(s=>Works.KINDS[q.kind].sizes.includes(s.size)&&!S.works.some(w=>w.site===s.id))})),open=list.filter(q=>q.sites.length&&S.fund>=Works.KINDS[q.kind].cost);
+   const start=(w,by,text)=>{S.lastWork=d;S.fund-=Works.KINDS[w.kind].cost;w.t0=now();w.t1=w.t0+Works.KINDS[w.kind].days;w.done=false;stand(w);S.stats.built=(S.stats.built||0)+1;if(by){by.fame=clamp(by.fame+5);remember(by,`started building ${wordOf(w)} on ${placeOf(w)}`,6);}note(text,'building');};
+   if(open.length){let k=rnd()*open.reduce((a,q)=>a+q.weight,0),q=open[0];for(const o of open){q=o;k-=o.weight;if(k<=0)break;}
+    const s=pick(q.sites),stall=/^stall:/.test(q.who||''),w={id:S.nextWork++,site:s.id,kind:q.kind,style:stall?+q.who.slice(6):q.who==='halfmoons'?1:q.who?0:Math.floor(rnd()*12),level:1,by:q.by.id,name:q.name,who:stall?null:q.who};S.works.push(w);
+    start(w,q.by,`${nameOf(q.by)} has started building ${stall||q.kind==='tramstop'?Works.KINDS[q.kind].word:cap(q.name)} on ${placeOf(w)}, ${q.why}.`);return;}
+   if(list.some(q=>q.sites.length))return;// something is wanted and there is room for it: the fund saves up
+   const more=S.works.filter(w=>w.level<Works.KINDS[w.kind].levels&&S.fund>=Works.KINDS[w.kind].cost);
+   if(more.length){const w=pick(more),by=byId.get(w.by);w.level++;start(w,by,`${cap(wordOf(w))} on ${placeOf(w)} is getting ${w.kind==='garden'?'a greenhouse':'another storey'}.`);letRooms(w);return;}
+   // everything stands: now and then the oldest small thing makes way for a new one
+   if(d-S.lastWork>=12){const old=S.works.filter(w=>['yard','corner'].includes(Works.site(w.site).size)&&S.fund>=Works.KINDS[w.kind].cost).sort((a,b)=>a.t0-b.t0)[0];if(!old)return;const was=wordOf(old);
+    if(old.kind!=='stall')old.style=(old.style+1)%12;start(old,byId.get(old.by),`${cap(was)} on ${placeOf(old)} has been taken down, to be built again better.`);}}
+  // A city that was here before its people could build starts with what the timetable says; each work gets somebody.
+  for(const w of S.works){if(w.by==null&&S.residents.length){const by=pick(S.residents);w.by=by.id;const g=w.kind==='clubhouse'&&Object.values(S.gangs)[w.style%2];if(g)w.who=g.id;
+    w.name=g?`${g.name[0].toUpperCase()+g.name.slice(1)}' clubhouse`:w.kind==='townhouse'?by.last+' House':w.kind==='garden'?by.first+"'s roof garden":w.kind==='stall'?`${by.last}'s ${Works.STALLS[w.style%4]} stall`:w.kind==='bandstand'?by.first+"'s bandstand":w.kind==='shrine'?'Shrine of the quiet order':'Tram stop';}
+   S.nextWork=Math.max(S.nextWork,w.id+1);stand(w);letRooms(w);}
+
   // ------------------------------------------------------------------ work
   function workplace(r){const J=JOBS[r.job];if(!J?.at)return null;
    switch(J.at){
@@ -196,7 +246,7 @@
     case 'pitch':return {...pitches[r.id%pitches.length],pose:P.clap};case 'corner':{const s=LM[r.id%LM.length];return {...s.corners[r.id%4],pose:P.call};}
     case 'carpark':return {...spotOf(CARPARK.x+(r.id%5)*2-4,CARPARK.z+2),pose:P.work};
     case 'pulpit':return {...spotOf(PULPIT.x,PULPIT.z),pose:P.preach,face:{x:PULPIT.x+5,z:PULPIT.z}};
-    case 'build':{const s=S.shops.find(s=>s.fitting);return s?{...s.stand,pose:P.work,face:s}:{...useOf('workshop').front,inside:true};}
+    case 'build':{const on=site();if(on)return on.roof?{...on.stand,inside:true}:{...on.around[r.id%on.around.length],pose:P.work,face:on};const s=S.shops.find(s=>s.fitting);return s?{...s.stand,pose:P.work,face:s}:{...useOf('workshop').front,inside:true};}
     default:{const s=useOf(J.at);return {...s.front,inside:true};}}}
   function earn(r,dtH){const J=JOBS[r.job];r.money+=J.wage*dtH;}
 
@@ -383,7 +433,8 @@
    for(const r of [...S.residents]){r.age+=1;if(r.age>84&&rnd()<.12){remove(r,`${nameOf(r)} died in ${r.sex==='f'?'her':'his'} sleep, at ${r.age}.`,'died');continue;}
     if(r.money<-60&&rnd()<.3&&r.life!=='homeless'&&r.life!=='monk'){r.life='homeless';r.home=null;remember(r,'lost my rent and my room',-9);note(`${nameOf(r)} lost ${r.sex==='f'?'her':'his'} room and sleeps out now.`,'life');}
     // rent
-    if(r.home&&r.life!=='monk')r.money-=6;}
+    if(r.home&&r.life!=='monk'){r.money-=6;S.fund=Math.min(2000,S.fund+1.2);}}// a part of every rent goes to what the city builds next
+   works(d);
    // newcomers keep the city at its size; it grows denser with each age
    S.target=(S.base||118)+Math.min(S.era,5)*10;
    while(S.residents.length<S.target){const job=wantedJob();const r=addResident({job,age:Math.round(between(18,40))});S.stats.arrived++;note(`${nameOf(r)} came to Nu Apple${JOBS[job]?.at?' to work as a '+JOBS[job].name:''}.`,'people');if(rnd()<.6)break;}
@@ -476,7 +527,7 @@
    const ids=Object.keys(S.players);if(ids.length>600){ids.sort((a,b)=>(S.players[a].lastT||0)-(S.players[b].lastT||0));for(const id of ids.slice(0,100)){delete S.players[id];delete S.wanted[id];for(const r of S.residents)delete r.op[id];}}
    return {ok:true,witnesses:seen.length,wanted:+(S.wanted[pid]||0).toFixed(2)};}
   function view(pid){pid=String(pid||'');const P_=S.players[pid];if(!P_)return null;
-   const blocks={},sum={};for(const r of S.residents){const v=r.op[pid];if(v==null)continue;const b=r.home?lm(r.home).id:blockOf(r.x,r.z).id;blocks[b]=(blocks[b]||0)+v;sum[b]=(sum[b]||0)+1;}
+   const blocks={},sum={};for(const r of S.residents){const v=r.op[pid];if(v==null)continue;const b=r.home&&!houses.has(r.home)?lm(r.home).id:blockOf(r.x,r.z).id;blocks[b]=(blocks[b]||0)+v;sum[b]=(sum[b]||0)+1;}
    for(const b in blocks)blocks[b]=Math.round(blocks[b]/Math.max(3,sum[b]));
    const people={};for(const r of S.residents)if(r.op[pid]&&Math.abs(r.op[pid])>=5)people[r.id]=Math.round(r.op[pid]);
    return {name:P_.name,wanted:+(S.wanted[pid]||0).toFixed(2),blocks,people,crimes:P_.crimes,kind:P_.kind};}
@@ -540,7 +591,7 @@
   const ordinal=n=>['','','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][n]||n+'th';
   function laterName(){const l=S.later-1,r=Math.floor(l/LATER.length)+1,n=LATER[l%LATER.length];return r>1?`${n}, the ${ordinal(r)}`:n;}
   const eraName=()=>S.later>0?laterName():ERAS[S.era].name;
-  function full(){return {version:VERSION,era:S.era,eraName:eraName(),later:S.later,times:S.times.kind,finds:S.finds.slice(),know:Math.round(S.know),day:day(),
+  function full(){return {version:VERSION,era:S.era,eraName:eraName(),later:S.later,times:S.times.kind,finds:S.finds.slice(),know:Math.round(S.know),day:day(),works:S.works.map(w=>({id:w.id,site:w.site,kind:w.kind,style:w.style,level:w.level,t0:r2(w.t0*10)/10,t1:r2(w.t1*10)/10,name:w.name,who:w.who})),
    mayor:S.mayor?{...S.mayor,plan:PLANS[S.mayor.plan]}:null,election:S.election?{candidates:S.election.candidates,closes:S.election.closes,voted:S.election.voted.length}:null,demigod:S.demigod,preacher:S.preacher,
    gangs:Object.values(S.gangs).map(g=>({id:g.id,name:g.name,block:g.block,colour:g.colour,members:S.residents.filter(r=>r.gang===g.id).length})),
    shops:S.shops.map(s=>({x:s.x,z:s.z,yaw:s.yaw,side:s.side,lm:s.lm,biz:s.biz,name:BIZ[s.biz].name,open:s.open,fitting:!!s.fitting,owner:s.owner})),
@@ -552,7 +603,7 @@
   function doing(r){const J=JOBS[r.job],sh=r.work!=null?S.shops[r.work]:null;
    switch(ACTS[r.act]){
     case 'sleep':return r.home?'asleep at home':'asleep in a doorway';case 'home':return 'at home';case 'eat':return r.meal?'eating at '+BIZ[r.meal.biz].name:'having something to eat at home';
-    case 'work':return sh?`working at ${BIZ[sh.biz].name}`:r.job==='cop'?'on the beat':r.job==='sweeper'?'sweeping the street':J?.at?`at work (${J.name})`:'looking for work';
+    case 'work':return sh?`working at ${BIZ[sh.biz].name}`:r.job==='cop'?'on the beat':r.job==='sweeper'?'sweeping the street':r.job==='builder'&&S.works.some(w=>!w.done)?`building ${wordOf(S.works.find(w=>!w.done))}`:J?.at?`at work (${J.name})`:'looking for work';
     case 'cab':return r.job==='driver'?'driving a cab':'out of town for a while';case 'social':return 'meeting a friend';case 'stroll':return 'out for a walk';case 'pray':return 'praying';case 'vote':return 'queueing to vote';
     case 'preach':return 'preaching to the street';case 'sermon':return 'listening to the preacher';case 'meditate':return 'sitting in silence with the order';case 'alms':return 'asking for alms';
     case 'perform':return 'doing magic tricks for a crowd';case 'watch':return 'watching a show';case 'pickpocket':return 'loitering in the crowd';case 'boost':return 'looking over the parked cars';

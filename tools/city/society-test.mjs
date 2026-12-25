@@ -3,7 +3,7 @@
 // residents and their days, the ways of life, the changing city, what the city remembers of players, saving.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-await import('../../npc-brain.js');await import('../../nu-apple-society.js');
+await import('../../npc-brain.js');await import('../../nu-apple-works.js');await import('../../nu-apple-society.js');
 const {NuAppleSociety:City}=globalThis;
 const walk=JSON.parse(fs.readFileSync('assets/city/nu-apple-walk.json','utf8')),layout=JSON.parse(fs.readFileSync('night-layout.json','utf8'));
 const make=(o={})=>City.create({seed:7,walk,layout,...o});

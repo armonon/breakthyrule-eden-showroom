@@ -334,7 +334,7 @@
      vec3 mxO=vec3(dot(vMx-vPane,mxTg)+mxCs.x*.5,vMx.y-vPane.y+vPaneS.y+.9,0.);
      vec3 mxT3=(vec3(step(0.,mxD.xy)*mxCs.xy,mxCs.z)-mxO)/mxD;mxT3.xy=mix(vec2(1e4),mxT3.xy,step(1e-4,abs(mxD.xy)));
      float mxTm=min(mxT3.x,min(mxT3.y,mxT3.z));vec3 mxHp=mxO+mxD*mxTm,mxFr=clamp(mxHp/mxCs,0.,1.);
-     vec2 mxRid=floor(vPane.xz*1.3+.5)+vec2(floor(vPane.y+.5)*7.13,mxN.x*3.1);float mxOn2=step(.56,mxHash(mxRid)),mxTone=mxHash(mxRid+7.);
+     vec2 mxRid=floor(vPane.xz*1.3+.5)+vec2(floor(vPane.y+.5)*7.13,floor(mxN.x*8.+.5)*.3875);float mxOn2=step(.56,mxHash(mxRid)),mxTone=mxHash(mxRid+7.);
      vec3 mxSurf=mxTm==mxT3.z?mix(vec3(.46,.33,.22),vec3(.27,.35,.29),step(.5,mxTone))*(.88+.12*step(.5,fract(mxFr.x*9.))):(mxTm==mxT3.y?(mxD.y<0.?vec3(.20,.12,.07):vec3(.50,.44,.36)):vec3(.38,.29,.21));
      vec3 mxLamp=(vec3(.5,.80,.48)-mxFr)*mxCs;float mxFall=1./(1.+dot(mxLamp,mxLamp)*.5);
      if(mxTm==mxT3.z){ // the back wall: framed pictures at eye height, a darker dado below its rail
@@ -373,7 +373,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx19'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx20'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){

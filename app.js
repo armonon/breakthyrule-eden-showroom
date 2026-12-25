@@ -574,7 +574,7 @@ function fistsEngaged(){return fistsReady()&&fists.engaged();}
 function groundHeight(p){return amphitheater.groundHeight(p)+window.edenValley.height(p.x,p.z);}
 // Nu Apple life (nu-apple-life.js): crowds, cars, shop fronts, the NU APPLE signs and street sound in the night district,
 // a browser-only ambient layer made the first time the district stands. ?life=0 leaves it out.
-let nuApple=null;const nuAppleGround=new T.Vector3();
+let nuApple=null,nuAppleBuild=null;const nuAppleGround=new T.Vector3();
 function nuAppleUpdate(t,dt){
  // the city's named residents, lived on the game server (nu-apple-residents.js); none on a page without one
  if(!window.nuAppleResidents&&window.createNuAppleResidents&&garden.nightBuilt?.())window.nuAppleResidents=window.createNuAppleResidents({T,camera,mobile:mobileDevice,stage,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position)&&!expedition?.active?.(),name:()=>{const m=multiplayer?.inspect?.();return m?.name||m?.character?.name||'';}})||false;
@@ -585,6 +585,9 @@ function nuAppleUpdate(t,dt){
    bots:()=>battle?.active?.()?battle._debug?.bots:null,active:()=>worlds?.world()==='beyond'&&!pockets?.inside(camera.position),armed:()=>combat?.armed?.()?(combat.ads?.()>.5?2:1):0,
    moonLight:()=>light,carsOn:()=>!garden.city,/* city-life.js draws the traffic, and the near people as full bodies (nuAppleLife.handover) */
    onBystander:({fine,heat})=>{const f=window.EdenWallet?.format?.(fine)||'$'+fine;battle?.announce?.(heat>=3?'NU APPLE REMEMBERS · −'+f:'A BYSTANDER · −'+f);}});window.nuAppleLife=nuApple;}
+ // what its residents build (nu-apple-works.js, nu-apple-build.js); without a city on the server, the same timetable for everybody
+ if(!nuAppleBuild&&window.createNuAppleBuild&&!/[?&]works=0\b/.test(location.search)){const city=()=>window.nuAppleResidents||null;nuAppleBuild=window.nuAppleBuild=window.createNuAppleBuild({T,district:garden.district,mobile:mobileDevice,ground:(x,z)=>groundHeight(nuAppleGround.set(x,0,z)),clock:()=>city()?.cityDay()??null,works:()=>city()?.city()?.works||null,waiting:()=>!!city()&&city().available()&&!city().city()});}
+ try{nuAppleBuild?.update(t,camera);}catch(e){console.warn('Nu Apple works stopped.',e);nuAppleBuild.group.visible=false;nuAppleBuild.update=()=>{};}
  // A fault in the city layer must never stop the game's frame: it switches itself off instead.
  try{nuApple.update(t,dt);}catch(e){console.warn('Nu Apple life stopped.',e);nuApple.group.visible=false;nuApple.update=()=>{};nuApple.shotHook=()=>null;}
 }
