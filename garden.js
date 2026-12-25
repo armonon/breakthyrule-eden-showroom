@@ -161,6 +161,8 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
  water.rotation.x=-Math.PI/2;water.position.set(5.7,-.005,3.5);water.scale.set(3.8,5.6,1);garden.add(water);
  const rockGeo=new T.DodecahedronGeometry(1,1);
  for(let i=0;i<68;i++){const a=i/68*Math.PI*2,rock=new T.Mesh(rockGeo,stone);rock.position.set(5.7+Math.cos(a)*3.9,between(-.02,.08),3.5+Math.sin(a)*5.7);rock.scale.set(between(.23,.48),between(.12,.27),between(.25,.45));rock.rotation.set(random(),random(),random());rock.castShadow=true;rock.receiveShadow=true;stones.add(rock);stoneSpots.rim.push(rock);}
+ // Last, so the stones before it keep their places: the walk from the library's deck to the museum (library-garden.js).
+ window.createLibraryWalk?.(T,{stone,shape:pathStone,stones,spots:stoneSpots});
  const lilyMat=new T.MeshStandardMaterial({color:0x497238,roughness:.55,side:T.DoubleSide}),lilies=new T.Group();lilies.name='Eden lilies';garden.add(lilies);
  for(let i=0;i<20;i++){const lily=new T.Mesh(new T.CircleGeometry(between(.12,.28),20,0,Math.PI*1.9),lilyMat);lily.rotation.set(-Math.PI/2,0,random()*6.28);lily.position.set(5.7+between(-2.5,2.5),.006,3.5+between(-3.5,3.5));lilies.add(lily);}
 
@@ -250,7 +252,7 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
  road:{x:roadX,start:roadStart,end:roadEnd,door:skybox.door.z,inspect:()=>({first:roadFirst,sections:roadSections.length,near:roadStart-roadFirst*roadLength,far:Math.max(roadEnd,roadStart-(roadFirst+roadSections.length)*roadLength)})},update(time,viewer,active=true){
   if(viewer){lastViewer=viewer;if(gardenModels){if(viewer.position.z>-30)gardenModels.update(viewer);else gardenModels.clear();}if(worldProps&&viewer.position.z>-8)worldProps.clear();if(activeGrass.update(viewer.position))onChange();flora.setVisible(viewer.position.z>-45);flora.lod(viewer.position,viewer);if(!nightBuilt()&&(nightSteps||nightNear(viewer.position))){buildNight();onChange();}updateRoad(viewer.position);sky.position.copy(viewer.position);skyMoving=skybox.update(time,viewer,Math.min(.05,Math.max(0,time-lastTime)));lastTime=time;snake.update(time,viewer,active);if(nightBuilt()){const near=nightNear(viewer.position);nightRoad.setEnabled(near);district.root.visible=near;nightRoad.update(time,viewer,active);pyramid.update(viewer,time);if(near){district.update(time,viewer,nightRoad.amount);castle?.update(viewer);altar?.update(time);worldProps?.update(viewer);city?.update(time,viewer);}}}
   if(reduced)return;wind.value=time;flora.update(time);waterUniforms.time.value=time;dust.rotation.y=Math.sin(time*.025)*.07;
- },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stoneSpots,
+ },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stone,stoneSpots,
   // Photoreal: a denser, taller field of the same scanned blades, built the first time it is asked for.
   setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
 };

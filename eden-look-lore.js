@@ -146,7 +146,7 @@
   };
   for(const s of layout.landmarks){const P=PLACES[s.id];if(!P)continue;const hw=s.w/2,hd=s.d/2,out={};
    const door=pick(s,[[3.6,hd+2.4],[-3.6,hd+2.4],[5.6,hd+2.8],[-5.6,hd+2.8],[3.6,hd+4.2],[-3.6,hd+4.2],[0,hd+5],[hw+2,hd+1]]);
-   const room=pick(s,[[0,0],[2,1],[-2,1],[0,2.5],[2.5,-1],[-2.5,-1],[0,-2],[3.5,2.5],[-3.5,2.5]]);
+   const room=pick(s,[...(s.id==='gardens'?[[4.9,1],[-4.9,1],[4.6,6],[-4.6,6]]:[]),[0,0],[2,1],[-2,1],[0,2.5],[2.5,-1],[-2.5,-1],[0,-2],[3.5,2.5],[-3.5,2.5]]);
    const deep=pick(s,[[0,-hd+2.2],[2.5,-hd+2.2],[-2.5,-hd+2.2],[3.2,-hd+3.4],[-3.2,-hd+3.4],[0,-hd+3.6]]);
    const rel=pick(s,[[hw-1.6,-hd+1.6],[-hw+1.6,-hd+1.6],[hw-1.6,hd-2],[-hw+1.6,hd-2],[hw-2.4,0],[-hw+2.4,0],[0,-hd+1.4]]);
    [[door,0,Math.PI*0],[room,1,0],[deep,2,0]].forEach(([at,i])=>{if(!at){st.skipped.push(s.id+':'+i);return;}

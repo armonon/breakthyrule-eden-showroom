@@ -134,7 +134,7 @@ bookDialog.addEventListener('close',()=>{keys.clear();requestDraw();});
 const collection=window.showroomCollection,models=new Map(),modelJobs=new Map(),rackModels=new Map(),rackFailures=new Set();
 let productGeneration=0,wants3D=false,rackLoading=false;
 const shop=createGarmentShop({collection,onOpen(){keys.clear();if(dialog.open)dialog.close();},onSelect:index=>{inspect('front',index);if(!$('show-3d').disabled)$('show-3d').click();},onClose(){keys.clear();if(state.ready)requestDraw();}});
-let collectionRack=null,pockets=null,museum=null,museumFall=null,libraryGarden=null;
+let collectionRack=null,pockets=null,museum=null,museumFall=null;
 let spinViewer=null,wallFilm=null,instagramSlideshow=null;
 let filmHint='Loading the video…',filmStatus='loading';
 function updateFilmStatus(status){
@@ -326,15 +326,19 @@ Promise.allSettled([garden.ready,gardenLibrary.ready]).then(()=>{
  swapped.forEach((o,i)=>{o.visible=shown[i];});
  window.edenBatching=stats;renderer.shadowMap.needsUpdate=true;requestDraw();
 });
-gardenProps=createGardenProps(T,scene,{camera,renderer,onChange(){renderer.shadowMap.needsUpdate=true;requestDraw();}});
+gardenProps=createGardenProps(T,scene,{camera,renderer,flora:()=>garden.flora,onChange(){renderer.shadowMap.needsUpdate=true;requestDraw();}});
 // A low stone ledge by the white pavilion, more than 4 m from the Trickster's patrol (residents.js; his fists take
 // over the body within 3.5 m): run at it and jump to vault it (player-movement.js tryVault).
 vaultLedge=(()=>{
  const W=2.6,D=.42,H=.72,cx=-8.6,cz=10.3,base=groundHeight(new T.Vector3(cx,0,cz)),g=new T.Group();g.name='Vault ledge';
- const stone=new T.MeshStandardMaterial({color:0x9a958a,roughness:.92}),cap=new T.MeshStandardMaterial({color:0xb3ad9f,roughness:.85});
- const wall=new T.Mesh(new T.BoxGeometry(W,H-.08,D),stone);wall.position.y=(H-.08)/2;
- const top=new T.Mesh(new T.BoxGeometry(W+.08,.08,D+.08),cap);top.position.y=H-.04;
- for(const m of [wall,top]){m.castShadow=m.receiveShadow=true;g.add(m);}
+ // The garden's own scanned stone, laid in metres so it is not stretched; two courses of blocks, a cap and a foot.
+ const own=color=>{const m=garden.stone.clone();m.color.set(color);return m;},stone=own(0xb9b4a6),cap=own(0xd2ccbc);
+ const metres=(w,h,d)=>{const b=new T.BoxGeometry(w,h,d),p=b.attributes.position,n=b.attributes.normal,u=b.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,(Math.abs(n.getX(i))>.5?p.getZ(i):p.getX(i))*.8,(Math.abs(n.getY(i))>.5?p.getZ(i):p.getY(i))*.8);return b;};
+ const wall=new T.Mesh(metres(W-.05,H-.08,D-.05),stone);wall.position.y=(H-.08)/2;const blocks=[];
+ for(let r=0;r<2;r++)for(let k=0,n=r?4:5;k<n;k++){const w=r?(k===0||k===3?.52:.76):(k===0||k===4?.32:.64),x=r?[-1.04,-.4,.4,1.04][k]:[-1.13,-.65,0,.65,1.13][k],b=new T.Mesh(metres(w-.022,.29,D),stone);b.position.set(x,.09+.15+r*.305,0);blocks.push(b);}
+ const foot=new T.Mesh(metres(W+.06,.1,D+.06),cap);foot.position.y=.04;
+ const top=new T.Mesh(metres(W+.08,.08,D+.08),cap);top.position.y=H-.04;
+ for(const m of [wall,top,foot,...blocks]){m.castShadow=m.receiveShadow=true;g.add(m);}
  g.position.set(cx,base,cz);scene.add(g);
  return {blocks:p=>g.visible&&Math.abs(p.x-cx)<W/2+.25&&Math.abs(p.z-cz)<D/2+.25,group:g};// hidden (and not solid) outside Eden: worlds.js hides unclaimed scene roots
 })();
@@ -344,7 +348,7 @@ const textures=allTextures.slice(0,2);
 const roomData=createWhiteRoom(T,scene,allTextures.slice(2,2+window.showroomArtwork.length),allTextures[allTextures.length-1]);
 posterMeshes=roomData.posterMeshes;
 // The black box (in the valley) and the museum (beside the library) are bigger inside: see pocket-worlds.js.
-pockets=createPocketWorlds(T,scene,renderer,camera);pockets.grade=gradeFor;worlds=window.createWorlds?.({T,scene,renderer,camera,requestDraw});libraryGarden=createLibraryGarden(T,scene);createBlackBox(T,pockets);museum=createMuseum(T,pockets,{onChange:requestDraw,camera,stage});pickables.push(...museum.pickables);
+pockets=createPocketWorlds(T,scene,renderer,camera);pockets.grade=gradeFor;worlds=window.createWorlds?.({T,scene,renderer,camera,requestDraw});createBlackBox(T,pockets);museum=createMuseum(T,pockets,{onChange:requestDraw,camera,stage});pickables.push(...museum.pickables);
 // The door at the end of the museum's Gallery Two drops you out of the sky over the spawn (museum-fall.js).
 museumFall=window.createMuseumFall?.(T,{museum,stage,camera,targetPosition,targetAim,motion,walkVelocity,keys,viewport,reduced,finePointer,playerBody,fallDown,groundHeight,blocked:obstacle,modalOpen,requestDraw,whoosh:k=>footsteps?.whoosh?.(k),
  canUse:()=>state.ready&&['free','spawn'].includes(state.view)&&!expedition?.active()&&!battle?.active()&&!arena?.active(),leave:()=>{go('spawn',true);freeView();},
@@ -554,7 +558,7 @@ function focusResident(id){
 }
 function obstacle(next){
  const pond=((next.x-5.7)/4.1)**2+((next.z-3.5)/5.9)**2<1;const trunk=Math.hypot(next.x-.5,next.z+7)<.75;
- return !!(pond||trunk||pockets?.blocks(next)||libraryGarden?.blocks(next)||amphitheater.blocks(next)||gardenLibrary?.blocks(next)||gardenProps?.blocks(next)||garden.gardenModels?.blocks(next)||vaultLedge?.blocks(next)||combat?.blocks(next)||extras?.blocks(next)||hoops?.blocks(next));
+ return !!(pond||trunk||pockets?.blocks(next)||amphitheater.blocks(next)||gardenLibrary?.blocks(next)||gardenProps?.blocks(next)||garden.gardenModels?.blocks(next)||vaultLedge?.blocks(next)||combat?.blocks(next)||extras?.blocks(next)||hoops?.blocks(next));
 }
 // The jester's punches and tackles shove the visitor through the same collision rules as walking.
 function shove({direction,distance}){
@@ -891,7 +895,7 @@ arena=multiplayer&&window.createArena?.({T,scene,camera,renderer,multiplayer,req
  stopMoving:()=>{keys.clear();drag=null;walkVelocity.set(0,0,0);}});
 // Ragdolls collide with the same walls, props and pond edge that stop the player.
 const solidFar=new T.Vector3(1e6,0,1e6);
-if(window.GardenCharacterMotion)GardenCharacterMotion.solid=p=>{const q=garden.constrain(p.clone(),solidFar.clone());if(q.distanceToSquared(p)>1e-6)return true;return ((p.x-5.7)/4.1)**2+((p.z-3.5)/5.9)**2<1||Math.hypot(p.x-.5,p.z+7)<.75||!!pockets?.blocks(p)||!!garden.gardenModels?.blocks(p)||!!libraryGarden?.blocks(p)||!!amphitheater.blocks(p)||!!gardenLibrary?.blocks(p)||!!gardenProps?.blocks(p)||!!vaultLedge?.blocks(p);};
+if(window.GardenCharacterMotion)GardenCharacterMotion.solid=p=>{const q=garden.constrain(p.clone(),solidFar.clone());if(q.distanceToSquared(p)>1e-6)return true;return ((p.x-5.7)/4.1)**2+((p.z-3.5)/5.9)**2<1||Math.hypot(p.x-.5,p.z+7)<.75||!!pockets?.blocks(p)||!!garden.gardenModels?.blocks(p)||!!amphitheater.blocks(p)||!!gardenLibrary?.blocks(p)||!!gardenProps?.blocks(p)||!!vaultLedge?.blocks(p);};
 // First-person body: your own character under the camera, reaching for walls and things, guarding and punching.
 // Third person: scroll out on foot, or past hip-fire with a gun, and the camera pulls back over your shoulder so you see
 // your own character (holding what you hold); scroll in to come back to first person (and further in to aim).
