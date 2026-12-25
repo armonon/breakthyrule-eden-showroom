@@ -7,16 +7,19 @@ import numpy as np
 from scipy.spatial import Delaunay
 
 # w body width, h length, neck half width, front/back neck drop, band neckband width, sh half shoulder width, slope,
-# arm armhole depth, sleeve length along the top, angle of the sleeve below level, cuff its opening
+# arm armhole depth, sleeve length along the top, angle of the sleeve below level, cuff its opening. A hood carries on up from the
+# neckline, front and back, sewn over the top, with a slit down the front for the face.
+HOOD = np.array([[0, .345], [.075, .338], [.128, .285], [.140, .20], [.130, .10], [.108, .03]]); FACE = .285
 BODIES = {
-    'tee':       dict(w=.545, h=.745, neck=.088, drop=.092, back=.018, band=.021, sh=.232, slope=.05, arm=.232, sleeve=.215, angle=27, cuff=.165, hang=58, hem=.022),
-    'tee-boxy':  dict(w=.60, h=.665, neck=.090, drop=.088, back=.018, band=.024, sh=.262, slope=.055, arm=.248, sleeve=.205, angle=24, cuff=.18, hang=56, hem=.022),
-    'long':      dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.60, angle=56, cuff=.095, hang=70, hem=.022),
-    'long-crop': dict(w=.60, h=.60, neck=.092, drop=.085, back=.018, band=.021, sh=.262, slope=.055, arm=.255, sleeve=.575, angle=54, cuff=.115, hang=68, hem=.022),
-    'crew':      dict(w=.60, h=.70, neck=.092, drop=.082, back=.02, band=.026, sh=.27, slope=.06, arm=.28, sleeve=.585, angle=56, cuff=.10, hang=70, hem=.06, rib=.065, thick=1),
-    'hood':      dict(w=.61, h=.72, neck=.098, drop=.095, back=.022, band=.012, sh=.275, slope=.06, arm=.285, sleeve=.59, angle=56, cuff=.10, hang=70, hem=.065, rib=.065, thick=1),
-    'tank':      dict(w=.47, h=.76, neck=.098, drop=.17, back=.10, band=.013, sh=.142, slope=.012, arm=.235, tank=1, hang=62, hem=.02),
-    'tank-long': dict(w=.40, h=1.12, neck=.092, drop=.17, back=.10, band=.013, sh=.13, slope=.012, arm=.22, tank=1, hang=62, hem=.02, slim=.8),
+    'tee':       dict(w=.545, h=.745, neck=.088, drop=.092, back=.018, band=.021, sh=.232, slope=.05, arm=.232, sleeve=.215, angle=27, cuff=.165, hang=48, hem=.022),
+    'tee-boxy':  dict(w=.60, h=.665, neck=.090, drop=.088, back=.018, band=.024, sh=.262, slope=.055, arm=.248, sleeve=.205, angle=24, cuff=.18, hang=44, hem=.022),
+    'long':      dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.60, angle=56, cuff=.095, hang=58, tight=.90, hem=.022),
+    'long-crop': dict(w=.60, h=.60, neck=.092, drop=.085, back=.018, band=.021, sh=.262, slope=.055, arm=.255, sleeve=.575, angle=54, cuff=.115, hang=59, hem=.022),
+    'crew':      dict(w=.60, h=.70, neck=.092, drop=.082, back=.02, band=.026, sh=.27, slope=.06, arm=.28, sleeve=.585, angle=56, cuff=.10, hang=60, hem=.06, rib=.065, thick=1),
+    'hood':      dict(w=.61, h=.72, neck=.098, drop=.095, back=.022, band=.012, sh=.275, slope=.06, arm=.285, sleeve=.59, angle=56, cuff=.10, hang=60, hem=.065, rib=.065, thick=1, hood='down', pocket=1),
+    'hood-up':   dict(w=.61, h=.72, neck=.098, drop=.095, back=.022, band=.012, sh=.275, slope=.06, arm=.285, sleeve=.59, angle=56, cuff=.10, hang=60, hem=.065, rib=.065, thick=1, hood='up'),
+    'tank':      dict(w=.47, h=.76, neck=.098, drop=.17, back=.10, band=.013, sh=.142, slope=.012, arm=.235, tank=1, hang=50, hem=.02),
+    'tank-long': dict(w=.40, h=1.12, neck=.088, drop=.255, back=.10, band=.013, sh=.13, slope=.012, arm=.25, tank=1, hang=50, hem=.02, slim=.9),
 }
 
 def curve(p0, p1, p2, p3, n=40):
@@ -46,7 +49,7 @@ def lines(b, side):
     else:
         a = np.radians(b['angle']); way = A([np.cos(a), -np.sin(a)]); perp = A([-np.sin(a), -np.cos(a)])
         end = tip + way * b['sleeve']; low = end + perp * b['cuff']
-        out['over'] = np.array([tip, end]); out['cuff'] = np.array([end, low])
+        u = (tip - hps) / np.linalg.norm(tip - hps); turn = curve(tip - u * .075, tip - u * .02, tip + way * .02, tip + way * .075); out['shoulder'] = np.array([hps, turn[0]]); out['over'] = np.r_[turn, [end]]; out['tip'] = tip; tip = turn[20]; out['cuff'] = np.array([end, low])
         # the underarm seam: straight from the cuff, rounding into the side seam
         into = under + (low - under) / np.linalg.norm(low - under) * .05; down = under + A([0, -.045]); out['side'] = np.array([down, hem])
         out['under'] = np.r_[np.array([low, into]), curve(into, under * .55 + into * .45, under * .55 + down * .45, down)[1:]]
@@ -60,10 +63,11 @@ def cut(name, step=.0075):
         L = lines(b, side); neck, hem = even(L['neck'], step), even(L['hem'], step)
         if b.get('tank'): loop = [neck, even(L['shoulder'], step), even(L['armhole'], step), even(L['side'], step), hem]
         else: loop = [neck, even(L['shoulder'], step), even(L['over'], step), even(L['cuff'], step), even(L['under'], step), even(L['side'], step), hem]
+        if b.get('hood'): t = np.r_[HOOD, [[b['neck'], 0]]]; loop[0] = even(np.r_[curve(t[0], [.07, .345], [.142, .32], [.142, .20]), curve([.142, .20], [.142, .10], [.112, .06], t[-1])[1:]], step)
         half = np.concatenate([p[:-1] for p in loop] + [hem[-1:]]); outline = np.r_[half, (half * [-1, 1])[-2:0:-1]]
         # rows that must be edges of the mesh: under the neckband, above the ribs
         def shift(line, by): t = np.gradient(line, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-12; return line + np.c_[t[:, 1], -t[:, 0]] * by
-        rows = [shift(neck, b['band'])]
+        rows = [neck, np.c_[np.zeros(200), np.linspace(-L['neck'][0][1] * 0 + L['neck'][0][1], .34, 200)]] if b.get('hood') else [shift(neck, b['band'])]
         if b.get('rib'):
             rows.append(np.c_[np.linspace(0, b['w'], 200), np.full(200, -b['h'] + b['rib'])]); c = L['cuff'] - L['way'] * b['rib']; m = (c[1] - c[0]) * .6; rows.append(np.array([c[0] - m, c[1] + m]))
         fixed = [even(r, step) for r in rows]; fixed = [np.r_[r, r * [-1, 1]] for r in fixed]
@@ -82,10 +86,10 @@ def cut(name, step=.0075):
     (fp, ft, fn, FL), (bp, bt, bn, BL) = panels
     # Weld the back's seams to the front's: outline points that coincide and are not on an open edge.
     def open_edge(L, p):
-        q = np.c_[abs(p[:, 0]), p[:, 1]]; o = np.minimum(away(q, L['neck']), away(q, L['hem']))
+        q = np.c_[abs(p[:, 0]), p[:, 1]]; o = away(q, L['hem']) if b.get('hood') else np.minimum(away(q, L['neck']), away(q, L['hem']))
         o = np.minimum(o, away(q, L['armhole'] if b.get('tank') else L['cuff'])); return o < 1e-5
     # seam ends belong to both, so they are welded too
-    ends = [FL['hps'], FL['shoulder'][1], FL['side'][-1], FL['side'][0]] + ([] if b.get('tank') else [FL['cuff'][0], FL['cuff'][1]])
+    ends = [FL['hps'], FL['shoulder'][-1], FL['side'][-1], FL['side'][0]] + ([] if b.get('tank') else [FL['cuff'][0], FL['cuff'][1]])
     is_end = lambda p: np.min([np.linalg.norm(np.c_[abs(p[:, 0]), p[:, 1]] - e, axis=1) for e in ends], 0) < 1e-6
     weld = np.full(len(bp), -1); cand = np.arange(fn)[~open_edge(FL, fp[:fn]) | is_end(fp[:fn])]
     for i in np.where(~open_edge(BL, bp[:bn]) | is_end(bp[:bn]))[0]:
@@ -96,13 +100,17 @@ def cut(name, step=.0075):
     faces = np.r_[ft, new[bt][:, ::-1]]; flat = np.r_[fp[ft].reshape(-1, 2), bp[bt][:, ::-1].reshape(-1, 2)].reshape(-1, 3, 2); front = np.r_[np.ones(len(ft), bool), np.zeros(len(bt), bool)]
     # rib: neckband, cuffs and waistband
     mid = flat.mean(1); q = np.c_[abs(mid[:, 0]), mid[:, 1]]; near = np.where(front, away(q, FL['neck']), away(q, BL['neck']))
-    rib = (near < b['band']).astype(int)
+    rib = (near < b['band']).astype(int) * (not b.get('hood'))
     if b.get('rib'): rib[(mid[:, 1] < -b['h'] + b['rib'])  & (q[:, 0] < b['w'] / 2 + .01)] = 2; t = FL['cuff']; along = (t[0] - q) @ FL['way']; rib[(along < b['rib']) & (q[:, 0] > b['w'] / 2 + .02)] = 3
+    if b.get('hood'):  # cut the slit: what lies left of it gets points of its own
+        on = np.where((abs(pts[:, 0]) < 1e-9) & (layer > 0) & (pts[:, 1] > -b['drop'] - 1e-6) & (pts[:, 1] < FACE))[0]; own = np.full(len(pts), -1); own[on] = len(pts) + np.arange(len(on)); left = front & (mid[:, 0] < 0) & (mid[:, 1] > -b['drop'])
+        t = faces[left]; faces[left] = np.where(own[t] >= 0, own[t], t); pts = np.r_[pts, pts[on]]; layer = np.r_[layer, layer[on]]
+        used, faces = np.unique(faces, return_inverse=True); faces = faces.reshape(-1, 3); pts, layer = pts[used], layer[used]
     return dict(b=b, pts=pts, layer=layer, faces=faces, flat=flat, front=front, rib=rib, front_lines=FL, back_lines=BL)
 
 if __name__ == '__main__':
     import sys, cv2
     for n in sys.argv[2:] or BODIES:
         c = cut(n); im = np.full((900, 1000, 3), 255, np.uint8); S = 600
-        for f in np.where(c['front'])[0]: p = (c['flat'][f] * [S, -S] + [500, 60]).astype(np.int32); cv2.fillPoly(im, [p], [(235, 235, 235), (120, 160, 255), (120, 255, 160), (255, 160, 120)][c['rib'][f]]); cv2.polylines(im, [p], True, (90, 90, 90), 1)
+        for f in np.where(c['front'])[0]: p = (c['flat'][f] * [S, -S] + [500, 280]).astype(np.int32); cv2.fillPoly(im, [p], [(235, 235, 235), (120, 160, 255), (120, 255, 160), (255, 160, 120)][c['rib'][f]]); cv2.polylines(im, [p], True, (90, 90, 90), 1)
         e = np.sort(np.concatenate([c['faces'][:, [0, 1]], c['faces'][:, [1, 2]], c['faces'][:, [2, 0]]]), 1); u, k = np.unique(e, axis=0, return_counts=True); print(n, len(c['pts']), len(c['faces']), 'open', (k == 1).sum(), 'bad', (k > 2).sum()); cv2.imwrite(f'{sys.argv[1]}/pat-{n}.png', im)

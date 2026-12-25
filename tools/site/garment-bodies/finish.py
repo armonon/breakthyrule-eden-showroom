@@ -9,7 +9,7 @@ import sys, json, struct, subprocess, math
 from pathlib import Path
 import numpy as np, cv2
 sys.path.insert(0, str(Path(__file__).parent))
-from pattern import cut, lines, BODIES, even, away
+from pattern import cut, lines, BODIES, HOOD, FACE, even, away, inside
 ROOT = Path(__file__).resolve().parents[3]; OUT = ROOT / 'models/gallery'; OUT.mkdir(parents=True, exist_ok=True)
 SIZE = 2048
 
@@ -19,7 +19,12 @@ def normals(p, f):
     for k in range(3): np.add.at(n, f[:, k], fn)
     return unit(n)
 def edges(f): e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); return e
-def smooth(p, f, rounds=6):  # takes off the simulation's grain, keeps the folds (Taubin)
+def soften(p, f, q, b, keep=.7):  # shallower folds where prints lie, so words can be read: depth eases towards its own average over about 5 cm
+    e = np.unique(np.sort(np.r_[f[:, :2], f[:, 1:], f[:, ::2]], 1), axis=0); cnt = np.zeros(len(p)); np.add.at(cnt, e[:, 0], 1); np.add.at(cnt, e[:, 1], 1); low = p[:, 2].copy()
+    for _ in range(90):
+        a = np.zeros(len(p)); np.add.at(a, e[:, 0], low[e[:, 1]]); np.add.at(a, e[:, 1], low[e[:, 0]]); low += .6 * (a / np.maximum(cnt, 1) - low)
+    w = np.clip((b['w'] / 2 - .015 - abs(q[:, 0])) / .06, 0, 1) * np.clip((-q[:, 1] - .10) / .08, 0, 1); w = w * w * (3 - 2 * w); p = p.copy(); p[:, 2] += w * (1 - keep) * (low - p[:, 2]); return p
+def smooth(p, f, rounds=10):  # takes off the simulation's grain, keeps the folds (Taubin)
     e = np.unique(np.sort(edges(f), 1), axis=0); n = len(p); deg = np.bincount(e.ravel(), minlength=n)[:, None]
     u, c = np.unique(np.sort(edges(f), 1), axis=0, return_counts=True); rim = np.zeros(n, bool); rim[u[c == 1].ravel()] = True; re = u[c == 1]; rd = np.bincount(re.ravel(), minlength=n)[:, None]
     for _ in range(rounds):
@@ -42,7 +47,7 @@ def openness(p, n, tris, rays=72, reach=.45):
 class Sheet:
     """The sewing, painted on the flat pattern."""
     def __init__(s, b):
-        L = lines(b, 'front'); s.b = b; s.half = max(b['w'] / 2, 0 if b.get('tank') else L['over'][1][0]) + .012; s.high = .02; low = max(b['h'] + .006, 0 if b.get('tank') else -L['cuff'][1][1]) + .012; s.tall = low + s.high
+        L = lines(b, 'front'); s.b = b; s.half = max(b['w'] / 2, 0 if b.get('tank') else L['over'][-1][0]) + .012; s.high = HOOD[0][1] + .012 if b.get('hood') else .02; low = max(b['h'] + .006, 0 if b.get('tank') else -L['cuff'][1][1]) + .012; s.tall = low + s.high
         s.k = min(SIZE / (2 * s.half), SIZE / 2 / s.tall); s.half = SIZE / 2 / s.k; s.tall = SIZE / 2 / s.k; s.h = np.zeros((SIZE, SIZE), np.float32); s.deep = np.zeros((SIZE, SIZE), np.float32); s.off = 0
     def uv(s, xy, back): x = np.where(back, -xy[..., 0], xy[..., 0]); return np.stack([(x + s.half) / (2 * s.half), ((s.high - xy[..., 1]) / s.tall + back) / 2], -1)
     def px(s, line, off): return np.stack([(line[:, 0] + s.half) * s.k, (s.high - line[:, 1]) * s.k + off], 1)
@@ -67,12 +72,19 @@ class Sheet:
         cv2.imwrite(str(file), (im * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
 
 def shift(line, by): t = unit(np.gradient(line, axis=0)); return line + np.c_[t[:, 1], -t[:, 0]] * by
+def pocket(b): y = -b['h'] + b['rib']; return np.array([[.168, y], [.168, y + .065], [.112, y + .205], [0, y + .205]])
 def sew(b, name):
     s = Sheet(b); X, Y = s.grid(); ax = abs(X)
     for side, off in (('front', 0), ('back', SIZE // 2)):
         L = lines(b, side); neck = L['neck']; band = shift(neck, b['band']); y0 = -b['h']
-        s.seam(band, off, .0013); s.stitch(shift(neck, b['band'] + .0028), off)
-        near = np.minimum(s.dist(neck, off), s.dist(neck * [-1, 1], off)); s.ribs(near < b['band'] - .001, np.arctan2(ax, Y + .02) * (b['neck'] + .02), off, .0034, .6)
+        if b.get('hood'):
+            s.seam(neck, off, .0018); s.stitch(shift(neck, .005), off)
+            if side == 'front': s.stitch(np.array([[.024, -b['drop'] + .012], [.024, FACE - .01], [.012, FACE + .018], [0, FACE + .022]]), off); s.seam(np.array([[0, FACE], [0, HOOD[0][1]]]), off, .0014, .8)
+            else: s.seam(np.array([[0, -b['back']], [0, HOOD[0][1]]]), off, .0014, .8)
+            if side == 'front' and b.get('pocket'):
+                k = pocket(b); s.seam(k, off, .0014, .8); s.stitch(k + (k.mean(0) - k) * [.045, .03], off); s.stitch(k + (k.mean(0) - k) * [.10, .07], off)
+        else: s.seam(band, off, .0013); s.stitch(shift(neck, b['band'] + .0028), off)
+        near = np.minimum(s.dist(neck, off), s.dist(neck * [-1, 1], off)); b.get('hood') or s.ribs(near < b['band'] - .001, np.arctan2(ax, Y + .02) * (b['neck'] + .02), off, .0034, .6)
         s.seam(L['shoulder'], off, .0014, .8); s.seam(L['side'], off, .0014, .6)
         if b.get('tank'):
             arm = shift(L['armhole'], b['band']); s.seam(arm, off, .0012, .7); s.stitch(shift(L['armhole'], b['band'] * .5), off)
@@ -105,7 +117,12 @@ def glb(file, data, idx, name):
     t = json.dumps(j).encode(); t += b' ' * (-len(t) % 4); blob += b'\0' * (-len(blob) % 4); file.write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(blob)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
 
 def finish(name, src):
-    z = np.load(src / f'{name}.npz'); b = BODIES[name]; f = z['faces']; p = smooth(z['p'].astype(float), f); n = normals(p, f); op = openness(p, n, f); s = sew(b, name)
+    z = np.load(src / f'{name}.npz'); b = BODIES[name]; f = z['faces']; C = z; p = smooth(z['p'].astype(float), f)
+    if not b.get('tank'): p = soften(p, f, z['pts'], b)
+    n = normals(p, f)
+    if b.get('pocket'):  # the pocket is a second layer of cloth on the front
+        k = pocket(b); k = np.r_[k, k[::-1] * [-1, 1]]; q = C['pts']; from_edge = away(q, np.r_[k, k[:1]]); on = (z['layer'] > 0) & inside(q, k); p[on] += n[on] * (.0045 * np.clip(from_edge[on] / .006, 0, 1))[:, None]; n = normals(p, f)
+    op = openness(p, n, f); s = sew(b, name)
     # split front from back where they are sewn: each has its own place in the picture
     key = f * 2 + (~z['front'])[:, None]; u, first, inv = np.unique(key.ravel(), return_index=True, return_inverse=True); src_v = u // 2; uv = s.uv(z['flat'].reshape(-1, 2)[first], (u % 2).astype(bool)); idx = inv.reshape(-1, 3)
     P, N, O = p[src_v], n[src_v], op[src_v][:, None]
