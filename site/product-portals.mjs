@@ -1,4 +1,4 @@
-// Four decorative destinations share one WebGL context. The links remain native links.
+// Decorative destinations (eden, lab, gallery, archive, and shop on the splash) share one WebGL context. The links remain native links.
 // Used by index.html, product.html, the game picker (showroom-start.html) and the opening splash (site/splash.js). On the section, data-apple names a lighter
 // apple model and data-garments limits how many garments the lab icon turns through;
 // data-distance moves the view back (1.2 leaves room for the opening book in a small box).
@@ -127,6 +127,41 @@ export function setupProductPortals(section = document.getElementById('product-p
     };
     return group;
   }
+  // The shop: a gold paper carrier bag with the brand's apple on it, rope handles and tissue showing at the top.
+  function makeBag() {
+    const group = new T.Group(), W = 1.16, H = 1.2, D = .5, low = -.76;
+    const side = (width, print) => {
+      const canvas = document.createElement('canvas'); canvas.width = Math.round(width * 320); canvas.height = 384;
+      const ctx = canvas.getContext('2d'), w = canvas.width; ctx.fillStyle = '#d9a53a'; ctx.fillRect(0, 0, w, 384);
+      ctx.fillStyle = '#b98522'; ctx.fillRect(0, 0, w, 40);
+      if (print) {
+        ctx.translate(w / 2, 214); ctx.fillStyle = '#a5141c';
+        ctx.beginPath(); ctx.moveTo(0, -62); ctx.bezierCurveTo(50, -104, 116, -66, 104, 8); ctx.bezierCurveTo(94, 72, 48, 116, 0, 92);
+        ctx.bezierCurveTo(-48, 116, -94, 72, -104, 8); ctx.bezierCurveTo(-116, -66, -50, -104, 0, -62); ctx.fill();
+        ctx.strokeStyle = '#2a160c'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -62); ctx.quadraticCurveTo(0, -98, 18, -118); ctx.stroke();
+        ctx.fillStyle = '#2f7a2c'; ctx.beginPath(); ctx.moveTo(10, -92); ctx.quadraticCurveTo(34, -128, 76, -112); ctx.quadraticCurveTo(52, -78, 10, -92); ctx.fill();
+      } else { ctx.strokeStyle = '#a87718'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, 300); ctx.lineTo(0, 384); ctx.moveTo(w / 2, 300); ctx.lineTo(w, 384); ctx.stroke(); }
+      const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace;
+      return new T.MeshStandardMaterial({ map, roughness: .7, side: T.DoubleSide });
+    };
+    const front = side(W, true), gusset = side(D, false), paper = material(0xd9a53a, 0, .75);
+    const panel = (width, mat, x, z, turn) => { const mesh = new T.Mesh(new T.PlaneGeometry(width, H), mat); mesh.position.set(x, low + H / 2, z); mesh.rotation.y = turn; group.add(mesh); };
+    panel(W, front, 0, D / 2, 0); panel(W, front, 0, -D / 2, Math.PI); panel(D, gusset, W / 2, 0, Math.PI / 2); panel(D, gusset, -W / 2, 0, -Math.PI / 2);
+    box(group, W, .02, D, paper, 0, low + .01, 0);
+    const tissue = new T.MeshStandardMaterial({ color: 0xf7f1e4, roughness: .9, side: T.DoubleSide, flatShading: true });
+    [[-.31, .03, .12], [-.1, -.05, -.12], [.13, .04, .08], [.32, -.02, -.12]].forEach(([x, z, lean], i) => {
+      const leaf = new T.Mesh(new T.ConeGeometry(.19, .46, 5, 1, true), tissue); leaf.position.set(x, low + H + .02 + (i % 2) * .05, z); leaf.rotation.set(lean * .6, i, lean); group.add(leaf);
+    });
+    const rope = material(0x7d1016, 0, .6), handles = [];
+    for (const z of [D / 2 + .012, -D / 2 - .012]) {
+      const handle = new T.Group(); handle.position.set(0, low + H - .07, z); group.add(handle);
+      const curve = new T.CatmullRomCurve3([[-.27, 0], [-.26, .2], [-.15, .4], [0, .46], [.15, .4], [.26, .2], [.27, 0]].map(([x, y]) => new T.Vector3(x, y, 0)));
+      handle.add(new T.Mesh(new T.TubeGeometry(curve, 28, .032, 8), rope)); handles.push(handle);
+    }
+    group.rotation.x = .1;
+    group.userData.update = time => handles.forEach((handle, i) => { handle.rotation.x = (i ? 1 : -1) * .13 + Math.sin(time * 1.7 + i) * .07; });
+    return group;
+  }
   function centre(object) {
     object.updateMatrixWorld(true);
     const bounds = new T.Box3().setFromObject(object), size = bounds.getSize(new T.Vector3());
@@ -176,8 +211,9 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function initializeCard(card) {
     if (card.model || card.loading || card.failed || destroyed) return;
-    if (card.kind === 'gallery' || card.kind === 'archive') {
-      card.model = card.kind === 'gallery' ? makeCamera() : makeBook(); loadedRoots.add(card.model); card.dirty = true; return;
+    const make = { gallery: makeCamera, archive: makeBook, shop: makeBag }[card.kind];
+    if (make) {
+      card.model = make(); loadedRoots.add(card.model); card.dirty = true; return;
     }
     const item = garments[0];
     if (!window.showroomAssets?.model || (card.kind === 'lab' && !item)) { card.failed = true; return; }
@@ -195,7 +231,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function ensureRenderer() {
     if (renderer || failed || destroyed) return Boolean(renderer);
-    // No real GPU (site/gpu.js): the still pictures stay; spinning four scenes on the CPU would stall the page.
+    // No real GPU (site/gpu.js): the still pictures stay; spinning the scenes on the CPU would stall the page.
     if (!T || !window.ShowroomGLTFLoader || window.btrSoftwareGL?.()) { failed = true; playing = false; updateControl(); return false; }
     try {
       renderer = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, powerPreference: 'low-power' });
