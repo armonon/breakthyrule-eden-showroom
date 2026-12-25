@@ -92,7 +92,7 @@ function renderUpsell(view = cart.view()) {
   const show = packagesOnSale && view.lines.length > 0 && !view.lines.some(l => l.item.product === 'mystery-pack');
   box.hidden = !show; if (!show) return;
   const startingPrice = Math.min(...Object.values(MYSTERY_PACKAGES).map(p => p.priceCents));
-  box.replaceChildren(h('span', {}, h('strong', { textContent: 'Leave room for surprise.' }), ` Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
+  box.replaceChildren(h('span', {}, `Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
 }
 cart.subscribe(render); cart.subscribe(renderUpsell); render(); renderUpsell();
 

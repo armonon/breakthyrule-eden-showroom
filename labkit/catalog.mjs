@@ -14,7 +14,7 @@ export const CONSTRUCTIONS = {
   },
   'cut-sew': {
     id: 'cut-sew', name: 'Cut & Sew',
-    blurb: 'An original garment cut, sewn and printed from scratch. Always 100% cotton. A handcrafted, brand-new piece.',
+    blurb: 'A new garment, cut, sewn and printed by us. 100% cotton.',
     material: '100% cotton',
     madeTo: 'commission'
   }
@@ -90,10 +90,10 @@ export const CUSTOM_COLOR_MAX = 40;
 // Artwork directions never carry a charge.
 export const ARTWORK = {
   'product-design': { id: 'product-design', name: 'This product design', addCents: 0, blurb: 'Keep the selected collection design.' },
-  'artists-choice': { id: 'artists-choice', name: "Artist's choice", addCents: 0, blurb: 'The artist decides. You trust the hand.' },
-  'random-experimental': { id: 'random-experimental', name: 'Random experimental', addCents: 0, blurb: 'Drawn at the Altar of Chance from a stored seed.' },
-  minimal: { id: 'minimal', name: 'Minimal', addCents: 0, blurb: 'A single mark, quiet placement.' },
-  expressive: { id: 'expressive', name: 'Expressive', addCents: 0, blurb: 'Loud, layered, edge to edge.' },
+  'artists-choice': { id: 'artists-choice', name: "Artist's choice", addCents: 0, blurb: 'The artist chooses the artwork.' },
+  'random-experimental': { id: 'random-experimental', name: 'Random experimental', addCents: 0, blurb: 'Random artwork.' },
+  minimal: { id: 'minimal', name: 'Minimal', addCents: 0, blurb: 'One small graphic.' },
+  expressive: { id: 'expressive', name: 'Expressive', addCents: 0, blurb: 'Large, layered artwork.' },
   pick: { id: 'pick', name: 'Pick your graphics', addCents: 0, blurb: 'Choose from the archive: up to three on the front, one big print on the back.' }
 };
 // Graphics a customer may pick per side, and the back print size (inches, width × height) — the same on every garment size.
@@ -165,17 +165,17 @@ export const MYSTERY_PACKAGES = {
 // Legacy configurations remain valid for saved carts and existing orders.
 export const RELIC_BOX = {
   id: 'relic-box', name: 'The Relic Box', priceCents: 12000,
-  blurb: 'A curated assortment of new and repurposed garments — it may include tops, bottoms, tees and accessories.',
+  blurb: 'New and repurposed garments. May include tops, bottoms, tees and accessories.',
   exclusions: ['tops', 'bottoms', 'tees', 'accessories', 'outerwear'],
   fits: [{ id: 'regular', name: 'Regular' }, { id: 'relaxed', name: 'Relaxed' }, { id: 'oversized', name: 'Oversized' }],
   preferencesMax: 280
 };
 export const TRINITY = {
   id: 'trinity', name: 'The Trinity', priceCents: 6000, units: 3,
-  blurb: 'Three tees, one bundle, sixty dollars.',
+  blurb: 'Three tees for $60.',
   variants: [
     { id: 'curated', name: 'Curated', note: 'Three designs picked by the house.' },
-    { id: 'surprise', name: 'Surprise', note: 'Three designs drawn blind.' }
+    { id: 'surprise', name: 'Surprise', note: 'Three random designs.' }
   ]
 };
 

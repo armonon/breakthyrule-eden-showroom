@@ -46,11 +46,10 @@ if (metalwork && !document.getElementById('necklaces')) {
 function mount(items) {
   const section = el('section', {className: 'section wrap pendant-shelf', id: 'necklaces'});
   section.setAttribute('aria-labelledby', 'necklace-title');
-  const title = el('h2', {id: 'necklace-title'}, el('span', {className: 'sect', textContent: '§'}), 'Close to the heart.');
+  const title = el('h2', {id: 'necklace-title'}, el('span', {className: 'sect', textContent: '§'}), 'Necklaces');
   const heading = el('div', {className: 'section-head'},
-    el('div', {}, el('p', {className: 'kicker', textContent: 'Metalwork / The necklace collection'}), title),
+    el('div', {}, title),
     el('span', {className: 'pendant-count', textContent: `${items.length} designs · 360°`}));
-  const intro = el('p', {className: 'lede', textContent: 'Sculptural pendants. French cable chains. Every side, in motion.'});
   const grid = el('div', {className: 'pendant-grid', id: 'pendant-grid'});
   const status = el('p', {className: 'fine', textContent: `${Math.min(4, items.length)} of ${items.length} necklaces`});
   status.setAttribute('role', 'status');
@@ -78,7 +77,7 @@ function mount(items) {
     status.textContent = `${expanded ? items.length : Math.min(4, items.length)} of ${items.length} necklaces`;
     if (!expanded) section.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
   });
-  section.append(heading, intro, grid, el('div', {className: 'shelf-bottom collection-browse-row'}, status, more));
+  section.append(heading, grid, el('div', {className: 'shelf-bottom collection-browse-row'}, status, more));
   metalwork.after(section);
   const note = metalwork.querySelector('.shelf-bottom .fine');
   if (note) note.textContent = '21 belt designs in 3D. Explore the necklace collection below. More metal objects are coming soon.';

@@ -212,7 +212,6 @@ const coverNav=el('nav',{className:'btr-cover-nav'},[
   logo('btr-logo-plate'),
   el('div',{className:'btr-kicker'},[el('span',{textContent:'CHAPTER 00'}),el('span',{textContent:'IN THE BEGINNING'}),el('span',{textContent:'EST. EDEN'})]),
   wordmark,
-  el('p',{className:'btr-tagline',textContent:'A CODEX WORN ON THE BODY'}),
   el('div',{className:'btr-tally'},[
    el('span',{},[el('b',{textContent:graphics.length}),'GRAPHICS']),
    el('span',{},[el('b',{textContent:favs.length}),'WITNESSES']),

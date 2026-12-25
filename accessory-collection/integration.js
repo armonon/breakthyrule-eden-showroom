@@ -13,7 +13,7 @@
   }
   const media=window.mountAccessoryMedia($('viewer'),item);window.BTRProductMedia={...media,item};
   $('viewer').setAttribute('aria-label','Interactive 3D '+item.name);
-  if(item.family==='trucker'){document.body.classList.add('hat-product');$('name').textContent='Custom Hat';document.title='BREAKTHYRULE — Custom Hat';$('tagline').textContent='Two shapes. Your colors. Your artwork.';$('description').textContent='Choose an airy mesh trucker or a solid six-panel baseball cap. Mix the panel colors and arrange your graphics on the front.';const customizer=document.createElement('section');$('description').after(customizer);window.mountHatCustomizer(customizer,item,media);}$('showcase')?.closest('section')?.remove();
+  if(item.family==='trucker'){document.body.classList.add('hat-product');$('name').textContent='Custom Hat';document.title='BREAKTHYRULE — Custom Hat';$('description').textContent='Mesh trucker or six-panel baseball cap. Choose the panel colors and the graphics on the front.';const customizer=document.createElement('section');$('description').after(customizer);window.mountHatCustomizer(customizer,item,media);}$('showcase')?.closest('section')?.remove();
   const nav=document.createElement('div');nav.className='accessory-downloads';const index=list.findIndex(x=>x.slug===item.slug);
   for(const [step,label] of [[-1,'← Previous'],[1,'Next →']]){const n=list[(index+step+list.length)%list.length],a=document.createElement('a');a.className='ghost';a.href=n.href;a.textContent=label;nav.append(a);}
   $('model-note').after(nav);

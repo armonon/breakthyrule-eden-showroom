@@ -95,9 +95,8 @@
    scrollers.push({lane, track, position:0, direction:row ? -1 : 1, speed:row ? 16 : 20, limit:0, edgeUntil:0, initialized:false});
   });
   const foot = document.createElement('div'); foot.className = 'reel-foot';
-  const live = document.createElement('span'); live.className = 'reel-live'; live.textContent = 'The living archive';
-  const note = document.createElement('em'); note.textContent = 'Wear it. Make a scene.';
-  foot.append(live, note); host.replaceChildren(head, lanes, foot);
+  const live = document.createElement('span'); live.className = 'reel-live'; live.textContent = 'Gallery';
+  foot.append(live); host.replaceChildren(head, lanes, foot);
 
   let requested = !reduced.matches, onscreen = false, hovering = false, focusing = false;
   let frame = 0, last = 0, manualUntil = 0, resumeTimer = 0;
