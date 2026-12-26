@@ -3,11 +3,11 @@
 export const TOUCH_LAYOUT = [
   ['Left thumb', 'Move; push past the ring to sprint'], ['Right side', 'Drag to look; FIRE can be dragged too'],
   ['AIM', 'Tap to aim, tap again to stop'], ['JUMP · CROUCH', 'Clamber; slide; in the air, slam'],
-  ['NADE · SMOKE', 'Frag and smoke grenades'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
+  ['NADE · SMOKE · RKT', 'Frag and smoke grenades, the rocket (one every 30 s)'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
 ];
 // The letter each action has on a controller (pad.js); drawn by /pad-buttons.css.
-const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'grey', reload: 'X', thrust: 'LB', scores: 'back', pause: 'start' };
-const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['scores', 'SCORES'], ['pause', 'II']];
+const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'grey', reload: 'X', thrust: 'LB', rocket: 'pad" data-dir="down', scores: 'back', pause: 'start' };
+const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['rocket', 'RKT'], ['scores', 'SCORES'], ['pause', 'II']];
 
 export function installTouch(ctx) {
   const { game, P, hooks, settings, $, WEAPONS } = ctx;
@@ -73,6 +73,7 @@ export function installTouch(ctx) {
   btn('crouch', { down: () => { P.edges |= 2; P.keys.add('c'); }, up: () => P.keys.delete('c') });
   btn('nade', { down: () => { P.fragPressed = true; } });
   btn('smoke', { down: () => { P.smokePressed = true; } });
+  btn('rocket', { down: () => { P.rocketPressed = true; } });
   btn('melee', { down: () => { P.meleePressed = true; }, move: look });
   btn('swap', { down: () => { if (!game.me.flag) ctx.swap(1 - game.me.slot); } });
   btn('use', { down: () => { P.interactHeld = 1; }, up: () => { P.interactHeld = 0; } });

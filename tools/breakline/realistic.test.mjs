@@ -75,19 +75,32 @@ test('weight: speed takes time to gain and to lose, and a reversal has to stop f
   walk(c, 1, { heldMask: W }); walk(c, .1, { heldMask: S }); assert.ok(c.state.vz > 0, 'still going forward just after reversing'); walk = walk0;
 });
 
-test('the hop: about half a metre, costs stamina, cannot be chained', () => {
+test('the jump: about a metre, costs stamina, free to take wherever you are', () => {
   const c = createWalker(yard()); c.reset({ x: 0, z: -10 });
-  let top = 0, jumps = 0, wasAir = false;
-  for (let i = 0; i < 180; i++) { c.step(input({ edges: 1 }), c.tick + 1); top = Math.max(top, c.state.y); if (c.state.air && !wasAir) jumps++; wasAir = !!c.state.air; }
+  let top = 0; c.step(input({ edges: 1 }), 1); while (c.state.air) { c.step(input(), c.tick + 1); top = Math.max(top, c.state.y); }
   assert.ok(top > SIM.jump - .08 && top < SIM.jump + .03, 'apex ' + top);
-  assert.ok(jumps <= 3, `${jumps} hops in three seconds of holding the key down`);
-  assert.ok(c.state.stam <= 100 - SIM.jumpCost * 2 + 30, 'stamina ' + c.state.stam);
-  // Pressed again the moment the feet touch: nothing for jumpGap.
-  const d = createWalker(yard()); d.reset({ x: 0, z: -10 }); d.step(input({ edges: 1 }), 1); while (d.state.air) d.step(input(), d.tick + 1);
-  d.step(input({ edges: 1 }), d.tick + 1); assert.equal(d.state.air, 0);
-  walk(d, SIM.jumpGap + .05, {}); d.step(input({ edges: 1 }), d.tick + 1); assert.equal(d.state.air, 1);
-  // With no breath left there is no hop.
-  d.state.stam = 3; while (d.state.air) d.step(input(), d.tick + 1); walk(d, .2, {}); d.state.stam = 3; d.step(input({ edges: 1 }), d.tick + 1); assert.equal(d.state.air, 0);
+  assert.ok(c.state.stam <= 100 - SIM.jumpCost + 1, 'stamina ' + c.state.stam);
+  // Pressed a moment before the feet touch it still counts (the buffer), and so does a moment after walking off an edge.
+  const d = createWalker(yard()); d.reset({ x: 0, z: -10 }); d.step(input({ edges: 1 }), 1); let n = 0; while (d.state.air && n++ < 200) d.step(input({ edges: d.state.y < .12 && d.state.vy < 0 ? 1 : 0 }), d.tick + 1);
+  walk(d, .15, {}); assert.equal(d.state.air, 1, 'a jump pressed just before landing');
+  const e = createWalker(yard()); e.reset({ x: -5, z: 0, y: 1.5, yaw: -Math.PI / 2 }); let off = 0; while (!e.state.air && off++ < 200) e.step(input({ yaw: -Math.PI / 2, heldMask: W }), e.tick + 1);
+  e.step(input({ yaw: -Math.PI / 2, heldMask: W }), e.tick + 1); e.step(input({ yaw: -Math.PI / 2, heldMask: W, edges: 1 }), e.tick + 1); assert.ok(e.state.vy > 3, 'a jump just after the edge: ' + e.state.vy);
+  // With no breath left the jump is lower, not gone.
+  const g = createWalker(yard()); g.reset({ x: 0, z: -10 }); g.state.stam = 2; g.step(input({ edges: 1 }), 1); let low = 0; while (g.state.air) { g.step(input(), g.tick + 1); low = Math.max(low, g.state.y); }
+  assert.ok(low > .4 && low < top - .1, 'tired jump ' + low);
+});
+
+test('free running: with momentum a jump along a wall runs on it, Space kicks off it; without momentum it is only a wall', () => {
+  const lane = () => ({ ...yard(), boxes: [{ kind: 'wall', minX: 1, maxX: 2, minZ: -30, maxZ: 30, minY: 0, maxY: 5 }] });
+  const go = mo => { const c = createWalker(lane()); c.reset({ x: .5, z: -14, yaw: 0 }); walk(c, .8, { heldMask: W | SHIFT }); c.state.mo = mo; c.state.stam = 100; c.step(input({ heldMask: W | SHIFT, edges: 1 }), c.tick + 1); return c; };
+  const c = go(.8); let ran = 0, high = 0; for (let i = 0; i < 50; i++) { c.step(input({ heldMask: W }), c.tick + 1); if (c.state.wr > 0) ran++; high = Math.max(high, c.state.y); }
+  assert.ok(ran > 30, 'on the wall for ' + ran + ' ticks'); assert.equal(c.state.ws, -1, 'the wall is on the left (x+ with yaw 0)'); assert.ok(speed(c) > SIM.speed.sprint * .9, 'speed kept: ' + speed(c));
+  c.step(input({ heldMask: W, edges: 1 }), c.tick + 1); assert.ok(c.state.wr === 0 && c.state.vx < -3 && c.state.vy > 4, `kicked off: ${c.state.vx}, ${c.state.vy}`);
+  const d = go(0); let ran2 = 0; for (let i = 0; i < 50; i++) { d.step(input({ heldMask: W }), d.tick + 1); if (d.state.wr > 0) ran2++; } assert.equal(ran2, 0, 'no wall run without momentum');
+  // It ends by itself, and the ground clears it.
+  const e = go(1); let t = 0; while (e.state.air && t++ < 400) e.step(input({ heldMask: W }), e.tick + 1); assert.ok(t < 200 && e.state.wr === 0, 'down again after ' + t);
+  // A wall brushed at a run on the ground is told (to the left here), standing still it is not.
+  const f = createWalker(lane()); f.reset({ x: .5, z: -14, yaw: 0 }); walk(f, .6, { heldMask: W | SHIFT }); assert.equal(f.state.bs, -1); walk(f, .6, {}); assert.equal(f.state.bs, 0);
 });
 
 test('a landing from a height slows you', () => {
@@ -140,16 +153,21 @@ test('no shield at the start; health comes back; the shield is a pickup that doe
 
 test('low cover is vaulted, chest height is mantled slowly, nothing higher is climbed', () => {
   const c = createWalker(yard());
-  c.reset({ x: 3.5, z: 0, yaw: Math.PI / 2 }); c.step(input({ yaw: Math.PI / 2, heldMask: W, edges: 1 }), 1);
+  // Low cover: Space held at a jog (or a sprint with nothing pressed) goes over it; a tap of Space is a plain jump.
+  c.reset({ x: 2.2, z: 0, yaw: Math.PI / 2 }); let n0 = 0; while (!c.state.mk && n0++ < 120) c.step(input({ yaw: Math.PI / 2, heldMask: W | 32 }), c.tick + 1);
   assert.equal(c.state.mk, 1, 'a vault over the low wall'); assert.ok(c.parkour.active());
-  walk(c, SIM.vaultTime + .05, { yaw: Math.PI / 2 }); assert.ok(c.state.x > 4.8 && c.state.y === 0, `over: ${c.state.x}, ${c.state.y}`);
+  walk(c, SIM.vaultTime + .1, { yaw: Math.PI / 2 }); assert.ok(c.state.x > 4.8 && c.state.y === 0, `over: ${c.state.x}, ${c.state.y}`);
+  c.reset({ x: 3.5, z: 0, yaw: Math.PI / 2 }); c.step(input({ yaw: Math.PI / 2, heldMask: W, edges: 1 }), 1); assert.ok(c.state.mk === 0 && c.state.air === 1, 'a tap is a jump');
+  // Space half way over pushes off the cover into a jump.
+  c.reset({ x: 2.2, z: 0, yaw: Math.PI / 2 }); n0 = 0; while (!c.state.mk && n0++ < 120) c.step(input({ yaw: Math.PI / 2, heldMask: W | 32 }), c.tick + 1);
+  walk(c, c.state.md * .5, { yaw: Math.PI / 2, heldMask: W }); c.step(input({ yaw: Math.PI / 2, heldMask: W, edges: 1 }), c.tick + 1); assert.ok(c.state.mk === 0 && c.state.vy > 3 && c.state.vx > 3, 'out of the vault in a jump');
   c.reset({ x: -3.5, z: 0, yaw: -Math.PI / 2 }); c.step(input({ yaw: -Math.PI / 2, heldMask: W, edges: 1 }), 1);
   assert.equal(c.state.mk, 3, 'a mantle onto the chest-high block');
   walk(c, .6, { yaw: -Math.PI / 2 }); assert.ok(c.state.mk === 3 && c.state.raise < 1, 'still climbing, gun down');
   walk(c, SIM.mantleTime, { yaw: -Math.PI / 2 }); assert.equal(c.state.y, 1.5);
   c.reset({ x: 0, z: 7.5, yaw: 0 }); c.step(input({ heldMask: W, edges: 1 }), 1); assert.equal(c.state.mk, 0, 'no climb onto 2.4 m');
   let top = 0; for (let i = 0; i < 90; i++) { c.step(input({ heldMask: W }), c.tick + 1); top = Math.max(top, c.state.y); }
-  assert.ok(top < SIM.jump + .05 && c.state.z < 8, 'a wall is a wall');
+  assert.ok(top < SIM.jump * 1.35 + .05 && c.state.z < 8, 'a wall is a wall');
   // Space held in the air takes hold of a ledge a jump reaches (2.2 m), never of a wall (2.4 m).
   const led = { ...yard(), boxes: [{ kind: 'cover', minX: -2, maxX: 2, minZ: 8, maxZ: 10, minY: 0, maxY: 2.2 }] };
   for (const [L2, want] of [[led, 2.2], [yard(), 0]]) { const d = createWalker(L2); d.reset({ x: 0, z: 7.5, yaw: 0 }); d.step(input({ heldMask: W | 32, edges: 1 }), 1); let up = 0; for (let i = 0; i < 110; i++) { d.step(input({ heldMask: W | 32 }), d.tick + 1); up = Math.max(up, d.state.y); } assert.ok(want ? up === want : up < 1.2, 'held Space at ' + (want || 2.4) + ' m: ' + up); }
@@ -319,4 +337,12 @@ test('a blast you live through: close in it floors you for a moment, further out
   const x0 = d.ctl.state.x; me.in.held = 1; d.run(.5); assert.ok(Math.abs(d.ctl.state.vx) + Math.abs(d.ctl.state.vz) < .5, 'no walking while down'); d.run(2.5); assert.equal(me.down, 0);
   d.place(0, 0); d.run(.05); me.health = 70; me.shield = 0; game.grenades.push({ id: 992, f: foe, m: { position: { x: 4, y: .2, z: 0 } }, vx: 0, vy: 0, vz: 0, t: .02, bounces: 9 });
   d.run(.1); assert.ok(me.alive && !(me.down > 0), 'a stumble only'); assert.ok(me.flinch > .2, 'shaken: ' + me.flinch);
+});
+
+test('the rocket: one, off on what it meets, the next one thirty seconds later', () => {
+  const d = duel(); d.place(0, 0); const R = PRESET.rocket ?? d.sim.game?.rules?.rocket;
+  d.run(16); d.place(0, 0); d.foe.x = 9; d.foe.z = 0; d.foe.y = 0; assert.equal(d.game.phase, 'live'); const hp = d.foe.health + d.foe.shield;
+  d.me.in.rocket = true; d.run(.05); assert.equal(d.game.grenades.filter(n => n.rocket).length, 1, 'in the air'); assert.ok(d.me.rocket > 29, 'the wait starts: ' + d.me.rocket);
+  d.me.in.rocket = true; d.run(.05); assert.equal(d.game.grenades.filter(n => n.rocket).length, 1, 'no second one');
+  d.run(.6); assert.equal(d.game.grenades.length, 0, 'gone off'); assert.ok(!d.foe.alive || d.foe.health + d.foe.shield < hp, 'it hurt');
 });

@@ -112,7 +112,7 @@ export function createNet(ctx) {
     }
     // Grenades and smoke.
     const ng = m.gr.length; gm.grenades.length = 0;
-    for (const r of m.gr) gm.grenades.push({ id: r[0], m: { position: { x: r[1] / 100, y: r[2] / 100, z: r[3] / 100 } }, smoke: !!r[4], t: r[5] / 100, f: gm.fighters[r[6] * 4] || gm.fighters[0] });
+    for (const r of m.gr) gm.grenades.push({ id: r[0], m: { position: { x: r[1] / 100, y: r[2] / 100, z: r[3] / 100 } }, smoke: r[4] === 1, rocket: r[4] === 2, t: r[5] / 100, f: gm.fighters[r[6] * 4] || gm.fighters[0] });
     for (const c of gm.clouds) c.on = false;
     for (const r of m.cl) { const c = gm.clouds[r[0]]; if (c) Object.assign(c, { on: true, x: r[1] / 100, y: r[2] / 100, z: r[3] / 100, age: r[4] / 100, life: r[5] / 10, r: r[6] / 10, grow: r[7] / 100 }); }
     // Me: the server's account of what I carry, then the state it holds me to.
@@ -164,7 +164,7 @@ export function createNet(ctx) {
     ctx.markEye?.();
     ctx.feedInput(f);
     const I = f.in, dead = !f.alive;
-    if (dead) { I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
+    if (dead) { I.rocket = I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
     const swap = I.swap; const packed = packInput(I);
     // What the server will hear, so that what I run is what it runs.
     Object.assign(I, blankInput(), { swap: -1 }); applyInput(I, packed);
@@ -174,7 +174,7 @@ export function createNet(ctx) {
     if (P.corr) { P.corr = P.corr.map(v => v * .86); if (Math.hypot(...P.corr) < .004) P.corr = null; }
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
     if (!dead && !f.launch && f.ctl && game.phase !== 'over') { sim.predictTick(f); const p = f.ctl.position, h = history[history.length - 1]; h.p = [p.x, p.y, p.z]; h.r = [f.x, f.y, f.z]; }
-    else { I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
+    else { I.rocket = I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
     if (I.swap >= 0) I.swap = -1;
     if (!flushing) { flushing = true; Promise.resolve().then(flush); }
     // Others, a little behind.

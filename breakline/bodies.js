@@ -594,16 +594,19 @@ export function install(ctx) {
         const k = f.mp || 0, w = Math.min(1, k / .16, (1 - k) / .14), how = f.mv || 1, s = Math.sin(k * Math.PI), lx = cosY, lz = -sinY;
         const dl = Math.hypot(f.mdx || 0, f.mdz || 0) || 1, ux = (f.mdx || 0) / dl, uz = (f.mdz || 0) / dl;
         let drop = 0, pitch_ = 0;
+        // No two alike: which way the legs go, how low and how far over it is done comes with the move (f.mr, six ways).
+        const vr = f.mr | 0, mir = vr & 1 ? -1 : 1, amp = .82 + .14 * (vr >> 1);
         const leg = (thigh, shin, foot, ahead, side, up, knee) => {
           foot.getWorldPosition(P1); P2.set(root.position.x + sinY * ahead + lx * side, root.position.y + up, root.position.z + cosY * ahead + lz * side); P1.lerp(P2, w);
           reach(thigh, shin, foot, P1, P2.set(sinY * knee + lx * side * .6, .5, cosY * knee + lz * side * .6));
         };
-        if (mk === 1) { drop = (how === 1 ? .42 : .7) * s; pitch_ = (how === 3 ? 1.05 : how === 2 ? .55 : .4) * s; }
+        if (mk === 1) { drop = (how === 1 ? .42 : .7) * s * amp; pitch_ = (how === 3 ? 1.05 : how === 2 ? .55 : .4) * s * (1.9 - amp); }
         else { const over = Math.max(0, (k - .5) / .5); pitch_ = .22 * Math.min(1, k / .3) + .5 * Math.sin(over * Math.PI); drop = .3 * Math.sin(over * Math.PI); }
         person.root.position.y = st.baseY - drop * w; root.updateMatrixWorld(true);
         tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, pitch_ * w); worldTurn(joints.neck, tmp.f, -pitch_ * w * .6);
-        if (mk === 1 && how === 1) { leg(joints.thighR, joints.shinR, joints.footR, .34, -.12, .06, 1); leg(joints.thighL, joints.shinL, joints.footL, -.38, .14, .3 * s, .6); }           // a foot on top, the other trailing
-        else if (mk === 1 && how === 2) { leg(joints.thighR, joints.shinR, joints.footR, .2, -.62, .3 * s, .4); leg(joints.thighL, joints.shinL, joints.footL, -.12, -.4, .22 * s, .4); }      // both legs swung out to the right
+        if (mk === 1 && how === 1 && mir < 0) { leg(joints.thighL, joints.shinL, joints.footL, .34, .12, .06, 1); leg(joints.thighR, joints.shinR, joints.footR, -.38, -.14, .3 * s, .6); }
+        else if (mk === 1 && how === 1) { leg(joints.thighR, joints.shinR, joints.footR, .34, -.12, .06, 1); leg(joints.thighL, joints.shinL, joints.footL, -.38, .14, .3 * s, .6); }           // a foot on top, the other trailing
+        else if (mk === 1 && how === 2) { leg(joints.thighR, joints.shinR, joints.footR, .2, -.62 * mir + (mir < 0 ? -.2 : 0), .3 * s * amp, .4); leg(joints.thighL, joints.shinL, joints.footL, -.12, -.4 * mir + (mir < 0 ? .2 : 0), .22 * s * amp, .4); tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, .3 * mir * s * w); }      // both legs swung out to the right
         else if (mk === 1) { leg(joints.thighR, joints.shinR, joints.footR, -.72, -.14, .42 * s, -.4); leg(joints.thighL, joints.shinL, joints.footL, -.6, .14, .5 * s, -.4); }                // a dive: legs trail behind
         else {
           const over = Math.max(0, (k - .5) / .5), up = Math.sin(k * 15);                         // feet up the face, then a knee over the edge
@@ -618,7 +621,24 @@ export function install(ctx) {
         if (person.root.position.y !== st.baseY) person.root.position.y = st.baseY;
         // In the air on your own legs: a knee comes up with the push, the legs reach for the floor on the way down.
         const vy = f.vy;
-        if (air && !f.launch && Number.isFinite(vy) && !st.double) {
+        const wl = f.wall | 0;
+        st.brushK = (st.brushK || 0) + ((!air && f.brush === -1 ? 1 : 0) - (st.brushK || 0)) * Math.min(1, step * 9);
+        if (wl && air && !st.double) {
+          // A run along a wall: the body leans off it, the feet strike it in turn, the hand on that side trails on it.
+          const lx = cosY, lz = -sinY, ph = (st.t || 0) * 11, a = Math.sin(ph), wx = -wl * lx, wz = -wl * lz;
+          tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, -wl * .3); worldTurn(joints.neck, tmp.f, wl * .22);
+          const leg = (thigh, shin, foot, ahead, up) => { P1.set(root.position.x + sinY * ahead + wx * .3, root.position.y + up, root.position.z + cosY * ahead + wz * .3); reach(thigh, shin, foot, P1, P2.set(sinY - wx * .6, .5, cosY - wz * .6)); };
+          leg(joints.thighR, joints.shinR, joints.footR, .38 * a, .16 + .16 * Math.max(0, Math.cos(ph)));
+          leg(joints.thighL, joints.shinL, joints.footL, -.38 * a, .16 + .16 * Math.max(0, -Math.cos(ph)));
+          if (wl < 0) { plant = 1; st.plantAt.set(root.position.x + wx * .46 + sinY * .25, root.position.y + 1.3, root.position.z + wz * .46 + cosY * .25); }
+        } else if (st.brushK > .02 && !air) {
+          // A wall brushed at a run: the fingers of the free hand drag along it.
+          plant = st.brushK * .9; st.plantAt.set(root.position.x + cosY * .44 + sinY * (.22 + Math.sin((st.t || 0) * 7) * .05), root.position.y + 1.12, root.position.z - sinY * .44 + cosY * (.22 + Math.sin((st.t || 0) * 7) * .05));
+          tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, .07 * st.brushK);
+        }
+        // A landing rolled out of: over the shoulder and up again in the run.
+        if (f.roll > 0 && !st.double) { const k = 1 - f.roll / .5, s2 = Math.sin(k * Math.PI); person.root.position.y = st.baseY - .5 * s2; root.updateMatrixWorld(true); tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, 1.15 * s2); worldTurn(joints.neck, tmp.f, .4 * s2); worldTurn(joints.thighR, tmp.f, -.9 * s2); worldTurn(joints.shinR, tmp.f, 1.3 * s2); worldTurn(joints.thighL, tmp.f, -.7 * s2); worldTurn(joints.shinL, tmp.f, 1.2 * s2); }
+        if (air && !wl && !f.launch && Number.isFinite(vy) && !st.double) {
           const lx = cosY, lz = -sinY, tuck = Math.max(0, Math.min(1, vy / 4.5)), fall = Math.max(0, Math.min(1, -vy / 6));
           const leg = (thigh, shin, foot, ahead, side, up) => { P1.set(root.position.x + sinY * ahead + lx * side, root.position.y + up, root.position.z + cosY * ahead + lz * side); reach(thigh, shin, foot, P1, P2.set(sinY + lx * side, .4, cosY + lz * side)); };
           leg(joints.thighR, joints.shinR, joints.footR, .22 * tuck + .1 * fall, -.12, .12 + .34 * tuck - .04 * fall);

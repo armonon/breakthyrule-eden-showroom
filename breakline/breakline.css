@@ -518,3 +518,10 @@ body.touch #topbar .pips .n { font-size: 22px; }
 body:not(.move-arcade) .only-arcade, body.move-arcade .only-real { display: none; }
 #thrust.low { background-image: linear-gradient(90deg, #ff6a5a calc(var(--k) * 100%), rgba(255, 255, 255, .18) 0); }
 body.rules-real #bl-touch .thrust { display: none; }
+
+/* The rocket: its readout beside the grenades (counts down the seconds to the next one) and its phone button, which
+   stands where BOOST does under the arcade rules. */
+#rocket { color: #ffb060; letter-spacing: .14em; font-size: 10px; } #rocket.wait { color: rgba(255, 255, 255, .45); }
+#bl-touch .rocket { right: 172px; bottom: 18px; display: none; } #bl-touch .rocket.wait { opacity: .4; }
+body.rules-real #bl-touch .rocket { display: flex; }
+@media (orientation: portrait) { #bl-touch .rocket { right: 138px; bottom: calc(var(--lift) + 12px); width: 48px; height: 48px; } }

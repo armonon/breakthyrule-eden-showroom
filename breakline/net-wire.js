@@ -13,7 +13,7 @@ const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, q 
 
 // ---------------------------------------------------------------- input
 export function packInput(I) {
-  let b = (I.fire ? 1 : 0) | (I.aim ? 2 : 0) | (I.melee ? 4 : 0) | (I.frag ? 8 : 0) | (I.smoke ? 16 : 0) | (I.thrust ? 32 : 0) | (I.reload ? 64 : 0) | (I.interact ? 128 : 0) | (I.click ? 256 : 0) | (I.assist ? 512 : 0);
+  let b = (I.fire ? 1 : 0) | (I.aim ? 2 : 0) | (I.melee ? 4 : 0) | (I.frag ? 8 : 0) | (I.smoke ? 16 : 0) | (I.thrust ? 32 : 0) | (I.reload ? 64 : 0) | (I.interact ? 128 : 0) | (I.click ? 256 : 0) | (I.assist ? 512 : 0) | (I.rocket ? 16384 : 0);
   b |= ((I.swap >= 0 && I.swap <= 1 ? I.swap + 1 : 0) << 10) | ((I.edges & 3) << 12);
   return [I.held | 0, b, q(I.yaw, 1000), q(I.pitch, 1000)];
 }
@@ -21,13 +21,13 @@ export function packInput(I) {
 export function checkInput(a) {
   if (!Array.isArray(a) || a.length !== 4) return null;
   const [h, b, y, p] = a;
-  if (!Number.isInteger(h) || h < 0 || h > 1023 || !Number.isInteger(b) || b < 0 || b > 16383 || !Number.isInteger(y) || Math.abs(y) > MAX_YAW || !Number.isInteger(p) || Math.abs(p) > MAX_PITCH) return null;
+  if (!Number.isInteger(h) || h < 0 || h > 1023 || !Number.isInteger(b) || b < 0 || b > 32767 || !Number.isInteger(y) || Math.abs(y) > MAX_YAW || !Number.isInteger(p) || Math.abs(p) > MAX_PITCH) return null;
   return a;
 }
 export function applyInput(I, a) {
   const [h, b, y, p] = a;
   I.held = h; I.yaw = y / 1000; I.pitch = p / 1000; I.fire = !!(b & 1); I.aim = !!(b & 2); I.assist = !!(b & 512);
-  if (b & 4) I.melee = true; if (b & 8) I.frag = true; if (b & 16) I.smoke = true; if (b & 32) I.thrust = true; if (b & 64) I.reload = true; if (b & 128) I.interact = true; if (b & 256) I.click = true;
+  if (b & 4) I.melee = true; if (b & 8) I.frag = true; if (b & 16) I.smoke = true; if (b & 32) I.thrust = true; if (b & 64) I.reload = true; if (b & 128) I.interact = true; if (b & 256) I.click = true; if (b & 16384) I.rocket = true;
   const sw = (b >> 10) & 3; if (sw) I.swap = sw - 1;
   I.edges |= (b >> 12) & 3;
 }
@@ -48,7 +48,7 @@ export function readRow(r) {
     shield: r[8] / 10, health: r[9] / 10, slot: r[10], k0: r[11], k1: r[12], frags: r[13], smokes: r[14], kills: r[15], deaths: r[16], damage: r[17], caps: r[18], vy: (r[19] || 0) / 10, mv: r[20] || 0, off: (r[21] || 0) / 100, ads: (r[22] || 0) / 10, raise: (r[23] ?? 10) / 10 };
 }
 export const globals = g => [PHASES.indexOf(g.phase), g.round, r1(g.timer), r1(g.phaseT), g.score[0], g.score[1], g.flag.live ? 1 : 0, g.flag.carrier ? g.flag.carrier.id : -1, q(g.flag.x, 100), q(g.flag.y, 100), q(g.flag.z, 100), g.overtime ? 1 : 0, g.swapped ? 1 : 0, q(g.timeIn, 60) ];
-export const grenadeRows = g => g.grenades.map(n => [n.id, q(n.m.position.x, 100), q(n.m.position.y, 100), q(n.m.position.z, 100), n.smoke ? 1 : 0, q(n.t, 100), n.f.team]);
+export const grenadeRows = g => g.grenades.map(n => [n.id, q(n.m.position.x, 100), q(n.m.position.y, 100), q(n.m.position.z, 100), n.rocket ? 2 : n.smoke ? 1 : 0, q(n.t, 100), n.f.team]);
 export const cloudRows = g => { const out = []; g.clouds.forEach((c, i) => { if (c.on) out.push([i, q(c.x, 100), q(c.y, 100), q(c.z, 100), q(c.age, 100), q(c.life, 10), q(c.r, 10), q(c.grow, 100)]); }); return out; };
 // A person's own numbers: weapons, cooldowns.
 export function ownRow(f) {

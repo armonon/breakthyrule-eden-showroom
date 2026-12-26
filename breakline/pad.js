@@ -7,7 +7,7 @@
 export const PAD_LAYOUT = [
   ['Left stick · L3', 'Move · sprint'], ['Right stick', 'Look'], ['RT · LT', 'Fire · aim'], ['A', 'Jump, clamber'],
   ['B', 'Crouch, slide; in the air, slam'], ['X', 'Reload; take or drop'], ['Y · d-pad ◂ ▸', 'Switch weapon'],
-  ['LB · RB', 'Thrust (arcade), hold breath aimed (realistic) · grenade'], ['D-pad ◂ ▸ (realistic)', 'Lean left · right, held'], ['D-pad ▴', 'Smoke grenade'], ['R3', 'Melee'], ['View · Menu', 'Scores · pause'],
+  ['LB · RB', 'Thrust (arcade), hold breath aimed (realistic) · grenade'], ['D-pad ◂ ▸ (realistic)', 'Lean left · right, held'], ['D-pad ▴ · ▾', 'Smoke grenade · rocket (one every 30 s)'], ['R3', 'Melee'], ['View · Menu', 'Scores · pause'],
 ];
 // How much the assist helps with each weapon, and how far out it reaches.
 const HELP = { warden: [.8, 34], stinger: [1, 24], lancer: [.8, 40], breach: [.9, 14], halflight: [.35, 60], hornet: [1, 18], vesper: [.95, 30], quill: [.75, 40], maul: [.75, 32], sentry: [.6, 50], drifter: [.55, 48], cleaver: [.9, 11] };
@@ -103,7 +103,7 @@ export function installPad(ctx) {
       if (down(1)) P.edges |= 2; hold('c', b(1));
       if (down(2)) { P.reloadPressed = true; P.interactHeld = 1; } if (!b(2) && prev[2]) P.interactHeld = 0;
       if (!game.me.flag) { if (down(3)) ctx.swap(1 - game.me.slot); if (!real) { if (down(14)) ctx.swap(0); if (down(15)) ctx.swap(1); } }
-      if (down(4) && !real) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true; if (down(12)) P.smokePressed = true;
+      if (down(4) && !real) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true; if (down(12)) P.smokePressed = true; if (down(13)) P.rocketPressed = true;
       hold('tab', b(8));
       if (rt && !fire) { P.fireHeld = true; P.firePressed = true; } else if (!rt && fire) P.fireHeld = false;
       if (lt !== aimed) feel.aim(lt);
