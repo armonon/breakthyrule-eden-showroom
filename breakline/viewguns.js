@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=e9317c6e00de';
+import { createGunsmith } from './gunsmith.js?v=e40ea75b9dd1';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -721,6 +721,7 @@ export function install(ctx) {
   });
 
   const pos = V(), rot = V(), thrown = V(), off = V(), eul = new T.Euler(), wm = V();
+  const freeP = V(), freeF = V(), freeT = V(), FLAT = [6, 8, 10, 12], HOOK = [38, 46, 52, 56], FIST = [78, 84, 88, 90], THUMB_OUT = [8, 8, 8], THUMB_IN = [34, 30, 26]; let freeC = FLAT;
   function frame(dt, now) {
     const { game, P } = ctx, f = game.me; if (!f) return;
     dt = Math.max(0, Math.min(dt, .05));   // the first frame after a start can carry a negative step
@@ -767,10 +768,17 @@ export function install(ctx) {
       const long = !v.pistol && A.kind !== 'flag';
       pos.x += (long ? -.04 : .02) * s + Math.cos(P.bob) * .022 * s; pos.y += (-.035 + Math.abs(Math.sin(P.bob)) * .025) * s; pos.z += .05 * s;
       if (A.kind !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
+      // The arms run: a pistol pumps in the right hand against the free left fist, a long gun rocks across the chest.
+      const ph = Math.sin(P.bob);
+      if (long) { rot.z += ph * .075 * s; pos.y += Math.sin(P.bob * 2) * .012 * s; pos.x += ph * .012 * s; }
+      else if (A.kind !== 'flag') { pos.y -= ph * .05 * s; pos.z += ph * .07 * s; rot.x += ph * .24 * s; }
     }
     // On a vault or a climb the gun goes down and across the body, out of the way of the hand on the cover.
     { A.climb = (A.climb || 0) + ((real && f.mk ? 1 : 0) - (A.climb || 0)) * Math.min(1, dt * 12); const c = A.climb;
-      if (c > .001) { const lift = Math.sin((f.mp || 0) * Math.PI); pos.y -= (.16 + .05 * lift) * c; pos.x += .07 * c; pos.z += .04 * c; rot.z += .5 * c; rot.x -= .25 * c; } }
+      if (c > .001) { const lift = Math.sin((f.mp || 0) * Math.PI); pos.y -= (.09 + .04 * lift) * c; pos.x += .07 * c; pos.z += .04 * c; rot.z += .5 * c; rot.x -= .25 * c; } }
+    // A slide: the gun comes in and is canted over the lead knee, and shakes with the floor.
+    { A.slide = (A.slide || 0) + ((real && f.slide ? 1 : 0) - (A.slide || 0)) * Math.min(1, dt * 11); const sl = A.slide * hip;
+      if (sl > .001) { pos.x -= .05 * sl; pos.y += .028 * sl + Math.sin(A.t * 41) * .0028 * sl; pos.z += .03 * sl; rot.z += .36 * sl + Math.sin(A.t * 33) * .012 * sl; rot.y += .08 * sl; } }
     // Hit: the gun is jolted off its line and comes back; hurt, it hangs lower and wanders.
     { const fl = Math.min(1, f.flinch || 0), hr = P.hr || 0, w = P.wound || 0;
       if (fl > .01 || w > .01) { pos.y -= .028 * fl + .012 * w; pos.z += .03 * fl; pos.x += hr * .35; rot.z += hr * 1.6 + .05 * w * Math.sin(performance.now() / 610); rot.x += .09 * fl + .03 * w; } }
@@ -930,6 +938,23 @@ export function install(ctx) {
       else mix(Lh, hold.mag, gun.root, lMag, magX, magY, magZ);
     }
     if (lRack > 0) mix(Lh, hold.rack, gun.root, lRack, 0, 0, slide);
+    // The left hand leaves the gun for the world: flat on the cover it vaults, up onto a ledge and pressing down, out
+    // on the floor in a slide and on a hard landing, and pumping as a fist when a pistol is run with.
+    if (real && A.kind !== 'flag') {
+      const mp = f.mp || 0, c = A.climb || 0, busy = 1 - Math.max(lMag, lRack), ph = Math.sin(P.bob);
+      const kS = (A.slide || 0) * (1 - ads), kL = clamp01(((f.landT || 0) - .2) / .22) * (1 - ads), kP = v.pistol ? A.sprint : 0;
+      let k = 0, fist = false;
+      if (c > .01) { k = c;
+        if (f.mk === 1 && f.mv === 3) { freeP.set(-.14, -.06 - .2 * mp, -.7 + .4 * mp); freeF.set(-.2, .1, -1); freeC = FLAT; }                     // a dive: the arm goes first
+        else if (f.mk === 1) { freeP.set(-.2 - .04 * mp, -.17 - .13 * mp, -.58 + .38 * mp); freeF.set(-.25, .05, -1); freeC = FLAT; }     // the palm on the top; the body passes over it
+        else if (f.mk) { const u = ease(clamp01(mp / .75)); freeP.set(-.2, .16 - .5 * u, -.55 + .2 * u); freeF.set(-.15, .15 - .3 * u, -1); freeC = mp < .5 ? HOOK : FLAT; } }   // fingers over the edge, then pressing it down
+      else if (kS > .01 && kS >= kL) { k = kS; freeP.set(-.36, -.24 + Math.sin(A.t * 37) * .004, -.5); freeF.set(-.55, -.05, -.83); freeC = FLAT; }
+      else if (kL > .01) { k = kL; freeP.set(-.24, -.25, -.48); freeF.set(-.2, 0, -1); freeC = FLAT; }
+      else if (kP > .01) { k = kP; fist = true; freeP.set(-.21, -.33 + .1 * ph, -.3 - .13 * ph); freeF.set(.1, .45 + .3 * ph, -.85); freeC = FIST; }
+      k = ease(clamp01(k)) * busy;
+      if (k > .001) { freeF.normalize(); if (fist) freeT.set(.35, 1, .1); else freeT.set(0, 1, 0).cross(freeF).negate();   // palm down: the thumb to the inside
+        Lh.p.lerp(freeP, k); Lh.f.lerp(freeF, k); Lh.t.lerp(freeT, k); if (k > .5) { Lh.curl = freeC; Lh.thumbCurl = fist ? THUMB_IN : THUMB_OUT; } }
+    }
     nade.visible = false;
     if (A.throwT < .55) {
       const t = A.throwT, k = pulse(t, 0, .1, .42, .55), arc = ramp(t, .14, .3);

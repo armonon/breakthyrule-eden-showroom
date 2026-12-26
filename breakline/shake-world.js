@@ -13,7 +13,7 @@
 //
 // Holding up: a cell stands if it can be traced back to the ground or to the building's outer shell. Straight up costs
 // nothing; every half metre sideways costs 1 (2 through a badly damaged cell), hanging down costs 1; past `reach` it falls.
-import { BOUNDS, BAY_X } from './arena.js?v=e9317c6e00de';
+import { BOUNDS, BAY_X } from './arena.js?v=e40ea75b9dd1';
 
 export const S = .5, V = .25;                                       // a cell: S wide, V tall
 export const PITCH = 6, SLAB = .5;                                  // one storey, floor to floor, and its floor's thickness

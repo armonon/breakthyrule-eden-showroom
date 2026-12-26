@@ -19,13 +19,13 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=e9317c6e00de';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=e9317c6e00de';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e9317c6e00de';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=e40ea75b9dd1';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=e40ea75b9dd1';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e40ea75b9dd1';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=e9317c6e00de';
+import { NAMES } from './residents.js?v=e40ea75b9dd1';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -435,7 +435,7 @@ export function createSim(o) {
     c.step(J, c.tick + 1);
     if (k.knock) { c.shove(k.knock[0] * DT, k.knock[1] * DT); k.knock[0] *= .9; k.knock[1] *= .9; if (Math.hypot(k.knock[0], k.knock[1]) < .2) k.knock = null; }
     f.x = S.x; f.y = S.y; f.z = S.z; f.yaw = yaw; f.pitch = I.pitch; f.vx = S.vx; f.vz = S.vz; f.air = !!S.air; f.crouch = S.crouch;
-    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.vy = S.vy;
+    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.vy = S.vy; f.slide = S.sl > 0 ? 1 : 0;
     // A vault or a climb, for whoever draws it: kind, how far through, how it is done, and the top of what is climbed.
     f.mk = S.mk; f.mp = S.mk ? Math.min(1, S.mt / S.md) : 0; f.mv = S.mv; if (S.mk) { const v = S.mk === 1; f.mx = v ? (S.mx0 + S.mx1) / 2 : S.mx1; f.mz = v ? (S.mz0 + S.mz1) / 2 : S.mz1; f.my = v ? S.my0 + S.ma - .22 : S.my1; f.mdx = S.mx1 - S.mx0; f.mdz = S.mz1 - S.mz0; } f.hold = !!S.hold;
     f.lx = c.position.x - S.x; f.lz = c.position.z - S.z;
