@@ -37,7 +37,7 @@ export function createBlood({ scene }) {
     const sx = size * (.8 + Math.random() * .5), sz = size * (.8 + Math.random() * .5), far = along ? Math.min(2.6, 1 + Math.hypot(along[0], along[1]) * .22) : 1;
     const g = { i, x, z, y: .012 + (i % 9) * .0006, a: along ? Math.atan2(along[0], along[1]) : Math.random() * 6.283, sx: sx / Math.sqrt(far), sz: sz * far, t: 0, T: size > .6 ? .9 : .12 };
     for (let k = growing.length; k--;) if (growing[k].i === i) growing.splice(k, 1); growing.push(g); lay(g, .35);
-    const shade = Math.max(0, 1 - size) * .5 + Math.random() * .3; floor.setColorAt(i, tint.setRGB(.052 + shade * .075, .0022 + shade * .002, .0018 + shade * .0016)); floor.instanceColor.needsUpdate = true; floor.count = used;
+    const shade = Math.max(0, 1 - size) * .5 + Math.random() * .3; floor.setColorAt(i, tint.setRGB(.028 + shade * .042, .0012 + shade * .001, .001 + shade * .0008)); floor.instanceColor.needsUpdate = true; floor.count = used;
   }
   function lay(g, k) { q.setFromAxisAngle(yAxis, g.a); s.set(g.sx * k, 1, g.sz * k); p.set(g.x, g.y, g.z); floor.setMatrixAt(g.i, m.compose(p, q, s)); floor.instanceMatrix.needsUpdate = true; }
   // A spray: droplets thrown along (vx, vz) with spread and lift, plus an immediate splat under the wound.

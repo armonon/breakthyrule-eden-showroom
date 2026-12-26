@@ -96,7 +96,7 @@ for group, g in spec['groups'].items():
         a, b = r['a'], r['b']; pick = z['rot'][a:b][:, [at(MAP[o]) for o in BONES]].astype(float); hip = z['pos'][a:b, 0, 1] - HIP
         if r['hit'] is None: d = pick[0, 0] @ [0, 0, 1]; r['turn'] = -np.arctan2(d[0], d[2])   # begins facing ahead
         q = quats(yaw(r['turn']) @ pick)
-        if group == 'flip': hip *= 0   # the jump itself carries him
+        if group in ('flip', 'airAttack'): hip *= 0   # the jump itself carries him
         q[1:-1] = (q[:-2] + q[1:-1] * 2 + q[2:]) / 4 if group in ('restless', 'bored') else q[1:-1]; q /= np.linalg.norm(q, axis=-1, keepdims=True)
         enc = lambda v: base64.b64encode(np.round(v).astype('<i2').tobytes()).decode()
         clips['n' + name[0].upper() + name[1:]] = dict(src='soma', loop=False, fps=FPS, n=b - a, duration=round((b - a - 1) / FPS, 3), phase0=0, q=enc(q * 32767), hip=enc(np.clip(hip / HIP, -3, 3) * 10000), group=group, **({'hit': round((r['hit'] - a) / FPS, 3)} if r['hit'] is not None else {}), take=f'{name}.{seed}')

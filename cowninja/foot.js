@@ -228,7 +228,7 @@ export function createFoot({ scene, world, moves = null, tumble = null, onEffect
     if (leap && leap !== 'none') held &= ~(BIT.w | BIT.s | BIT.a | BIT.d | BIT.shift);   // committed to the leap: the fall is steered, not run
     if (dashing && tick < dashing.until) { if (state.airborne && !dashing.air) dashing = null; else { controller.velocity.x = dashing.x; controller.velocity.z = dashing.z; } } else dashing = null;
     // Dropping on somebody (from a ledge, a wall or a jump): the flight is steered onto him.
-    if (pounce) { if (++pounce.t > 90 || (pounce.t > 4 && !state.airborne)) pounce = null; else { held &= ~(BIT.w | BIT.s | BIT.a | BIT.d | BIT.shift); const dx = pounce.at.x - state.x, dz = pounce.at.z - state.z, d = Math.hypot(dx, dz) || 1, v = Math.min(10, d * 5.5); controller.velocity.x = dx / d * v; controller.velocity.z = dz / d * v; faceYaw = Math.atan2(dx, dz); if (d > .4) faceUntil = tick + 3; } }
+    if (pounce) { if (++pounce.t > 90 || (pounce.t > 4 && !state.airborne)) pounce = null; else { held &= ~(BIT.w | BIT.s | BIT.a | BIT.d | BIT.shift); const dx = pounce.at.x - state.x, dz = pounce.at.z - state.z, d = Math.hypot(dx, dz) || 1, dive = pounce.dive, v = dive ? Math.min(11, Math.max(0, d - .75) * 14) : Math.min(10, d * 5.5); if (dive && state.airborne) { let floor = 0; try { floor = controller.parkour.supportAt(state.x, state.z, state.y + .25, .26); } catch { /* ground */ } const drop = ((pounce.at.y || 0) + .7 - state.y) / Math.max(.09, (d - .8) / 11); if (drop < 0) controller.motion.set(Math.max(.02, state.y - floor), Math.max(-9, drop)); } controller.velocity.x = dx / d * v; controller.velocity.z = dz / d * v; faceYaw = Math.atan2(dx, dz); if (d > .4) faceUntil = tick + 3; } }
     let wrapped = yaw % (Math.PI * 2); if (wrapped > Math.PI) wrapped -= Math.PI * 2; if (wrapped < -Math.PI) wrapped += Math.PI * 2;
     try { controller.step({ heldMask: held, edges, yaw: wrapped, pitch: Math.max(-1.3, Math.min(1.3, pitch)) });
       // Mantles and ledge moves keep COWNinja's quicker pace. Pipe and rope ascent use the shared controller pace
@@ -292,11 +292,11 @@ export function createFoot({ scene, world, moves = null, tumble = null, onEffect
   const facing = () => bodyYaw ?? state.yaw;
   // Onto somebody below or just ahead: he leaves the wall or the ledge (or carries on through the air) towards `at`.
   let pounce = null;
-  function pounceOn(at, up = 3.4) {
+  function pounceOn(at, up = 3.4, dive = false) {   // dive: straight at him, down to where a foot meets a chest
     if (!controller || !state.active || state.busy || fallen) return false;
     if (wallClimb) endClimb(state.x + wallClimb.nx * .5, state.y, state.z + wallClimb.nz * .5, Math.atan2(at.x - state.x, at.z - state.z), true);
     else if (!state.airborne) { let floor = 0; try { floor = controller.parkour.supportAt(state.x, state.z, state.y + .25, .26); } catch { /* ground */ } controller.motion.set(Math.max(.02, state.y - floor), up); read(); state.airborne = true; }
-    leap = 'none'; pounce = { at, t: 0 }; return true;
+    leap = 'none'; pounce = { at, t: 0, dive }; return true;
   }
   // Knocked off his own feet (a blast, the truck, thrown from the cow, the last blow): the physics has him until he has
   // come to rest, and then he gets up from where he lies. `stay`: he does not.

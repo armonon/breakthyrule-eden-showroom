@@ -63,12 +63,12 @@ export function createFight({ foot, farmers, moves = null, hooks = {} }) {
   function fly() {
     if (flying || foot.pouncing || now() - stamped < .4) return; const p = foot.state, yaw = hooks.yaw?.() ?? p.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = F.fly;
     for (const f of farmers.farmers) if (!f.ragdoll && !f.takedown) { const dx = f.p.x - p.x, dz = f.p.z - p.z, d = Math.hypot(dx, dz) || .01; if (d < bd && ((dx * fx + dz * fz) / d > .1 || d < 1.4)) { bd = d; best = f; } }
-    stamped = now(); if (!moves?.play(foot.ninja?.person.motion, 'airAttack', { at: Math.min(.3, .1 + bd / 12), fade: .05, speed: 1.4 })) foot.play('kick', { fade: .05, speed: 1.3, mask: 'full' }); M.sound('swoosh');
-    if (best) { foot.pounceOn(best.p); flying = { f: best, until: now() + 1 }; hooks.onDive?.({ farmer: best, seconds: .5 }); }
+    stamped = now(); if (!moves?.play(foot.ninja?.person.motion, 'airAttack', { at: Math.max(.12, Math.min(.42, (bd - .8) / 11 + .04)), fade: .05, speed: 1.4 })) foot.play('kick', { fade: .05, speed: 1.3, mask: 'full' }); M.sound('swoosh');
+    if (best) { foot.pounceOn(best.p, undefined, true); flying = { f: best, until: now() + 1 }; hooks.onDive?.({ farmer: best, seconds: .5 }); }
   }
   function flight() {
     const { f, until } = flying, p = foot.state, dx = f.p.x - p.x, dz = f.p.z - p.z, d = Math.hypot(dx, dz) || .01; if (f.ragdoll || now() > until || (!p.airborne && d > 1.5)) { flying = null; return; }
-    if (d > 1.05 || p.y > 1.9) return; flying = null; const x = d > .1 ? dx / d : Math.sin(p.yaw), z = d > .1 ? dz / d : Math.cos(p.yaw), above = p.y > 1.2, big = f.role === 'heavy';
+    flying.top = Math.max(flying.top || 0, p.y); if (d > 1.05 || p.y > (f.p.y || 0) + 1) return; const above = flying.top > 2.4; flying = null; const x = d > .1 ? dx / d : Math.sin(p.yaw), z = d > .1 ? dz / d : Math.cos(p.yaw), big = f.role === 'heavy';
     let ko = false; if (big) { ko = farmers.hurt(f, 20, x, z, { tier: 'heavy' }).ko; if (!ko) farmers.stun(f, 1.4); } else ko = farmers.fell(f, above ? 60 : 24, x * 6.5, z * 6.5, above ? 'above' : 'kick').ko;
     M.land(ko ? 'ko' : 'heavy', { ...feel, label: above ? 'DEATH FROM ABOVE' : 'FLYING KICK' }); hooks.onHit?.({ farmer: f, ko, id: 'air' });
   }
