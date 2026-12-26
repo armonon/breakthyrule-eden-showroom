@@ -142,7 +142,7 @@
   async function icons() {
    if (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
    await add('/site/gpu.js?v=1'); if (window.btrSoftwareGL?.()) return;
-   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=big-1', '/garment-catalog.js?v=prices-3']) await add(src);
+   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=hung-1', '/garment-catalog.js?v=prices-4']) await add(src);
    await add('/site/product-portals.mjs?v=fw27-2', 'module');
   }
   const start = () => (window.requestIdleCallback || setTimeout)(() => icons().catch(() => {}));

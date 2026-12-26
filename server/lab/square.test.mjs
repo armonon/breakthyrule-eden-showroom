@@ -461,11 +461,11 @@ test('an order of masks only ships within the United States for $5; anything els
   const a = await fixture(env); await open(a);
   assert.equal((await a.http('checkout',{items:[mask('mask-pair')],idempotencyKey:'mask_pair_us_checkout_key_1',shippingRegion:'us'})).status,200);
   assert.equal(fee(a).checkout_options.shipping_fee.charge.amount,500);
-  assert.equal(fee(a).order.line_items[0].base_price_money.amount,4500);
+  assert.equal(fee(a).order.line_items[0].base_price_money.amount,5500);
   const b = await fixture(env); await open(b);
   assert.equal((await b.http('checkout',{items:[mask('lion-mask'),mask('jesus-rules-america-mask')],idempotencyKey:'mask_two_intl_checkout_key_1',shippingRegion:'international'})).status,200);
   assert.equal(fee(b).checkout_options.shipping_fee.charge.amount,2500);
-  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[3500,3500]);
+  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[4500,4500]);
   const c = await fixture(env); await open(c);
   assert.equal((await c.http('checkout',{items:[mask('lion-mask'),item],idempotencyKey:'mask_mixed_us_checkout_key_1',shippingRegion:'us'})).status,200);
   assert.equal(fee(c).checkout_options.shipping_fee.charge.amount,1000);

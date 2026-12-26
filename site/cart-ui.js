@@ -100,7 +100,7 @@ function renderUpsell(view = cart.view()) {
   const startingPrice = Math.min(...Object.values(MYSTERY_PACKAGES).map(p => p.priceCents));
   box.replaceChildren(h('span', {}, `Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
 }
-// Masks: one of each in the cart becomes Both Masks ($45 in place of $70), and the cart says so.
+// Masks: one of each in the cart becomes Both Masks ($55 in place of $90), and the cart says so.
 const deal = h('p', { className: 'cart-status cart-deal', role: 'status', hidden: true, style: 'margin:0;padding:12px 22px 0' });
 list.before(deal);
 let dealing = false, dealMade = false;
@@ -109,8 +109,8 @@ function maskDeal() {
   dealing = true; try { if (applyMaskDeal(cart)) dealMade = true; } finally { dealing = false; }
   const lines = cart.view().lines, pair = lines.some(l => l.item.productId === 'mask-pair'), other = otherMask(cart);
   if (!pair) dealMade = false;
-  deal.replaceChildren(...(dealMade ? ['Deal added: both masks together are $45, not $70. Your two masks are now one line, Both Masks.']
-    : other ? ['Both masks together are $45. ', h('a', { className: 'link', href: '/product?item=' + other, textContent: 'Add ' + STUDIO_PRODUCTS[other].name })] : []));
+  deal.replaceChildren(...(dealMade ? ['Deal added: both masks together are $55, not $90. Your two masks are now one line, Both Masks.']
+    : other ? ['Both masks together are $55. ', h('a', { className: 'link', href: '/product?item=' + other, textContent: 'Add ' + STUDIO_PRODUCTS[other].name })] : []));
   deal.hidden = !deal.childNodes.length;
 }
 cart.subscribe(render); cart.subscribe(renderUpsell); cart.subscribe(maskDeal); maskDeal(); render(); renderUpsell();

@@ -7,9 +7,10 @@ const repo = path.resolve(__dirname, '../..');
 const math = { window: {}, console, URL, location: { href: 'http://localhost/' } };
 vm.runInNewContext(fs.readFileSync(path.join(repo, 'assets/three.min.js'), 'utf8'), math);
 const T = math.window.THREE;
-const script = fs.readFileSync(path.join(repo, 'site/discovery-stage.mjs'), 'utf8').replace(/export (function|const) /g, '$1 ');
+const read = file => fs.readFileSync(path.join(repo, 'site', file), 'utf8').replace(/^import .*\n/gm, '').replace(/export (function|const) /g, '$1 ');
+const script = '{' + read('discovery-change.mjs') + 'globalThis.createChange = createChange; globalThis.WAYS = WAYS;}' + read('discovery-stage.mjs');
 
-function harness({ reduced = false, deferred = false } = {}) {
+function harness({ reduced = false, deferred = false, changes = false } = {}) {
   let clock = 100, next = 0, renderer;
   const frames = new Map(), intersections = [], loads = [], pending = new Map(), disposed = new Set();
   class Element {
@@ -30,12 +31,12 @@ function harness({ reduced = false, deferred = false } = {}) {
   }, PMREMGenerator: class { fromScene() { return { texture: new T.Texture(), dispose() {} }; } dispose() {} } };
   const model = key => { const root = new T.Group(), material = new T.MeshStandardMaterial({ color: key==='gloves-white'?'#ffffff':'#c67845',map:key==='gloves-white'?new T.DataTexture(new Uint8Array([230,20,20,255,20,40,220,255]),2,1):null }), geometry = new T.BoxGeometry(1.1, 1.8, .3); material.name = 'Fabric'; root.add(new T.Mesh(geometry, material)); geometry.addEventListener('dispose', () => disposed.add(key)); root.userData.key = key; return { scene: root }; };
   const window = { addEventListener(){},removeEventListener(){},THREE, showroomAssets: { model: key => { loads.push(key); if (!deferred) return Promise.resolve(model(key)); return new Promise(resolve => pending.set(key, () => resolve(model(key)))); } } };
-  const context = { innerHeight:900, window, document, console, performance: { now: () => clock }, matchMedia: () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }), ResizeObserver: class { observe() {} disconnect() {} }, IntersectionObserver: class { constructor(fn) { intersections.push(fn); } observe() {} disconnect() {} }, requestAnimationFrame: fn => { frames.set(++next, fn); return next; }, cancelAnimationFrame: id => frames.delete(id) };
+  const context = { setTimeout, clearTimeout, innerHeight:900, window, document, console, performance: { now: () => clock }, matchMedia: () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }), ResizeObserver: class { observe() {} disconnect() {} }, IntersectionObserver: class { constructor(fn) { intersections.push(fn); } observe() {} disconnect() {} }, requestAnimationFrame: fn => { frames.set(++next, fn); return next; }, cancelAnimationFrame: id => frames.delete(id) };
   vm.runInNewContext(script + '\nglobalThis.createStage = createDiscoveryStage;', context);
-  const mount = new Element(), turns = [], stage = context.createStage(mount, { onTurn: n => turns.push(n) });
+  const mount = new Element(), turns = [], stage = context.createStage(mount, { changes, onTurn: n => turns.push(n) });
   const descriptor = key => ({ id: key, model: key, renderKind: 'garment' });
   async function advance(ms) { const end = clock + ms; while (clock < end) { clock = Math.min(end, clock + 1000 / 60); const pendingFrames = [...frames.values()]; frames.clear(); pendingFrames.forEach(fn => fn(clock)); await Promise.resolve(); } }
-  return { stage, descriptor, advance, mount, document, intersections, frames, loads, pending, disposed, turns, renderer: () => renderer };
+  return { context, stage, descriptor, advance, mount, document, intersections, frames, loads, pending, disposed, turns, renderer: () => renderer };
 }
 
 test('latest asynchronous model wins; a stale completion cannot replace it', async () => {
@@ -86,14 +87,14 @@ test('mystery stage creates a real cube and five depth-aware 3D question glyphs'
 });
 
 
-test('a complete turn takes 4.2 seconds and pausing prevents automatic turns', async () => {
+test('a complete turn takes 3.8 seconds and pausing prevents automatic turns', async () => {
   const h=harness();await h.stage.show(h.descriptor('tee'));
-  assert.equal(h.mount.dataset.turnSeconds,'4.2');
-  await h.advance(4100);assert.equal(h.turns.length,0);
+  assert.equal(h.mount.dataset.turnSeconds,'3.8');
+  await h.advance(3700);assert.equal(h.turns.length,0);
   await h.advance(250);assert.equal(h.turns.length,1);
   h.stage.setAuto(false);const yaw=h.stage.yaw();await h.advance(9000);
   assert.equal(h.stage.yaw(),yaw);assert.equal(h.turns.length,1);
-  h.stage.setAuto(true);await h.advance(4300);assert.equal(h.turns.length,2);h.stage.destroy();
+  h.stage.setAuto(true);await h.advance(3950);assert.equal(h.turns.length,2);h.stage.destroy();
 });
 
 test('Daily Apple keeps clear-plastic exposure and other products restore normal lighting', async () => {
@@ -113,4 +114,21 @@ test('white gloves keep white fabric and original red/blue print after rainbow g
   h.stage.setRainbow(true);await h.advance(15000);
   assert.equal(material.color.getHexString(),'ffffff');assert.equal(material.map,texture);assert.deepEqual(Array.from(texture.image.data),ink);
   h.stage.destroy();
+});
+
+test('one piece gives way to the next in three ways, and each ends exactly as it should', async () => {
+  const h = harness({ changes: true }), shown = [], span = 1 / 60;
+  await h.stage.show(h.descriptor('a')); await h.advance(1500);
+  for (const key of ['b', 'c', 'd', 'e']) {
+    const old = h.stage.model(), going = h.stage.show(h.descriptor(key)).then(ok => shown.push(ok));
+    for (let i = 0; i < 30 && shown.length < 'bcde'.indexOf(key) + 1; i++) await h.advance(50);
+    await going; assert.notEqual(h.stage.model(), old); assert.equal(old.scale.x, old.userData.discoverySize);
+    await h.advance(1500); assert.equal(h.stage.model().scale.x, h.stage.model().userData.discoverySize); assert.equal(h.stage.model().position.x, 0);
+  }
+  assert.deepEqual(shown, [true, true, true, true]); h.stage.destroy();
+  for (const way of h.context.WAYS) {
+    const start = way.leave(0), end = way.leave(1), done = way.arrive(1);
+    for (const key of ['air', 'twist', 'melt', 'x', 'roll', 'spin']) { assert.ok(Math.abs(start[key] || 0) < 1e-6, way.name + ' starts still: ' + key); assert.ok(Math.abs(done[key] || 0) < 1e-6, way.name + ' ends still: ' + key); }
+    assert.ok(end.size < .03 && Math.abs((done.size ?? 1) - 1) < 1e-6 && Math.abs((done.stretch || 1) - 1) < 1e-6);
+  }
 });

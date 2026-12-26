@@ -3,12 +3,13 @@ import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { offeringFor, FITS, COLORS, formatCents } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
 import { FW27_GRAPHICS, FW27_FIRST, FW27_TURN } from '/labkit/fw27.mjs';
-import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, HEADWEAR_WEIGHTS, DAILY_APPLE_SIZES, productDesignDefaultColor } from '/labkit/product-options.mjs';
+import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, HEADWEAR_WEIGHTS, DAILY_APPLE_SIZES, productDesignDefaultColor, secondPrintCents } from '/labkit/product-options.mjs';
 import { normalizeItem, priceItem, graphicName } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
 import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=eyes-3';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
+import { METAL_COLORS, METAL_COLOR_ADD_CENTS, isMetalColor, metalFilter, tintMetal } from '/site/metal-color.mjs?v=1';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
 const ready=document.readyState==='loading'?new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})):Promise.resolve();
@@ -80,7 +81,7 @@ function mountOptions(){
   let shown=null;
   versions={sync(){
    const kind=state.garment,other=kind==='longsleeve'?'tee':kind;
-   for(const b of boxes){b.el.querySelector('input').checked=b.kind===kind;const o=offeringFor({construction:b.kind==='longsleeve'?'cut-sew':state.construction,garment:b.kind,labMode:b.kind==='longsleeve'?'cut-sew':state.labMode});b.price.textContent=o?formatCents(o.priceCents):'';}
+   for(const b of boxes){b.el.querySelector('input').checked=b.kind===kind;const o=offeringFor({construction:b.kind==='longsleeve'?'cut-sew':state.construction,garment:b.kind,labMode:b.kind==='longsleeve'?'cut-sew':state.labMode});b.price.textContent=o?formatCents(o.priceCents+secondPrintCents(design.id,b.kind,state.labMode)):'';}
    if(shown!==other){shown=other;for(const l of links){l.img.src=still(l.item,other);l.name.textContent=versionName(l.item,other);l.el.href='/product?item='+encodeURIComponent(l.item.slug)+'&g='+other;}}
    const title=versionName(piece,kind);$('name').textContent=title;document.title='BREAKTHYRULE — '+title;ends();
   }};
@@ -109,7 +110,7 @@ function mountOptions(){
   if(design){
    const sizes=garmentSizes(state),guide=garmentSizeGuide(state);
    if(state.size&&!sizes.includes(state.size))state.size=null;
-   fields.append(field('How it is made',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
+   fields.append(field('How it is made',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents+(design?secondPrintCents(design.id,state.garment,mode):0)):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
    if(design.archiveShape&&!piece)fields.append(h('p',{className:'studio-small',textContent:'Archive silhouette shown. This design is reworked onto a '+(state.garment==='hoodie'?'hoodie':'tee')+' base in the Lab.'}));
    if(state.labMode!=='random'){
     fields.append(field('Garment color',h('div',{className:'studio-color-grid'},...['black','white','custom'].map(c=>radio('color',c,c==='custom'?'Custom +$40':COLORS[c].name,state.color===c))),...(state.color==='custom'?[h('label',{className:'studio-custom-color'},'Choose your color',h('input',{type:'color',name:'customColor',value:/^#[0-9a-f]{6}$/i.test(state.customColor)?state.customColor:'#87665c',ariaLabel:'Custom garment color'}))]:[])));
@@ -124,12 +125,13 @@ function mountOptions(){
    if(product.packSize)fields.append(h('p',{className:'studio-small',textContent:product.family==='daily-apple'?'One bag contains three white Hanes tees with a red bitmap apple on the chest. The price is for all three tees.':'One pack includes '+product.packSize+' '+product.packNoun+' in your selected color. The price is for the complete pack.'}));
    if(['headband','skully'].includes(product.family))fields.append(field('Color',h('div',{className:'studio-color-grid'},...['black','white'].map(c=>radio('productColor',c,c==='white'?'White':'Black',state.options.color===c)))));
    if(product.family==='gloves')fields.append(field('Color',h('p',{className:'studio-small',textContent:'White'})));
-   if(product.family==='mask')fields.append(field('Size',h('p',{className:'studio-small',textContent:product.contents?'One size · '+product.contents:'One size'})),h('p',{className:'studio-small',textContent:'$35 each · both masks $45 · $5 shipping within the United States on mask orders.'}));
+   if(product.family==='mask')fields.append(field('Size',h('p',{className:'studio-small',textContent:product.contents?'One size · '+product.contents:'One size'})),h('p',{className:'studio-small',textContent:'$45 each · both masks $55 · $5 shipping within the United States on mask orders.'}));
    if(['headband','skully'].includes(product.family))fields.append(field('Fabric weight',h('div',{className:'studio-color-grid'},...Object.entries(HEADWEAR_WEIGHTS).map(([key,weight])=>radio('weight',key,weight.name,(state.options.weight||'thin')===key,{price:weight.addCents?'+'+formatCents(weight.addCents):'Included'})))));
    if(product.family==='daily-apple')fields.append(field('Size for all three tees',h('div',{className:'studio-size-grid'},...DAILY_APPLE_SIZES.map(size=>radio('productSize',size,size,state.options.size===size)))));
+   if(['belt','necklace'].includes(product.family))fields.append(field('Color',h('div',{className:'studio-mode-grid studio-metal-grid'},...Object.entries(METAL_COLORS).map(([key,c])=>{const r=radio('metal',key,c.name,(state.options.metal||'silver')===key,{price:key==='silver'?'':'+'+formatCents(METAL_COLOR_ADD_CENTS)});r.querySelector('.studio-choice-face').prepend(h('i',{className:'studio-metal-dot',style:'background:'+(c.hex||'linear-gradient(135deg,#f4f4f2,#8d9096)')}));return r;}))),h('p',{className:'studio-small',textContent:product.family==='belt'?'Silver, or the buckle in one solid color.':'Silver, or the pendant and chain in one solid color.'}));
    if(product.family==='belt')fields.append(field('Strap color',h('label',{className:'studio-custom-color'},h('span',{textContent:'Color · included in the complete belt'}),h('input',{type:'color',name:'strapColor',value:state.options.strapColor,ariaLabel:'Belt strap color'}))),h('p',{className:'studio-small',textContent:'Complete belt · buckle and strap included. No-hole clamp design.'}));
    if(product.family==='necklace')fields.append(field('Chain',h('p',{className:'studio-chain',textContent:'22-inch sterling silver French cable · 3.4 mm'})),h('p',{className:'studio-small',textContent:'Complete necklace · pendant and chain included.'}));
-   fields.append(h('label',{className:'studio-select'},'Notes for the studio',h('textarea',{name:'studioNotes',maxLength:280,rows:2,value:state.notes||'',placeholder:'Fit, finish or other requests…'})),h('p',{className:'studio-small',textContent:'Special requests are confirmed by the studio before making.'}));
+   // No notes box on shop pages (owner's choice, December 2026): notes are for pieces made in the Garment Lab.
   }
   fields.append(h('label',{className:'studio-select studio-quantity',style:product?.packSize?'max-width:100%':''},product?.packSize?'Number of 3-packs':'Quantity',h('select',{name:'quantity',ariaLabel:product?.packSize?'Number of 3-packs':'Quantity'},...[1,2,3,4,5].map(q=>h('option',{value:String(q),textContent:product?.packSize?`${q} ${q===1?'pack':'packs'} · ${q*product.packSize} ${product.packNoun}`:String(q),selected:state.quantity===q,disabled:design&&state.construction==='cut-sew'&&q>1})))));
   if(design){const artField=[...fields.querySelectorAll('fieldset')].find(f=>f.querySelector('[name=artwork]'));if(artField)artMode.replaceChildren(artField);
@@ -169,10 +171,10 @@ function mountOptions(){
   buyBar.sync(value);
  }
  async function updatePreview(){
-  const token=++previewToken,media=window.BTRProductMedia;if(!media)return;
+  const token=++previewToken,media=window.BTRProductMedia;applyMetal(state.options?.metal);if(!media)return;
   if(design){printingBusy=true;previewFailed=false;retryPreview.hidden=true;save.disabled=true;}await media.ready;if(token!==previewToken)return;
   if(!design){
-   if(product.family==='belt'){try{media.setStrapColor(state.options.strapColor);previewNote.textContent='Strap color is included.';}catch{previewNote.textContent='Your strap color is saved; the 3D preview is loading.';}}
+   if(product.family==='belt'){applyMetal(state.options?.metal);try{media.setStrapColor(state.options.strapColor);previewNote.textContent='Strap color is included.';}catch{previewNote.textContent='Your strap color is saved; the 3D preview is loading.';}}
    if(['headband','skully','gloves'].includes(product.family)){
     const variant=(window.BTR_ACCESSORIES||[]).find(p=>p.family===product.family&&(product.family==='gloves'?p.slug==='gloves-white':p.slug.endsWith('-'+state.options.color)));
     if(media.setVariant&&variant){await media.setVariant(variant);}
@@ -215,6 +217,7 @@ function mountOptions(){
   else if(name==='weight')state.options.weight=value;
   else if(name==='productSize')state.options.size=value;
   else if(name==='strapColor')state.options.strapColor=value;
+  else if(name==='metal')state.options.metal=value;
   else if(name==='customColor')state.customColor=value;
   else if(name==='studioNotes')state.notes=value;
   feedback.textContent='';render();updatePreview();
@@ -233,12 +236,16 @@ function mountOptions(){
  });
  render();
 }
+// A preview that showed the piece in a colour opens its page in that colour (?metal=red).
+function startMetal(){const m=new URLSearchParams(location.search).get('metal');return isMetalColor(m)?m:'silver';}
+// A necklace is a film, so its colour is laid over the viewer; a belt is a model, so its metal takes the colour and the strap keeps its own.
+function applyMetal(key='silver'){if(!product||!['belt','necklace'].includes(product.family))return;if(product.family==='necklace'){document.getElementById('viewer')?.style.setProperty('--metal-filter',metalFilter(key)||'none');return;}try{const v=window.BTRProductMedia?.viewer;tintMetal(null,v?.model?.(),key,['BTR_Strap']);v?.redraw?.();}catch{}}
 function defaultOptions(p){
  if(p.family==='gloves')return {color:'white'};
  if(p.family==='daily-apple')return {color:'white',size:null};
  if(['headband','skully'].includes(p.family))return {color:/white/.test(id)?'white':'black',weight:'thin'};
- if(p.family==='belt')return {strapColor:'#151619'};
- if(p.family==='necklace')return {chain:'22-inch sterling silver French cable · 3.4 mm'};
+ if(p.family==='belt')return {strapColor:'#151619',metal:startMetal()};
+ if(p.family==='necklace')return {chain:'22-inch sterling silver French cable · 3.4 mm',metal:startMetal()};
  if(p.family==='trucker'){const original=(window.BTR_ACCESSORIES||[]).find(x=>x.id===id);return {style:'trucker',colors:{front:original?.frontColor||'#f0eadf',brim:original?.brimColor||'#282828',mesh:original?.meshColor||'#f0eadf'},picks:[]};}
  return {color:/white/.test(id)||id==='apple-gloves'?'white':'black'};
 }
