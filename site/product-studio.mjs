@@ -65,7 +65,7 @@ function mountOptions(){
  Promise.resolve(media?.ready).then(()=>updatePreview());
  labStatus().then(value=>{status=value;graphicsEditor?.setUploadAvailable(!!value);updatePrice();});
  if(piece)mountVersions();else if(design?.core){mountCore();}
- // The design's name on each garment: "Archive Tank 28" is also an Archive Tee 28, Hoodie 28 and Crewneck 28.
+ // The design's name on each garment: "Spiritual Warfare Tank" is also a Spiritual Warfare Tee, Hoodie and Crewneck.
  function versionName(item,kind){return PRODUCT_DESIGNS[item.slug]?designName(item.slug,kind):item.name;}
  async function mountVersions(){
   const {recreations}=await import('/site/recreations.mjs?v=13'),list=await recreations().catch(()=>null);if(!list)return;

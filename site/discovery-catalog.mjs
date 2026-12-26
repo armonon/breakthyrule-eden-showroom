@@ -29,7 +29,7 @@ export async function buildDiscoveryCatalog({
 } = {}) {
   const sources = [
     ['showroomCollection', '/garment-catalog.js'], ['BTR_CORE', '/core-collection/catalog.js'],
-    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-1']
+    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-2']
   ];
   await Promise.all(sources.map(async ([key, url]) => {
     if (Array.isArray(scope[key])) return;
@@ -41,7 +41,7 @@ export async function buildDiscoveryCatalog({
   }
   if (!pendants) {
     try {
-      const response = await fetcher('/pendant-collection/catalog.json?v=names-1');
+      const response = await fetcher('/pendant-collection/catalog.json?v=names-2');
       if (!response.ok) throw new Error('Catalog HTTP ' + response.status);
       pendants = await response.json();
     } catch (error) { onWarning('Discovery necklaces unavailable', error); pendants = []; }
