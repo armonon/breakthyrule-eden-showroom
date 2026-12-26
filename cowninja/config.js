@@ -78,6 +78,14 @@ export const TUNE = {
   // With the alarm up the gates are locked down: seconds on the lever, and what each hit you take adds to it.
   locks: { crank: 3, hitCosts: .6 },
   // A dodge (X): a roll nothing can hit you in the middle of. Putting a man down with your fists gives you heart.
+  // Stopping (foot.js): the share of his speed kept each sixtieth of a second once you let go of the stick, and once
+  // you hold the screen, block or throw a punch; `hold`: seconds a finger rests on the screen before he plants his feet.
+  stop: { release: .84, plant: .7, hold: .16, still: 12 },
+  // Fists (fight.js): a blow finds anyone within `reach`, whichever way you look (those in front first), and steps you
+  // to him; a press during a blow is kept for `buffer` seconds and follows on. `pace` shortens every blow's recovery.
+  fists: { reach: 3.6, buffer: .32, pace: .78, stun: 1.35, near: 6 },
+  // Running into somebody at a sprint takes him down (main.js): from `speed` up, within `reach`, in front of you.
+  tackle: { speed: 5.2, reach: 1.55, aim: 3.4, wait: .55, throw: 7.5, heavy: 26 },
   dodge: { safe: .42, wait: .85, push: 9.5 }, heart: { fists: 14, finisher: 22 },
   // How hard the night is (SETTINGS): multipliers on sight, how fast they are sure of you, damage, the line's clock.
   difficulty: { gentle: { sight: .8, mind: .6, damage: .55, clock: 1.45 }, night: { sight: 1, mind: 1, damage: 1, clock: 1 }, butcher: { sight: 1.15, mind: 1.35, damage: 1.35, clock: .75 } },

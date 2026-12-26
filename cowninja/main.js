@@ -25,6 +25,7 @@ import { createFoot } from '/cowninja/foot.js';
 import { createAudio } from '/cowninja/audio.js';
 import { createTouch } from '/cowninja/touch.js?v=2';
 import { createFight } from '/cowninja/fight.js';
+import { createMoves } from '/cowninja/moves.js';
 import { gameNow, advanceClock } from '/cowninja/clock.js';
 import { createSlaughter } from '/cowninja/slaughter.js';
 import { createMusic } from '/cowninja/music.js';
@@ -170,7 +171,7 @@ async function boot() {
   function onEvent(e) {
     if (e.type === 'knockout') {
       if (e.by === 'blast') { stats.blasted = (stats.blasted || 0) + 1; return; }   // their own bomb: not yours to answer for
-      if (e.by === 'fists') { health = Math.min(100, health + TUNE.heart.fists); provoke('assault', 'assault'); stats.knockouts++; audio.hit('kill', e.farmer.p.x, e.farmer.p.z, 1.1); audio.hit(Math.random() < .5 ? 'voice-a-death' : 'voice-b-death', e.farmer.p.x, e.farmer.p.z, .9); farmers.noise(e.farmer.p.x, e.farmer.p.z, 12, .6); narrator.down('fists', e.farmer.role === 'drover'); return; }
+      if (e.by === 'fists' || e.by === 'tackle') { health = Math.min(100, health + TUNE.heart.fists); provoke('assault', 'assault'); stats.knockouts++; audio.hit('kill', e.farmer.p.x, e.farmer.p.z, 1.1); audio.hit(Math.random() < .5 ? 'voice-a-death' : 'voice-b-death', e.farmer.p.x, e.farmer.p.z, .9); farmers.noise(e.farmer.p.x, e.farmer.p.z, 12, .6); narrator.down('fists', e.farmer.role === 'drover'); return; }
       if (e.by === 'takedown') { takedowns++; narrator.down('takedown', e.farmer.role === 'drover'); say('TAKEN DOWN', 1.1); audio.hit('body', e.farmer.p.x, e.farmer.p.z, .7); return; }
       narrator.down('trample', e.farmer.role === 'drover'); provoke(e.by === 'herd' ? 'herdTrample' : 'trample', 'trampled'); e.by === 'herd' ? stats.herdKnockouts++ : stats.knockouts++; shake = Math.max(shake, Math.min(.9, e.speed / 16)); if (e.by !== 'herd') say(e.speed > 13 ? 'FLATTENED' : 'KNOCKED OUT', 1.2);
       audio.hit(e.speed > 11 ? 'kill' : 'body', e.farmer.p.x, e.farmer.p.z, 1.2); audio.hit(Math.random() < .5 ? 'voice-a-death' : 'voice-b-death', e.farmer.p.x, e.farmer.p.z, .9); raiseAlarm();
@@ -347,7 +348,9 @@ async function boot() {
   // Aiming a herd order: hold F, a cursor shows where it will land and what it will do; let go to give it.
   const aim = { on: false, at: 0, x: 0, z: 0, check: null, checkedAt: 0 };
   // Fists (Break Thy Rule's melee core): hit-stop freezes the game for a few frames, slow motion stretches a finisher.
-  const fight = createFight({ foot, farmers, hooks: { yaw: () => camYaw, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
+  const moves = createMoves(); moves.load();
+  const fight = createFight({ foot, farmers, moves, hooks: { yaw: () => camYaw, blocked: (x0, z0, x1, z1) => !!world.sightBlocked(x0, z0, x1, z1),
+    onDive: ({ seconds }) => { graceUntil = Math.max(graceUntil, gameNow() + seconds * 1000); }, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
     onHit: ({ farmer }) => { audio.hit('body', farmer.p.x, farmer.p.z, 1); farmers.noise(farmer.p.x, farmer.p.z, 9, .35); } } });
   // Phones and tablets start without reflections, occlusion and temporal smoothing; desktops get everything and step down if slow.
   const handheld = matchMedia?.('(pointer: coarse)').matches;
@@ -393,6 +396,7 @@ async function boot() {
   { let tap = null; const el = document.getElementById('scene') || renderer.domElement;
     el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; });
     el.addEventListener('pointerup', e => { if (!tap || e.pointerId !== tap.id) return; const quick = performance.now() - tap.t < 300 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12; tap = null;
+      if (quick && fighting() && fight.near()) { fight.attack(true); fight.attack(false); return; }   // somebody on you: a tap anywhere hits him
       if (quick) { const b = renderer.domElement.getBoundingClientRect(); commandAt2D((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height * 2 - 1)); } }); }
   addEventListener('blur', () => keys.clear());
   const look = (dx, dy) => {
@@ -409,7 +413,7 @@ async function boot() {
   renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.repeat || !fighting()) return; if (e.code === 'KeyJ') fight.attack(true); else if (e.code === 'KeyK') fight.guard(true); });
   addEventListener('keyup', e => { if (e.code === 'KeyJ') fight.attack(false); else if (e.code === 'KeyK') fight.guard(false); });
-  const touch = createTouch({ root: $('cn-touch'), keys, onAct: () => use(), onWhistle: () => whistle(), onLook: look, onThrow: () => throwStone(), onCrouch: () => toggleCrouch(), onDodge: () => dodge(), onAttack: down => { if (fighting() || !down) fight.attack(down); }, onGuard: down => { if (fighting() || !down) fight.guard(down); } });
+  const touch = createTouch({ root: $('cn-touch'), keys, onAct: () => use(), onWhistle: () => whistle(), onLook: look, onThrow: () => throwStone(), onCrouch: () => toggleCrouch(), onDodge: () => dodge(), onHold: () => { if (mode === 'foot') foot.plant(.1); }, onAttack: down => { if (fighting() || !down) fight.attack(down); }, onGuard: down => { if (fighting() || !down) fight.guard(down); } });
 
   // What E would do right now, or null. Riding: get off. On foot: a takedown, the pen latch, or back on the cow.
   function option() {
@@ -754,7 +758,7 @@ async function boot() {
   const none = new Set();
   function tick(live) {
     if (mode === 'ride') cow.control(STEP, keys, !live);
-    else { cow.control(STEP, !live ? none : bolt && gameNow() < bolt.until ? cow.steerTo(bolt.x, bolt.z, 1.5) : calling > 0 ? cow.steerTo(foot.state.x, foot.state.z) : none, !live); if (live) foot.step(boxed ? boxKeys() : dragging ? dragKeys() : footKeys(), camYaw, camPitch); }
+    else { cow.control(STEP, !live ? none : bolt && gameNow() < bolt.until ? cow.steerTo(bolt.x, bolt.z, 1.5) : calling > 0 ? cow.steerTo(foot.state.x, foot.state.z) : none, !live); if (live) { touch.update?.(); foot.step(boxed ? boxKeys() : dragging ? dragKeys() : footKeys(), camYaw, camPitch); } }
     if (boxed) { const p = foot.state; p.boxed = true; p.hidden = p.speed < TUNE.boxes.still && !p.airborne; p.noise *= .4;
       const t = gameNow() / 1000; boxed.position.set(p.x, p.y, p.z); boxed.rotation.set(p.speed > .3 ? Math.sin(t * 9) * .03 : 0, p.facing ?? boxed.rotation.y, p.speed > .3 ? Math.sin(t * 9 + 1) * .025 : 0); foot.holder.visible = false; }
     updateStone(STEP);
@@ -881,7 +885,7 @@ async function boot() {
       const below = farmers.nearest(foot.state.x, foot.state.z, 1.35);
       if (below) { farmers.knock(below.farmer, foot.state.velocity.x * .3, foot.state.velocity.z * .3, 'takedown'); say('AIR TAKEDOWN', 1.3); shake = Math.max(shake, .3); }
     }
-    if (mode === 'foot') fight.update(dt); else fight.cancel();
+    if (mode === 'foot' && live && !boxed && !dragging) fight.update(dt); else fight.cancel();
     if (calling > 0) { calling -= dt; if (Math.hypot(cow.state.x - foot.state.x, cow.state.z - foot.state.z) < 3) calling = 0; }
     // Hooves: four beats a stride, louder and harder the faster it goes.
     { const b = Math.floor(cow.state.gait * 4); if (b !== beat) { beat = b; const v = Math.abs(cow.state.speed); if (v > 4.5 && !cow.state.airborne && !world.indoors(cow.state.x, cow.state.z)) fx.hoofDust(cow.state.x - cow.state.forward.x * (b % 2 ? 1.1 : -.6), cow.state.z - cow.state.forward.z * (b % 2 ? 1.1 : -.6), v); if (v > .6 && !cow.state.airborne) { const d = Math.hypot(cow.state.x - a.x, cow.state.z - a.z); if (d < 30) audio.hoof(world.indoors(cow.state.x, cow.state.z) ? 'stone' : 'grass', Math.min(6, 2 + v * .3)); } } }
@@ -970,7 +974,7 @@ async function boot() {
     warm = { compileMs: Math.round(t1 - t0), drawMs: Math.round(performance.now() - t1), meshes: culled.length }; }
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(frame);
-  window.cowNinja = { narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
+  window.cowNinja = { moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
     get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
     begin: () => $('cn-enter').click(), resetRun, get runs() { return runs; }, get warm() { return warm; },

@@ -5,6 +5,7 @@
 // Controller yaw 0 faces +z; this mode's "forward" vectors are (sin yaw, 0, cos yaw).
 import * as THREE from 'three/webgpu';
 import { createNinja } from '/cowninja/cow.js';
+import { TUNE } from '/cowninja/config.js';
 import { animationPath, clearAnimationPath } from '/cowninja/animation-path.js';
 
 const CLIMBS = new Set(['pipe', 'rope', 'climb', 'hang', 'scramble']);
@@ -170,8 +171,16 @@ export function createFoot({ scene, world, onEffect }) {
     const d = (G.GardenAnim?.duration('flipStart') || .6) / 1.35;
     if (!flip.loop && flip.t > d * .85 && hasClip('flipLoop')) { flip.loop = true; motion?.play?.('flipLoop', { fade: .08, loop: true, mask: 'full', arms: true }); }
   }
+  // Planting the feet: `plant(seconds)` holds him where he is, whatever the stick says (a finger resting on the screen,
+  // a raised guard, a punch). Letting go of everything stops him in a stride too, so he never runs on past a ledge.
+  let plantUntil = 0; const PLANTED = new Set();
+  const plant = (seconds = .05) => { plantUntil = Math.max(plantUntil, tick + Math.ceil(seconds * 60)); };
+  const planted = () => tick < plantUntil;
   function step(keys, yaw, pitch = 0) {
     if (!controller || !state.active) return;
+    if (planted() && !action && !mantle && !wallClimb && !state.airborne && !CLIMBS.has(state.movement)) {
+      PLANTED.clear(); for (const k of keys) if (k !== 'w' && k !== 'a' && k !== 's' && k !== 'd' && k !== 'shift' && k !== 'space') PLANTED.add(k); keys = PLANTED;
+    }
     stepFlip();
     traversalRate = 1;
     if (action) { stepAction(keys); return; }
@@ -195,11 +204,13 @@ export function createFoot({ scene, world, onEffect }) {
       if (go) { edges |= 1; freeAt = tick + 26; held |= BIT.space; }
     }
     if (leap && leap !== 'none') held &= ~(BIT.w | BIT.s | BIT.a | BIT.d | BIT.shift);   // committed to the leap: the fall is steered, not run
+    if (dashing && tick < dashing.until) { if (state.airborne && !dashing.air) dashing = null; else { controller.velocity.x = dashing.x; controller.velocity.z = dashing.z; } } else dashing = null;
     let wrapped = yaw % (Math.PI * 2); if (wrapped > Math.PI) wrapped -= Math.PI * 2; if (wrapped < -Math.PI) wrapped += Math.PI * 2;
     try { controller.step({ heldMask: held, edges, yaw: wrapped, pitch: Math.max(-1.3, Math.min(1.3, pitch)) });
       // Mantles and ledge moves keep COWNinja's quicker pace. Pipe and rope ascent use the shared controller pace
       // so the ladder cycle can keep up with each planted hand and foot.
       if (['climb', 'hang', 'scramble'].includes(controller.movement.state()) && (held & (BIT.w | BIT.a | BIT.d | BIT.s))) { controller.step({ heldMask: held, edges: 0, yaw: wrapped, pitch: Math.max(-1.3, Math.min(1.3, pitch)) }); traversalRate = 2; } } catch (error) { if (!step.warned) { step.warned = true; console.warn('[cowninja] movement step', error); } }
+    if (!state.airborne && state.movement === 'ground' && !(held & (BIT.w | BIT.a | BIT.s | BIT.d)) && tick > shoveUntil) { const k = planted() ? TUNE.stop.plant : TUNE.stop.release; controller.velocity.x *= k; controller.velocity.z *= k; }
     tick++; read();
     // Top of a pipe with W held: step off onto whatever is there (the roof, the office roof) instead of hanging.
     if (state.movement === 'pipe' && keys.has('w')) {
@@ -249,7 +260,10 @@ export function createFoot({ scene, world, onEffect }) {
   // Fighting (fight.js): hold the body on a target for a while, a short shove (the step into a punch), the guard pose.
   let faceYaw = 0, faceUntil = 0, guardWeight = 0;
   const face = (yaw, seconds = .4) => { faceYaw = yaw; faceUntil = tick + Math.round(seconds * 60); bodyYaw = yaw; };
-  const shove = (vx, vz) => { if (controller) { controller.velocity.x += vx; controller.velocity.z += vz; } };
+  // A dash: a steady speed for a moment (the step to somebody you hit, a tackle), stopped by walls like any other step.
+  let dashing = null; const dash = (x, z, seconds, { air = false } = {}) => { dashing = { x, z, air, until: tick + Math.max(1, Math.round(seconds * 60)) }; shoveUntil = Math.max(shoveUntil, dashing.until); };
+  let shoveUntil = 0;   // a step into a punch, a dodge or a tackle is not braked
+  const shove = (vx, vz, seconds = .16) => { if (controller) { shoveUntil = tick + Math.round(seconds * 60); controller.velocity.x += vx; controller.velocity.z += vz; } };
   const setGuard = w => { guardWeight = w; if (w && tick >= faceUntil) { faceYaw = state.yaw; faceUntil = tick + 2; } };
   const facing = () => bodyYaw ?? state.yaw;
   // Paired actions use one movement clock. A small collision-checked alignment happens before either clip starts.
@@ -283,5 +297,5 @@ export function createFoot({ scene, world, onEffect }) {
     scriptedPose(null, dt); lastJump = keys.has('space'); lastCrouch = keys.has('crouch');
     if (progress >= 1) { action = null; state.busy = false; ninja.person.motion.stop?.('stealthAssassin', .2); a.onFinish?.(); }
   }
-  return { state, enter, leave, step, flipJump, play, face, shove, setGuard, facing, beginAction, cancelAction, available: !!controller, controller, ninja, holder };
+  return { state, enter, leave, step, plant, planted, flipJump, play, face, shove, dash, setGuard, facing, beginAction, cancelAction, available: !!controller, controller, ninja, holder };
 }

@@ -265,7 +265,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
     f.hp = (f.hp ?? 40) - damage;
     if (f.state !== 'chase') { f.state = 'chase'; f.alert = 1; f.seenAt = gameSeconds(); }
     if (f.hp <= 0 || finisher) { knock(f, dx * (finisher ? 6.5 : 3.2), dz * (finisher ? 6.5 : 3.2), 'fists'); return { ko: true }; }
-    f.stun = tier === 'heavy' ? .8 : .38; f.windup = 0; f.strike = Math.max(f.strike, .6);
+    f.stun = (tier === 'heavy' ? .8 : .38) * TUNE.fists.stun; f.windup = 0; f.strike = Math.max(f.strike, .6);
     world.walk(f.p, dx * (tier === 'heavy' ? .7 : .25), dz * (tier === 'heavy' ? .7 : .25), .35);
     try { f.person?.motion.hit?.(blowDir.set(dx, 0, dz), tier === 'heavy' ? 1.5 : .9, { fall: false }); } catch { /* pose only */ }
     blood?.burst(f.p.x, 1.5, f.p.z, dx * 2, dz * 2, tier === 'heavy' ? 5 : 2);

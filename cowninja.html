@@ -108,7 +108,7 @@
     <p id="cn-toast" role="status" aria-live="polite"></p>
     <footer class="cn-keys compact" id="cn-keys-text" data-mode="ride">
       <span class="ride core"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride core"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride core"><kbd>E</kbd> get off</span>
-      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot core"><kbd>SHIFT</kbd> freerun</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot core"><kbd>C</kbd> crouch on/off</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block</span><span class="foot core"><kbd>X</kbd> dodge</span><span class="foot core"><kbd>E</kbd> use</span><span class="foot"><kbd>G</kbd> throw a stone</span>
+      <span class="foot"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="foot"><kbd>MOUSE</kbd> look</span><span class="foot core"><kbd>SHIFT</kbd> freerun · into somebody: tackle</span><span class="foot"><kbd>SPACE</kbd> jump</span><span class="foot core"><kbd>C</kbd> crouch on/off</span><span class="foot"><kbd>LMB</kbd> punch</span><span class="foot"><kbd>RMB</kbd> block, stop</span><span class="foot core"><kbd>X</kbd> dodge</span><span class="foot core"><kbd>E</kbd> use</span><span class="foot"><kbd>G</kbd> throw a stone</span>
       <span class="core"><kbd>F</kbd> hold: aim · let go: send herd</span><span class="core"><kbd>Q</kbd> call herd</span><span><kbd>V</kbd> camera</span><span><kbd>WHEEL</kbd> zoom</span><span class="ride"><kbd>RMB</kbd> drag: look</span><span><kbd>R</kbd> restart</span><span><kbd>P</kbd> settings</span><span class="cn-more core"><kbd>H</kbd> <i class="when-compact">all keys</i><i class="when-full">fewer keys</i></span><span id="cn-backend"></span>
     </footer>
     <p id="cn-prompt" role="status"></p>
@@ -210,7 +210,7 @@
               <dt><kbd>ESC</kbd></dt><dd>Pause</dd><dt><kbd>V</kbd></dt><dd>Camera: auto · herd · close</dd><dt><kbd>WHEEL</kbd></dt><dd>Zoom</dd>
               <dt><kbd>H</kbd></dt><dd>All key hints</dd><dt><kbd>P</kbd></dt><dd>Settings</dd><dt><kbd>R</kbd></dt><dd>Restart (asks first)</dd></dl></section>
             <section><h3>Controller</h3><p class="cn-small">Left stick moves, right stick looks. A jump · B crouch · X use · Y dodge · RT punch (riding: charge) · LT block · RB run · LB hold to aim the herd, let go to send it · D-pad up calls the herd, left throws a stone, right changes the camera · Menu pauses.</p></section>
-            <section><h3>Touch</h3><p class="cn-small">Left stick moves; drag anywhere else to look; tap the ground to send the herd. Buttons: RUN, USE, JUMP, LOW (crouch), CALL, THROW; HIT, BLOCK and DODGE appear when somebody is on you; II pauses.</p></section>
+            <section><h3>Touch</h3><p class="cn-small">Left stick moves; drag anywhere else to look; rest a finger on the screen and he stops dead until you lift it; tap the ground to send the herd. Hold RUN and run into somebody to tackle him. With somebody on you, a tap anywhere punches. Buttons: RUN, USE, JUMP, LOW (crouch), CALL, THROW; HIT, BLOCK and DODGE appear when somebody is on you; II pauses.</p></section>
           </div>
         </div>
         <div data-panel="credits" hidden>
@@ -285,7 +285,7 @@
   <script defer src="/character-motion.js?v=20261125-mixamo"></script>
   <script defer src="/character-rocketbox.js"></script>
   <script defer src="/character-model.js"></script>
-  <script type="module" src="/cowninja/main.js?v=28"></script>
+  <script type="module" src="/cowninja/main.js?v=29"></script>
 <script>
 // Netlify's clean links turn "/showroom.html" into "/showroom" (the game picker). Set here, the way back is the garden itself.
 for (const a of document.querySelectorAll('a[href="/showroom"],a[href="/showroom.html"]')) a.setAttribute('href', '/showroom.html');
