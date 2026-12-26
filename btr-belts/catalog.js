@@ -2,7 +2,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-absolute-darkness",
     "designSlug": "absolute-darkness",
-    "name": "Fall Winter 27 Belt 01",
+    "name": "Absolute Darkness Belt",
     "model": "models/absolute-darkness.glb",
     "poster": "posters/absolute-darkness.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -32,7 +32,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-circle-of-anarchy",
     "designSlug": "circle-of-anarchy",
-    "name": "Fall Winter 27 Belt 02",
+    "name": "Circle of Anarchy Belt",
     "model": "models/circle-of-anarchy.glb",
     "poster": "posters/circle-of-anarchy.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -62,7 +62,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-crimson-screamer",
     "designSlug": "crimson-screamer",
-    "name": "Fall Winter 27 Belt 03",
+    "name": "Crimson Screamer Belt",
     "model": "models/crimson-screamer.glb",
     "poster": "posters/crimson-screamer.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -92,7 +92,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-crimson-sentinel",
     "designSlug": "crimson-sentinel",
-    "name": "Fall Winter 27 Belt 04",
+    "name": "Crimson Sentinel Belt",
     "model": "models/crimson-sentinel.glb",
     "poster": "posters/crimson-sentinel.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -122,7 +122,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-equine-reverie",
     "designSlug": "equine-reverie",
-    "name": "Fall Winter 27 Belt 05",
+    "name": "Equine Reverie Belt",
     "model": "models/equine-reverie.glb",
     "poster": "posters/equine-reverie.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -152,7 +152,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-ethereal-insight",
     "designSlug": "ethereal-insight",
-    "name": "Fall Winter 27 Belt 06",
+    "name": "Ethereal Insight Belt",
     "model": "models/ethereal-insight.glb",
     "poster": "posters/ethereal-insight.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -182,7 +182,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-heatwave-rifle",
     "designSlug": "heatwave-rifle",
-    "name": "Fall Winter 27 Belt 07",
+    "name": "Heatwave Rifle Belt",
     "model": "models/heatwave-rifle.glb",
     "poster": "posters/heatwave-rifle.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -212,7 +212,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-lion-rampant",
     "designSlug": "lion-rampant",
-    "name": "Fall Winter 27 Belt 08",
+    "name": "Lion Rampant Belt",
     "model": "models/lion-rampant.glb",
     "poster": "posters/lion-rampant.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -242,7 +242,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-love-birds",
     "designSlug": "love-birds",
-    "name": "Fall Winter 27 Belt 09",
+    "name": "Love Birds Belt",
     "model": "models/love-birds.glb",
     "poster": "posters/love-birds.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -272,7 +272,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-magenta-ornate-cross",
     "designSlug": "magenta-ornate-cross",
-    "name": "Fall Winter 27 Belt 10",
+    "name": "Magenta Ornate Cross Belt",
     "model": "models/magenta-ornate-cross.glb",
     "poster": "posters/magenta-ornate-cross.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -302,7 +302,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-neon-mosaic-horse-and-pink-star",
     "designSlug": "neon-mosaic-horse-and-pink-star",
-    "name": "Fall Winter 27 Belt 11",
+    "name": "Neon Mosaic Horse and Pink Star Belt",
     "model": "models/neon-mosaic-horse-and-pink-star.glb",
     "poster": "posters/neon-mosaic-horse-and-pink-star.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -332,7 +332,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-neon-shamrock",
     "designSlug": "neon-shamrock",
-    "name": "Fall Winter 27 Belt 12",
+    "name": "Neon Shamrock Belt",
     "model": "models/neon-shamrock.glb",
     "poster": "posters/neon-shamrock.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -362,7 +362,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-obsidian-knight",
     "designSlug": "obsidian-knight",
-    "name": "Fall Winter 27 Belt 13",
+    "name": "Obsidian Knight Belt",
     "model": "models/obsidian-knight.glb",
     "poster": "posters/obsidian-knight.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -392,7 +392,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-peaceful-flight",
     "designSlug": "peaceful-flight",
-    "name": "Fall Winter 27 Belt 14",
+    "name": "Peaceful Flight Belt",
     "model": "models/peaceful-flight.glb",
     "poster": "posters/peaceful-flight.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -422,7 +422,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-sara-la-kali",
     "designSlug": "sara-la-kali",
-    "name": "Fall Winter 27 Belt 15",
+    "name": "Sara la Kali Belt",
     "model": "models/sara-la-kali.glb",
     "poster": "posters/sara-la-kali.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -452,7 +452,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-gunho",
     "designSlug": "gunho",
-    "name": "Fall Winter 27 Belt 16",
+    "name": "Gunho Belt",
     "model": "models/gunho.glb",
     "poster": "posters/gunho.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -482,7 +482,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-orange",
     "designSlug": "orange",
-    "name": "Fall Winter 27 Belt 17",
+    "name": "Orange Belt",
     "model": "models/orange.glb",
     "poster": "posters/orange.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -512,7 +512,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-prem",
     "designSlug": "prem",
-    "name": "Fall Winter 27 Belt 18",
+    "name": "Prem Belt",
     "model": "models/prem.glb",
     "poster": "posters/prem.webp",
     "viewer": "Garment Lab / createGarmentViewer",
@@ -542,7 +542,7 @@ window.BTR_BELTS = [
   {
     "id": "belt-shoota",
     "designSlug": "shoota",
-    "name": "Fall Winter 27 Belt 19",
+    "name": "Shoota Belt",
     "model": "models/shoota.glb",
     "poster": "posters/shoota.webp",
     "viewer": "Garment Lab / createGarmentViewer",
