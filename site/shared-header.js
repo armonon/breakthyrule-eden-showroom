@@ -128,7 +128,7 @@
     if ('ResizeObserver' in window) new ResizeObserver(setHeight).observe(header);
     // The bullseye cursor, on the public pages: not in the games, nor in the studio's own tools.
     if (!/^(showroom|beyond-eden|combat-|ragdoll-|lab-admin|lab-testpay|studio|broadcast)/.test(page)) {
-      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/site/bullseye.css?v=1' }), Object.assign(document.createElement('script'), { src: '/site/bullseye.js?v=1' }));
+      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/site/bullseye.css?v=2' }), Object.assign(document.createElement('script'), { src: '/site/bullseye.js?v=1' }));
     }
     if (page === 'lab' && new URLSearchParams(location.search).get('cart') === '1') {
       document.dispatchEvent(new CustomEvent('lab:open-cart'));

@@ -1,7 +1,7 @@
-// node tools/world/dementor-check.mjs <url> <out> [--mobile]: Dementor Mad (open-world-hunt.js): the title card, an empty
+// node tools/world/dimintorman-check.mjs <url> <out> [--mobile]: DimintorMan (open-world-hunt.js): the title card, an empty
 // city with all eight pages in it, its edge, being taken, trying again, getting away, and the way back to the games.
 import fs from 'node:fs';import path from 'node:path';import {openPage,sleep} from '../agent/headless-chrome.mjs';
-const [url,out='reports/dementor']=process.argv.slice(2).filter(a=>!a.startsWith('--')),mobile=process.argv.includes('--mobile');fs.mkdirSync(out,{recursive:true});
+const [url,out='reports/dimintorman']=process.argv.slice(2).filter(a=>!a.startsWith('--')),mobile=process.argv.includes('--mobile');fs.mkdirSync(out,{recursive:true});
 let failed=0;const ok=(v,l,x='')=>{if(!v)failed++;console.log(v?'ok  ':'FAIL',l,x===''?'':JSON.stringify(x));};
 const A='openWorld.apple',C=A+'.city',B=A+'.battle._debug',H='openWorld.hollow',U='OpenWorldHunt';
 const KEY="document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',key:'f',bubbles:true,cancelable:true}))";
@@ -9,9 +9,9 @@ const p=await openPage(mobile?{width:844,height:390,mobile:true}:{width:1280,hei
 const until=async(c,ms)=>{const t=Date.now();while(Date.now()-t<ms){if(await ev(c).catch(()=>false))return true;await sleep(120);}return false;};
 const box=s=>ev(`(()=>{const e=document.querySelector('${s}');if(!e)return null;const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {in:r.top>=0&&r.left>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1,hit:e===h||e.contains(h)};})()`);
 try{
- await p.goto(url.replace(/\/$/,'')+'/open-world.html?hunt=1&hollow=9999');ok(await until(`/Dementor Mad/i.test(document.title)&&/Dementor Mad/i.test(document.querySelector('.wl-title')?.textContent)`,8000),'the loading screen has its name');
+ await p.goto(url.replace(/\/$/,'')+'/open-world.html?hunt=1&hollow=9999');ok(await until(`/DimintorMan/i.test(document.title)&&/DimintorMan/i.test(document.querySelector('.wl-title')?.textContent)`,8000),'the loading screen has its name');
  ok(await until(`window.openWorld?.mode?.phase==='title'`,90000),'the title card comes up');await until(`!document.body.classList.contains('fw-warming')`,40000);await sleep(900);await shot('title');
- const t=await ev(`document.querySelector('#fw-title').innerText`);ok(/dementor mad/i.test(t)&&!/palace|mason|another land|multiplayer/i.test(t),'and speaks of nothing but this game');
+ const t=await ev(`document.querySelector('#fw-title').innerText`);ok(/dimintorman/i.test(t)&&!/palace|mason|another land|multiplayer/i.test(t),'and speaks of nothing but this game');
  const b=await box('#fw-start');ok(b?.in&&b.hit,'START can be pressed',b);await ev(`document.querySelector('#fw-start').click()`);
  ok(await until(`openWorld.mode.phase==='play'&&${A}.ready`,15000),'it starts');await sleep(2500);await shot('start');
  const s=await ev(`({bots:${B}.bots.length,lying:${C}.pageSpots().length,loot:${B}.loot.length,chests:${B}.chests.length,held:${C}.held()})`);ok(s.bots===0&&s.lying===8&&s.loot===8&&s.chests===0&&s.held===0,'nobody else, no guns, eight pages in the streets',s);

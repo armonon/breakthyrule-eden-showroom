@@ -2,13 +2,15 @@
 // (tools/site/garment-bodies/), whose texture coordinates are the flat pattern itself, so a print measured on a photo of the
 // piece lying flat (tools/site/build-recreations.py) lies on the cloth where it is on the real one and follows its folds.
 // Used by the gallery (site/gallery-3d.mjs), the product pages (site/product.js: `remade` in garment-catalog.js), site/product-portals.mjs and Eden (collection.js).
-const V = '4', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
+const V = '5', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
 const once = make => { let p = null; return () => p ||= make().catch(e => { p = null; throw e; }); };
 export const recreations = once(() => json('/site/data/recreations.json?v=' + V).then(d => d.items));
 const bodies = once(() => json('/site/data/gallery-bodies.json?v=' + V));
 export const LOOK = { spin: .35, exposure: 1.26, trueColour: true, studio: true }; // site/product.js has the same numbers, as its viewer is made before this file has come
 
-const picture = (src, colour, repeat) => new Promise((ok, no) => { const T = window.THREE, i = new Image(); i.decoding = 'async';
+const picture = (src, colour, repeat) => new Promise((ok, no) => { const T = window.THREE;
+  if (src instanceof HTMLCanvasElement) { const t = new T.CanvasTexture(src); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return ok(t); } // a print drawn here (the FW27 fronts)
+  const i = new Image(); i.decoding = 'async';
   i.onload = () => { const t = new T.Texture(i); if (colour) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t); };
   i.onerror = () => no(new Error('Could not load ' + src)); i.src = src; });
 
@@ -71,8 +73,8 @@ export function clothFor(piece, choice, custom) {
 // Which picture of a print this cloth takes: the photographed one, or on dark cloth (and strong colours, unless the print is black line work)
 // the one with white laid under it (tools/site/build-dark-prints.py), so faces stay light and black letters can be read.
 export function printFor(piece, side, hex) {
-  const print = piece[side]; if (!print?.dark || hex === piece.cloth) return print || null;
-  const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return r * .3 + g * .59 + b * .11 < (print.sheer ? .16 : .34) ? print.dark : print;
+  const print = piece[side]; if (!print?.dark && !print?.light || hex === piece.cloth) return print || null;
+  const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return (r * .3 + g * .59 + b * .11 < (print.sheer ? .16 : .34) ? print.dark : print.light) || print; // light: an eye sun drawn for dark cloth, on a light one
 }
 const boxOf = (b, body) => new window.THREE.Vector4((b[0] - .5) * body.w, b[1] * body.h, (b[2] - b[0]) * body.w, (b[3] - b[1]) * body.h);
 function colour(m, hex) {
@@ -88,7 +90,10 @@ function dye(mesh, piece, body, { front, back }) {
 
 // One piece on its own, for a scene that is not a viewer (the products page's Garment Lab icon).
 export async function garment(id, kind) {
-  const [items, list] = await Promise.all([recreations(), bodies()]), found = items.find(i => i.id === id), piece = found && await version(found, kind), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
+  const found = (await recreations()).find(i => i.id === id); if (!found) throw new Error('No piece ' + id); return standing(await version(found, kind));
+}
+export async function standing(piece) {
+  const body = (await bodies())[piece.body]; if (!body) throw new Error('No body ' + piece.body);
   const own = (key, make) => make(), [gltf, parts] = await Promise.all([window.showroomAssets.model(body.url + '?v=' + V), pictures(piece, body, own)]);
   const mesh = meshOf(gltf.scene); mesh.material.dispose(); mesh.material = clothMaterial(body, parts); dye(mesh, piece, body, parts); gltf.scene.scale.y *= longer(piece, body); gltf.scene.userData.backFirst = !piece.front; gltf.scene.userData.maps = Object.values(parts).filter(Boolean); return gltf.scene;
 }
@@ -117,6 +122,8 @@ export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hoo
 
 // The same design on another garment (the shop's tee, hoodie and crewneck versions of every piece): its prints lie on that body's chest and back
 // in the same share of the trunk. A piece that already is that garment is returned as it is.
+// The eye sun on a piece whose photographs show no back (tools/site/build-eye-backs.py) lies where each body has room for it, below a hood.
+const EYE = { tee: [0.1372, 0.1544, 0.8628, 0.7852], hood: [0.2448, 0.3542, 0.7552, 0.8681], crew: [0.1845, 0.1643, 0.8155, 0.8071] };
 const FAMILY = { tee: 'tee', 'tee-boxy': 'tee', hood: 'hoodie', 'hood-up': 'hoodie', crew: 'crewneck' }, BODY = { tee: 'tee', hoodie: 'hood', crewneck: 'crew' };
 export const familyOf = piece => FAMILY[piece.body] || null;
 // A print keeps its own proportions and its share of the trunk's width, made smaller where it would not fit: on a hoodie's front it stays above the pocket.
@@ -127,11 +134,13 @@ function refit(print, from, to, bottom, head = .04) {
   const top = Math.max(head, Math.min(y0, bottom - h)), mid = Math.min(Math.max((x0 + x1) / 2, .04 + w / 2), .96 - w / 2);
   return { ...print, box: [mid - w / 2, top, mid + w / 2, top + h], ...(print.dark ? { dark: { ...print.dark, box: [mid - w / 2, top, mid + w / 2, top + h] } } : {}) };
 }
+const eyeOn = (back, box) => ({ ...back, box, ...(back.dark && { dark: { ...back.dark, box } }), ...(back.light && { light: { ...back.light, box } }) });
 export async function version(piece, kind) {
   if (!BODY[kind] || FAMILY[piece.body] === kind) return piece; const list = await bodies(), from = list[piece.body], to = list[BODY[kind]];
-  return { ...piece, body: BODY[kind], tall: null, versionOf: piece.id, front: piece.front && refit(piece.front, from, to, LIMIT[BODY[kind]] || .95, BODY[kind] === 'hood' ? .13 : .04), back: piece.back && refit(piece.back, from, to, .95) };
+  return { ...piece, body: BODY[kind], tall: null, versionOf: piece.id, front: piece.front && refit(piece.front, from, to, LIMIT[BODY[kind]] || .95, BODY[kind] === 'hood' ? .13 : .04), back: piece.back?.eye ? eyeOn(piece.back, EYE[BODY[kind]]) : piece.back && refit(piece.back, from, to, .95) };
 }
 // One of our bodies as an undyed blank, for the Garment Lab.
+export const measures = async body => (await bodies())[body];
 export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };
 
 // One of our bodies for a scene that is not a viewer, whose cloth turns from one colour to the next from the hem up and whose prints can be

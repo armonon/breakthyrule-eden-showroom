@@ -96,7 +96,7 @@ status = 302
 force = true
 
 [[redirects]]
-from = "/dementor-mad"
+from = "/dimintorman"
 to = "/open-world.html?hunt=1"
 status = 302
 force = true

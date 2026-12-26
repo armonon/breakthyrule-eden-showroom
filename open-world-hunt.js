@@ -1,13 +1,13 @@
 'use strict';
-// DEMENTOR MAD (open-world.html?hunt=1): the dead city of the Free World as a game of its own. You, him, one torch and
+// DIMINTORMAN (open-world.html?hunt=1): the dead city of the Free World as a game of its own. You, him, one torch and
 // eight pages. Nobody else is in the city, there is nothing to shoot, and the land outside is shut. All eight pages lie
 // in the streets; with them you break into the Moon Temple and have got away. The third time he reaches you, he takes
 // you and the hunt is over. The rules of the city, the clues and him are the Free World's own (open-world-apple.js,
 // battle-arena.js o.deadCity with `alone`, open-world-stalker.js); this file is what is different: the name, the title
 // card, the edge of the city, the clock, the ending. Without ?hunt=1 it does nothing. Rename the game here (NAME), in
-// open-world.html's loading line, and on the cards (showroom-start.html, index.html, eden-menu.js, app.js).
+// open-world.html's loading line, and on the cards (showroom-start.html, eden-menu.js, app.js).
 (function(G){
-const NAME='Dementor Mad',SAVE='dementor-mad:v1',$=id=>document.getElementById(id);
+const NAME='DimintorMan',SAVE='dimintorman:v1',$=id=>document.getElementById(id);
 if(new URLSearchParams(location.search).get('hunt')!=='1')return;
 document.documentElement.classList.add('hunt');document.title='Break Thy Rule · '+NAME;
 let book={tries:0,best:0,most:0};try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&typeof s==='object')for(const k in book)if(Number.isFinite(s[k]))book[k]=s[k];}catch{}

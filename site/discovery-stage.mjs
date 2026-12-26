@@ -1,6 +1,6 @@
 // One bounded, visibility-aware WebGL scene for the discovery hero.
 const TAU = Math.PI * 2;
-export const DISCOVERY_TURN_SECONDS = 6.5;
+export const DISCOVERY_TURN_SECONDS = 4.2;
 const EXPOSE = .5;
 const eachMaterial = (root, fn) => { const seen = new Set(); root?.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material || [])) if (m && !seen.has(m)) { seen.add(m); fn(m, o); } }); };
 
@@ -127,7 +127,8 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
       else {
         // 'remade:<piece>[:<kind>]': a garment remade in 3D, or the same design on a tee, hoodie or crewneck (site/recreations.mjs).
         const made = key.startsWith('remade:') ? key.split(':') : null;
-        const source = made ? await (await import('./recreations.mjs?v=8')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
+        const fw = key.startsWith('fw27:') ? key.split(':') : null;
+        const source = fw ? await Promise.all([import('./recreations.mjs?v=9'), import('./featured-garment-materials.mjs?v=5')]).then(async ([m, f]) => m.standing(await f.fw27Piece(fw[1], fw[2]))) : made ? await (await import('./recreations.mjs?v=9')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
         const rawSize = new T.Box3().setFromObject(source).getSize(new T.Vector3());
         // Gloves are authored flat on the X/Z plane. Stand them up so their painted faces are readable.
         if (/glove/i.test(descriptor.sourceItem?.family || descriptor.sourceItem?.slug || descriptor.id || '') && rawSize.y < Math.max(rawSize.x, rawSize.z) * .2) source.rotation.x += Math.PI / 2;
@@ -149,10 +150,6 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
 
   async function appearance(root, d) {
     const item = d.sourceItem || {}, colorway = d.colorway || {};
-    if (d.renderKind === 'core' && window.BTRCoreCycle) {
-      root.userData.discoveryCore ||= window.BTRCoreCycle.appearance(root, colorway.fabric || 'black');
-      root.userData.discoveryCore.apply(colorway.fabric || 'black', colorway.graphicIndex || 0);
-    }
     if (d.renderKind === 'hat' || item.family === 'trucker') {
       root.userData.hatInkArea = d.ink || window.BTR_HAT_STYLES?.find(s => s.id === item.hatStyle)?.ink;
       const colors = colorway.colors || { front: item.frontColor, brim: item.brimColor, mesh: item.meshColor };

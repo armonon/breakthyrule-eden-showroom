@@ -5,7 +5,7 @@ window.showroomCollection=[
     "remade": "war-collage-tee",
     "name": "WAR / Witnesses Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -46,7 +46,7 @@ window.showroomCollection=[
     "remade": "dance-to-your-vibration-tee",
     "name": "Dance To Your Vibration Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -81,7 +81,7 @@ window.showroomCollection=[
     "remade": "veil-crewneck",
     "name": "Veil Crewneck",
     "chapter": "I",
-    "price": "$80",
+    "price": "$85",
     "tagline": "",
     "description": "",
     "images": [
@@ -114,7 +114,7 @@ window.showroomCollection=[
     "slug": "sacrificial-beanie",
     "name": "Centaur Skully",
     "chapter": "IV",
-    "price": "$50",
+    "price": "$55",
     "tagline": "",
     "description": "",
     "images": [
@@ -169,7 +169,7 @@ window.showroomCollection=[
       "stitchSegments": 1918,
       "triangles": 215024,
       "qualityRevision": 3,
-      "price": "$50"
+      "price": "$55"
     }
   },
   {
@@ -178,7 +178,7 @@ window.showroomCollection=[
     "remade": "cross-tee",
     "name": "Cross Tee",
     "chapter": "I",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -213,7 +213,7 @@ window.showroomCollection=[
     "remade": "jesus-star-tee",
     "name": "Jesus\u2605 Tee",
     "chapter": "I",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -248,7 +248,7 @@ window.showroomCollection=[
     "remade": "family-tank",
     "name": "#Family Maxi Tank",
     "chapter": "II",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -283,7 +283,7 @@ window.showroomCollection=[
     "remade": "divide-conquer-crewneck",
     "name": "Divide & Conquer Crewneck",
     "chapter": "II",
-    "price": "$80",
+    "price": "$85",
     "tagline": "",
     "description": "",
     "images": [
@@ -323,7 +323,7 @@ window.showroomCollection=[
     "remade": "illuminati-crewneck",
     "name": "Illuminati Crewneck",
     "chapter": "I",
-    "price": "$80",
+    "price": "$85",
     "tagline": "",
     "description": "",
     "images": [
@@ -358,7 +358,7 @@ window.showroomCollection=[
     "remade": "green-eye-crewneck",
     "name": "All-Seeing Crewneck",
     "chapter": "I",
-    "price": "$80",
+    "price": "$85",
     "tagline": "",
     "description": "",
     "images": [
@@ -393,7 +393,7 @@ window.showroomCollection=[
     "remade": "sacred-masters-tee",
     "name": "Sacred Masters Tee",
     "chapter": "III",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -434,7 +434,7 @@ window.showroomCollection=[
     "remade": "project-star-gate-tee",
     "name": "Project Star Gate Tee",
     "chapter": "III",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -516,7 +516,7 @@ window.showroomCollection=[
     "remade": "wanted-jesus-tee",
     "name": "WANTED: Jesus Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -551,7 +551,7 @@ window.showroomCollection=[
     "remade": "pari-tee",
     "name": "Pari Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -592,7 +592,7 @@ window.showroomCollection=[
     "remade": "rosary-heart-tank",
     "name": "Rosary Heart Tank",
     "chapter": "II",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -633,7 +633,7 @@ window.showroomCollection=[
     "remade": "every-kiss-tank",
     "name": "Every Kiss Begins With K Tank",
     "chapter": "II",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -668,7 +668,7 @@ window.showroomCollection=[
     "remade": "over-the-hill-tee",
     "name": "Over the Hill Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -704,7 +704,7 @@ window.showroomCollection=[
     "remade": "divine-mother-tee",
     "name": "Divine Mother Tee",
     "chapter": "II",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -739,7 +739,7 @@ window.showroomCollection=[
     "remade": "gods-chariot-longsleeve",
     "name": "God's Chariot Crop",
     "chapter": "III",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -773,7 +773,7 @@ window.showroomCollection=[
     "slug": "apple-gloves",
     "name": "Apple Gloves",
     "chapter": "II",
-    "price": "$35",
+    "price": "$40",
     "tagline": "",
     "description": "",
     "images": [
@@ -800,7 +800,7 @@ window.showroomCollection=[
     "remade": "oh-allah-tee",
     "name": "Oh Allah Tee",
     "chapter": "I",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -841,7 +841,7 @@ window.showroomCollection=[
     "remade": "atlantis-parlour-tank",
     "name": "Atlantis Parlour Tank",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -882,7 +882,7 @@ window.showroomCollection=[
     "remade": "double-oh-seven-tee",
     "name": "007 Angels Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -917,7 +917,7 @@ window.showroomCollection=[
     "remade": "bulletproof-tee",
     "name": "Bulletproof Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -987,7 +987,7 @@ window.showroomCollection=[
     "remade": "eternal-crewneck",
     "name": "Eternal Crewneck",
     "chapter": "II",
-    "price": "$80",
+    "price": "$85",
     "tagline": "",
     "description": "",
     "images": [
@@ -1022,7 +1022,7 @@ window.showroomCollection=[
     "remade": "kiss-rosary-tee",
     "name": "Kiss Rosary Tee",
     "chapter": "II",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -1063,7 +1063,7 @@ window.showroomCollection=[
     "remade": "health-insurance-hoodie-orange",
     "name": "Jesus Is My Health Insurance Hoodie",
     "chapter": "IV",
-    "price": "$80",
+    "price": "$85",
     "tagline": "",
     "description": "",
     "images": [
@@ -1097,7 +1097,7 @@ window.showroomCollection=[
     "slug": "god-loves-you-v2-tee",
     "name": "GOD Loves YOU!!! Tee",
     "chapter": "IV",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -1132,7 +1132,7 @@ window.showroomCollection=[
     "remade": "jesus-companion-tee",
     "name": "Jesus Is My Companion Tee",
     "chapter": "II",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -1167,7 +1167,7 @@ window.showroomCollection=[
     "remade": "spiritual-warfare-tank-blue",
     "name": "Spiritual Warfare Tank",
     "chapter": "I",
-    "price": "$60",
+    "price": "$65",
     "tagline": "",
     "description": "",
     "images": [
@@ -1237,7 +1237,7 @@ window.showroomCollection=[
       "name": "The Lion Mask",
       "chapter": "IV",
       "label": "In collaboration with Premenission",
-      "price": "$30",
+      "price": "$35",
       "tagline": "",
       "description": "",
       "images": [
@@ -1265,7 +1265,7 @@ window.showroomCollection=[
       "name": "Jesus Rules America Mask",
       "chapter": "IV",
       "label": "In collaboration with Premenission",
-      "price": "$30",
+      "price": "$35",
       "tagline": "",
       "description": "",
       "images": [
@@ -1293,7 +1293,7 @@ window.showroomCollection=[
       "name": "Both Masks",
       "chapter": "IV",
       "label": "In collaboration with Premenission",
-      "price": "$40",
+      "price": "$45",
       "tagline": "",
       "description": "",
       "images": [

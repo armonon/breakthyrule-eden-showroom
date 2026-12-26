@@ -27,15 +27,15 @@ test('every current accessory and metal product has a real model, price and prod
     assert.ok(fs.existsSync(new URL(item.model.replace(/^\//,'').split('?')[0],root)),item.model);
   }
   assert.equal(catalog.filter(item=>item.category==='necklace').length,pendants.length);
-  assert.equal(catalog.find(item=>item.id==='daily-apple-3-pack').priceCents,4500);
+  assert.equal(catalog.find(item=>item.id==='daily-apple-3-pack').priceCents,5000);
   assert.match(catalog.find(item=>item.id==='daily-apple-3-pack').model,/retail-bag-3/);
   const gloves=catalog.filter(item=>item.sourceItem.family==='gloves');
-  assert.equal(gloves.length,1);assert.match(gloves[0].model,/gloves-white/);assert.equal(gloves[0].priceCents,3500);
+  assert.equal(gloves.length,1);assert.match(gloves[0].model,/gloves-white/);assert.equal(gloves[0].priceCents,4000);
   assert.ok(catalog.filter(item=>item.renderKind==='hat').every(item=>item.sourceItem.hatStyle==='trucker'&&item.sourceItem.defaultGraphic==='centaur'));
 });
 
 test('FW27 labels show the canonical Random to Cut and Sew ranges',()=>{
-  const core=catalog.filter(item=>item.category==='core');assert.equal(core.length,6);
+  const core=catalog.filter(item=>item.category==='core');assert.equal(core.length,3);
   for(const item of core){
     const kind=item.sourceId.replace('core-','');
     assert.match(item.name,/^FW27/);

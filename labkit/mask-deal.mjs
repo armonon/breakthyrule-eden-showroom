@@ -1,4 +1,4 @@
-// Both masks together are $40 (the product `mask-pair`), two single masks are $60. When a cart holds one of each,
+// Both masks together are $45 (the product `mask-pair`), two single masks are $70. When a cart holds one of each,
 // the pair takes their place, so nobody pays more than the deal. Returns how many pairs were made.
 // The server prices whatever it is sent; this only runs in the bag (site/cart-ui.js).
 import { MAX_QUANTITY } from './catalog.mjs';

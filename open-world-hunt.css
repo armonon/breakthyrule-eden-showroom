@@ -1,4 +1,4 @@
-/* DEMENTOR MAD (open-world-hunt.js): the title and end cards, and what a hunt with no guns has no use for. */
+/* DIMINTORMAN (open-world-hunt.js): the title and end cards, and what a hunt with no guns has no use for. */
 #hunt-over[hidden]{display:none}
 #hunt-over{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:auto;padding:20px;color:#efe9dc;background:#050607;opacity:0;transition:opacity .8s;
  --fw-ink:#efe9dc;--fw-dim:#b9b2a4;--fw-line:#efe9dc29}

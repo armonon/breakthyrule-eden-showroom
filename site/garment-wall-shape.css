@@ -974,3 +974,7 @@ html body .garment-wall.gw-pols .gw-foot,html body .garment-wall.gw-pols .gw-foo
 html body .garment-wall.gw-bare .gw-foot,html body .garment-wall.gw-bare .gw-foot a{color:#d4cfbb;opacity:1}
 @media (max-width:640px){.garment-wall .gw-shirt-name{font-size:12px}.garment-wall.gw-bare .gw-shirts{gap:20px 6px}}
 @media (prefers-reduced-motion:reduce){.garment-wall .gw-shirt.gw-in{animation:none}.garment-wall .gw-shirt-pic{transition:none}}
+
+/* Each shirt's own turning picture lies over its still (site/garment-wall-shape.mjs mountGrid). */
+.garment-wall .gw-shirt-pic canvas.gw-turning{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .25s}
+.garment-wall .gw-shirt.is-live canvas.gw-turning{opacity:1}

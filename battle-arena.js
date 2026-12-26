@@ -76,7 +76,7 @@
   // anybody's enemy until you fire a gun or lay a hand on one of the lodge. Then the city wakes (chaos) and comes for you
   // alone, until you have been quiet and out of sight for a while. Eight pages: five lie about, three are carried by the
   // Masons. The temple is locked; with all eight you break its door in. Without o.deadCity nothing here changes.
-  const DEAD=o.deadCity||null,ALONE=!!DEAD?.alone/* Dementor Mad (open-world-hunt.js): nobody else, no guns, every page in the street */,DEAD_PAGES=8,DEAD_HELD=3;let chaosUntil=-1,wasChaos=false,ram=0,ramAt=-9,shutHint=-99;
+  const DEAD=o.deadCity||null,ALONE=!!DEAD?.alone/* DimintorMan (open-world-hunt.js): nobody else, no guns, every page in the street */,DEAD_PAGES=8,DEAD_HELD=3;let chaosUntil=-1,wasChaos=false,ram=0,ramAt=-9,shutHint=-99;
   const chaos=()=>!!DEAD&&clock<chaosUntil;
   function arm(b,on){if(!on)b.model.motion?.hold?.(null);else if(!b.K?.unarmed)setBotWeapon(b,b.weapon);b.model.motion?.aimAt?.(null);}
   function sleepBot(b){b.alive=false;b.asleep=true;b.retire=false;b.respawnAt=Infinity;b.root.visible=false;b.target=null;b.goal=null;b.path=[];}

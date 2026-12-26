@@ -96,8 +96,8 @@ export async function renderPendantProduct(slug) {
     stage.dataset.view = view;
     for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(name === view));
     const player = document.createElement('transparent-spin');
-    player.setAttribute('src', `${item.media}${item.slug}-${view}-packed.mp4`);
-    player.setAttribute('poster', `${item.media}${item.slug}-${view}-poster.webp`);
+    player.setAttribute('src', `${item.media}${item.slug}-${view === 'full' ? 'big' : view}-packed.mp4`);
+    player.setAttribute('poster', `${item.media}${item.slug}-${view === 'full' ? 'big' : view}-poster.webp`);
     player.setAttribute('width', view === 'full' ? '640' : '1220');
     player.setAttribute('height', '900');
     player.setAttribute('label', item.name + (view === 'full' ? ' necklace with chain' : ' pendant detail'));

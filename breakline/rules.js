@@ -71,7 +71,7 @@ export const PRESET = {
   grounded: false,
   // Nobody starts with a shield (owner's choice, December 2026): it is a pickup on the map (L.shields), worth `shield`, and it
   // does not come back once shot away. Health does: `heal.delay` seconds after the last hit, full again in `heal.time`.
-  shield: 70, spawnShield: 0, health: 100, heal: { delay: 5, time: 5 }, shieldFirst: 10, shieldBack: 30,
+  shield: 70, spawnShield: 0, health: 70, heal: { delay: 5, time: 5 }, shieldFirst: 10, shieldBack: 30,
   recharge: false,
   rechargeDelay: 4, rechargeTime: 2.5,
   melee: 70, meleeRange: 2.1, meleeRate: .9, backKill: true,

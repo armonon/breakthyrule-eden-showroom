@@ -79,22 +79,49 @@ function mountGrid(host,items,opts={}){
   return it.href?h('a',{className:'gw-shirt',href:it.href},...kids):h('div',{className:'gw-shirt'},...kids);
  });
  grid.append(...cards);
- // One live shirt for the whole wall: its viewer moves to the shirt being looked at.
- const stage=h('span',{className:'gw-live',ariaHidden:'true'});let live=null,token=0,wait=0,on=null;
- const make=async()=>{const m=await import('/site/recreations.mjs?v=8');const viewer=window.createGarmentViewer(stage,{...m.LOOK,spin:1.1,cacheLimit:4});viewer.setAuto(false);return {m,viewer,wearer:m.createWearer(viewer),list:await m.recreations()};};
- async function wake(i){const it=items[i],card=cards[i];if(!it.piece||on===card||still.matches||window.btrSoftwareGL?.()||!window.createGarmentViewer||!window.THREE)return;const my=++token;rest(false);on=card;
-  const box=card.firstChild;stage.classList.remove('is-on');box.append(stage);
-  try{const L=await(live||=make().catch(e=>{live=null;throw e;}));const piece=L.list.find(p=>p.id===it.piece);if(!piece||my!==token)return;
-   if(!await L.wearer.show(piece)||my!==token)return;
-   L.viewer.setZoom(L.wearer.fill(box.clientWidth,box.clientHeight));L.viewer.view(piece.front?'front':'back');L.viewer.setAuto(true);
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(my===token){stage.classList.add('is-on');card.classList.add('is-live');}}));
-  }catch{}}
- function rest(end=true){if(end)token++;clearTimeout(wait);on?.classList.remove('is-live');stage.classList.remove('is-on');on=null;live?.then(L=>{if(!on)L.viewer.setAuto(false);}).catch(()=>{});}
- cards.forEach((card,i)=>{
-  card.addEventListener('pointerenter',e=>{if(e.pointerType==='touch'||!fine.matches)return;clearTimeout(wait);wait=setTimeout(()=>wake(i),140);});
-  card.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')rest();});
-  if(!items[i].href)card.addEventListener('click',()=>{if(open&&!fine.matches)on===card?rest():wake(i);});
+ // Every shirt on screen turns where it hangs (owner's request, December 2026; before, one live viewer came up over the
+ // shirt under the pointer); the one under the pointer turns 60% slower. One renderer draws them in turn into a small
+ // canvas on each card, a few a frame; a shirt's 3D is fetched when it nears the screen and given back when far gone.
+ const W=360,H=408,TURN=9,SLOW=.4,coarse=matchMedia('(pointer:coarse)').matches,KEEP=coarse?18:36;
+ const live=new Map(),near=new Set(),loading=new Set();let engine=null,frame=0,turn=0,hover=null,lastDraw=0,share=coarse?2:6,late=0,dead=false;
+ const can=()=>!dead&&!still.matches&&!window.btrSoftwareGL?.()&&!navigator.connection?.saveData&&!!window.THREE&&!!window.btrStudioLight;
+ const make=async()=>{const T=window.THREE,m=await import('/site/recreations.mjs?v=9'),renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=m.LOOK.exposure;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
+  const scene=new T.Scene(),light=window.btrStudioLight(scene,renderer);light.pool.visible=false;renderer.shadowMap.enabled=false;
+  const D=6,camera=new T.PerspectiveCamera(30,W/H,.5,20);camera.position.set(0,0,D);camera.lookAt(0,0,0);
+  renderer.domElement.addEventListener('webglcontextlost',()=>{dead=true;for(const card of [...live.keys()])drop(card);});
+  return {T,m,renderer,scene,camera,tall:2*D*Math.tan(Math.PI/12)};};
+ function drop(card){const e=live.get(card);if(!e)return;live.delete(card);card.classList.remove('is-live');e.canvas.remove();e.spin.traverse(o=>o.material?.dispose());for(const t of e.maps.slice(0,e.own))t.dispose?.();}
+ async function load(i){const card=cards[i],it=items[i];if(live.has(card)||loading.has(card)||!can())return;loading.add(card);
+  try{const E=await(engine||=make().catch(e=>{engine=null;dead=true;throw e;})),T=E.T,root=await E.m.hanging(it.piece,coarse?384:512);
+   // As large as its still (tools/site/build-remade-stills.cjs): 97% of the frame, whichever way it meets first.
+   const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),held=new T.Group(),spin=new T.Group();root.position.sub(box.getCenter(new T.Vector3()));held.add(root);spin.add(held);
+   spin.scale.setScalar(Math.min(E.tall*.94/size.y,E.tall*W/H*.94/size.x));
+   const canvas=h('canvas',{className:'gw-turning',width:W,height:H,ariaHidden:'true'});
+   if(!near.has(card)||dead){spin.traverse(o=>o.material?.dispose());return;}
+   const maps=root.userData.maps||[];live.set(card,{spin,canvas,ctx:canvas.getContext('2d'),angle:root.userData.backFirst?Math.PI:0,drawn:false,seen:performance.now(),maps,own:Math.max(0,maps.length-3)}); // own: its prints; the last three pictures (weave, crease, sewing) are shared between pieces
+   card.firstChild.append(canvas);go();
+   if(live.size>KEEP){const far=[...live.keys()].filter(c=>!near.has(c)).sort((a,b)=>live.get(a).seen-live.get(b).seen);for(const c of far.slice(0,live.size-KEEP))drop(c);}
+  }catch{}finally{loading.delete(card);}}
+ function go(){if(!frame&&near.size&&!document.hidden&&can())frame=requestAnimationFrame(draw);}
+ function draw(now){frame=0;if(document.hidden||!engine||!can())return;
+  const list=[...near].filter(card=>live.has(card));if(!list.length)return;
+  const gap=lastDraw?now-lastDraw:16;lastDraw=now;late=gap>40?late+1:Math.max(0,late-.25);if(late>20&&share>1){share--;late=0;}
+  engine.then(E=>{for(let k=0;k<Math.min(share,list.length);k++){const card=list[(turn+k)%list.length],e=live.get(card);if(!e)continue;
+    const dt=Math.min(.25,(now-e.seen)/1000);e.seen=now;e.angle+=dt*Math.PI*2/TURN*(card===hover?SLOW:1);e.spin.rotation.y=e.angle;
+    E.scene.add(e.spin);E.renderer.render(E.scene,E.camera);E.scene.remove(e.spin);e.ctx.clearRect(0,0,W,H);e.ctx.drawImage(E.renderer.domElement,0,0);
+    if(!e.drawn){e.drawn=true;card.classList.add('is-live');}}
+   turn=(turn+share)%Math.max(1,list.length);}).catch(()=>{});
+  frame=requestAnimationFrame(draw);}
+ const watch=new IntersectionObserver(entries=>{for(const entry of entries){const card=entry.target,i=cards.indexOf(card);if(entry.isIntersecting){near.add(card);const e=live.get(card);if(e)e.seen=performance.now();else load(i);}else near.delete(card);}lastDraw=0;go();},{rootMargin:'120px'});
+ const begin=()=>{if(!can())return;cards.forEach((card,i)=>{if(items[i].piece)watch.observe(card);});};
+ if(document.readyState==='complete')(window.requestIdleCallback||setTimeout)(begin);else addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(begin),{once:true});
+ document.addEventListener('visibilitychange',()=>{lastDraw=0;for(const e of live.values())e.seen=performance.now();go();});
+ cards.forEach(card=>{
+  card.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hover=card;});
+  card.addEventListener('pointerleave',()=>{if(hover===card)hover=null;});
  });
+ const rest=()=>{},wake=()=>{};
  let cols=0,open=!!opts.full;if(open){more.hidden=true;host.classList.add('gw-full');}
  function show(){
   cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
@@ -106,7 +133,7 @@ function mountGrid(host,items,opts={}){
  function collapse(){open=false;rest();show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
  more.addEventListener('click',()=>open?collapse():expand());
  lay();new ResizeObserver(lay).observe(host);
- window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,wake,state:()=>({view:'shirts',pieces:items.length,in3d:items.filter(i=>i.piece).length,cols,open,live:!!on&&stage.classList.contains('is-on'),shown:cards.filter(c=>!c.hidden).length})};
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,wake,state:()=>({view:'shirts',pieces:items.length,in3d:items.filter(i=>i.piece).length,cols,open,live:live.size,turning:[...near].filter(c=>live.has(c)).length,share,hover:hover?cards.indexOf(hover):-1,angle:i=>live.get(cards[i])?.angle,shown:cards.filter(c=>!c.hidden).length})};
 }
 
 export async function mountGarmentWall(host,opts={}){

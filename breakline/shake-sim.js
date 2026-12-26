@@ -9,7 +9,7 @@
 //
 // Events (hooks): broke(list) cells lost, as [cell, material, ...] · falling(group) · landed(group) · shake(kind) 'warn' 'quake'
 // 'end' · leak(pool, x, z) water has found a way out · splash(f, x, y, z, how hard) · slam(f, x, y, z) · spring(f, spring) · rebuilt()
-import { WEAPONS } from './rules.js?v=79ff75d19368';
+import { WEAPONS } from './rules.js?v=e9317c6e00de';
 
 export const REACHES = [15, 11, 10, 9];        // how far a span may reach: normally, and in the first, second and later quakes
 const G = 18;
@@ -18,7 +18,7 @@ export const smashOf = W => W.smash ?? (W.pellets ? 2.6 : W.power ? 1.6 : 1.15);
 
 export const shakeRules = {
   // ffa: sixteen people, everybody against everybody, back in after `respawn` seconds, first to `toWin` kills or most at time.
-  preset: { ffa: true, players: 16, respawn: 2.5, toWin: 20, swapAfter: 99, introTime: 3.5, sim: false, grounded: true, shield: 0, pickShield: 50, shieldFirst: 15, shieldBack: 40, health: 100, heal: { delay: 6, time: 6 }, recharge: false, headKill: false, headMul: 1.9, roundTime: 300, shakeNeed: 900, shakeRate: 4 },
+  preset: { ffa: true, players: 16, respawn: 2.5, toWin: 20, swapAfter: 99, introTime: 3.5, sim: false, grounded: true, shield: 0, pickShield: 50, shieldFirst: 15, shieldBack: 40, health: 70, heal: { delay: 6, time: 6 }, recharge: false, headKill: false, headMul: 1.9, roundTime: 300, shakeNeed: 900, shakeRate: 4 },
   bind({ game, L, emit, damage, rand, addPickup, launch }) {
     const W = L.world, SH = game.shake = { v: 0, need: 1, phase: 'calm', t: 0, n: 0, lost: 0 }, P = shakeRules.preset;
     const falls = game.falls = [], top = L.floors[L.floors.length - 1], slabs = L.floors.slice(1).map(y => y - .4); let beat = 0;

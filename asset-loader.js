@@ -195,7 +195,16 @@ window.showroomAssets={
   const match=/^\/(?:products\/)?([^/?]+)\.(?:png|jpe?g|webp)(\?.*)?$/i.exec(url||'');
   return match&&(url.startsWith('/products/')||url.startsWith('/logo.png'))?'/products/web/'+match[1].toLowerCase()+'.webp':url;
  },
- model(url,options){return window.showroomLoadProductModel(url,options);},
+ // The pendants hang larger on their chains than they were modelled (owner's choice, December 2026), grown about where the chain rests in the loop.
+ // The films on the necklace pages match: GROW in tools/site/pendants/build-big-pendants.py. '?plain' leaves one as it was modelled.
+ async model(url,options){
+  const g=await window.showroomLoadProductModel(url.replace(/\?plain$/,''),options),PENDANT_SCALE=1.85;
+  if(!/^\/pendant-collection\/models\/[^/]+-discovery\.glb$/.test(url)||g.scene.userData.bigPendant)return g;
+  let chain=null,pendant=null;g.scene.traverse(o=>{if(!chain&&/chain/i.test(o.name))chain=o;if(!pendant&&/sculptural/i.test(o.name))pendant=o;});if(!chain||!pendant)return g;
+  const T=window.THREE,scale=new T.Matrix4().makeScale(PENDANT_SCALE,PENDANT_SCALE,PENDANT_SCALE);g.scene.updateMatrixWorld(true);
+  const y=new T.Box3().setFromObject(chain).min.y+.002,up=new T.Matrix4().makeTranslation(0,y,0),down=new T.Matrix4().makeTranslation(0,-y,0),parent=pendant.parent.matrixWorld;
+  pendant.applyMatrix4(parent.clone().invert().multiply(up).multiply(scale).multiply(down).multiply(parent));g.scene.userData.bigPendant=true;g.scene.updateMatrixWorld(true);return g;
+ },
  texture(T,url,onChange=()=>{}){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
   const context=canvas.getContext('2d');context.fillStyle='#c9cdca';context.fillRect(0,0,32,32);

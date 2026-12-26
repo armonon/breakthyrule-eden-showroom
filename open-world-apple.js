@@ -27,7 +27,7 @@ G.createOpenWorldApple=function(h){
   keepLock:()=>!phone,hitStop(){},
   // The gun is lit by the torch beside it, and by nothing when that is off.
   viewLight(o){const k=dark.level;o.sky.setRGB(.10,.095,.085).multiplyScalar(.12+k);o.ground.setRGB(.07,.06,.05).multiplyScalar(.12+k);o.key.setRGB(1,.92,.8).multiplyScalar(.85*k);camera.getWorldDirection(forward);o.keyDir.copy(forward).negate();o.keyDir.y+=.5;o.rim.setRGB(.3,.28,.25).multiplyScalar(k*.5);o.rimDir.copy(forward);o.env=.02+.09*k;return true;}});
- const note=(...a)=>battle.dead_city.note(...a),hunt=G.OpenWorldHunt||null;// Dementor Mad: you and him, nobody else
+ const note=(...a)=>battle.dead_city.note(...a),hunt=G.OpenWorldHunt||null;// DimintorMan: you and him, nobody else
  const R={
   alone:!!hunt,
   onChaos(why){note('YOU WOKE THE CITY',why==='attack'?'They saw what you did':'They heard the shot','RUN, HIDE OR FIGHT · IT PASSES WHEN THEY LOSE YOU');shake=.3;h.sound?.play('bone-crack',{gain:.25});},
@@ -109,7 +109,7 @@ G.createOpenWorldApple=function(h){
   dead:()=>on&&battle.dead(),pages:()=>started?city.held():0,inHall:()=>inTaken||started&&city.hall()!=='idle',
   // He took you: straight into the circle, wherever you were.
   async taken(){if(failed)return false;if(hunt){hunt.end(false,city.held());return true;}inTaken=true;if(!on)set(true);await begin();gate(true);city.taken();setTimeout(()=>on&&note('THE LODGE IS IN SESSION','He gave them your pages','THE GATE BEHIND YOU IS OPEN · WALK OUT'),2300);return true;},
-   // Dementor Mad: the same city with the pages scattered afresh and the temple's door back on.
+   // DimintorMan: the same city with the pages scattered afresh and the temple's door back on.
   async again(){if(failed)return;lastHeld=-1;greeted=false;sheet.hide();clue.near=null;clue.d=1e9;clue.sheetAt=performance.now()+5000;await battle.start({walkIn:true});combat.holster();h.wallsChanged();},
   fallDamage(d){if(on&&started)battle.fallDamage(d);},
   clue:()=>({d:clue.d,to:clue.to||null,tries:clue.tries||0,near:clue.near,masons:!!clue.masons,flying:sheet.flying,sheet:sheet.mesh.position.toArray()}),

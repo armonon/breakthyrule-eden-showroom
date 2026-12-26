@@ -18,7 +18,7 @@ const seed=+(Q.get('seed')||7),RADIUS=Math.max(1,Math.min(8,+(Q.get('radius')||(
 const FLY=+(Q.get('fly')||0),AUTO=Q.get('auto')==='1'||FLY>0,USE_WORKER=Q.get('worker')!=='0'&&!!G.Worker,PLAIN=Q.get('plain')==='1',DISTRICT=Q.get('district')!=='0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,noop=()=>{};
 // The Free World is a dead city at night: the torch is the only light (open-world-dark.js), and one other thing walks in it.
-const HUNT=G.OpenWorldHunt||null;// Dementor Mad (open-world-hunt.js, ?hunt=1): you and him in the city, and the land outside shut
+const HUNT=G.OpenWorldHunt||null;// DimintorMan (open-world-hunt.js, ?hunt=1): you and him in the city, and the land outside shut
 const DARK=!PLAIN&&Q.get('dark')!=='0'&&!!G.createOpenWorldDark;let dark=null,hollow=null,apple=null;
 load('scripts',1);
 const layout=await (await fetch('/night-layout.json?v=3')).json();G.nightLayout=layout;
