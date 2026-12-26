@@ -50,7 +50,8 @@
  for(const id of ['spin','front','back'])$(id).disabled=true;
  // A piece remade from its photographs (`remade` in garment-catalog.js; site/recreations.mjs) stands in its studio light. The older model is what shows if that fails.
  const remade=!!g.remade&&!!window.createGarmentViewer.studio,foot=remade?72:0,viewer=window.createGarmentViewer($('viewer'),{wheelZoom:true,...(remade&&{spin:.35,exposure:1.26,trueColour:true,studio:true,foot})});
- let wearer=null,plainFront=false;const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=6'),piece=(await m.recreations()).find(i=>i.id===g.remade);if(!piece)throw Error('No piece '+g.remade);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
+ // kind: the design on another garment (tee, hoodie, crewneck: site/product-studio.mjs offers them; ?g= opens one).
+ let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=7'),found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
 
  // Dark cloth would be lost on the site's dark page: a soft light stands behind it.
  const backdrop=()=>{let dark=false;viewer.model()?.traverse(n=>{if(n.isMesh){const c=n.material.color;dark=c.r*.3+c.g*.59+c.b*.11<.05;}});$('viewer').querySelector('canvas').style.background=dark?'radial-gradient(ellipse 48% 50% at 50% 44%,rgba(196,190,174,.62),rgba(196,190,174,.3) 55%,transparent)':'';};
@@ -69,7 +70,7 @@
  if(viewer&&g.model&&g.openOn==='photo'){$('viewer-status').textContent='Photographs';photoMode(true);for(const id of ['spin','front','back'])$(id).disabled=false;}
  else if(viewer&&g.model){asked=true;start3d();}
  else{$('viewer-status').textContent='Photographs';photoMode(true);}
- window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop}};
+ window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop,version:k=>{kind=k;}}};
  $('spin').onclick=()=>{if(!asked){want3d();return;}photoMode(false);$('spin').setAttribute('aria-pressed',String(viewer?.setAuto(!viewer.isAuto())));};
  $('front').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('front');$('spin').setAttribute('aria-pressed','false');};
  $('back').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('back');$('spin').setAttribute('aria-pressed','false');};

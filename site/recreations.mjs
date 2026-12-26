@@ -60,7 +60,7 @@ async function pictures(piece, body, keep) {
 }
 const meshOf = model => { let mesh = null; model.traverse(n => { if (n.isMesh) mesh = n; }); return mesh; };
 // The real piece's proportions: the body a little longer or shorter for its width.
-const longer = (piece, body) => Math.min(1.12, Math.max(.88, piece.tall / (body.h / body.w)));
+const longer = (piece, body) => piece.tall ? Math.min(1.12, Math.max(.88, piece.tall / (body.h / body.w))) : 1;
 // The cloth's colour for a choice in the shop: white or black is the photographed cloth when the real piece is white or black.
 export function clothFor(piece, choice, custom) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(piece.cloth.slice(i, i + 2), 16)), grey = Math.max(r, g, b) - Math.min(r, g, b) < 34, light = (r + g + b) / 3;
@@ -87,8 +87,8 @@ function dye(mesh, piece, body, { front, back }) {
 }
 
 // One piece on its own, for a scene that is not a viewer (the products page's Garment Lab icon).
-export async function garment(id) {
-  const [items, list] = await Promise.all([recreations(), bodies()]), piece = items.find(i => i.id === id), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
+export async function garment(id, kind) {
+  const [items, list] = await Promise.all([recreations(), bodies()]), found = items.find(i => i.id === id), piece = found && version(found, kind), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
   const own = (key, make) => make(), [gltf, parts] = await Promise.all([window.showroomAssets.model(body.url + '?v=' + V), pictures(piece, body, own)]);
   const mesh = meshOf(gltf.scene); mesh.material.dispose(); mesh.material = clothMaterial(body, parts); dye(mesh, piece, body, parts); gltf.scene.scale.y *= longer(piece, body); gltf.scene.userData.backFirst = !piece.front; gltf.scene.userData.maps = Object.values(parts).filter(Boolean); return gltf.scene;
 }
@@ -115,6 +115,11 @@ export async function hanging(id, size = 1024) {
 // The same garment with nothing printed on it, for the visitor's own graphics (site/garment-print.mjs prints on it). A hood lies down, off the print.
 export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hood' : piece.body, front: null, back: null });
 
+// The same design on another garment (the shop's tee, hoodie and crewneck versions of every piece): its prints lie on that body's chest and back
+// in the same share of the trunk. A piece that already is that garment is returned as it is.
+const FAMILY = { tee: 'tee', 'tee-boxy': 'tee', hood: 'hoodie', 'hood-up': 'hoodie', crew: 'crewneck' }, BODY = { tee: 'tee', hoodie: 'hood', crewneck: 'crew' };
+export const familyOf = piece => FAMILY[piece.body] || null;
+export const version = (piece, kind) => !BODY[kind] || FAMILY[piece.body] === kind ? piece : { ...piece, body: BODY[kind], tall: null, versionOf: piece.id };
 // One of our bodies as an undyed blank, for the Garment Lab.
 export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };
 

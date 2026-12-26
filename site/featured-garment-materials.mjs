@@ -1,6 +1,6 @@
 // What the three FW27 cards on the products page print on their garments (site/featured-garments.mjs): a graphic from the archive on the
 // front, and the eye sun on every back.
-import { changing } from '/site/recreations.mjs?v=6';
+import { changing } from '/site/recreations.mjs?v=7';
 
 // Our own bodies (models/gallery/) and where the prints go, in metres on the flat pattern: the front's top edge and the most room it may
 // take, and the eye sun's top edge and height (on the hoodie below the lying hood).

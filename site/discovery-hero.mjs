@@ -1,6 +1,6 @@
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=names-1';
-import { createDiscoveryStage } from './discovery-stage.mjs?v=rotation-3';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=remade-1';
+import { createDiscoveryStage } from './discovery-stage.mjs?v=remade-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
 import { newSeed, isSeed } from '/labkit/random.mjs';
@@ -62,6 +62,15 @@ function prepareDescriptor(descriptor) {
   if (descriptor.renderKind === 'core' && window.BTRCoreCycle?.palette?.length) {
     const palette = window.BTRCoreCycle.palette, graphicIndex = Math.floor(Math.random() * palette.length);
     return { ...descriptor, colorway: { ...descriptor.colorway, graphicIndex, name: descriptor.colorway.name + ' fabric / ' + palette[graphicIndex].name.toLowerCase() + ' artwork' } };
+  }
+  // A design remade in 3D also comes as a tee, a hoodie and a crewneck (the boxes on its product page): half the time one of those is shown.
+  if (descriptor.remade && Math.random() < .5) {
+    const kind = ['tee', 'hoodie', 'crewneck'][Math.floor(Math.random() * 3)], own = /hoodie/i.test(descriptor.name) ? 'hoodie' : /crewneck/i.test(descriptor.name) ? 'crewneck' : / tee$/i.test(descriptor.name) ? 'tee' : null;
+    if (kind !== own) {
+      const priceCents = OFFERINGS.canvas[kind].priceCents;
+      return { ...descriptor, id: descriptor.id + ':' + kind, model: 'remade:' + descriptor.remade + ':' + kind, priceCents, priceText: money(priceCents), href: descriptor.href + '&g=' + kind,
+        name: descriptor.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i, '') + ' ' + OFFERINGS.canvas[kind].name.replace('T-shirt', 'Tee') };
+    }
   }
   if (descriptor.mystery?.visualization === 'garment') {
     const garment = descriptor.mystery.garmentType;
