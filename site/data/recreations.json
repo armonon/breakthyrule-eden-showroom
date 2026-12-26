@@ -17,6 +17,25 @@
      0.7597,
      0.8936
     ]
+   },
+   "back": {
+    "art": "/images/recreations/sigil-tee-red-eye.webp",
+    "box": [
+     0.2055,
+     0.1654,
+     0.7945,
+     0.797
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/sigil-tee-red-eye-light.webp",
+     "box": [
+      0.2055,
+      0.1654,
+      0.7945,
+      0.797
+     ]
+    }
    }
   },
   {
@@ -35,6 +54,25 @@
      0.9558,
      0.6764
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-oxblood-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/shadows-oxblood-eye-light.webp",
+     "box": [
+      0.1513,
+      0.1554,
+      0.8487,
+      0.777
+     ]
+    }
    }
   },
   {
@@ -53,6 +91,25 @@
      0.9702,
      0.6493
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-yellow-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/shadows-yellow-eye-dark.webp",
+     "box": [
+      0.1513,
+      0.1554,
+      0.8487,
+      0.777
+     ]
+    }
    }
   },
   {
@@ -71,6 +128,25 @@
      0.8948,
      0.6429
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-pink-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/shadows-pink-eye-dark.webp",
+     "box": [
+      0.1513,
+      0.1554,
+      0.8487,
+      0.777
+     ]
+    }
    }
   },
   {
@@ -89,6 +165,25 @@
      0.9459,
      0.5914
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-brown-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/shadows-brown-eye-light.webp",
+     "box": [
+      0.1513,
+      0.1554,
+      0.8487,
+      0.777
+     ]
+    }
    }
   },
   {
@@ -107,6 +202,25 @@
      0.962,
      0.63
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-violet-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/shadows-violet-eye-dark.webp",
+     "box": [
+      0.1513,
+      0.1554,
+      0.8487,
+      0.777
+     ]
+    }
    }
   },
   {
@@ -125,6 +239,25 @@
      0.9633,
      0.6257
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-slate-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/shadows-slate-eye-light.webp",
+     "box": [
+      0.1513,
+      0.1554,
+      0.8487,
+      0.777
+     ]
+    }
    }
   },
   {
@@ -143,6 +276,25 @@
      0.7713,
      0.6614
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-black-eye.webp",
+    "box": [
+     0.2406,
+     0.1833,
+     0.7594,
+     0.8
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/shadows-black-eye-light.webp",
+     "box": [
+      0.2406,
+      0.1833,
+      0.7594,
+      0.8
+     ]
+    }
    }
   },
   {
@@ -161,6 +313,16 @@
      0.7059,
      0.62
     ]
+   },
+   "back": {
+    "art": "/images/recreations/shadows-peach-eye.webp",
+    "box": [
+     0.2406,
+     0.1833,
+     0.7594,
+     0.8
+    ],
+    "eye": true
    }
   },
   {
@@ -180,6 +342,16 @@
      0.8065,
      0.8657
     ]
+   },
+   "back": {
+    "art": "/images/recreations/sigil-longsleeve-white-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true
    }
   },
   {
@@ -198,6 +370,25 @@
      0.7834,
      0.785
     ]
+   },
+   "back": {
+    "art": "/images/recreations/sun-longsleeve-eye.webp",
+    "box": [
+     0.2406,
+     0.1833,
+     0.7594,
+     0.8
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/sun-longsleeve-eye-dark.webp",
+     "box": [
+      0.2406,
+      0.1833,
+      0.7594,
+      0.8
+     ]
+    }
    }
   },
   {
@@ -244,6 +435,16 @@
      0.8996,
      0.7786
     ]
+   },
+   "back": {
+    "art": "/images/recreations/wheel-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true
    }
   },
   {
@@ -263,6 +464,25 @@
      0.8992,
      0.925
     ]
+   },
+   "back": {
+    "art": "/images/recreations/halftone-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/halftone-crewneck-eye-dark.webp",
+     "box": [
+      0.1845,
+      0.1643,
+      0.8155,
+      0.8071
+     ]
+    }
    }
   },
   {
@@ -282,6 +502,16 @@
      0.7824,
      0.6921
     ]
+   },
+   "back": {
+    "art": "/images/recreations/faces-hoodie-eye.webp",
+    "box": [
+     0.2448,
+     0.3542,
+     0.7552,
+     0.8681
+    ],
+    "eye": true
    }
   },
   {
@@ -328,6 +558,25 @@
      0.9503,
      0.9221
     ]
+   },
+   "back": {
+    "art": "/images/recreations/jester-tee-eye.webp",
+    "box": [
+     0.2055,
+     0.1654,
+     0.7945,
+     0.797
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/jester-tee-eye-dark.webp",
+     "box": [
+      0.2055,
+      0.1654,
+      0.7945,
+      0.797
+     ]
+    }
    }
   },
   {
@@ -346,6 +595,16 @@
      0.9233,
      0.9214
     ]
+   },
+   "back": {
+    "art": "/images/recreations/angels-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -364,6 +623,16 @@
      0.8716,
      0.9321
     ]
+   },
+   "back": {
+    "art": "/images/recreations/eternal-soul-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -382,6 +651,16 @@
      0.9487,
      0.8936
     ]
+   },
+   "back": {
+    "art": "/images/recreations/eternal-roses-tank-eye.webp",
+    "box": [
+     0.1598,
+     0.2237,
+     0.8402,
+     0.7237
+    ],
+    "eye": true
    }
   },
   {
@@ -400,6 +679,25 @@
      0.9745,
      0.9093
     ]
+   },
+   "back": {
+    "art": "/images/recreations/guardian-angel-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/guardian-angel-tee-eye-dark.webp",
+     "box": [
+      0.1372,
+      0.1544,
+      0.8628,
+      0.7852
+     ]
+    }
    }
   },
   {
@@ -418,6 +716,16 @@
      0.9683,
      0.9221
     ]
+   },
+   "back": {
+    "art": "/images/recreations/gatekeepers-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -437,6 +745,16 @@
      0.9838,
      0.8914
     ]
+   },
+   "back": {
+    "art": "/images/recreations/rosary-angel-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -455,6 +773,16 @@
      0.875,
      0.4743
     ]
+   },
+   "back": {
+    "art": "/images/recreations/spiritual-warfare-tank-cream-eye.webp",
+    "box": [
+     0.1424,
+     0.1518,
+     0.8576,
+     0.4554
+    ],
+    "eye": true
    }
   },
   {
@@ -473,6 +801,16 @@
      0.8651,
      0.4693
     ]
+   },
+   "back": {
+    "art": "/images/recreations/spiritual-warfare-tank-sky-eye.webp",
+    "box": [
+     0.1424,
+     0.1518,
+     0.8576,
+     0.4554
+    ],
+    "eye": true
    }
   },
   {
@@ -547,6 +885,16 @@
       0.9814
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/dance-to-your-vibration-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -602,6 +950,16 @@
       0.45
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/jesus-star-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -629,6 +987,16 @@
       0.7143
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/family-tank-eye.webp",
+    "box": [
+     0.1424,
+     0.1518,
+     0.8576,
+     0.4554
+    ],
+    "eye": true
    }
   },
   {
@@ -655,6 +1023,25 @@
       0.1586,
       0.9637,
       0.9443
+     ]
+    }
+   },
+   "back": {
+    "art": "/images/recreations/divide-conquer-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/divide-conquer-crewneck-eye-dark.webp",
+     "box": [
+      0.1845,
+      0.1643,
+      0.8155,
+      0.8071
      ]
     }
    }
@@ -685,6 +1072,25 @@
       0.6313
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/illuminati-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/illuminati-crewneck-eye-light.webp",
+     "box": [
+      0.1845,
+      0.1643,
+      0.8155,
+      0.8071
+     ]
+    }
    }
   },
   {
@@ -711,6 +1117,25 @@
       0.2186,
       0.8199,
       0.5257
+     ]
+    }
+   },
+   "back": {
+    "art": "/images/recreations/green-eye-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true,
+    "light": {
+     "art": "/images/recreations/green-eye-crewneck-eye-light.webp",
+     "box": [
+      0.1845,
+      0.1643,
+      0.8155,
+      0.8071
      ]
     }
    }
@@ -878,6 +1303,16 @@
       0.9722
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/wanted-jesus-tee-eye.webp",
+    "box": [
+     0.2055,
+     0.1654,
+     0.7945,
+     0.797
+    ],
+    "eye": true
    }
   },
   {
@@ -998,6 +1433,16 @@
       0.9914
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/every-kiss-tank-eye.webp",
+    "box": [
+     0.1424,
+     0.1518,
+     0.8576,
+     0.4554
+    ],
+    "eye": true
    }
   },
   {
@@ -1026,6 +1471,16 @@
       0.8111
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/over-the-hill-tee-eye.webp",
+    "box": [
+     0.2055,
+     0.1654,
+     0.7945,
+     0.797
+    ],
+    "eye": true
    }
   },
   {
@@ -1053,6 +1508,16 @@
       0.7822
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/divine-mother-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -1201,6 +1666,16 @@
       0.9585
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/double-oh-seven-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -1228,6 +1703,16 @@
       0.9186
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/eternal-thermal-eye.webp",
+    "box": [
+     0.1513,
+     0.1554,
+     0.8487,
+     0.777
+    ],
+    "eye": true
    }
   },
   {
@@ -1255,6 +1740,16 @@
       0.9143
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/eternal-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true
    }
   },
   {
@@ -1330,6 +1825,25 @@
       0.8057
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/health-insurance-hoodie-orange-eye.webp",
+    "box": [
+     0.2448,
+     0.3542,
+     0.7552,
+     0.8681
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/health-insurance-hoodie-orange-eye-dark.webp",
+     "box": [
+      0.2448,
+      0.3542,
+      0.7552,
+      0.8681
+     ]
+    }
    }
   },
   {
@@ -1357,6 +1871,16 @@
       0.8758
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/jesus-companion-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -1384,6 +1908,16 @@
       0.3578
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/spiritual-warfare-tank-blue-eye.webp",
+    "box": [
+     0.1598,
+     0.2237,
+     0.8402,
+     0.7237
+    ],
+    "eye": true
    }
   },
   {
@@ -1402,6 +1936,16 @@
      0.7371,
      0.4971
     ]
+   },
+   "back": {
+    "art": "/images/recreations/warlord-longsleeve-eye.webp",
+    "box": [
+     0.2406,
+     0.1833,
+     0.7594,
+     0.8
+    ],
+    "eye": true
    }
   },
   {
@@ -1421,6 +1965,16 @@
      0.8099,
      0.6243
     ]
+   },
+   "back": {
+    "art": "/images/recreations/blackmarket-baby-tee-eye.webp",
+    "box": [
+     0.2055,
+     0.1654,
+     0.7945,
+     0.797
+    ],
+    "eye": true
    }
   },
   {
@@ -1439,6 +1993,16 @@
      0.8198,
      0.4329
     ]
+   },
+   "back": {
+    "art": "/images/recreations/cave-painting-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -1457,6 +2021,16 @@
      0.9529,
      0.915
     ]
+   },
+   "back": {
+    "art": "/images/recreations/god-loves-you-tee-eye.webp",
+    "box": [
+     0.1372,
+     0.1544,
+     0.8628,
+     0.7852
+    ],
+    "eye": true
    }
   },
   {
@@ -1507,6 +2081,16 @@
       0.3174
      ]
     }
+   },
+   "back": {
+    "art": "/images/recreations/veil-crewneck-eye.webp",
+    "box": [
+     0.1845,
+     0.1643,
+     0.8155,
+     0.8071
+    ],
+    "eye": true
    }
   }
  ]
