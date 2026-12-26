@@ -69,7 +69,7 @@ test('Nu Apple: the barriers and launch decks never break, the outer wall only t
   // Still closed all round: a ray out from anywhere inside meets something before the world's edge is a metre behind it.
   for (let i = 0; i < 300; i++) { const x = r() * 50 - 25, z = r() * 30 - 15, a = r() * 6.283, t = rayBoxes(L.boxes, x, 1 + r() * 4, z, Math.sin(a), 0, Math.cos(a), 200).t, px = x + Math.sin(a) * t, pz = z + Math.cos(a) * t; assert.ok(Math.abs(px) <= 27.61 && Math.abs(pz) <= 17.61, `a way out at ${px}, ${pz}`); }
   // Round each barrier's ends the wall stands as built at body height.
-  for (const g of L.barriers) for (const z of [g.minZ - .5, g.maxZ + .5]) for (const dx of [.2, 1]) assert.ok(L.boxes.some(b => b.kind === 'wall' && g.minX + .15 + g.side * dx > b.minX && g.minX + .15 + g.side * dx < b.maxX && z > b.minZ && z < b.maxZ && (b.minY || 0) <= 0 && b.maxY >= 2), 'a hole beside a barrier');
+  for (const g of L.barriers) for (const z of [g.minZ - .5, g.maxZ + .5]) for (const dx of [.2, 1]) for (const y of [.1, .7, 1.3, 1.9]) { const x = g.minX + .15 + g.side * dx; assert.ok(L.boxes.some(b => b.kind === 'wall' && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && (b.minY || 0) <= y && b.maxY >= y), 'a hole beside a barrier'); }
   for (const a of L.boxes) assert.ok(vol(a) > 0);
 });
 

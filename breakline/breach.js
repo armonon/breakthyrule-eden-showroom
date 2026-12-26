@@ -71,7 +71,7 @@ function holeIn(L, b, core) {
   // The edge of the world: a recess, never a way out.
   h[0] = Math.max(h[0], BOUNDS.minX - BREACH.edge); h[3] = Math.min(h[3], BOUNDS.maxX + BREACH.edge); h[2] = Math.max(h[2], BOUNDS.minZ - BREACH.edge); h[5] = Math.min(h[5], BOUNDS.maxZ + BREACH.edge);
   for (const g of L.barriers || []) {
-    const g0 = g.minX - BREACH.guard, g1 = g.maxX + BREACH.guard, g2 = g.minZ - BREACH.guard, g3 = g.maxZ + BREACH.guard;
+    const g0 = cm(g.minX - BREACH.guard), g1 = cm(g.maxX + BREACH.guard), g2 = cm(g.minZ - BREACH.guard), g3 = cm(g.maxZ + BREACH.guard);
     if (h[3] <= g0 || h[0] >= g1 || h[5] <= g2 || h[2] >= g3) continue;
     // Cut the hole back along whichever axis loses least, on the side its middle is on.
     const mx = (core[0] + core[3]) / 2, mz = (core[2] + core[5]) / 2, tries = [];
