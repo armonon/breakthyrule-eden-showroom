@@ -373,13 +373,17 @@ export function createSim(o) {
   }
   // The launcher: one rocket, straight and fast, off on whatever it meets; the next one is ready `every` seconds later.
   function fireRocket(f, target = null) {
-    const G = rules.rocket; if (!G || !f.alive || f.rocket > 0 || f.flag || f.down > 0 || game.phase !== 'live') return false;
+    const G = rules.rocket; if (!G || !f.alive || f.rocket > 0 || f.rk > 0 || f.flag || f.down > 0 || game.phase !== 'live') return false;
+    f.rk = G.up + G.after; f.rkAim = target; return true;   // the tube comes up onto the shoulder first (f.rk: seconds of the whole move left)
+  }
+  function launchRocket(f) {
+    const G = rules.rocket, target = f.rkAim; f.rkAim = null;
     const [ox, oy, oz] = eyeOf(f); let [dx, dy, dz] = dirOf(f);
     if (target) { dx = target[0] - ox; dy = target[1] + .2 - oy; dz = target[2] - oz; }
     const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
-    f.rocket = G.every; f.swing = .5; f.flinch = Math.min(1.5, (f.flinch || 0) + .5);
+    f.rocket = G.every; f.flinch = Math.min(1.5, (f.flinch || 0) + .5);
     game.grenades.push({ id: nadeId++, f, m: { position: { x: ox + dx * .6, y: oy - .12, z: oz + dz * .6 } }, vx: dx * G.speed, vy: dy * G.speed, vz: dz * G.speed, t: G.life, bounced: 0, smoke: false, rocket: true });
-    emit('nade', f, 'rocket'); return true;
+    emit('nade', f, 'rocket');
   }
   function stepRocket(n, i, dt) {
     const G = rules.rocket, p = n.m.position, d = G.speed * dt, dx = n.vx / G.speed, dy = n.vy / G.speed, dz = n.vz / G.speed;
@@ -702,7 +706,7 @@ export function createSim(o) {
     if (rules.ffa) for (const f of game.fighters) f.alive = false;   // placed one after the other, each away from those before
     for (const f of game.fighters) {
       const sp = rules.ffa ? openSpot(f) : L.spawns[spawnTeam(f.team)][f.slotIdx];
-      Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, rocket: rules.rocket?.first || 0, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
+      Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, rocket: rules.rocket?.first || 0, rk: 0, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
       if (f.bot) f.k = blankKit();
       arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
@@ -830,7 +834,7 @@ export function createSim(o) {
   }
   function tickInner() {
     game.timeIn = (game.timeIn || 0) + DT;
-    for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); if (f.rocket > 0 && game.phase === 'live') f.rocket = Math.max(0, f.rocket - DT); if (f.flinch > 0) f.flinch = Math.max(0, f.flinch - DT * SIM.flinch.fade); }
+    for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); if (f.rk > 0) { const was = f.rk, at = rules.rocket.after; f.rk = f.alive && !(f.down > 0) ? Math.max(0, f.rk - DT) : 0; if (was > at && f.rk <= at && f.rk > 0) launchRocket(f); } if (f.rocket > 0 && game.phase === 'live') f.rocket = Math.max(0, f.rocket - DT); if (f.flinch > 0) f.flinch = Math.max(0, f.flinch - DT * SIM.flinch.fade); }
     // Clouds age, and who is scoped is looked at ten times a second.
     for (let i = 0; i < CLOUDS; i++) { const c = game.clouds[i]; if (c.on && (c.age += DT) >= c.life) c.on = false; }
     if ((scopeClock += DT) >= .1) { scopeClock = 0; tickScopes(); }

@@ -669,6 +669,16 @@ export function install(ctx) {
   const shellInHand2 = new T.Mesh(caseGeo[2], heldPaint); shellInHand2.visible = false; rig.add(shellInHand2);
   const nadeGeo = U.mergeGeometries([solid('ball', [.045], [0, 0, 0], 'mid'), solid('cyl', [.047, .047, .012, 14], [0, 0, 0], 'team', [PI / 2, 0, 0]), solid('box', [.02, .03, .02], [0, .05, 0], 'dark'), solid('ball', [.009], [0, .03, .042], 'glow')]);
   const nade = new T.Mesh(nadeGeo, heldPaint); nade.visible = false; rig.add(nade);
+  // The launcher: a tube for the right shoulder with a flared back, sights, a grip and the rocket's nose in its mouth.
+  const tubeGeo = U.mergeGeometries([
+    solid('cyl', [.043, .043, .86, 18], [0, 0, -.1], 'mid'), solid('cyl', [.05, .05, .05, 18], [0, 0, -.52], 'dark'),
+    solid('cyl', [.062, .046, .11, 18], [0, 0, .38], 'dark'), solid('cyl', [.048, .048, .16, 18], [0, 0, -.2], 'dark'),
+    solid('cyl', [.048, .048, .12, 18], [0, 0, .12], 'dark'), solid('box', [.022, .1, .034], [0, -.085, -.2], 'dark', [.25, 0, 0]),
+    solid('box', [.02, .08, .03], [0, -.08, -.02], 'dark', [.2, 0, 0]), solid('box', [.006, .05, .012], [-.03, .062, -.3], 'dark'), solid('box', [.006, .04, .012], [-.03, .058, -.02], 'dark'),
+    solid('box', [.05, .03, .09], [-.05, .02, -.16], 'dark')]);
+  const tube = new T.Mesh(tubeGeo, heldPaint); tube.visible = false; rig.add(tube);
+  const noseGeo = U.mergeGeometries([solid('cyl', [.036, .004, .13, 14], [0, 0, -.6], 'glow'), solid('cyl', [.036, .036, .06, 14], [0, 0, -.52], 'mid')]);
+  const nose = new T.Mesh(noseGeo, heldPaint); tube.add(nose);
   const eject = V(), muzzle = V();
   // side: how far the case is thrown to the right (1: out of an ejection port); back: toward the shooter.
   function spitCase(gun, kind, side = 1, back = 0) {
@@ -910,6 +920,15 @@ export function install(ctx) {
     // Melee: a butt strike across the body.
     const melee = f.swing > 0 && A.throwT > .55 && !(A.kind === 'downbeat' && t < .5) ? Math.sin(Math.min(1, f.swing) * PI) : 0;
     pos.x -= melee * .09; pos.z -= melee * .14; pos.y += melee * .03; rot.y += melee * .85; rot.z += melee * .4; rot.x += melee * .12;
+    // The launcher: the gun goes down and the tube comes up onto the right shoulder, fires, and is put away.
+    let rkK = 0;
+    if (real && f.rk > 0 && ctx.rules().rocket) { const G = ctx.rules().rocket, all = G.up + G.after, done = all - f.rk, since = G.after - f.rk;
+      rkK = Math.min(ease(clamp01(done / (G.up * .85))), ease(clamp01(f.rk / .22)));
+      const kick = since > 0 ? Math.exp(-since * 9) : 0;
+      tube.visible = true; nose.visible = since <= 0;
+      tube.scale.setScalar(.8); tube.position.set(.17 + (1 - rkK) * .1, -.085 - (1 - rkK) * .45 + kick * .012, -.42 + kick * .07 + (1 - rkK) * .15); tube.rotation.set((1 - rkK) * -.9 + kick * .06, .05 + (1 - rkK) * -.25, -.06);
+      pos.y -= rkK * .2; pos.x -= rkK * .02; rot.x -= rkK * .7; rot.z += rkK * .35;
+    } else if (tube.visible) tube.visible = false;
     // Grenade: the gun drops to the right while the left arm throws.
     const toss = A.throwT < .55 ? pulse(A.throwT, 0, .1, .4, .55) : 0;
     pos.x += toss * .05; pos.y -= toss * .07; rot.x -= toss * .3; rot.z -= toss * .35;
@@ -961,6 +980,8 @@ export function install(ctx) {
       if (k > .001) { freeF.normalize(); if (fist) freeT.set(.35, 1, .1); else if (onWall) freeT.set(.25, .95, .2); else freeT.set(0, 1, 0).cross(freeF).negate();   // palm down: the thumb to the inside
         Lh.p.lerp(freeP, k); Lh.f.lerp(freeF, k); Lh.t.lerp(freeT, k); if (k > .5) { Lh.curl = freeC; Lh.thumbCurl = fist ? THUMB_IN : THUMB_OUT; } }
     }
+    // The left hand under the tube while it is up.
+    if (rkK > .01) { freeP.set(.13, -.15, -.5); freeF.set(.35, .2, -.9).normalize(); freeT.set(-.6, .75, 0); Lh.p.lerp(freeP, rkK); Lh.f.lerp(freeF, rkK); Lh.t.lerp(freeT, rkK); if (rkK > .5) { Lh.curl = HOOK; Lh.thumbCurl = THUMB_OUT; } }
     nade.visible = false;
     if (A.throwT < .55) {
       const t = A.throwT, k = pulse(t, 0, .1, .42, .55), arc = ramp(t, .14, .3);

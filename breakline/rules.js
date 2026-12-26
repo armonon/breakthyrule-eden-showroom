@@ -83,7 +83,7 @@ export const PRESET = {
   frag: { count: 2, max: 3, dmg: 105, radius: 5, fuse: 2.2, speed: 11 },
   smoke: { count: 1, max: 1, fuse: 1.3, speed: 11, radius: 4.5, grow: .6, life: 12 },
   // the shoulder launcher everybody carries: one rocket, the next `every` seconds after it is fired (first: seconds into a round before it is ready)
-  rocket: { every: 30, first: 6, dmg: 125, radius: 5.6, speed: 36, life: 3.5, arm: .12 },
+  rocket: { every: 30, first: 6, dmg: 125, radius: 5.6, speed: 36, life: 3.5, arm: .12, up: .36, after: .5 },   // up: seconds to get the tube onto the shoulder before it fires; after: until it is put away
   roundTime: 150, toWin: 5, swapAfter: 4, flagAt: 25, flagReturn: 15, introTime: 4, endTime: 4.5,
 };
 

@@ -708,6 +708,14 @@ export function install(ctx) {
       reach(joints.upR, joints.loR, joints.wrR, tmp.d, tmp.c.copy(tmp.end));
       joints.wrR.getWorldPosition(tmp.d); wrap.position.copy(root.worldToLocal(tmp.e.copy(tmp.d)));   // where the hand really got to
       wrap.lookAt(tmp.aim); wrap.rotateY(Math.PI);
+      // The launcher on the right shoulder while it is up (f.rk): the gun hangs down meanwhile.
+      { const G = ctx.rules?.()?.rocket, on = G && f.rk > 0 && f.alive !== false;
+        if (on) { const k = Math.min(1, (G.up + G.after - f.rk) / (G.up * .85), f.rk / .22);
+          if (!st.tube) { const g = new T.CylinderGeometry(.05, .05, .95, 12); g.rotateX(Math.PI / 2); const g2 = new T.CylinderGeometry(.07, .052, .12, 12); g2.rotateX(Math.PI / 2); g2.translate(0, 0, -.5);
+            st.tube = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x4a5238, roughness: .7, metalness: .2 })); st.tube.add(new T.Mesh(g2, new T.MeshStandardMaterial({ color: 0x23261f, roughness: .6, metalness: .4 }))); root.add(st.tube); }
+          joints.upR.getWorldPosition(tmp.e); tmp.e.y += .13 * k - .3 * (1 - k); tmp.e.x += sinY * .12; tmp.e.z += cosY * .12;
+          st.tube.position.copy(root.worldToLocal(tmp.e)); st.tube.lookAt(tmp.aim); st.tube.visible = true; wrap.rotateX(-k * .9); wrap.rotateY(k * .3);
+        } else if (st.tube?.visible) st.tube.visible = false; }
       if (low > .01) { wrap.rotateX(-low * (pistol ? .55 : .8)); wrap.rotateY(low * (pistol ? 0 : .3)); wrap.rotateZ(Math.sin(ph * .5) * .1 * run); }   // down and across the body, rocking with the stride
       { const bob = Math.min(1, speed / 4) * (1 - low), still = 1 - up * .7, fl = Math.min(1, f.flinch || 0);
         wrap.rotateX(Math.sin(st.t * 1.9 + seat) * .009 * still + Math.sin(st.t * 8.4) * .014 * bob * still); wrap.rotateY(Math.sin(st.t * 1.3 + seat * 2) * .009 * still + Math.cos(st.t * 4.2) * .016 * bob * still);
