@@ -154,23 +154,30 @@ function sdfJob(meshes, grid) {
 // in a worker (lab-topo-worker.js), loaded when a fitting room opens; the page does it itself if that fails.
 let topoWorker = null, topoJobs = 0;
 const topoWaiting = new Map();
-function topoJob(project, fine) {
+function topoJob(project, fine, onto = null) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=2', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=3', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
   return new Promise((ok, no) => {
     const id = ++topoJobs; topoWaiting.set(id, { ok, no });
-    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
+    try { topoWorker.postMessage({ id, project, fine, onto, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
     catch (e) { topoWaiting.delete(id); no(e); }
   });
 }
+/** What a drafted block is dressed on (lab-launch.mjs): the character's collision field and joints, both sides averaged. */
+function characterMarks(body, field) {
+  const v = body.visual, bones = body.model?.byName; if (body.kind !== 'real' || !bones || !field) return null;
+  v.updateWorldMatrix(true, true); const M = v.matrix.clone().multiply(v.matrixWorld.clone().invert()), at = n => bones[n] && new T.Vector3().setFromMatrixPosition(bones[n].matrixWorld).applyMatrix4(M), marks = {};
+  for (const [name, bone] of [['shoulder', 'upperarm01'], ['elbow', 'lowerarm01'], ['wrist', 'wrist'], ['hip', 'upperleg01'], ['knee', 'lowerleg01'], ['ankle', 'foot']]) { const l = at(bone + '.L'), r = at(bone + '.R'); if (!l || !r) return null; marks['l-' + name] = [(Math.abs(l.x) + Math.abs(r.x)) / 2, (l.y + r.y) / 2, (l.z + r.z) / 2]; }
+  return { field: { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, marks };
+}
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
-async function clothTopology(project, fine) {
-  try { const t = await topoJob(project, fine); if (t?.positions) return t; } catch {}
-  const L = await import('./lab-launch.mjs?v=1'); if (L.canLaunch(project)) return L.launchGarment(F, project); // a drafted block
+async function clothTopology(project, fine, onto = null) {
+  try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
+  const L = await import('./lab-launch.mjs?v=2'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
@@ -809,7 +816,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
       // sewn at enough points that the sleeve cap can't bow away from the body between them.
       const cutAt = performance.now(), settled = body.person ? readyDrape(project, body.person).catch(() => null) : null; // fetched while the pattern is cut
-      const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3);
+      // A drafted block is dressed straight on the character, so it needs no turn from Form's body into theirs.
+      if (project.draft && body.kind === 'real') { field ||= await body.field().catch(() => null); if (run !== st.run || stale()) return; }
+      const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3, project.draft ? characterMarks(body, field) : null);
       try { performance.measure('lab cut', { start: cutAt, end: performance.now() }); } catch {}
       if (run !== st.run || stale()) return;
       const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
@@ -849,7 +858,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // of the nearest particle (on the flat pattern) of the same piece last time, and the cloth only settles again,
       // in seconds instead of a full dressing. A new piece, another garment or another body drapes from the start.
       const warm = warmStart(topo, project, body);
-      const staged = body.kind === 'real' && !warm, settle = 110, morph = 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
+      const staged = body.kind === 'real' && !warm, settle = topo.onto ? 4 : 110, morph = topo.onto ? 60 : 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
       // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
       const parent = new Int32Array(count).map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
       for (const c of topo.constraints) if (c.kind === 'seam') { const a = find(c.a), b = find(c.b); if (a !== b) parent[a] = b; }
@@ -946,7 +955,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       let hit = drapeCache.get(dkey);
       if (!hit && !window.labStopAt) { hit = await storedDrape(dkey) || await settled; if (run !== st.run || stale()) return; }
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); if (!field && body.field) setTimeout(() => body.field().catch(() => {}), 1500); return; } // ready for the first change
-      const fitField = staged ? await fitBodyField(project.avatarProfile, project.avatar) : null; if (run !== st.run) return;
+      const fitField = staged && !topo.onto ? await fitBodyField(project.avatarProfile, project.avatar) : null; if (run !== st.run) return;
       field ||= await body.field(); if (run !== st.run) return;
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=6', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
@@ -987,7 +996,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField || field), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
+        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField || field), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop && !topo.onto ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
       worker.postMessage({ type: 'start' });
       if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
     } catch (err) { dropPrev(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }

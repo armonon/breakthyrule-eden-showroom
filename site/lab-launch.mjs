@@ -15,8 +15,34 @@ const BANDS = new Set(['cuff', 'hemband', 'neckband', 'waistband']);
 /** Whether every piece that is worn is one this builder knows how to place (a hand-drawn piece among them: Form's builder does it). */
 export const canLaunch = project => !!project?.draft && project.pieces.every(p => p.role === 'facing' || PARTS.has(p.part));
 
-/** The fitting body as this builder needs it: its surface points with normals in a grid, and its landmarks. */
-export function bodyOf(F, project) {
+/** The body as this builder needs it: how near its surface is and which way is out, its landmarks, its sections. With
+ *  `onto` ({ field, marks }: a character's collision field and joints) the garment is dressed on that character, else
+ *  on Form's own fitting body for the project's measurements. */
+export function bodyOf(F, project, onto = null) { return onto?.field && onto.marks ? characterOf(onto) : formOf(F, project); }
+
+const STEP = .02, HANG = 260;
+/** Sections and shoulder height from rows of the trunk (half width, front, back) every 2 cm. */
+function sections(rows) {
+  const row = k => { for (let d = 0; d < 12; d++) for (const q of [k - d, k + d]) if (rows.has(q)) return rows.get(q); return { x: .15, y0: -.1, y1: .1 }; };
+  return z => { const k = z / STEP, i = Math.floor(k), t = k - i, a = row(i), b = row(i + 1), l = (p, q) => p + (q - p) * t; const y0 = l(a.y0, b.y0), y1 = l(a.y1, b.y1); return { a: l(a.x, b.x), b: (y1 - y0) / 2, cy: (y0 + y1) / 2 }; };
+}
+// How far out the trunk may reach at a height before it is the arm.
+const armLine = marks => z => { const s = marks['l-shoulder'], w = marks['l-wrist']; return z > s[2] - .03 ? Infinity : s[0] + (w[0] - s[0]) * clamp((s[2] - z) / (s[2] - w[2]), 0, 1.4) - .055; };
+
+function characterOf({ field, marks }) {
+  const { min, max, dimensions: [nx, ny, nz], values } = field, h = [0, 1, 2].map(k => (max[k] - min[k]) / Math.max(1, field.dimensions[k] - 1));
+  const at = (x, y, z) => { const u = [x, y, z].map((v, k) => clamp((v - min[k]) / h[k], 0, field.dimensions[k] - 1.001)), i = u.map(Math.floor), [a, b, c] = u.map((v, k) => v - i[k]), v = (p, q, r) => values[i[0] + p + nx * (i[1] + q + ny * (i[2] + r))]; const l = (p, q, t) => p + (q - p) * t; return l(l(l(v(0, 0, 0), v(1, 0, 0), a), l(v(0, 1, 0), v(1, 1, 0), a), b), l(l(v(0, 0, 1), v(1, 0, 1), a), l(v(0, 1, 1), v(1, 1, 1), a), b), c); };
+  const near = (x, y, z) => { if (x < min[0] || y < min[1] || z < min[2] || x > max[0] || y > max[1] || z > max[2]) return null; const d = at(x, y, z), e = .008; if (!Number.isFinite(d)) return null; const n = [at(x + e, y, z) - at(x - e, y, z), at(x, y + e, z) - at(x, y - e, z), at(x, y, z + e) - at(x, y, z - e)]; return len(n) > 1e-7 ? { d, n: unit(n) } : null; };
+  const rows = new Map(), armX = armLine(marks), tops = new Map(), roof = marks['l-shoulder'][2] + .13;
+  for (let k = 0; k < nz; k++) { const z = min[2] + k * h[2], lim = armX(z), q = Math.round(z / STEP); let r = null;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (values[i + nx * (j + ny * k)] >= 0) continue; const x = min[0] + i * h[0], y = min[1] + j * h[1], ax = Math.abs(x);
+      if (z < roof) { const c = Math.round(ax / .01), t = tops.get(c); if (!t || z > t.z) tops.set(c, { z, y, n: 1 }); else if (z === t.z) { t.y = (t.y * t.n + y) / (t.n + 1); t.n++; } }
+      if (ax > lim) continue; r ||= rows.get(q) || rows.set(q, { x: 0, y0: 9, y1: -9 }).get(q); r.x = Math.max(r.x, ax + h[0] / 2); r.y0 = Math.min(r.y0, y - h[1] / 2); r.y1 = Math.max(r.y1, y + h[1] / 2); } }
+  const topAt = x => { let z = -9, y = 0, n = 0; const c = Math.round(x / .01); for (let d = -1; d <= 1; d++) { const t = tops.get(c + d); if (t) { z = Math.max(z, t.z); y += t.y; n++; } } return { z: z + h[2] / 2, y: n ? y / n : 0 }; };
+  return { marks, near, section: sections(rows), topAt };
+}
+
+function formOf(F, project) {
   const group = F.createFittingBody(project.avatarProfile, project.avatar), marks = group.userData.landmarks, P = [], N = [];
   group.updateMatrixWorld?.(true);
   group.traverse(m => { const g = m.geometry; if (!m.isMesh || !g?.attributes?.position || !/body surface/i.test(m.name || 'body surface')) return; if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); } });
@@ -35,11 +61,9 @@ export function bodyOf(F, project) {
     if (id < 0) return null;
     const n = [N[id * 3], N[id * 3 + 1], N[id * 3 + 2]]; return { d: (x - P[id * 3]) * n[0] + (y - P[id * 3 + 1]) * n[1] + (z - P[id * 3 + 2]) * n[2], n };
   };
-  // The trunk's section by height (without the arms): its middle, half its width and half its depth.
-  const step = .02, rows = new Map(), armX = z => { const s = marks['l-shoulder'], w = marks['l-wrist']; return z > s[2] - .03 ? Infinity : s[0] + (w[0] - s[0]) * clamp((s[2] - z) / (s[2] - w[2]), 0, 1.4) - .055; };
-  for (let i = 0; i < P.length / 3; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x > armX(z)) continue; const k = Math.round(z / step), r = rows.get(k) || { x: 0, y0: 9, y1: -9 }; r.x = Math.max(r.x, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y); rows.set(k, r); }
-  const row = k => { for (let d = 0; d < 12; d++) for (const q of [k - d, k + d]) if (rows.has(q)) return rows.get(q); return { x: .15, y0: -.1, y1: .1 }; };
-  const section = z => { const k = z / step, i = Math.floor(k), t = k - i, a = row(i), b = row(i + 1), l = (p, q) => p + (q - p) * t; const y0 = l(a.y0, b.y0), y1 = l(a.y1, b.y1); return { a: l(a.x, b.x), b: (y1 - y0) / 2, cy: (y0 + y1) / 2 }; };
+  const rows = new Map(), armX = armLine(marks);
+  for (let i = 0; i < P.length / 3; i++) { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x > armX(z)) continue; const k = Math.round(z / STEP), r = rows.get(k) || { x: 0, y0: 9, y1: -9 }; r.x = Math.max(r.x, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y); rows.set(k, r); }
+  const section = sections(rows);
   // The top of the shoulder at a distance x from the middle: the highest point there below the neck.
   const topAt = x => { let z = -9, y = 0; const s = marks['l-shoulder'][2]; for (let i = 0; i < P.length / 3; i++) if (Math.abs(P[i * 3] - x) < .012 && P[i * 3 + 2] > z && P[i * 3 + 2] < s + .13) { z = P[i * 3 + 2]; y = P[i * 3 + 1]; } return { z, y }; };
   return { marks, near, section, topAt };
@@ -167,9 +191,9 @@ function matchSeams(project, meshes, where) {
   return out;
 }
 
-/** The cloth of a drafted block, sewn and dressed: the shape Form's buildGarmentClothTopology returns, plus `dressed`. */
-export function launchGarment(F, project) {
-  const worn = { ...project, pieces: project.pieces.filter(p => p.role !== 'facing') }; const B = bodyOf(F, project), where = placer(worn, B), meshes = F.prepareGarmentPreviewMeshes(worn), seams = matchSeams(worn, meshes, where);
+/** The cloth of a drafted block, sewn and dressed (on `onto`, a character, when given): the shape Form's buildGarmentClothTopology returns, plus `dressed`. */
+export function launchGarment(F, project, onto = null) {
+  const worn = { ...project, pieces: project.pieces.filter(p => p.role !== 'facing') }; const B = bodyOf(F, project, onto), where = placer(worn, B), meshes = F.prepareGarmentPreviewMeshes(worn), seams = matchSeams(worn, meshes, where);
   const pos = [], tri = [], mat = [], mass = [], layers = [], ranges = [], bounds = {}, free = Math.max(.2, 240 / Math.max(40, project.fabric.weight)), starts = new Map();
   worn.pieces.forEach((p, layer) => {
     const m = meshes.get(p.id), offset = mass.length, put = where.get(p.id); if (!put) throw new Error(`${p.name} has no place on the body`); starts.set(p.id, offset);
@@ -210,6 +234,9 @@ export function launchGarment(F, project) {
     }
   }
   for (let it = 0; it < 140; it++) { pull(stiff, .7); pull(soft, .06, true); if (it % 4 === 3) for (const i of heads) if (!held[i]) clear(i, .012, .8); }
+  // On a character a top is then let go and hung without friction, so the neckline and the hem come to rest where their
+  // own lengths let them, and nothing is caught half way down.
+  if (onto && !worn.pieces.some(p => p.part === 'waistband')) { held.fill(0); for (let it = 0; it < HANG; it++) { const g = .0011 * Math.min(1, (HANG - it) / 80); for (const i of heads) G[i * 3 + 2] -= g; for (let j = 0; j < 2; j++) pull(stiff, .7); pull(soft, .05, true); for (const i of heads) clear(i, .011, .7); } }
   const positions = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) positions[i * 3 + c] = G[id[i] * 3 + c];
   // The constraints Form's solver works with, resting at the lengths the pieces were cut to.
   const fab = project.fabric, stiffness = s => Math.min(.995, .55 + (1 - clamp(s, 0, 100) / 100) * .44), warp = stiffness(fab.stretchWarp), weft = stiffness(fab.stretchWeft), bias = stiffness(fab.stretchBias), bendK = .04 + fab.bend * .34, constraints = [];
@@ -218,5 +245,5 @@ export function launchGarment(F, project) {
   for (const o of bends.values()) if (o.length === 2) constraints.push({ a: o[0], b: o[1], rest: flat(o[0], o[1]), stiffness: bendK, kind: 'bend' });
   for (const [a, b] of pairs) if (a !== b) constraints.push({ a, b, rest: .001, stiffness: .92, kind: 'seam', activationFrames: 1 });
   const inverseMass = new Float32Array(n); for (let i = 0; i < n; i++) inverseMass[i] = held[id[i]] ? 0 : free;
-  return { positions, triangles: new Uint32Array(tri), materialCoordinates: new Float32Array(mat), inverseMass, layers: new Uint16Array(layers), constraints, capsules: [], seamSamples: pairs.length, pieceParticleRanges: ranges, pieceBoundaries: bounds, solverProfile: F.garmentSolverProfile(project), dressed: true };
+  return { positions, triangles: new Uint32Array(tri), materialCoordinates: new Float32Array(mat), inverseMass, layers: new Uint16Array(layers), constraints, capsules: [], seamSamples: pairs.length, pieceParticleRanges: ranges, pieceBoundaries: bounds, solverProfile: F.garmentSolverProfile(project), dressed: true, onto: !!onto };
 }
