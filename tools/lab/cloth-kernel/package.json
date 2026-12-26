@@ -1,0 +1,7 @@
+{
+  "name": "btr-cloth-kernel-build",
+  "private": true,
+  "type": "module",
+  "description": "Build-only dependency of the Garment Lab's cloth kernel. Not used by the site at runtime.",
+  "devDependencies": { "binaryen": "134.0.0" }
+}
