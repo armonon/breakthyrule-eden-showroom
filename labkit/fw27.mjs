@@ -1,10 +1,10 @@
 // The FW27 garments (tee, hoodie, crewneck, polo): the graphics they carry on the front, shared by the cards, the product pages, the Lab and
 // checkout. Every back is the eye sun. To add a graphic, put its archive id (images/breakthyrule/graphics/) in this list.
 // Taken out at the owner's request: House of Horus, the crosses (nu-cross, cross-2, cross-of-avalon) and Defy Gravity (gravity).
-// And on 26 December 2026, 23 more: the-hand-of-god, walk-on-water, what-in-the-world, the-haze-of-love, the-walker, lets-make, logic, everything-pada, god-is-a-tree, jester-of-avalon, jesus-and-birds, i-am-light, eye-see-you, faith, feel-the-flame, crazy-face, cult-leader, devoted, dove, buzzin-like-a-bee, cool-stuff, angel-crying, casting-spells. Do not bring them back.
+// And on 26 December 2026, 23 more: the-hand-of-god, walk-on-water, what-in-the-world, the-haze-of-love, the-walker, lets-make, logic, everything-pada, god-is-a-tree, jester-of-avalon, jesus-and-birds, i-am-light, eye-see-you, faith, feel-the-flame, crazy-face, cult-leader, devoted, dove, buzzin-like-a-bee, cool-stuff, angel-crying, casting-spells, and then dreams-r-nitemares-2. Do not bring them back.
 export const FW27_GRAPHICS = [
   'illuminti diamond-body divide war god-loves-u american-flagger angel-copy angel-patch app avant-garde',
-  'bad-angels baphomet black-nuns centaur chrism destroy dreams-r-nitemares-2 explore-1 flowers-1',
+  'bad-angels baphomet black-nuns centaur chrism destroy explore-1 flowers-1',
   'flowers-of-avalon-1 fruit gatekeeper-green glory gods-chariot grace head i-speak-desire',
   'i-stand-with-the-people jesus-pass-it-on keep-going-png layer-3 lion love-doves love-doves-1 love-gives-wings',
   'mind-control mirrors momentous music-is-my-savior no-satan nomad owl-of-avalon pari peace-p2 prem-chaos',
