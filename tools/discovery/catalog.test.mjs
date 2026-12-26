@@ -70,18 +70,18 @@ test('existing seed-only garment links preserve their previous artwork while fre
   assert.equal(fresh.artwork,'pick');assert.deepEqual(fresh.picks,curatedDiscoveryPicks(123));
 });
 
-test('the rotation covers every product with nine catalog offers to one generated design',()=>{
+test('the rotation covers every product and shows no generated design',()=>{
   for(const seed of [1,42,20261117]){
     const scheduler=createDiscoveryScheduler(catalog,{random:mulberry32(seed),makeGenerated:({sequence})=>({id:'generated-'+sequence,origin:'generated'})});
     const firstAccessories=[];let previous;
     for(let batch=0;batch<400;batch++){
       const items=Array.from({length:10},()=>scheduler.next());
-      assert.equal(items.filter(item=>item.origin==='generated').length,1);
+      assert.equal(items.filter(item=>item.origin==='generated').length,0);
       for(const item of items){assert.notEqual(item.id,previous);previous=item.id;if(item.category==='accessory'&&firstAccessories.length<5)firstAccessories.push(item.sourceItem.family);}
     }
     assert.equal(new Set(firstAccessories).size,5,'Every accessory shape appears before extra colorways');
     const stats=scheduler.stats();assert.equal(stats.uniqueCatalog,catalog.length);
-    for(const [group,weight] of Object.entries(DISCOVERY_WEIGHTS))assert.equal(stats.groups[group],180*weight);
+    for(const [group,weight] of Object.entries(DISCOVERY_WEIGHTS))assert.equal(stats.groups[group],200*weight);
     assert.ok(stats.packages['one-tee']>stats.packages.outerwear);
   }
 });

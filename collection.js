@@ -23,7 +23,7 @@ window.prepareCollectionModel=function(T,source){
 // older model. size: the largest picture on it, for pieces that hang in the world; without it, everything at full size.
 window.edenGarment=async function(T,item,size=0){
  if(item.remade)try{
-  const remade=await import('/site/recreations.mjs?v=5'),source=await (size?remade.hanging(item.remade,size):remade.garment(item.remade));
+  const remade=await import('/site/recreations.mjs?v=7'),source=await (size?remade.hanging(item.remade,size):remade.garment(item.remade));
   if(source.userData.backFirst)source.rotation.y=Math.PI;// printed on the back alone: that side faces you
   const model=window.prepareCollectionModel(T,source);model.userData.maps=source.userData.maps||[];
   // Sleeves reach out from the body, so a piece may take more of the rail before it is made smaller than its neighbours.

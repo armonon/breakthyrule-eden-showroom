@@ -31,7 +31,7 @@
   // the floor's shadow: a soft pool, darkest where the piece hangs lowest
   const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,2,64,64,64);r.addColorStop(0,'rgba(20,14,8,.62)');r.addColorStop(.45,'rgba(20,14,8,.26)');r.addColorStop(1,'rgba(20,14,8,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
   const pool=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}));pool.rotation.x=-Math.PI/2;scene.add(pool);
-  return{stand(model){model.rotation.set(0,0,0);model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());pool.position.set(0,b.min.y-.11,0);pool.scale.set(s.x*1.25,Math.max(.8,s.z*2.6),1);},dispose(){env.dispose();pool.geometry.dispose();pool.material.map.dispose();pool.material.dispose();}};
+  return{pool,key,stand(model){model.rotation.set(0,0,0);model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());pool.position.set(0,b.min.y-.11,0);pool.scale.set(s.x*1.25,Math.max(.8,s.z*2.6),1);},dispose(){env.dispose();pool.geometry.dispose();pool.material.map.dispose();pool.material.dispose();}};
  }
  function makeRenderer(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -140,5 +140,6 @@
    destroy(){if(dead)return;dead=true;++loadId;cancelAnimationFrame(frame);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);document.removeEventListener('btr:page-visibility',visibility);motion.removeEventListener('change',motionChange);handlers.forEach(([type,handler,options])=>element.removeEventListener(type,handler,options));roots.forEach(entry=>entry.promise.then(dispose).catch(()=>{}));roots.clear();dispose(model);room?.dispose();renderer.dispose();canvas.remove();}
   };
  };
+ window.btrStudioLight=studioLight;
  window.createGarmentViewer.trueColour=true;window.createGarmentViewer.studio=true;
 })();

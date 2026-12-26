@@ -3,8 +3,8 @@
 //   input   [held, buttons, yaw*1000, pitch*1000]  buttons: 1 fire, 2 aim, 4 melee, 8 frag, 16 smoke, 32 thrust, 64 reload,
 //           128 interact, 256 click, 512 assist, bits 10-11 swap+1, bits 12-13 jump and crouch edges
 //   fighter [x*100, y*100, z*100, yaw*1000, pitch*1000, vx*10, vz*10, flags, shield*10, health*10, slot, kind0, kind1, frags,
-//           smokes, kills, deaths, damage, caps]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
-import { WEAPONS } from './rules.js?v=c819490db653';
+//           smokes, kills, deaths, damage, caps, vy*10, 0 or [vault/climb kind, style, progress*100, top x y z *100, way x z *100]]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
+import { WEAPONS } from './rules.js?v=c80dc72931a2';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];
@@ -37,13 +37,14 @@ export function fighterRow(f) {
   const w0 = f.weapons[0], w1 = f.weapons[1];
   return [q(f.x, 100), q(f.y, 100), q(f.z, 100), q(f.yaw, 1000), q(f.pitch, 1000), q(f.vx || 0, 10), q(f.vz || 0, 10),
     (f.alive ? 1 : 0) | (f.crouch > .5 ? 2 : 0) | (f.flag ? 4 : 0) | (f.launch ? 8 : 0) | (f.sprinting ? 16 : 0) | (f.air ? 32 : 0) | (f.scoped ? 64 : 0),
-    q(f.shield, 10), q(f.health, 10), f.slot, w0 ? KINDS.indexOf(w0.kind) : -1, w1 ? KINDS.indexOf(w1.kind) : -1, f.frags, f.smokes | 0, f.kills, f.deaths, Math.round(f.damage), f.caps];
+    q(f.shield, 10), q(f.health, 10), f.slot, w0 ? KINDS.indexOf(w0.kind) : -1, w1 ? KINDS.indexOf(w1.kind) : -1, f.frags, f.smokes | 0, f.kills, f.deaths, Math.round(f.damage), f.caps, q(f.vy || 0, 10),
+    f.mk ? [f.mk, f.mv | 0, q(f.mp || 0, 100), q(f.mx || 0, 100), q(f.my || 0, 100), q(f.mz || 0, 100), q(f.mdx || 0, 100), q(f.mdz || 0, 100)] : 0];   // a vault or climb under way: kind, style, progress, the top, the way
 }
 // What the page keeps of a row between snapshots (so it can draw in between).
 export function readRow(r) {
   const fl = r[7];
   return { x: r[0] / 100, y: r[1] / 100, z: r[2] / 100, yaw: r[3] / 1000, pitch: r[4] / 1000, vx: r[5] / 10, vz: r[6] / 10, alive: !!(fl & 1), crouch: fl & 2 ? 1 : 0, flag: !!(fl & 4), launching: !!(fl & 8), sprinting: !!(fl & 16), air: !!(fl & 32), scoped: !!(fl & 64),
-    shield: r[8] / 10, health: r[9] / 10, slot: r[10], k0: r[11], k1: r[12], frags: r[13], smokes: r[14], kills: r[15], deaths: r[16], damage: r[17], caps: r[18] };
+    shield: r[8] / 10, health: r[9] / 10, slot: r[10], k0: r[11], k1: r[12], frags: r[13], smokes: r[14], kills: r[15], deaths: r[16], damage: r[17], caps: r[18], vy: (r[19] || 0) / 10, mv: r[20] || 0 };
 }
 export const globals = g => [PHASES.indexOf(g.phase), g.round, r1(g.timer), r1(g.phaseT), g.score[0], g.score[1], g.flag.live ? 1 : 0, g.flag.carrier ? g.flag.carrier.id : -1, q(g.flag.x, 100), q(g.flag.y, 100), q(g.flag.z, 100), g.overtime ? 1 : 0, g.swapped ? 1 : 0, q(g.timeIn, 60) ];
 export const grenadeRows = g => g.grenades.map(n => [n.id, q(n.m.position.x, 100), q(n.m.position.y, 100), q(n.m.position.z, 100), n.smoke ? 1 : 0, q(n.t, 100), n.f.team]);
