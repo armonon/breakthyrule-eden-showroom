@@ -78,3 +78,13 @@ Owner's request. The jump is 0.95 m (`SIM.jump`), up to a fifth higher with full
 ## 26 December 2026, later: health 70, hit reactions
 
 Owner's request. Health is 70 on every map (it was 100). Bodies react to a hit by where it came from and how heavy it was (trunk thrown, shoulder turned, head whipped, a knee gives), duck from a blast near by, and hunch and breathe hard under half health; in first person the head is knocked and springs back, the view sways when hurt and the gun is jolted. All of it is drawing only (`bodies.js`, `main.js`, `viewguns.js`); the rules are unchanged apart from the health.
+
+
+## 26 December 2026, last: a slide, and hands you can see
+
+Owner's request. Crouch out of a full sprint is a slide (`SIM.slide`). In first person the left hand comes off the gun onto the cover in a vault, up onto a ledge in a climb, out on the floor in a slide and on a hard landing, and pumps as a fist on a pistol sprint; the gun moves with the stride. Only the slide is a rule; the rest is drawing.
+
+
+## 26 December 2026: blasts by distance
+
+Owner's request. A grenade throws the dead away from it as ragdolls. Living through one close in (`SIM.blast.floor`) floors you for one to two seconds: no moving, aiming or firing, then you get up. Further out it shoves and shakes you; further still people duck.
