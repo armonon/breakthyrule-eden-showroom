@@ -49,7 +49,7 @@
  let showingPhoto=false,modelReady=false;
  for(const id of ['spin','front','back'])$(id).disabled=true;
  // A piece remade from its photographs (`remade` in garment-catalog.js; site/recreations.mjs) stands in its studio light. The older model is what shows if that fails.
- const remade=!!g.remade&&!!window.createGarmentViewer.studio,foot=remade?72:0,viewer=window.createGarmentViewer($('viewer'),{wheelZoom:true,...(remade&&{spin:.35,exposure:1.26,trueColour:true,studio:true,foot})});
+ const remade=!!g.remade&&!!window.createGarmentViewer.studio,foot=remade?72:0,viewer=window.createGarmentViewer($('viewer'),{wheelZoom:'pinch',...(remade&&{spin:.35,exposure:1.26,trueColour:true,studio:true,foot})});
  // kind: the design on another garment (tee, hoodie, crewneck: site/product-studio.mjs offers them; ?g= opens one).
  let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=7'),found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
 
