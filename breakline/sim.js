@@ -19,14 +19,14 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=aef8d6dca7b7';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=aef8d6dca7b7';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=aef8d6dca7b7';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=6947e3c7221b';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, kitFor, looseKind, baseOf, padKind } from './rules.js?v=6947e3c7221b';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=6947e3c7221b';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=aef8d6dca7b7';
-import { blast as breachBlast, mend as breachMend } from './breach.js?v=aef8d6dca7b7';
+import { NAMES } from './residents.js?v=6947e3c7221b';
+import { blast as breachBlast, mend as breachMend } from './breach.js?v=6947e3c7221b';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -65,6 +65,8 @@ export function createSim(o) {
   const settings = o.settings || {};
   const rulesNow = () => { const r = { ...PRESET, sim: PRESET.sim && !((settings.arcade || settings.move === 'arcade') && !game.online), recharge: false, ...(L.rules?.preset || {}) }; if (L.boxes.world) r.sim = false; if (r.sim) { r.headMul = SIM.headMul; r.past = true; } return r; };
   let rules = rulesNow();
+  // What somebody is handed when they come into play: a draw (settings.kit 'turn' keeps the old turn through pairs by round).
+  const kit = () => settings.kit === 'turn' ? loadoutFor(game.round) : kitFor(rand);
   const bindLayout = () => { if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99; game.level = game.dig = game.shake = game.falls = game.wet = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
   const emit = (name, a, b, c, d, e, g) => hooks.emit(name, a, b, c, d, e, g);
   let rng = makeRng(o.seed ?? 1);
@@ -201,7 +203,7 @@ export function createSim(o) {
   function cone(f, w) {
     if (rules.sim) return coneSim(f, w);
     const W = WEAPONS[w.kind], base = f.in?.aim ? W.adsSpread : W.spread;
-    const first = !W.pellets && w.kind !== 'halflight' && f.clock - (w.lastShot ?? -9) > Math.max(.3, W.rate * 1.3);
+    const first = !W.pellets && baseOf(w.kind) !== 'halflight' && f.clock - (w.lastShot ?? -9) > Math.max(.3, W.rate * 1.3);
     return base * (first ? .3 : 1) + w.bloom;
   }
   // A click up to 0.14 s before the gun is ready still fires, the moment it can.
@@ -328,7 +330,7 @@ export function createSim(o) {
       if (!game.firstBlood) { game.firstBlood = true; medal(by, 'first'); }
       if (head) medal(by, 'head');
       if (kind === 'melee') medal(by, 'melee'); if (kind === 'back') medal(by, 'back'); if (kind === 'pound') medal(by, 'pound'); if (kind === 'charge') medal(by, 'charge'); if (kind === 'frag') medal(by, 'frag'); if (kind === 'crush' || kind === 'slam') medal(by, kind);
-      if ((weapon === 'halflight' || weapon === 'sentry' || weapon === 'drifter') && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
+      if (['halflight', 'sentry', 'drifter'].includes(baseOf(weapon)) && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
       by.multi = by.clock - by.multiAt < 4 ? by.multi + 1 : 1; by.multiAt = by.clock;
       if (by.multi >= 2) medal(by, ['double', 'triple', 'quad', 'quad'][Math.min(3, by.multi - 2)]);
       if (rules.ffa) { game.score[by.team] = by.kills; if (by.kills === rules.toWin - 3) emit('announce', by.bot ? `${by.name} NEEDS THREE MORE` : 'THREE MORE TO WIN'); }
@@ -618,6 +620,21 @@ export function createSim(o) {
 
   // ---------------------------------------------------------------- pickups and the flag
   let pickupId = 1;
+  // Guns lying about the map besides the pads: `n` more, each a kind drawn by weight (rules.js LOOSE) on a spot somebody
+  // can stand on, away from the spawns, the pads and each other. From the match's own generator, so everybody sees the same.
+  function scatter(n) {
+    const floors = L.floors || [0], far = (x, z, list, d) => list.every(q => Math.hypot(q.x - x, q.z - z) > d);
+    const spawns = Array.isArray(L.spawns) ? L.spawns.flat() : [];
+    for (let k = 0; k < n; k++) for (let tries = 0; tries < 30; tries++) {
+      const x = BOUNDS.minX + 2 + rand() * (BOUNDS.maxX - BOUNDS.minX - 4), z = BOUNDS.minZ + 1.5 + rand() * (BOUNDS.maxZ - BOUNDS.minZ - 3);
+      // A built map: the ground, or now and then the top of something low. A storeyed one (Shake It Up): any of its floors.
+      const y0 = L.floors ? floors[(rand() * floors.length) | 0] : floorAt(L.boxes, x, z, rand() < .3 ? 2.2 : .6);
+      if (!(nav.stand ? nav.stand(x, z, y0) : nav.free(x, z, y0))) continue;
+      const y = L.floors ? floorAt(L.boxes, x, z, y0 + .6) : y0; if (Math.abs(y - y0) > .8) continue;
+      if (!far(x, z, spawns, 5) || !far(x, z, game.pickups.filter(q => q.ready), 3)) continue;
+      addPickup(looseKind(rand), x, y, z, null).loose = true; break;
+    }
+  }
   function addPickup(kind, x, y, z, ammo) { const p = { id: pickupId++, kind, x, y, z, ready: true, ammo: ammo || null, dropped: !!ammo, at: game.timeIn }; game.pickups.push(p); emit('pickupAdd', p); return p; }
   function take(f, p) {
     if (p.kind === 'frag') { if (f.frags >= rules.frag.max) return; f.frags = Math.min(rules.frag.max, f.frags + 2); }
@@ -703,9 +720,10 @@ export function createSim(o) {
     // Pickups back on their pads; anything dropped last round is cleared.
     emit('pickups'); game.pickups.length = 0; game.shieldT = null;
     const padY = p => L.breach ? floorAt(L.boxes, p.x, p.z, p.y + .1) : p.y;   // on what is left of the thing a pad stood on
-    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, game.round), p.x, padY(p), p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
+    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, 1 + ((rand() * 12) | 0)), p.x, padY(p), p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
     for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, padY(p), p.z, null);   // a smoke beside each frag pickup
     for (const n of game.grenades) n.t = -1; game.grenades.length = 0;
+    if (!game.practice) scatter(rules.loose | 0);
     for (const c of game.clouds) c.on = false;
     resetFlag(false);
     if (rules.ffa) for (const f of game.fighters) f.alive = false;   // placed one after the other, each away from those before
@@ -713,7 +731,7 @@ export function createSim(o) {
       const sp = rules.ffa ? openSpot(f) : L.spawns[spawnTeam(f.team)][f.slotIdx];
       Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, rocket: rules.rocket?.first || 0, rk: 0, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
       if (f.bot) f.k = blankKit();
-      arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
+      arm(f, kit()); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
       if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
     }
@@ -797,12 +815,12 @@ export function createSim(o) {
   function comeBack(f) {
     Object.assign(f, openSpot(f), { alive: true, shield: startShield(), health: rules.health, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, launch: null, link: null, dash: null, crouch: 0, air: false, sprinting: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false, lastHurt: -99, firedAt: -9, killedBy: null, multi: 0, safeUntil: f.clock + 1.2 });
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
-    arm(f, loadoutFor(1 + ((rand() * 6) | 0))); emit('figure', 'revive', f);
+    arm(f, kit()); emit('figure', 'revive', f);
     f.brain?.reset();
     if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
     emit('back', f);
   }
-  let tidy = 0;
+  let tidy = 0, looseT = 0;
   function stepFfa() {
     let back = 0;   // one a tick: a spot is a search
     for (const f of game.fighters) if (!f.alive && (f.downFor = (f.downFor || 0) + DT) >= rules.respawn && !back) { back = 1; comeBack(f); }
@@ -812,13 +830,14 @@ export function createSim(o) {
       let lying = 0; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.ready && p.dropped && (++lying > 12 || game.timeIn - p.at > 20)) { p.ready = false; emit('pickupGone', p); } if (!p.ready) P.splice(i, 1); }
       // The pads fill again: a power gun after 25 s, the rest after 12.
       for (let i = 0; i < L.pickups.length; i++) {
-        const p = L.pickups[i], kind = padKind(p.kind, 1 + (game.pads[i]?.n || 0)), c = game.pads[i] ||= { t: 0, n: 0 };
+        const p = L.pickups[i], c = game.pads[i] ||= { t: 0, n: 0, k: (rand() * 12) | 0 }, kind = padKind(p.kind, 1 + c.k);
         if (P.some(q => q.pad === i)) { c.t = 0; continue; }
-        if (++c.t < (WEAPONS[kind]?.power ? 25 : 12)) continue; c.t = 0; c.n++;
-        const y = floorAt(L.boxes, p.x, p.z, p.y + .1), q = addPickup(padKind(p.kind, 1 + c.n), p.x, y, p.z, null); q.pad = i;
+        if (++c.t < (WEAPONS[kind]?.power ? 25 : 12)) continue; c.t = 0; c.n++; c.k = (rand() * 12) | 0;
+        const y = floorAt(L.boxes, p.x, p.z, p.y + .1), q = addPickup(kind, p.x, y, p.z, null); q.pad = i;
         if (p.kind === 'frag' && !P.some(q => q.kind === 'smoke' && Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) addPickup('smoke', p.x - Math.sign(p.x) * .7, y, p.z, null);
       }
     }
+    if (tidy === 0 && (looseT = (looseT || 0) + 1) >= 8) { looseT = 0; const lying = game.pickups.filter(p => p.ready && p.loose).length; if (lying < (rules.loose | 0)) scatter(1); }
     const top = ranking()[0];
     if (top.kills >= rules.toWin) endRound(top.team, `${top.bot ? top.name : 'YOU'} GOT TO ${rules.toWin}`);
     else if (game.timer <= 0) endRound(top.team, `TIME · ${top.bot ? top.name : 'YOU'} HAD THE MOST`);

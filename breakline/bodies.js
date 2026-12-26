@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=aef8d6dca7b7';
-import { createFigure as boxFigure } from './fighters.js?v=aef8d6dca7b7';
-import { createLooks } from './looks.js?v=aef8d6dca7b7';
+import { TEAM, floorAt } from './arena.js?v=6947e3c7221b';
+import { createFigure as boxFigure } from './fighters.js?v=6947e3c7221b';
+import { createLooks } from './looks.js?v=6947e3c7221b';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -22,7 +22,9 @@ const BLOW = { warden: 1.6, stinger: 1.4, lancer: 1.8, breach: 5.2, halflight: 3
 const LENGTH = { warden: .32, stinger: .5, lancer: .78, breach: .82, halflight: 1.15, hornet: .36, vesper: .6, quill: .3, maul: .36, sentry: .95, drifter: 1.0, cleaver: .55 };
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
+let WREF = null; const baseOf = k => WREF?.[k]?.like || k;   // a gun of rules.js `like` uses its base's table
 export function install(ctx) {
+  WREF = ctx.WEAPONS;
   const T = ctx.THREE, C = window.GardenCharacter, R = window.GardenCharacterRocketbox, A = window.GardenAnim, M = window.GardenCharacterMotion;
   const looks = createLooks(ctx); ctx.looks = looks; ctx.ownLookRecord = looks.record;
   let araMode = false;                     // the fighters are real Eden looks (otherwise the stock people)
@@ -387,7 +389,7 @@ export function install(ctx) {
       let w = guns.get(kind);
       if (!w) {
         w = new T.Group(); w.userData.heat = .22; const g = ctx.gunMesh(T, kind, 1, team); g.rotation.y = Math.PI; g.position.set(0, .09, -.075); g.traverse(o => { o.castShadow = true; o.raycast = () => {}; });
-        w.add(g); w.userData.length = g.userData.length || LENGTH[kind] || .5; w.visible = false; guns.set(kind, w);
+        w.add(g); w.userData.length = g.userData.length || LENGTH[baseOf(kind)] || .5; w.visible = false; guns.set(kind, w);
       }
       return w;
     }
@@ -486,7 +488,7 @@ export function install(ctx) {
       st.deadPos.copy(root.position);
       for (const o of guns.values()) o.visible = false;
       if (flag) flag.visible = false;
-      const force = BLOW[info?.kind] || BLOW[info?.weapon] || 1.6;
+      const force = BLOW[info?.kind] || BLOW[baseOf(info?.weapon)] || 1.6;
       // At most four ragdolls at once. A body that has had time to fall is put to sleep to make room; if all four are
       // still falling (one blast, many down) this one plays the recorded death instead, so nobody freezes upright.
       if (rag && live.length >= MAX_RAGDOLLS && (ctx.game.timeIn || 0) - live[0].st.deadAt > 1) live[0].freeze();

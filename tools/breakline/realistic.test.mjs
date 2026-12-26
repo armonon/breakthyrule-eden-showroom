@@ -32,7 +32,7 @@ function duel({ arcade = false, map = 'hall', seed = 7 } = {}) {
   const events = [];
   for (const n of ['fire', 'hit', 'kit', 'reload', 'launch']) hooks.on(n, (...a) => events.push([n, ...a]));
   const ctl = arcade ? null : makeMover({}, L);
-  const sim = createSim({ game, L, nav, holds: findHolds(L, nav), hooks, settings: { size: 1, difficulty: 'normal', flag: false, arcade }, seed, makeController: ctl ? () => ctl : null });
+  const sim = createSim({ game, L, nav, holds: findHolds(L, nav), hooks, settings: { size: 1, difficulty: 'normal', flag: false, arcade, kit: 'turn' }, seed, makeController: ctl ? () => ctl : null });
   sim.newMatch({ size: 1, humans: ctl ? [0] : [] });
   const me = game.fighters[0], foe = game.fighters[1];
   const run = (secs, fn) => { for (let i = 0; i < Math.round(secs * 60); i++) { fn?.(i); sim.tick(); } };

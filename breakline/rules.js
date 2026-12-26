@@ -20,13 +20,6 @@ export const WEAPONS = {
   drifter: { name: 'DRIFTER', role: 'LEVER RIFLE', tier: 'pad', mag: 7, reserve: 14, rate: .62, auto: false, dmg: 40, precision: true, zoom: 1.8, spread: .01, adsSpread: .0008, bloom: 0, range: 120, falloff: 70, reload: .5, perShell: true, sound: 'sniper-shot', pitch: 1.14, pump: 'sniper-mechanical', pumpAt: .2, recoil: .045, reticle: 'cross', botRange: 21, loop: 2, kick: [[.017, .002], [.018, -.0024]] },
   cleaver: { name: 'CLEAVER', role: 'DOUBLE BARREL', case: 'none', tier: 'power', mag: 2, reserve: 10, rate: .22, auto: false, pellets: 10, dmg: 11, precision: false, zoom: 1.12, spread: .1, adsSpread: .09, bloom: 0, range: 12, falloff: 4, reload: 2.1, sound: 'vice-shotgun-film', recoil: .09, reticle: 'wide', botRange: 3.5, power: true, loop: 2, kick: [[.032, .005], [.034, -.006]] },
 };
-// Every round both teams start with the same pair: a sidearm and a starting gun, turning through all nine pairs in a
-// match (round 1 is always WARDEN and STINGER). The pads hold the stronger guns; each pad turns through its own list.
-export const SIDEARMS = ['warden', 'quill', 'maul'], MAINS = ['stinger', 'vesper', 'hornet'];
-export const LOADOUT = ['warden', 'stinger'];
-export const loadoutFor = round => { const i = Math.max(0, (round | 0) - 1); return [SIDEARMS[(i + Math.floor(i / 3)) % 3], MAINS[i % 3]]; };
-export const PADS = { halflight: ['halflight'], breach: ['breach', 'cleaver'], lancer: ['lancer', 'sentry', 'drifter'] };
-export const padKind = (kind, round) => { const list = PADS[kind]; return list ? list[Math.max(0, (round | 0) - 1) % list.length] : kind; };
 
 // Handling (the realistic rules, `rules.sim`): seconds to bring the sights up (ads), to get the gun up after a sprint
 // (sprintOut) and to draw it (draw); weight 0..1 slows the body and its turns; sway is the sights' wander while aimed (rad);
@@ -48,6 +41,35 @@ const HANDLING = {
   halflight: { ads: .42, sprintOut: .34, draw: .8, weight: 1, sway: .0026, rec: 1.3, chamber: true, breath: true },
 };
 for (const k in HANDLING) Object.assign(WEAPONS[k], HANDLING[k]);
+// More guns (owner's request, 26 December 2026): each plays as one of the twelve above (`like`: its hands, sights,
+// reload and sounds) with a model, a name and numbers of its own. Keys are appended, never reordered. Add one here and
+// in SKINS of viewguns.js. baseOf(kind) is the gun whose tables a kind uses.
+const more = (key, like, o) => { WEAPONS[key] = { ...WEAPONS[like], ...o, like }; };
+more('verdict', 'warden', { name: 'VERDICT', role: 'SERVICE PISTOL', mag: 7, reserve: 28, rate: .27, dmg: 17, recoil: .024, pitch: .88, bloom: .008 });
+more('pip', 'warden', { name: 'PIP', role: 'POCKET PISTOL', mag: 8, reserve: 40, rate: .17, dmg: 11, recoil: .014, pitch: 1.16, range: 50, falloff: 28, weight: .06, draw: .24, ads: .14 });
+more('cinder', 'hornet', { name: 'CINDER', role: 'SPRAY PISTOL', grip: 'pistol', mag: 32, reserve: 96, rate: .062, dmg: 5.1, pitch: 1.08, spread: .027, adsSpread: .018 });
+more('tallow', 'stinger', { name: 'TALLOW', role: 'SLOW SMG', mag: 30, reserve: 90, rate: .13, dmg: 9, pitch: .78, spread: .018, adsSpread: .009, range: 42, falloff: 16, recoil: .009 });
+more('moth', 'vesper', { name: 'MOTH', role: 'LIGHT SMG', mag: 32, reserve: 128, rate: .075, dmg: 5.2, pitch: 1.2, spread: .019, adsSpread: .009 });
+more('harrow', 'lancer', { name: 'HARROW', role: 'AUTO RIFLE', burst: 0, mag: 30, reserve: 60, rate: .105, dmg: 8.6, thermal: false, zoom: 1.45, spread: .006, adsSpread: .0026, bloom: .003, pitch: .9, recoil: .013, rec: 2.5, botRange: 16 });
+more('evensong', 'halflight', { name: 'EVENSONG', role: 'HEAVY LONG RIFLE', mag: 5, reserve: 10, rate: 1.15, zoom: 6, pitch: .9, ads: .46 });
+more('bramble', 'breach', { name: 'BRAMBLE', role: 'TRENCH SHOTGUN', mag: 5, reserve: 10, pellets: 9, dmg: 12.5, spread: .07, adsSpread: .06, range: 16, falloff: 6.5, pitch: .92 });
+export const baseOf = k => WEAPONS[k]?.like || k;
+// Every time anybody comes into play (a round's start, a respawn) they are handed a sidearm and a starting gun drawn
+// from the match's seeded generator (owner's request: new guns every time). loadoutFor(n) is the old turn through
+// pairs, kept for the practice range; kitFor(rand) is the draw.
+export const SIDEARMS = ['warden', 'quill', 'maul', 'verdict', 'pip'], MAINS = ['stinger', 'vesper', 'hornet', 'cinder', 'tallow', 'moth'];
+export const LOADOUT = ['warden', 'stinger'];
+export const loadoutFor = round => { const i = Math.max(0, (round | 0) - 1); return [SIDEARMS[(i + Math.floor(i / 3)) % SIDEARMS.length], MAINS[i % MAINS.length]]; };
+export const kitFor = rand => [SIDEARMS[(rand() * SIDEARMS.length) | 0], MAINS[(rand() * MAINS.length) | 0]];
+export const PADS = { halflight: ['halflight', 'evensong'], breach: ['breach', 'cleaver', 'bramble'], lancer: ['lancer', 'sentry', 'drifter', 'harrow'] };
+export const padKind = (kind, round) => { const list = PADS[kind]; return list ? list[Math.max(0, (round | 0) - 1) % list.length] : kind; };
+// Guns that lie about the map besides the pads (rules.loose a round): drawn by weight, the strong ones seldom.
+export const LOOSE = [['side', 5], ['main', 6], ['pad', 3], ['power', 1]];
+export function looseKind(rand) {
+  let n = 0; for (const [, w] of LOOSE) n += w; let r = rand() * n, tier = 'main';
+  for (const [t, w] of LOOSE) { if ((r -= w) < 0) { tier = t; break; } }
+  const list = Object.keys(WEAPONS).filter(k => WEAPONS[k].tier === tier && k !== 'downbeat'); return list[(rand() * list.length) | 0];
+}
 // The realistic body (sim-walk.js) and what its state does to a shot (sim.js). Speeds in m/s, stamina 0..100.
 export const SIM = {
   speed: { aim: 2.1, walk: 2.8, jog: 4.7, sprint: 7, crouch: 2.2, tired: 5.8 }, strafe: .88, back: .72, flag: .85, weight: .1,
@@ -81,6 +103,7 @@ export const PRESET = {
   melee: 70, meleeRange: 2.1, meleeRate: .9, backKill: true,
   charge: 95, pound: 120, poundRadius: 4,
   frag: { count: 2, max: 3, dmg: 105, radius: 5, fuse: 2.2, speed: 11 },
+  loose: 5,                         // guns lying about the map besides the pads, new ones in new places every round (free for all: kept topped up)
   smoke: { count: 1, max: 1, fuse: 1.3, speed: 11, radius: 4.5, grow: .6, life: 12 },
   // the shoulder launcher everybody carries: one rocket, the next `every` seconds after it is fired (first: seconds into a round before it is ready)
   rocket: { every: 30, first: 6, dmg: 125, radius: 5.6, speed: 36, life: 3.5, arm: .12, up: .36, after: .5 },   // up: seconds to get the tube onto the shoulder before it fires; after: until it is put away

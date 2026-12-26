@@ -190,7 +190,7 @@ test('a page that runs its own movement ahead (predictTick) lands where the serv
   w.run(2, () => a.input({}));   // past the launch, onto the floor
   // The page's own copy: a sim of its own, its controller put where the server holds this one.
   const L = room.L, hooks = createHooks(), cs = createSim({ L, nav: room.nav, hooks, settings: { difficulty: 'normal', flag: true, recharge: false, size: 4 }, seed: 1, makeController: () => R.make(L) });
-  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
+  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.weapons = structuredClone(f.weapons); me.slot = f.slot; me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
   let worst = 0;
   for (let n = 0; n < 60 * 12; n++) {
     const t = n / 60, I = { held: (n % 300 < 220 ? 1 : 0) | (n % 400 < 120 ? 16 : 0) | (n % 250 < 60 ? 4 : n % 250 < 120 ? 8 : 0) | (n % 170 === 0 ? 32 : 0), yaw: Math.sin(t * .4) * 3, pitch: Math.sin(t) * .2, edges: n % 170 === 0 ? 1 : 0, thrust: n % 200 === 100 };
@@ -209,7 +209,7 @@ test('uneven inputs and late server ticks (a busy machine): the server runs each
   const w = world(), a = w.client('a'); a.join(); const f = live(w, a), room = w.bl.room('a'), s = w.bl.seat('a'), idx = s.idx;
   w.run(2, () => a.input({}));
   const L = room.L, cs = createSim({ L, nav: room.nav, hooks: createHooks(), settings: { difficulty: 'normal', flag: true, recharge: false, size: 4 }, seed: 1, makeController: () => R.make(L) });
-  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
+  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.weapons = structuredClone(f.weapons); me.slot = f.slot; me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
   let rnd = 12345; const rand = () => ((rnd = (rnd * 1103515245 + 12345) >>> 0) / 4294967296);
   const where = new Map(), outbox = []; let seq = a.seq, worst = 0, checked = 0, page = 0, corrections = 0;
   let fix = 0; for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) fix = m.y.k;   // the page echoes the last correction it took

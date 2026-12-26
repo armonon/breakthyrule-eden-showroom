@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=aef8d6dca7b7';
+import { createGunsmith } from './gunsmith.js?v=6947e3c7221b';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -28,7 +28,7 @@ const PLACE = { maul: [0, -.02, .07], cleaver: [.0115, .09, -.05], drifter: [0, 
 // crane), the lever and the double barrel's barrels (round x, at their pins).
 const PARTS = ['body', 'mov', 'mag', 'cyl', 'lev', 'brk'];
 const PIVOT = { cyl: [0, .059, 0], crane: [-.004, .03, 0], lev: [0, .061, -.021], brk: [0, .083, -.061] };
-const KINDS = [...Object.keys(FILES), 'downbeat'];   // the hammer of Shake It Up has no scan
+const KINDS = () => [...Object.keys(FILES), 'downbeat'];   // the hammer of Shake It Up has no scan
 // How far back a magazine travels for each metre it drops (it leaves along the grip's rake), for the modelled guns.
 const MAGRAKE = SCAN ? {} : { warden: .27, quill: .27, hornet: .82 };
 const WORLD_SCALE = 1.15;
@@ -137,6 +137,27 @@ const VIEW = {
   downbeat: { muzzle: [0, .1, -.7], sight: .2, sightZ: -.1, eject: [0, .1, -.6], hip: [.15, -.24, -.36], aim: .34, shell: 0, kick: [0, 0], flash: 0 },
   flag: { muzzle: [0, 0, 0], sight: 0, sightZ: 0, eject: [0, 0, 0], hip: [.2, -.25, -.62], aim: 0, shell: 0, kick: [0, 0] },
 };
+
+// More guns on the same hands (rules.js `like`): each is held, reloaded and heard as one of the twelve, with a model, a
+// muzzle and a sight line of its own. A model here is already in weapon space with its grip where its class's hands go
+// (`place` moves one that is not); it is drawn whole, nothing on it slides. `hold`: whose grips and place in view it
+// takes when that is not the gun it plays as (a machine pistol held as a pistol). `left` moves the supporting hand.
+const SKINS = {
+  verdict: { like: 'warden', file: 'variants/1911.glb', muzzle: [0, .07, -.18], sight: .096 },
+  pip: { like: 'warden', file: 'variants/makarov.glb', muzzle: [0, .078, -.13], sight: .096 },
+  cinder: { like: 'hornet', hold: 'warden', file: 'variants/tec9.glb', muzzle: [0, .058, -.26], sight: .096 },
+  tallow: { like: 'stinger', hold: 'vesper', file: 'variants/greasegun.glb', muzzle: [0, .146, -.485], sight: .206 },
+  moth: { like: 'vesper', file: 'smg.glb', muzzle: [0, .1, -.445], sight: .225 },
+  harrow: { like: 'lancer', file: 'rifle_ak.glb', muzzle: [0, .102, -.56], sight: .152, wood: true },
+  evensong: { like: 'halflight', file: 'sniper.glb', muzzle: [0, .1, -.892], sight: .135 },
+  bramble: { like: 'breach', file: 'variants/shotgun870.glb', muzzle: [0, .098, -.715], sight: .134, wood: true },
+};
+const baseOf = k => SKINS[k]?.like || k;
+for (const [k, o] of Object.entries(SKINS)) {
+  FILES[k] = o.file; if (o.place) PLACE[k] = o.place; if (o.wood) WOODEN.add(k);
+  const h = o.hold || o.like; HOLD[k] = o.left ? { ...HOLD[h], left: { ...HOLD[h].left, pos: o.left } } : HOLD[h];
+  const v = VIEW[h]; VIEW[k] = { ...v, muzzle: o.muzzle, sight: o.sight, sightZ: o.sightZ ?? v.sightZ, eject: [v.eject[0], o.muzzle[1] + .004, v.eject[2]], ...(o.view || {}) };
+}
 
 export function install(ctx) {
   const T = ctx.THREE, U = window.ShowroomBufferGeometryUtils, hooks = ctx.hooks;
@@ -417,6 +438,7 @@ export function install(ctx) {
       else if (kind === 'sentry') { const m = (x, y, z) => y < .052 && z > -.04 && z < .06, k = (x, y, z) => x > .012 && y > .085 && y < .112 && z > -.19 && z < -.04; add('mag', pickTriangles(geo, m)); add('mov', pickTriangles(geo, k)); add('body', pickTriangles(geo, (x, y, z) => !m(x, y, z) && !k(x, y, z))); }
       else if (kind === 'drifter') { const l = (x, y, z) => y < .064 && y > -.03 && z > -.03 && z < .12; add('lev', pickTriangles(geo, l)); add('body', pickTriangles(geo, (x, y, z) => !l(x, y, z))); }
       else if (kind === 'cleaver') { const k = (x, y, z) => z < -.062 || (y > .106 && z < .03); add('brk', pickTriangles(geo, k), /wood/i.test(mat.name)); add('body', pickTriangles(geo, (x, y, z) => !k(x, y, z)), /wood/i.test(mat.name)); }
+      else add('body', geo);   // a gun of SKINS: whole
     });
     return parts;
   }
@@ -456,7 +478,7 @@ export function install(ctx) {
   };
   function worldGeometry(kind, team) {
     if (!SCAN || !FILES[kind]) {   // the same gun from the same builder, plainer
-      const pieces = Object.values(smith.build(kind, HOLD[kind], VIEW[kind], team === undefined || team === null ? undefined : ctx.TEAM[team].color, 1)).flat();
+      const pieces = Object.values(smith.build(baseOf(kind), HOLD[kind], VIEW[baseOf(kind)], team === undefined || team === null ? undefined : ctx.TEAM[team].color, 1)).flat();
       const merged = U.mergeGeometries(pieces); for (const g of pieces) g.dispose();
       merged.rotateY(PI); merged.translate(0, -VIEW[kind].muzzle[1], 0); merged.scale(WORLD_SCALE, WORLD_SCALE, WORLD_SCALE); merged.computeBoundingSphere(); return merged;
     }
@@ -488,7 +510,7 @@ export function install(ctx) {
   // Floor and pads: the same gun, bigger, centred on its turning point and tipped so it reads from across the hall.
   ctx.pickupGun = (THREE, kind) => {
     const holder = new T.Group(), m = ctx.gunMesh(THREE, kind, 1);
-    const k = VIEW[kind].pistol ? 2.6 : kind === 'hornet' ? 2.2 : kind === 'halflight' ? 1.25 : kind === 'sentry' || kind === 'drifter' ? 1.3 : 1.6;
+    const k = VIEW[kind].pistol ? 2.6 : baseOf(kind) === 'hornet' ? 2.2 : baseOf(kind) === 'halflight' ? 1.25 : baseOf(kind) === 'sentry' || baseOf(kind) === 'drifter' ? 1.3 : 1.6;
     // fill() may run later, when the model arrives, so the floor look is put on whatever mesh is there at draw time.
     m.userData.floor = true; for (const c of m.children) if (c.material === wPaint) c.material = fPaint;
     m.scale.setScalar(k); m.position.set(0, .03 * k, VIEW[kind].muzzle[2] * WORLD_SCALE * k * .28);
@@ -511,7 +533,7 @@ export function install(ctx) {
   }
   function buildHeld(g) {
     if (!SCAN || !FILES[g.kind]) {
-      const parts = smith.build(g.kind, HOLD[g.kind], VIEW[g.kind], 'live', 0);
+      const parts = smith.build(baseOf(g.kind), HOLD[g.kind], VIEW[baseOf(g.kind)], 'live', 0);
       for (const name of PARTS) {
         g[name].clear(); const list = parts[name]; if (!list.length) continue;
         const merged = U.mergeGeometries(list), at = pivotOf(g.kind, name); for (const q of list) q.dispose();
@@ -533,7 +555,7 @@ export function install(ctx) {
   }
   // Until a model arrives, the box gun stands in (turned to weapon space).
   function placeholder(g) { const box = boxGun(T, g.kind, .9); box.rotation.y = PI; box.position.y = VIEW[g.kind].muzzle[1]; g.body.add(box); }
-  for (const k of KINDS) { const g = makeGun(k); if (SCAN && FILES[k]) placeholder(g); else buildHeld(g); }
+  for (const k of KINDS()) { const g = makeGun(k); if (SCAN && FILES[k]) placeholder(g); else buildHeld(g); }
   if (!SCAN) { HOLD.sentry.mag.pos[2] = -.07; HOLD.hornet.mag.pos = [-.03, -.1, .14]; }
   { // The neutral flag: a short staff with a lit cap and cloth, held upright in both hands.
     const g = makeGun('flag'); g.built = true;
@@ -708,10 +730,10 @@ export function install(ctx) {
   function setGun(kind) {
     if (kind === A.kind) { if (A.pending) { A.draw = Math.max(A.draw, A.down * .6); A.pending = null; A.down = 0; } return; }
     // The gun in hand goes down before the next comes up.
-    if (A.kind && A.kind !== 'flag' && kind !== 'flag' && guns.has(kind) && guns.get(A.kind).root.visible) { if (A.pending !== kind) { A.pending = kind; A.down = 0; } if (A.down < 1) return; }
+    if (A.kind && A.base !== 'flag' && kind !== 'flag' && guns.has(kind) && guns.get(A.kind).root.visible) { if (A.pending !== kind) { A.pending = kind; A.down = 0; } if (A.down < 1) return; }
     A.pending = null; A.down = 0; A.idle = 0;
     const old = guns.get(A.kind); if (old) old.root.visible = false;
-    A.kind = guns.has(kind) ? kind : ''; A.draw = 1; A.reload = 0; A.was = false; A.push = 0; A.pumpT = 9; A.sinceFire = 9; A.heat = 0; A.flash = 0; A.kick = A.kickV = A.rise = A.riseV = 0;
+    A.kind = guns.has(kind) ? kind : ''; A.base = baseOf(A.kind); A.draw = 1; A.reload = 0; A.was = false; A.push = 0; A.pumpT = 9; A.sinceFire = 9; A.heat = 0; A.flash = 0; A.kick = A.kickV = A.rise = A.riseV = 0;
     flash.visible = false; shellInHand.visible = false; shellInHand2.visible = false; A.cylGoal = A.cylTurn = 0;
     const g = guns.get(A.kind); if (g) g.root.visible = true;
   }
@@ -726,8 +748,8 @@ export function install(ctx) {
     A.kickV += k.kick[0] * 22; A.riseV += k.kick[1] * 18;
     flash.rotation.z = Math.random() * 6.28; flash.scale.setScalar((k.flash || 1) * (.85 + Math.random() * .3));
     const gun = guns.get(A.kind);
-    if (gun && EJECT_ON_FIRE.has(w.kind)) spitCase(gun, w.kind);
-    if (w.kind === 'maul') A.cylGoal += PI / 3;   // the cylinder turns to the next chamber
+    if (gun && EJECT_ON_FIRE.has(baseOf(w.kind))) spitCase(gun, w.kind);
+    if (baseOf(w.kind) === 'maul') A.cylGoal += PI / 3;   // the cylinder turns to the next chamber
   });
 
   const pos = V(), rot = V(), thrown = V(), off = V(), eul = new T.Euler(), wm = V();
@@ -775,13 +797,13 @@ export function install(ctx) {
     rot.z += Math.sin(P.bob) * .025 * walk; rot.x += Math.sin(P.bob * 2) * .008 * walk;
     const s = A.sprint;
     if (s > .001) {
-      const long = !v.pistol && A.kind !== 'flag';
+      const long = !v.pistol && A.base !== 'flag';
       pos.x += (long ? -.04 : .02) * s + Math.cos(P.bob) * .022 * s; pos.y += (-.035 + Math.abs(Math.sin(P.bob)) * .025) * s; pos.z += .05 * s;
-      if (A.kind !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
+      if (A.base !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
       // The arms run: a pistol pumps in the right hand against the free left fist, a long gun rocks across the chest.
       const ph = Math.sin(P.bob);
       if (long) { rot.z += ph * .075 * s; pos.y += Math.sin(P.bob * 2) * .012 * s; pos.x += ph * .012 * s; }
-      else if (A.kind !== 'flag') { pos.y -= ph * .05 * s; pos.z += ph * .07 * s; rot.x += ph * .24 * s; }
+      else if (A.base !== 'flag') { pos.y -= ph * .05 * s; pos.z += ph * .07 * s; rot.x += ph * .24 * s; }
     }
     // On a vault or a climb the gun goes down and across the body, out of the way of the hand on the cover.
     { A.climb = (A.climb || 0) + ((real && f.mk ? 1 : 0) - (A.climb || 0)) * Math.min(1, dt * 12); const c = A.climb;
@@ -816,11 +838,11 @@ export function install(ctx) {
     }
     if (!reloading && A.was && W?.perShell && A.empty && w.mag > 0 && A.sinceFire > .5) {
       // A tube filled from empty: work the action once to chamber a round.
-      if (A.kind === 'drifter') { A.pumpT = 0; ctx.snd('sniper-mechanical', f.x, f.y + 1, f.z, .6); } else { A.pumpT = .28; ctx.snd('pump-rack', f.x, f.y + 1, f.z, .6); }
+      if (A.base === 'drifter') { A.pumpT = 0; ctx.snd('sniper-mechanical', f.x, f.y + 1, f.z, .6); } else { A.pumpT = .28; ctx.snd('pump-rack', f.x, f.y + 1, f.z, .6); }
     }
     A.was = reloading;
     // Left alone for a while, the gun is turned over and looked at; anything else ends it.
-    A.idle = sp > .4 || P.aim || P.fireHeld || reloading || A.sprint > .05 || A.sinceFire < 1.5 || Math.abs(dy) + Math.abs(dp) > .01 || f.swing > 0 || A.throwT < .6 || A.kind === 'flag' || A.pending ? 0 : (A.idle || 0) + dt;
+    A.idle = sp > .4 || P.aim || P.fireHeld || reloading || A.sprint > .05 || A.sinceFire < 1.5 || Math.abs(dy) + Math.abs(dp) > .01 || f.swing > 0 || A.throwT < .6 || A.base === 'flag' || A.pending ? 0 : (A.idle || 0) + dt;
     if (A.idle > 7) { const t = A.idle - 7, k = pulse(t, 0, .55, 2.3, 2.9), wob = Math.sin(t * 2.4) * .05 * k; if (t > 2.9) A.idle = -8;
       rot.z += .5 * k + wob; rot.y += .3 * k - wob * .5; rot.x += .06 * k; pos.x -= .04 * k; pos.y += .035 * k; pos.z += .02 * k; }
     A.reload += ((reloading ? 1 : 0) - A.reload) * Math.min(1, dt * (reloading ? 14 : 9));
@@ -831,19 +853,19 @@ export function install(ctx) {
       // A box magazine: out, a fresh one in, a tap, then the slide, bolt or charging handle.
       const tilt = pulse(p, 0, .14, .84, 1) * rk;
       rot.z += (pistol ? -.25 : .42) * tilt; rot.x += (pistol ? .28 : .12) * tilt; rot.y += .14 * tilt;
-      pos.y += (pistol ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (pistol ? .06 : A.kind === 'halflight' ? .02 : .09) * tilt;
+      pos.y += (pistol ? .07 : .095) * tilt; pos.x -= .06 * tilt; pos.z -= (pistol ? .06 : A.base === 'halflight' ? .02 : .09) * tilt;
       const out = ramp(p, .18, .34), back = ramp(p, .48, .66), drop = out * (1 - back);
-      magY = -(pistol ? .12 : A.kind === 'hornet' ? .18 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
-      if (SCAN && A.kind === 'quill') { magY -= .06 * drop * rk; magZ = .04 * drop * rk; }   // down the raked grip
-      if (MAGRAKE[A.kind]) { magZ = -magY * MAGRAKE[A.kind]; magX = 0; }
+      magY = -(pistol ? .12 : A.base === 'hornet' ? .18 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
+      if (SCAN && A.base === 'quill') { magY -= .06 * drop * rk; magZ = .04 * drop * rk; }   // down the raked grip
+      if (MAGRAKE[A.base]) { magZ = -magY * MAGRAKE[A.base]; magX = 0; }
       lMag = pulse(p, .04, .17, .68, .76) * rk;
       pos.y += bell((p - .665) * 45) * .012 * rk;
-      lRack = A.kind === 'halflight' ? 0 : pulse(p, .7, .77, .9, .98) * rk;
-      if (A.kind === 'halflight') { rRack = pulse(p, .7, .77, .92, .99) * rk; boltLift = pulse(p, .75, .79, .89, .93) * rk; slide = pulse(p, .79, .84, .85, .89) * .085 * rk; }
-      else slide = pulse(p, .77, .84, .86, .9) * rk * (RACK[A.kind] ?? .055);
+      lRack = A.base === 'halflight' ? 0 : pulse(p, .7, .77, .9, .98) * rk;
+      if (A.base === 'halflight') { rRack = pulse(p, .7, .77, .92, .99) * rk; boltLift = pulse(p, .75, .79, .89, .93) * rk; slide = pulse(p, .79, .84, .85, .89) * .085 * rk; }
+      else slide = pulse(p, .77, .84, .86, .9) * rk * (RACK[A.base] ?? .055);
       if (A.stage === 0 && p > .2) { A.stage = 1; ctx.snd('cloth-move', undefined, 0, 0, .25); }
-      if (A.stage === 1 && p > .65) { A.stage = 2; ctx.snd(CLICK[A.kind], undefined, 0, 0, .5); }
-      if (A.stage === 2 && p > .81) { A.stage = 3; ctx.snd(CLICK[A.kind], undefined, 0, 0, .65); }
+      if (A.stage === 1 && p > .65) { A.stage = 2; ctx.snd(CLICK[A.base], undefined, 0, 0, .5); }
+      if (A.stage === 2 && p > .81) { A.stage = 3; ctx.snd(CLICK[A.base], undefined, 0, 0, .65); }
     }
     if (rk > .001 && v.reload === 'swing') {
       // The revolver: cylinder out on its crane, muzzle up so the cases fall, a loader in from behind, flicked shut.
@@ -855,10 +877,10 @@ export function install(ctx) {
       const bring = ramp(p, .42, .64); magZ = .16 * (1 - bring); magY = -.1 * (1 - ramp(p, .4, .56)); magX = -.02 * (1 - bring);
       lMag = pulse(p, .3, .42, .7, .8) * rk;
       rot.z -= bell((p - .82) * 30) * .12 * rk;
-      if (A.stage === 0 && p > .1) { A.stage = 1; ctx.snd(CLICK[A.kind], undefined, 0, 0, .55); }
+      if (A.stage === 0 && p > .1) { A.stage = 1; ctx.snd(CLICK[A.base], undefined, 0, 0, .55); }
       if (A.stage === 1 && p > .29) { A.stage = 2; const g = guns.get(A.kind); if (g) for (let i = 0; i < 6; i++) spitCase(g, A.kind, .18, -.4); ctx.snd('casing', undefined, 0, 0, .3); }
       if (A.stage === 2 && p > .62) { A.stage = 3; ctx.snd('cloth-move', undefined, 0, 0, .25); }
-      if (A.stage === 3 && p > .8) { A.stage = 4; ctx.snd(CLICK[A.kind], undefined, 0, 0, .7); }
+      if (A.stage === 3 && p > .8) { A.stage = 4; ctx.snd(CLICK[A.base], undefined, 0, 0, .7); }
     }
     if (rk > .001 && v.reload === 'break') {
       // The double barrel: broken open, both cases thrown out, two shells from the belt, snapped shut.
@@ -881,34 +903,34 @@ export function install(ctx) {
       const go = reloading ? p : 1;
       lMag = rk * (go < .12 ? 1 - go * .2 : 1);
       const dip = pulse(go, 0, .3, .45, .78), push = pulse(go, .76, .9, .92, 1);
-      magY = -.1 * dip; magX = (A.kind === 'drifter' ? .03 : -.06) * dip; shell = reloading && go > .34 && go < .93 ? 1 : 0;
+      magY = -.1 * dip; magX = (A.base === 'drifter' ? .03 : -.06) * dip; shell = reloading && go > .34 && go < .93 ? 1 : 0;
       A.push = push;
-      if (A.stage === 0 && go > .86) { A.stage = 1; ctx.snd(CLICK[A.kind], undefined, 0, 0, .5); }
+      if (A.stage === 0 && go > .86) { A.stage = 1; ctx.snd(CLICK[A.base], undefined, 0, 0, .5); }
       if (go < .5) A.stage = 0;
     }
     // Firing actions.
     const t = A.sinceFire;
-    if (A.kind === 'warden') slide = Math.max(slide, t < .09 ? .026 * (1 - Math.abs(t - .035) / .055) : 0, !reloading && w.mag === 0 ? .022 : 0);
-    else if (A.kind === 'quill') slide = Math.max(slide, t < .08 ? .014 * (1 - Math.abs(t - .03) / .05) : 0, !reloading && w.mag === 0 ? .012 : 0);
-    else if (A.kind === 'sentry') slide = Math.max(slide, t < .09 ? .06 * (1 - t / .09) : 0, !reloading && w.mag === 0 ? .055 : 0);
-    else if (A.kind === 'stinger' || A.kind === 'lancer' || A.kind === 'hornet') slide = Math.max(slide, t < .07 ? (A.kind === 'lancer' ? .012 : A.kind === 'hornet' ? .03 : .045) * (1 - t / .07) : 0);
+    if (A.base === 'warden') slide = Math.max(slide, t < .09 ? .026 * (1 - Math.abs(t - .035) / .055) : 0, !reloading && w.mag === 0 ? .022 : 0);
+    else if (A.base === 'quill') slide = Math.max(slide, t < .08 ? .014 * (1 - Math.abs(t - .03) / .05) : 0, !reloading && w.mag === 0 ? .012 : 0);
+    else if (A.base === 'sentry') slide = Math.max(slide, t < .09 ? .06 * (1 - t / .09) : 0, !reloading && w.mag === 0 ? .055 : 0);
+    else if (A.base === 'stinger' || A.base === 'lancer' || A.base === 'hornet') slide = Math.max(slide, t < .07 ? (A.base === 'lancer' ? .012 : A.base === 'hornet' ? .03 : .045) * (1 - t / .07) : 0);
     let pump = 0;
-    if (A.kind === 'breach') {
+    if (A.base === 'breach') {
       // After a shot the fore-end is racked at .38 s, when main.js plays the sound.
       if (t > .28 && t < .7 && t >= 0) pump = pulse(t, .3, .44, .5, .66);
       if (A.pumpT < .66) pump = Math.max(pump, pulse(A.pumpT, .3, .44, .5, .66));
       if (t - dt < .42 && t >= .42) spitCase(gun, A.kind);
       slide = pump * .1; rot.x += pump * .035; rot.z += pump * .05;
     }
-    if (A.kind === 'drifter') {
+    if (A.base === 'drifter') {
       // The lever: down and forward and back inside the shot interval; main.js plays its sound at .2 s.
       if (t < .5 && !reloading) lev = pulse(t, .09, .19, .26, .42);
       if (A.pumpT < .5) lev = Math.max(lev, pulse(A.pumpT, .09, .19, .26, .42));
       if (t - dt < .2 && t >= .2 && !reloading) spitCase(gun, A.kind);
       rot.x += lev * .05; pos.y -= lev * .01;
     }
-    if (A.kind === 'maul') { A.cylTurn += (A.cylGoal - A.cylTurn) * Math.min(1, dt * 28); }
-    if (A.kind === 'halflight' && t > .12 && t < .95 && !reloading) {
+    if (A.base === 'maul') { A.cylTurn += (A.cylGoal - A.cylTurn) * Math.min(1, dt * 28); }
+    if (A.base === 'halflight' && t > .12 && t < .95 && !reloading) {
       // Work the bolt: up, back, forward, down, all inside the one-second shot interval.
       rRack = pulse(t, .14, .3, .76, .93); boltLift = pulse(t, .26, .36, .66, .76); slide = pulse(t, .34, .48, .52, .66) * .09;
       rot.z += .2 * rRack; rot.x += .03 * rRack;
@@ -916,9 +938,9 @@ export function install(ctx) {
     }
 
     // The hammer rests cocked over the shoulder; a blow brings it down in a tenth of a second and hauls it back up.
-    if (A.kind === 'downbeat') { const hitK = t < .07 ? t / .07 : t < .16 ? 1 : 1 - ease(clamp01((t - .16) / .5)); rot.x += .75 * (1 - hitK) * (1 - A.sprint * .6) - .62 * hitK; rot.z += .22 * (1 - hitK) - .1 * hitK; pos.z -= .2 * hitK; pos.y += .02 + .1 * hitK; pos.x -= .1 * hitK; }
+    if (A.base === 'downbeat') { const hitK = t < .07 ? t / .07 : t < .16 ? 1 : 1 - ease(clamp01((t - .16) / .5)); rot.x += .75 * (1 - hitK) * (1 - A.sprint * .6) - .62 * hitK; rot.z += .22 * (1 - hitK) - .1 * hitK; pos.z -= .2 * hitK; pos.y += .02 + .1 * hitK; pos.x -= .1 * hitK; }
     // Melee: a butt strike across the body.
-    const melee = f.swing > 0 && A.throwT > .55 && !(A.kind === 'downbeat' && t < .5) ? Math.sin(Math.min(1, f.swing) * PI) : 0;
+    const melee = f.swing > 0 && A.throwT > .55 && !(A.base === 'downbeat' && t < .5) ? Math.sin(Math.min(1, f.swing) * PI) : 0;
     pos.x -= melee * .09; pos.z -= melee * .14; pos.y += melee * .03; rot.y += melee * .85; rot.z += melee * .4; rot.x += melee * .12;
     // The launcher: the gun goes down and the tube comes up onto the right shoulder, fires, and is put away.
     let rkK = 0;
@@ -942,8 +964,8 @@ export function install(ctx) {
 
     // Moving parts.
     gun.mov.position.set(0, 0, slide);
-    if (A.kind === 'halflight') { const a = boltLift * .9, y = SCAN ? .134 : v.muzzle[1]; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
-    if (A.kind === 'maul') { gun.crane.rotation.z = swing * 1.15; gun.cyl.rotation.z = A.cylTurn; gun.mag.position.set(magX, magY, magZ); }
+    if (A.base === 'halflight') { const a = boltLift * .9, y = SCAN ? .134 : v.muzzle[1]; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
+    if (A.base === 'maul') { gun.crane.rotation.z = swing * 1.15; gun.cyl.rotation.z = A.cylTurn; gun.mag.position.set(magX, magY, magZ); }
     else gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, W?.perShell ? 0 : magZ);
     gun.mag.visible = magShow;
     const levA = lev * .95, brkA = brk * .62;
@@ -955,7 +977,7 @@ export function install(ctx) {
     if (levA) { const [oy, oz] = turnGrip(hold.right.pos, PIVOT.lev, levA, .8); put(R, hold.right, gun.root, 0, oy, oz); }
     else put(R, hold.right, gun.root);
     if (brkA) { const [oy, oz] = turnGrip(hold.left.pos, PIVOT.brk, brkA, 1); put(Lh, hold.left, gun.root, 0, oy, oz); }
-    else put(Lh, hold.left, gun.root, 0, 0, A.kind === 'breach' ? slide : 0);
+    else put(Lh, hold.left, gun.root, 0, 0, A.base === 'breach' ? slide : 0);
     if (rRack > 0) mix(R, hold.rack, gun.root, rRack, boltLift * -.01, boltLift * .02, slide);
     if (lMag > 0) {
       if (W?.perShell) mix(Lh, hold.mag, gun.root, lMag, magX, magY + A.push * .03, -A.push * .07);
@@ -964,7 +986,7 @@ export function install(ctx) {
     if (lRack > 0) mix(Lh, hold.rack, gun.root, lRack, 0, 0, slide);
     // The left hand leaves the gun for the world: flat on the cover it vaults, up onto a ledge and pressing down, out
     // on the floor in a slide and on a hard landing, and pumping as a fist when a pistol is run with.
-    if (real && A.kind !== 'flag') {
+    if (real && A.base !== 'flag') {
       const mp = f.mp || 0, c = A.climb || 0, busy = 1 - Math.max(lMag, lRack), ph = Math.sin(P.bob);
       const kS = (A.slide || 0) * (1 - ads), kL = clamp01(((f.landT || 0) - .2) / .22) * (1 - ads), kP = v.pistol ? A.sprint : 0;
       let k = 0, fist = false, onWall = false; const kW = clamp01(-(A.wall || 0) * (f.air ? 1 : 3.3)) * (1 - ads);   // a wall on the left: the palm is on it
@@ -994,7 +1016,7 @@ export function install(ctx) {
       arms.group.updateMatrixWorld(true);
       solve(arms.sides.R, R); solve(arms.sides.L, Lh);
     }
-    if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(A.kind === 'drifter' ? -.01 : .052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
+    if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(A.base === 'drifter' ? -.01 : .052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
     if (shells) for (const [m, x] of [[shellInHand, -.012], [shellInHand2, .012]]) { m.visible = true; m.position.copy(Lh.p).add(off.set(.045 + x, .05, -.05)); m.quaternion.copy(gun.root.quaternion); }
 
     // Flash and, after a long burst, a wisp off the muzzle.
@@ -1014,14 +1036,14 @@ export function install(ctx) {
     hornet: 'smg-mechanical', vesper: 'smg-mechanical', quill: 'pistol-mechanical', maul: 'pistol-mechanical', sentry: 'rifle-mechanical', drifter: 'sniper-mechanical', cleaver: 'pump-mechanical' };
   hooks.on('frame', frame);
   // An empty gun with no rounds left: its own recorded click.
-  ctx.dryClick = kind => ctx.snd(CLICK[kind].replace('mechanical', 'dry'), undefined, 0, 0, .7);
+  ctx.dryClick = kind => ctx.snd(CLICK[baseOf(kind)].replace('mechanical', 'dry'), undefined, 0, 0, .7);
   // Fetch every sound before the first shot needs it (the sound library loads a group the first time it is asked for).
   hooks.on('round', () => { for (const k of ['reload-mag', 'shell-drop', 'pump-rack', 'weapon-switch', 'cloth-move', 'casing', ...Object.values(CLICK)]) ctx.snd(k, undefined, 0, 0, 0); });
 
   // ------------------------------------------------------------ fetch, then warm every shader and texture
   const loader = new window.ShowroomGLTFLoader(), base = new URL('../models/combat/', import.meta.url).href;
   function warm() {
-    const temp = new T.Group(); for (const k of KINDS) if (have(k)) { const floor = template(k).clone(); floor.material = fPaint; temp.add(template(k, 0).clone(), template(k, 1).clone(), template(k).clone(), floor); }
+    const temp = new T.Group(); for (const k of KINDS()) if (have(k)) { const floor = template(k).clone(); floor.material = fPaint; temp.add(template(k, 0).clone(), template(k, 1).clone(), template(k).clone(), floor); }
     ctx.scene.add(temp);
     try {
       ctx.renderer.compile(ctx.scene, ctx.camera); ctx.renderer.compile(ctx.viewScene, ctx.viewCam);
@@ -1041,7 +1063,7 @@ export function install(ctx) {
   }
   ctx.gunsReady = Promise.allSettled([
     loader.loadAsync(base + 'arms_tactical_lite.glb').then(setupArms),
-    ...(SCAN ? KINDS.filter(k => FILES[k]) : []).map(async kind => {
+    ...(SCAN ? KINDS().filter(k => FILES[k]) : []).map(async kind => {
       const gltf = await loader.loadAsync(base + FILES[kind]);
       scans.set(kind, { parts: split(kind, gltf.scene), low: null });
       const g = guns.get(kind); buildHeld(g);

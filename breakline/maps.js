@@ -6,10 +6,10 @@
 //   shake    SHAKE IT UP: a four-storey building where everything breaks (shake-*.js, docs/breakline/11-shake-it-up.md)
 // audit(L) measures symmetry, sightlines from the bays, what can be reached, and gaps too narrow for a body; the Node
 // test tools/breakline/map.test.mjs runs it. Nothing here needs a browser until buildMap is called.
-import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=aef8d6dca7b7';
-import { shakeLayout } from './shake-layout.js?v=aef8d6dca7b7';
-import { buildShake, loadShake } from './shake-view.js?v=aef8d6dca7b7';
-import { buildNuApple, loadNuApple } from './map-nuapple.js?v=aef8d6dca7b7';
+import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=6947e3c7221b';
+import { shakeLayout } from './shake-layout.js?v=6947e3c7221b';
+import { buildShake, loadShake } from './shake-view.js?v=6947e3c7221b';
+import { buildNuApple, loadNuApple } from './map-nuapple.js?v=6947e3c7221b';
 
 export const DECK_Y = 1.8;            // the rooftop each team launches from
 

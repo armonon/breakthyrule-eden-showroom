@@ -24,7 +24,7 @@ export function installPad(ctx) {
     assist.target = null; assist.angle = 9;
     const me = game.me; if (feel.input === 'mouse' || !settings.aimAssist || !me.alive || game.phase !== 'live' || me.flag) return assist;
     const w = me.weapons[me.slot]; if (!w) return assist;
-    const [k, range] = HELP[w.kind] || [.8, 30], [ex, ey, ez] = ctx.eyeOf(me), [fx, fy, fz] = ctx.dirOf(me);
+    const [k, range] = HELP[WEAPONS[w.kind]?.like || w.kind] || [.8, 30], [ex, ey, ez] = ctx.eyeOf(me), [fx, fy, fz] = ctx.dirOf(me);
     for (const o of game.fighters) {
       if (!o.alive || o.team === me.team) continue;
       const tx = o.x - ex, ty = o.y + (o.crouch > .5 ? .85 : 1.2) - ey, tz = o.z - ez, d = Math.hypot(tx, ty, tz);
