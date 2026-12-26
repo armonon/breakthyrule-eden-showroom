@@ -112,7 +112,7 @@ window.showroomCollection=[
   {
     "id": "08",
     "slug": "sacrificial-beanie",
-    "name": "Fall Winter 27 Skully",
+    "name": "Centaur Skully",
     "chapter": "IV",
     "price": "$55",
     "tagline": "",
@@ -737,7 +737,7 @@ window.showroomCollection=[
   {
     "id": "27",
     "slug": "apple-gloves",
-    "name": "Fall Winter 27 Gloves",
+    "name": "Apple Gloves",
     "chapter": "II",
     "price": "$60",
     "tagline": "",
