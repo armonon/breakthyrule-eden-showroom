@@ -6,9 +6,9 @@
 //   others      people online: the appearance record the server passed on (cleanLook in server/breakline.mjs).
 // A look is only an appearance (the creator's numbers, words and colours): never a name, an account, an email or an outfit.
 // Different looks change how someone is drawn, never where they can be hit (bodies.js scales every look to one height).
-import { RESIDENTS } from './residents.js?v=e40ea75b9dd1';
-import { MORE_NAMES } from './sim.js?v=e40ea75b9dd1';
-import { bake, decode, toEntry } from './bake.js?v=e40ea75b9dd1';
+import { RESIDENTS } from './residents.js?v=30a67ffba0cf';
+import { MORE_NAMES } from './sim.js?v=30a67ffba0cf';
+import { bake, decode, toEntry } from './bake.js?v=30a67ffba0cf';
 
 // Four more looks for visitors who have no saved Eden character (made by the same seeded builder as the residents').
 export const PRESETS = [{ id: 'v1', seed: 1013, sex: 'f', age: 24 }, { id: 'v2', seed: 2027, sex: 'm', age: 31 }, { id: 'v3', seed: 3041, sex: 'f', age: 38 }, { id: 'v4', seed: 4057, sex: 'm', age: 27 }];

@@ -83,3 +83,8 @@ Owner's request. Health is 70 on every map (it was 100). Bodies react to a hit b
 ## 26 December 2026, last: a slide, and hands you can see
 
 Owner's request. Crouch out of a full sprint is a slide (`SIM.slide`). In first person the left hand comes off the gun onto the cover in a vault, up onto a ledge in a climb, out on the floor in a slide and on a hard landing, and pumps as a fist on a pistol sprint; the gun moves with the stride. Only the slide is a rule; the rest is drawing.
+
+
+## 26 December 2026: blasts by distance
+
+Owner's request. A grenade throws the dead away from it as ragdolls. Living through one close in (`SIM.blast.floor`) floors you for one to two seconds: no moving, aiming or firing, then you get up. Further out it shoves and shakes you; further still people duck.
