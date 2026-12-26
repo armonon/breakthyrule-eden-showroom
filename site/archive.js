@@ -16,7 +16,7 @@
  themeToggle.hidden=false;
  themeToggle.onclick=()=>setTheme(document.documentElement.dataset.archiveTheme==='night'?'day':'night',true);
  addEventListener('storage',event=>{if(event.key===themeKey||event.key===null)setTheme(event.newValue);});
- const books=window.showroomBooks||[], views=['library','read','gallery','archive','forum','saved'], topicViews=['library','archive','forum'];
+ const books=window.showroomBooks||[], views=['read','library','gallery','archive','forum','saved'], topicViews=['library','archive','forum'];
  const all={id:'all',title:'Everything',blurb:'Books and source material already on our shelf.',tags:books.map(b=>b.tag),query:''};
  let topics=[all], topicsError='', subjectGroups=[], topicsReady=false;
  const expandTopics=$('topic-expand-all');
@@ -56,14 +56,14 @@
  }
  function sorted(list,order){if(order==='old'||order==='new')return [...list].sort((a,b)=>(a.year||9999)===(b.year||9999)?0:!a.year?1:!b.year?-1:order==='old'?a.year-b.year:b.year-a.year);return order==='shelf'?[...list]:[...list].sort((a,b)=>String(a[order]||'').localeCompare(String(b[order]||''),undefined,{sensitivity:'base'}));}
  function fillBooks(mount,list,empty){mount.replaceChildren(...(list.length?list.map(bookCard):[el('p',{className:'market-empty',textContent:empty})]));}
- let activeView='library', archiveTopic=all, forumTopic=all;
+ let activeView='read', archiveTopic=all, forumTopic=all;
  const mobileReadingLayout=matchMedia('(max-width:700px)'),readingSidebar=$('reading-sidebar');
  const readingLayout=document.querySelector('.reading-layout'),readingContent=document.querySelector('.reading-content'),libraryDiscovery=document.querySelector('.library-discovery');
  function placeReadingSidebar(){
-  const inLibrary=mobileReadingLayout.matches&&activeView==='library';
+  const inLibrary=mobileReadingLayout.matches&&(activeView==='library'||activeView==='read');// on a phone the subjects come after the books
   const inForum=activeView==='forum';
   readingLayout.dataset.view=activeView;
-  const parent=inForum?$('forum-local-notes'):inLibrary?$('panel-library'):readingLayout;
+  const parent=inForum?$('forum-local-notes'):inLibrary?$('panel-'+activeView):readingLayout;
   if(readingSidebar.parentElement===parent)return;
   const focused=readingSidebar.contains(document.activeElement)?document.activeElement:null;
   if(inForum)parent.querySelector('summary').after(readingSidebar);
@@ -102,7 +102,7 @@
  }
  const topicSections=[],openGroups=new Set();
  function updateLibraryTopics(){
-  for(const button of libraryButtons)button.setAttribute('aria-pressed',String(button.dataset.id==='new'?libraryMode==='featured':button.dataset.id===libraryTopic));
+  for(const button of libraryButtons)button.setAttribute('aria-pressed',String(activeView==='library'&&(button.dataset.id==='new'?libraryMode==='featured':button.dataset.id===libraryTopic)));
  }
  function drawLibrary(){
   $('panel-library').dataset.mode=libraryMode;$('library-crumb').hidden=libraryMode==='featured';$('library-find-label').hidden=libraryMode!=='shelf';$('library-show-label').hidden=libraryMode==='shelf';$('library-wider').hidden=libraryMode!=='shelf';if(libraryMode==='featured')return;
@@ -173,9 +173,9 @@
   activeView=view;
   if(view==='archive'&&topic&&topic.id!==archiveTopic.id){archiveTopic=topic;$('archive-query').value='';$('sort').value='shelf';}
   if(view==='forum'&&topic){forumTopic=topic;if(topic.id!=='all')$('forum-local-notes').open=true;}
-  for(const name of views){const selected=name===view,side=$('sidebar-'+name);$('panel-'+name).hidden=!selected;if(side)side.hidden=!selected;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
+  for(const name of views){const selected=name===view,side=$('sidebar-'+name);$('panel-'+name).hidden=!selected;if(side)side.hidden=!(selected||name==='library'&&view==='read');$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
   $('tab-archive').hidden=view!=='archive';
-  placeReadingSidebar();
+  placeReadingSidebar();updateLibraryTopics();
   if(view==='archive')renderArchive();else if(view==='forum'){renderForum();loadCommunityFeed();}
   revealTopic(view==='archive'?archiveTopic.id:view==='forum'?forumTopic.id:libraryTopic);
   document.title='Break Thy Rule — '+({library:'Library',read:'Our books',gallery:'Gallery',archive:'PDF shelf',forum:'Forum',saved:'Collection'}[view]);
@@ -194,7 +194,7 @@
   const oldTopic=topics.find(t=>t.id===hash);if(oldTopic)return {view:'archive',topic:oldTopic};
   if(hash==='archive-notes'||hash==='discussion')return {view:'forum',topic:all};
   if(hash==='archive-main')return {view:activeView,topic:activeView==='archive'?archiveTopic:forumTopic};
-  return {view:hash.startsWith('read')?'read':'library',topic:all};
+  return {view:'read',topic:all};
  }
  // The PDFs stand in Our books now; their own tab shows only while its address (#archive) is open.
  const stops=()=>views.filter(name=>!$('tab-'+name).hidden);
@@ -260,7 +260,7 @@
    }
    return button;
   }
-  const newSearch=el('button',{type:'button'},el('span',{textContent:'All subjects'}));newSearch.dataset.id='new';newSearch.onclick=()=>{resetLibrary();history.pushState(null,'','#library');};libraryButtons.push(newSearch);$('library-topics').append(newSearch);
+  const newSearch=el('button',{type:'button'},el('span',{textContent:'All subjects'}));newSearch.dataset.id='new';newSearch.onclick=()=>{if(activeView!=='library')showView('library',null,false);resetLibrary();history.pushState(null,'','#library');};libraryButtons.push(newSearch);$('library-topics').append(newSearch);
   $('topics').append(topicButton('archive',all));$('forum-topics').append(topicButton('forum',all));
   const assigned=new Set(subjectGroups.flatMap(group=>group.ids));
   const groups=[...subjectGroups,{id:'more',title:'More subjects',ids:topics.filter(topic=>topic.id!=='all'&&!assigned.has(topic.id)).map(topic=>topic.id)}];
@@ -381,6 +381,7 @@
  }
  const randomButton=$('library-random');
  if(randomButton){randomButton.onclick=()=>{const topic=randomSubject();if(topic)randomButton.querySelector('span:last-child').textContent='Another random subject';};}
+ $('library-random-page').onclick=()=>window.btrReading?.randomPage();
  // For the reading room (site/reading-room.mjs): open a tab, or search the catalogs for a subject.
  window.btrArchive={card:bookCard,shelf(id){const topic=topicById(id);if(topic)openShelf(topic);},show:view=>{if(views.includes(view)){showView(view);$('tab-'+view).focus({preventScroll:true});}},view:()=>activeView,randomSubject,
   search(query){showView('library');$('library-search-by').value='books';updateSearchHelp();$('library-query').value=String(query||'').slice(0,200);searchLibrary();$('library-results-title').scrollIntoView({block:'start'});}};

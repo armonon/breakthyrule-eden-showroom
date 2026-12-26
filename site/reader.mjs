@@ -5,13 +5,13 @@
 // The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rr2c88f6e729';
-import { books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rr2c88f6e729';
-import { createBook } from '/site/book-pages.mjs?v=rr2c88f6e729';
-import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rr2c88f6e729';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rr2c88f6e729';
-import * as store from '/site/reading-store.mjs?v=rr2c88f6e729';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rr2c88f6e729';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrbcc9bdfbb8';
+import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrbcc9bdfbb8';
+import { createBook } from '/site/book-pages.mjs?v=rrbcc9bdfbb8';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrbcc9bdfbb8';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrbcc9bdfbb8';
+import * as store from '/site/reading-store.mjs?v=rrbcc9bdfbb8';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrbcc9bdfbb8';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -47,6 +47,7 @@ function build() {
     h('div', { className: 'rdr-tools', role: 'toolbar', ariaLabel: 'Reading tools' },
       button('Search', { icon: 'search', className: 'rdr-tool', title: 'Search this book (/)', hideLabel: true, onclick: () => drawer('search') }),
       ui.listen, ui.mark,
+      button('Random page', { icon: 'dice', className: 'rdr-tool', title: 'A random page of this book (R)', hideLabel: true, onclick: randomPage }),
       button('Notes', { icon: 'note', className: 'rdr-tool', title: 'Your bookmarks, highlights and notes (N)', hideLabel: true, onclick: () => drawer('notes') }),
       button('Text', { icon: 'type', className: 'rdr-tool', title: 'Look and text size', hideLabel: true, onclick: () => drawer('type') })),
     h('div', { className: 'rdr-progress', role: 'progressbar', ariaLabel: 'Place in the book', ariaValuemin: '0', ariaValuemax: '100' }, ui.progress));
@@ -107,6 +108,7 @@ function keys(event) {
   else if (key === 't') drawer('contents');
   else if (key === 'n') drawer('notes');
   else if (key === 'b') bookmark();
+  else if (key === 'r') randomPage();
   else if (key === 'l') voice.toggle();
   else if (key === 'p' && voice.on) voice.pause();
 }
@@ -420,6 +422,12 @@ function bookmark() {
   toast(added ? 'Bookmarked. Find it under Notes.' : 'Bookmark removed.');
   markState();
 }
+function randomPage() {
+  if (!at) return;
+  const spot = anyPage(at.data, at.c >= 0 ? { c: at.c, b: topBlock() } : null), page = pageAt(at.data.chapters[spot.c], spot.b);
+  go(spot.c, spot.b);
+  toast(page ? 'Page ' + page : shortChapter(at.data, spot.c));
+}
 function jump(b, flash = false, quick = false) {
   const [now, into] = placeNow(at.data.chapters[at.c], b); b = now;
   const target = at.blocks?.get(b) || [...(at.blocks || [])].find(([key]) => key >= b)?.[1];
@@ -580,7 +588,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rr2c88f6e729');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrbcc9bdfbb8');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

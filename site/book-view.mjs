@@ -3,10 +3,10 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rr2c88f6e729';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rr2c88f6e729';
-import * as store from '/site/reading-store.mjs?v=rr2c88f6e729';
-import { openFromPage } from '/site/reader.mjs?v=rr2c88f6e729';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrbcc9bdfbb8';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrbcc9bdfbb8';
+import * as store from '/site/reading-store.mjs?v=rrbcc9bdfbb8';
+import { openFromPage } from '/site/reader.mjs?v=rrbcc9bdfbb8';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -33,7 +33,7 @@ export function match(query) {
   if (!terms.length) return [];
   return shelf.filter(entry => { const text = fold([entry.title, entry.author, entry.area, entry.kind].join(' ')); return terms.every(term => text.includes(term)); }).map(recordOf);
 }
-export const recordOf = entry => ({ slug: entry.slug, title: entry.title, author: entry.author, authors: [entry.author], subjects: [entry.area, entry.kind].filter(Boolean), url: '/archive#read/' + entry.slug, meta: 'The whole book · read here', source: 'Our reading room', hue: entry.hue });
+export const recordOf = entry => ({ slug: entry.slug, title: entry.title, author: entry.author, authors: [entry.author], subjects: [entry.area, entry.kind].filter(Boolean), url: '/archive#read/' + entry.slug, meta: 'The whole book · read here', source: 'Our reading room', hue: entry.hue, ...(entry.cover && { cover: entry.cover }) });
 
 // ---------- stars ----------
 function paintStar(control) {
@@ -99,6 +99,7 @@ function pageColumn({ count, title, tools, place, record, draw, clear }) {
   const size = step => { zoom = Math.max(.6, Math.min(2.2, zoom + step)); const n = Number(field.value); column.style.setProperty('--z', zoom); go(n); };
   tools.prepend(h('div', { className: 'bkv-pager' },
     h('label', {}, h('span', { textContent: 'Page ' }), field, h('span', { textContent: ' of ' + count })),
+    count > 2 && h('button', { type: 'button', className: 'bkv-btn bkv-random', ariaLabel: 'Random page', title: 'A random page', onclick: () => { let n = 1 + Math.floor(Math.random() * (count - 1)); if (n >= Number(field.value)) n++; go(n); } }, icon('dice', 17)),
     h('button', { type: 'button', className: 'bkv-btn bkv-zoom', ariaLabel: 'Smaller pages', title: 'Smaller pages', textContent: 'A−', onclick: () => size(-.2) }), h('button', { type: 'button', className: 'bkv-btn bkv-zoom', ariaLabel: 'Larger pages', title: 'Larger pages', textContent: 'A+', onclick: () => size(.2) })));
   return column;
 }
