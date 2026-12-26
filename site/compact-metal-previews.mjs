@@ -1,3 +1,4 @@
+import { metalOf, paint, tintMetal, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=1';
 // One featured canvas per metal collection shares one studio renderer. Each piece
 // makes two complete turns before advancing; the other box is a poster overview.
 // Point at a piece in that overview and it stands in the featured box at once (picture first, then the turning model); the round goes on from it.
@@ -112,7 +113,8 @@ function load(item, first = false) {
 }
 
 function publish(row, slot, item) {
-  const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency || 'USD', maximumFractionDigits: 0}).format(item.price);
+  const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency || 'USD', maximumFractionDigits: 0}).format(item.price + (metalOf(item.id) === 'silver' ? 0 : METAL_COLOR_ADD_CENTS / 100));
+  if (row.key === 'necklaces') paint(slot.image, metalOf(item.id)); // a belt's picture has a backdrop and a strap, so only its 3D takes the colour
   slot.image.src = item.poster; slot.image.alt = item.name;
   slot.name.textContent = item.name;
   slot.host.setAttribute('aria-label', `${item.name}, ${price}. Explore the ${row.key === 'belts' ? 'belt' : 'necklace'} collection`);
@@ -189,6 +191,7 @@ function draw(time) {
       if (!row.visible.has(slot.host)) return;
       slot.canvas.dataset.turn = String(Math.min(2, Math.floor(row.angle / TAU)));
       const entry = row.entries[index]; if (!entry) return;
+      const metal = metalOf(row.items[index].id); if (entry.metal !== metal) { tintMetal(null, entry.root, metal, ['BTR_Strap']); entry.metal = metal; } // silver mostly, else one solid colour; a belt's strap stays
       entry.root.rotation.y = row.angle % TAU; fit(row, entry);
       scene.add(entry.root); renderer.render(scene, camera); scene.remove(entry.root);
       slot.ctx.clearRect(0, 0, SIZE, SIZE); slot.ctx.drawImage(renderer.domElement, 0, 0);

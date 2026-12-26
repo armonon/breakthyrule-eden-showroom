@@ -30,7 +30,7 @@ test('every current accessory and metal product has a real model, price and prod
   assert.equal(catalog.find(item=>item.id==='daily-apple-3-pack').priceCents,5000);
   assert.match(catalog.find(item=>item.id==='daily-apple-3-pack').model,/retail-bag-3/);
   const gloves=catalog.filter(item=>item.sourceItem.family==='gloves');
-  assert.equal(gloves.length,1);assert.match(gloves[0].model,/gloves-white/);assert.equal(gloves[0].priceCents,4000);
+  assert.equal(gloves.length,1);assert.match(gloves[0].model,/gloves-white/);assert.equal(gloves[0].priceCents,6000);
   assert.ok(catalog.filter(item=>item.renderKind==='hat').every(item=>item.sourceItem.hatStyle==='trucker'&&item.sourceItem.defaultGraphic==='centaur'));
 });
 
@@ -39,7 +39,7 @@ test('FW27 labels show the canonical Random to Cut and Sew ranges',()=>{
   for(const item of core){
     const kind=item.sourceId.replace('core-','');
     assert.match(item.name,/^FW27/);
-    assert.deepEqual(item.priceRangeCents,[labCatalog.RANDOM_OFFERINGS[kind].priceCents,labCatalog.OFFERINGS['cut-sew'][kind].priceCents]);
+    assert.deepEqual(item.priceRangeCents,[labCatalog.RANDOM_OFFERINGS[kind].priceCents+(kind==='tee'?1000:0),labCatalog.OFFERINGS['cut-sew'][kind].priceCents]);
     assert.match(item.priceText,/^\$\d+–\$\d+$/);
   }
 });

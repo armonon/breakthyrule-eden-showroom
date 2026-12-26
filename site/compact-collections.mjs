@@ -1,3 +1,4 @@
+import { metalOf, paint } from './metal-color.mjs?v=1';
 import { preserveCollectionReturn } from './collection-return.mjs?v=1';
 
 const home = document.body.dataset.page === 'home';
@@ -56,7 +57,7 @@ function mountOverview(slot, definition, grid) {
     image.dataset.overviewSrc = '/site/collection-overviews/'+definition.id+'/'+encodeURIComponent(item.id)+'.webp';
     image.addEventListener('error', () => { if (!image.dataset.overviewFallback) { image.dataset.overviewFallback='true'; image.src=item.src; } });
     const cell = element('span', {className:'collection-compact-overview-item',title:item.name}, image);
-    cell.dataset.product = item.id; mosaic.append(cell);
+    cell.dataset.product = item.id; if (definition.id === 'necklaces') paint(image, metalOf(item.id)); mosaic.append(cell);
   }
   slot.classList.add('collection-compact-overview');
   slot.dataset.overviewCount = String(items.length);

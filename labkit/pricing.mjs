@@ -1,6 +1,6 @@
 import { FW27_GRAPHICS, FW27_FIRST, EYE_BACKS } from './fw27.mjs';
 import { normalizeGraphicLayout, layoutSummary } from './graphic-layout.mjs';
-import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
+import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, secondPrintCents, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
 // Validation and pricing for Garment Lab items. Pure functions, shared by browser and server.
 // The browser uses them to show prices; the server re-runs them on every checkout and ignores any
 // price a browser sends.
@@ -152,6 +152,8 @@ export function priceItem(item) {
     const c = COLORS[item.color];
     lines.push({ kind: 'color', label: item.color === 'custom' ? `Custom color: ${item.customColor}` : `${c.name}`, cents: c.addCents });
     lines.push({ kind: 'artwork', label: `Artwork: ${ARTWORK[item.artwork].name}`, cents: ARTWORK[item.artwork].addCents });
+    const second = item.productDesign ? secondPrintCents(item.productDesign.id, item.garment, parts.labMode) : 0;
+    if (second) lines.push({ kind: 'print', label: 'Printed front and back', cents: second });
   } else if (item.product === 'mystery-pack') {
     const p = MYSTERY_PACKAGES[item.package];
     lines.push({ label: p.name, cents: p.priceCents });

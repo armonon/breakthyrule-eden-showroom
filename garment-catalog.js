@@ -178,7 +178,7 @@ window.showroomCollection=[
     "remade": "cross-tee",
     "name": "Cross Tee",
     "chapter": "I",
-    "price": "$65",
+    "price": "$55",
     "tagline": "",
     "description": "",
     "images": [
@@ -739,7 +739,7 @@ window.showroomCollection=[
     "remade": "gods-chariot-longsleeve",
     "name": "God's Chariot Crop",
     "chapter": "III",
-    "price": "$65",
+    "price": "$55",
     "tagline": "",
     "description": "",
     "images": [
@@ -773,7 +773,7 @@ window.showroomCollection=[
     "slug": "apple-gloves",
     "name": "Apple Gloves",
     "chapter": "II",
-    "price": "$40",
+    "price": "$60",
     "tagline": "",
     "description": "",
     "images": [
@@ -917,7 +917,7 @@ window.showroomCollection=[
     "remade": "bulletproof-tee",
     "name": "Bulletproof Tee",
     "chapter": "IV",
-    "price": "$65",
+    "price": "$55",
     "tagline": "",
     "description": "",
     "images": [
@@ -1097,7 +1097,7 @@ window.showroomCollection=[
     "slug": "god-loves-you-v2-tee",
     "name": "GOD Loves YOU!!! Tee",
     "chapter": "IV",
-    "price": "$65",
+    "price": "$55",
     "tagline": "",
     "description": "",
     "images": [
@@ -1237,7 +1237,7 @@ window.showroomCollection=[
       "name": "The Lion Mask",
       "chapter": "IV",
       "label": "In collaboration with Premenission",
-      "price": "$35",
+      "price": "$45",
       "tagline": "",
       "description": "",
       "images": [
@@ -1265,7 +1265,7 @@ window.showroomCollection=[
       "name": "Jesus Rules America Mask",
       "chapter": "IV",
       "label": "In collaboration with Premenission",
-      "price": "$35",
+      "price": "$45",
       "tagline": "",
       "description": "",
       "images": [
@@ -1293,7 +1293,7 @@ window.showroomCollection=[
       "name": "Both Masks",
       "chapter": "IV",
       "label": "In collaboration with Premenission",
-      "price": "$45",
+      "price": "$55",
       "tagline": "",
       "description": "",
       "images": [

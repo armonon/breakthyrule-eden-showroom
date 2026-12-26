@@ -395,3 +395,28 @@ test('Stripe client: form encoding and signature helper agree', async () => {
   assert.equal(createStripe({ secretKey: 'sk_live_x' }).mode, 'live');
   assert.equal(createStripe({ secretKey: '' }), null);
 });
+
+test('a design printed front and back is $10 more as a tee; one print, other garments and Cut & Sew are not', async () => {
+  const { ONE_PRINT, PRODUCT_DESIGNS } = await import('../../labkit/product-options.mjs');
+  const { readFileSync } = await import('node:fs');
+  const pieces = JSON.parse(readFileSync(new URL('../../site/data/recreations.json', import.meta.url), 'utf8')), by = Object.fromEntries((Array.isArray(pieces) ? pieces : pieces.items).map(p => [p.id, p]));
+  for (const d of Object.values(PRODUCT_DESIGNS)) if (d.available !== false && !d.core) { const p = by[d.remade]; assert.equal(ONE_PRINT.has(d.id), !(p?.front && p?.back), d.id); }
+  const of = (id, garment, labMode) => { const n = normalizeItem({ product: 'garment', construction: labMode === 'cut-sew' ? 'cut-sew' : 'canvas', labMode, garment, size: 'M', fit: labMode === 'cut-sew' ? 'regular' : 'blank', color: labMode === 'random' ? 'random' : 'white', artwork: 'product-design', productDesign: { id }, quantity: 1 }); assert.equal(n.ok, true, JSON.stringify(n.errors)); return priceCart([n.item]).subtotalCents; };
+  assert.equal(of('core-tee', 'tee', 'random'), 4500); assert.equal(of('wanted-jesus-tee', 'tee', 'blank'), 6500);
+  assert.equal(of('cross-tee', 'tee', 'random'), 3500); assert.equal(of('wanted-jesus-tee', 'hoodie', 'random'), 5500); assert.equal(of('core-tee', 'tee', 'cut-sew'), 9000);
+});
+
+test('a belt or necklace is silver, or one solid colour for $100 more; nothing else about it can be chosen', async () => {
+  const { STUDIO_PRODUCTS, normalizeStudioProduct, priceStudioProduct, describeStudioProduct, METAL_COLORS } = await import('../../labkit/product-options.mjs');
+  const belt = (metal, extra = {}) => normalizeStudioProduct({ product: 'studio-product', productId: 'belt-crimson-screamer', quantity: 1, options: { strapColor: '#151619', ...(metal ? { metal } : {}), ...extra } });
+  const silver = belt(), red = belt('red'), base = STUDIO_PRODUCTS['belt-crimson-screamer'].priceCents;
+  assert.equal(silver.ok, true); assert.equal(silver.item.options.metal, 'silver'); // older bags carry no metal
+  assert.equal(priceStudioProduct(silver.item).unitCents, base);
+  assert.equal(priceStudioProduct(red.item).unitCents, base + 10000);
+  assert.match(describeStudioProduct(red.item).spec.join(' | '), /Metal: Red · one solid color/);
+  assert.equal(belt('gold').ok, false);
+  const chain = normalizeStudioProduct({ product: 'studio-product', productId: 'pendant-crimson-screamer', quantity: 2, options: { metal: 'blue', chain: 'anything', notes: 'x' } });
+  assert.equal(chain.ok, true); assert.equal(priceStudioProduct(chain.item).unitCents, STUDIO_PRODUCTS['pendant-crimson-screamer'].priceCents + 10000);
+  assert.match(describeStudioProduct(chain.item).spec.join(' | '), /Metal: Blue · one solid color, pendant and chain/);
+  assert.equal(Object.keys(METAL_COLORS)[0], 'silver');
+});

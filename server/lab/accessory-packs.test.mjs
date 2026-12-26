@@ -51,12 +51,12 @@ test('skullies and the legacy skully link are single pieces at $55 or $60 heavy'
   }
 });
 
-test('truckers are $50 each and gloves $40 per existing product', () => {
+test('truckers and gloves are $60 each per existing product', () => {
   const hat = {style:'trucker',colors:{front:'#ffffff',brim:'#123456',mesh:'#ffffff'},picks:[]};
   for (const product of Object.values(STUDIO_PRODUCTS).filter(p=>p.available!==false&&['trucker','gloves'].includes(p.family))) {
     const n=normalizeItem(selected(product.id,2,product.family==='trucker'?hat:{color:'white'}));
     assert.equal(n.ok,true);
-    assert.equal(priceCart([n.item]).subtotalCents,product.family==='trucker'?10000:8000);
+    assert.equal(priceCart([n.item]).subtotalCents,12000);
     assert.equal(n.item.packSize,undefined);
   }
 });
@@ -68,7 +68,7 @@ test('Apple Gloves are white only, including stale black choices and the legacy 
       assert.equal(n.ok,true);
       assert.deepEqual(n.item.options,{color:'white'});
       assert.equal(n.item.productId,productId==='accessory-apple-gloves-black'?'accessory-gloves-white':productId);
-      assert.equal(priceCart([n.item]).subtotalCents,8000);
+      assert.equal(priceCart([n.item]).subtotalCents,12000);
       assert.doesNotMatch(describeItem(n.item).title,/Black/);
       assert.match(describeItem(n.item).spec.join(' '),/Color: white/);
     }
@@ -91,9 +91,9 @@ test('actual Netlify checkout charges single headwear and Daily Apple packs corr
   const items=[selected('accessory-headband-black',2,{color:'black',weight:'heavy'}),selected('accessory-skully-white',1,{color:'white',weight:'heavy'}),selected('daily-apple-3-pack',1,{size:'L',color:'white'}),selected('accessory-trucker-cherry',1,{style:'trucker',colors:{front:'#ffffff',brim:'#123456',mesh:'#ffffff'},picks:[]})];
   const result=await lab.checkout({items:items.map(item=>({...item,unitCents:1,packSize:99})),idempotencyKey:'accessory_pack_quote_20261116',origin:'https://fixture.invalid'});
   const {value:order}=await store.get('orders/'+result.orderId);
-  assert.equal(order.subtotalCents,30000);
+  assert.equal(order.subtotalCents,31000);
   assert.deepEqual(order.items.map(item=>({price:item.unitCents,quantity:item.quantity,units:item.units})),[
-    {price:7000,quantity:2,units:2},{price:6000,quantity:1,units:1},{price:5000,quantity:1,units:3},{price:5000,quantity:1,units:1}
+    {price:7000,quantity:2,units:2},{price:6000,quantity:1,units:1},{price:5000,quantity:1,units:3},{price:6000,quantity:1,units:1}
   ]);
   assert.deepEqual(order.reservation.needs.slots,{'studio:accessory-headband-black':2,'studio:accessory-skully-white':1,'studio:daily-apple-3-pack':1,'studio:accessory-trucker-cherry':1});
   assert.equal(order.payment.status,'pending');
@@ -106,7 +106,7 @@ test('checkout saves white gloves and uses the white inventory slot for a retire
   const lab=createLab({store,env,artworkPool:[]});
   const result=await lab.checkout({items:[selected('accessory-apple-gloves-black',2,{color:'black'})],idempotencyKey:'white_glove_checkout_20261117',origin:'https://fixture.invalid'});
   const {value:order}=await store.get('orders/'+result.orderId);
-  assert.equal(order.subtotalCents,8000);
+  assert.equal(order.subtotalCents,12000);
   assert.equal(order.items[0].productId,'accessory-gloves-white');
   assert.deepEqual(order.items[0].options,{color:'white'});
   assert.deepEqual(order.reservation.needs.slots,{'studio:accessory-gloves-white':2});

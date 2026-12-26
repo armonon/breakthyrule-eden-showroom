@@ -1,8 +1,10 @@
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
 import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=fw27-1';
-import { createDiscoveryStage } from './discovery-stage.mjs?v=fw27-2';
+import { createDiscoveryStage } from './discovery-stage.mjs?v=metal-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
+import { secondPrintCents } from '/labkit/product-options.mjs';
+import { pickMetal, tintMetal, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=1';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
 import { newSeed, isSeed } from '/labkit/random.mjs';
 import { ARTWORK_POOL } from '/labkit/artwork-pool.mjs';
@@ -60,6 +62,12 @@ function generated({ sequence = 1, random = Math.random, garment = ['tee', 'tee'
 }
 function prepareDescriptor(descriptor) {
   if (descriptor.origin === 'generated') return descriptor;
+  // Belts and necklaces: silver three times in four, else one solid colour, which costs more and opens the page in that colour.
+  if (descriptor.category === 'belt' || descriptor.category === 'necklace') {
+    const metal = pickMetal(); if (metal === 'silver') return { ...descriptor, metal };
+    const priceCents = descriptor.priceCents + METAL_COLOR_ADD_CENTS;
+    return { ...descriptor, id: descriptor.id + ':' + metal, metal, priceCents, priceText: money(priceCents), href: descriptor.href + '&metal=' + metal };
+  }
   if (descriptor.renderKind === 'core') {
     const graphic = FW27_GRAPHICS[Math.floor(Math.random() * FW27_GRAPHICS.length)];
     return { ...descriptor, model: `fw27:${descriptor.garment}:${graphic}`, href: '/product?item=' + descriptor.sourceId + '&art=' + graphic };
@@ -68,7 +76,7 @@ function prepareDescriptor(descriptor) {
   if (descriptor.remade && Math.random() < .5) {
     const kind = ['tee', 'hoodie', 'crewneck'][Math.floor(Math.random() * 3)], own = /hoodie/i.test(descriptor.name) ? 'hoodie' : /crewneck/i.test(descriptor.name) ? 'crewneck' : / tee$/i.test(descriptor.name) ? 'tee' : null;
     if (kind !== own) {
-      const priceCents = OFFERINGS.canvas[kind].priceCents;
+      const priceCents = OFFERINGS.canvas[kind].priceCents + secondPrintCents(new URLSearchParams(descriptor.href.split('?')[1]).get('item'), kind, 'blank');
       return { ...descriptor, id: descriptor.id + ':' + kind, model: 'remade:' + descriptor.remade + ':' + kind, priceCents, priceText: money(priceCents), href: descriptor.href + '&g=' + kind,
         name: descriptor.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i, '') + ' ' + OFFERINGS.canvas[kind].name.replace('T-shirt', 'Tee') };
     }
@@ -150,7 +158,7 @@ async function show(item, { manual = false, append = true, historyTarget = null 
   $('discovery-loading').textContent = 'Loading…';
   section.querySelector('.discovery-details').setAttribute('aria-busy', 'true');
   try {
-    const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : undefined });
+    const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : item.metal ? root => tintMetal(null, root, item.metal, ['BTR_Strap']) : undefined });
     if (!ready || my !== revision || disposed) return false;
     current = item; elapsed = lastArt = 0;
     clearTimeout(retryTimer); retryTimer = 0; retryPending = false; firstLoadRetries = 0;
