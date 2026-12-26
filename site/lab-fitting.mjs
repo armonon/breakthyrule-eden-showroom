@@ -9,7 +9,7 @@
 // Built bodies are cached per character and shared by every room on the page.
 import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=16';
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
-import { clothOf, structure, strainOf } from './lab-cloth.mjs?v=1';
+import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
@@ -287,23 +287,14 @@ function skinMask(body) {
   }
   return body.mask = masks.length ? masks : null;
 }
-function maskUnderCloth(body, cloth, owner, legwearTop = null) {
-  const masks = skinMask(body); if (!masks) return;
+function maskUnderCloth(body, cloth, open, legwearTop = null, moving = null) {
+  // `moving` (kept between calls while the cloth moves): one part of the body a call, hair and face left for when it rests.
+  let masks = skinMask(body); if (!masks) return;
+  if (moving) { const parts = masks.filter(m => !m.discard || m.worn), k = moving.at = ((moving.at ?? -1) + 1) % parts.length; masks = [parts[k]]; if (!k) moving.grid = null; }
   const box = new T.Box3().setFromObject(cloth).expandByScalar(.03);
-  const cp = cloth.geometry.attributes.position.array, idx = cloth.geometry.index.array, cell = .03;
-  // The garment's real openings (neckline, hem, cuffs): edges used by one triangle, minus seams, where an edge of a
-  // different pattern piece lies within 2.5 cm.
-  const edges = new Map();
-  for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const k = a < b ? a + ':' + b : b + ':' + a; edges.set(k, (edges.get(k) || 0) + 1); }
-  const rim = new Set(); for (const [k, n] of edges) if (n === 1) for (const v of k.split(':')) rim.add(+v);
-  const grid = (list) => { const g = new Map(); for (const i of list) { const k = Math.floor(cp[i * 3] / cell) + ',' + Math.floor(cp[i * 3 + 1] / cell) + ',' + Math.floor(cp[i * 3 + 2] / cell); (g.get(k) || g.set(k, []).get(k)).push(i); } return g; };
-  const near = (g, x, y, z, r, test = () => true) => { const gx = Math.floor(x / cell), gy = Math.floor(y / cell), gz = Math.floor(z / cell), n = Math.ceil(r / cell); let best = Infinity;
-    for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) for (const i of g.get((gx + a) + ',' + (gy + b) + ',' + (gz + c)) || []) { if (!test(i)) continue; const d = (cp[i * 3] - x) ** 2 + (cp[i * 3 + 1] - y) ** 2 + (cp[i * 3 + 2] - z) ** 2; if (d < best) best = d; }
-    return Math.sqrt(best); };
-  const rimGrid = grid(rim), open = [...rim].filter(i => near(rimGrid, cp[i * 3], cp[i * 3 + 1], cp[i * 3 + 2], .025, j => owner[j] !== owner[i]) > .025);
-  const all = grid(Array.from({ length: cp.length / 3 }, (_, i) => i)), openGrid = grid(open);
-  const ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3(), probe = new T.Mesh(cloth.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
-  probe.matrixWorld.copy(cloth.matrixWorld);
+  // `open`: the particles on the garment's real openings (neckline, hem, cuffs), not on a seam.
+  const cp = cloth.geometry.attributes.position.array, grid = moving?.grid || clothGrid(cp, cloth.geometry.index.array, open), o = new T.Vector3(), d = new T.Vector3();
+  if (moving) moving.grid = grid;
   // The face is not masked like the rest: skin, brows and lashes in front of the ears (hairline to chin: 6–26 cm below
   // the crown, front half of the head) would show a hole for any stray hit. Only a face point the fabric actually lies
   // outside of (between it and the head's centre: a hood's rim across the brow) is tucked in.
@@ -312,13 +303,13 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
   const headX = hn ? hx / hn : 0, headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01;
   const headC = new T.Vector3(headX, headY, top - .12);
   const faceOut = [];
-  const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); const dist = d.length(); if (dist < 1e-4) return false; ray.set(headC, d.normalize()); ray.far = dist; return ray.intersectObject(probe, false).length > 0; };
+  const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); return d.lengthSq() > 1e-8 && grid.crosses(headC.x, headC.y, headC.z, x, y, z); };
   // The legwear's waistband rim, as its height in 48 directions round the body (open cloth edges within 20 cm of the
   // garment's top: the leg hems are lower).
   let rimAt = null;
   if (legwearTop != null && Number.isFinite(legwearTop)) {
     const bins = 48, sum = new Float32Array(bins), n = new Float32Array(bins), bin = (x, y) => ((Math.floor((Math.atan2(y - headY, x - headX) + Math.PI) / (2 * Math.PI) * bins) % bins) + bins) % bins;
-    for (const i of open) if (cp[i * 3 + 2] > legwearTop - .2) { const k = bin(cp[i * 3], cp[i * 3 + 1]); sum[k] += cp[i * 3 + 2]; n[k]++; }
+    for (let i = 0; i < open.length; i++) if (open[i] && cp[i * 3 + 2] > legwearTop - .2) { const k = bin(cp[i * 3], cp[i * 3 + 1]); sum[k] += cp[i * 3 + 2]; n[k]++; }
     if (n.some(Boolean)) {
       const rim = new Float32Array(bins);
       for (let k = 0; k < bins; k++) { let j = 0; while (!n[(k + j) % bins] && !n[(k - j + bins) % bins]) j++; const a = (k + j) % bins, b = (k - j + bins) % bins; rim[k] = n[a] ? sum[a] / n[a] : sum[b] / n[b]; }
@@ -326,43 +317,42 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
     }
   }
   for (const m of masks) {
-  const nrm = m.nrm;
-  m.hide.fill(0);
+  const nrm = m.nrm, was = m.was ||= new Float32Array(m.verts.length).fill(-1), sent = () => { let same = true; m.verts.forEach((v, k) => { if (was[k] !== m.hide[v]) { was[k] = m.hide[v]; same = false; } }); if (!same) m.mesh.geometry.attributes.labHide.needsUpdate = true; };
+  for (const v of m.verts) m.hide[v] = 0;
   // The starter top under legwear: cut along a smooth line 1.5 cm under the waistband's rim (a value that changes
   // smoothly from point to point, so the cut runs straight across its big triangles instead of zigzagging along them).
   if (m.worn && !m.lower && rimAt) {
     for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = Math.min(1, Math.max(0, .5 + (rimAt(x, y) - .015 - z) / .03)); }
-    m.mesh.geometry.attributes.labHide.needsUpdate = true; continue;
+    sent(); continue;
   }
   // Under a top the fitting trousers stay whole (the top hangs over them); they are hidden where covered under legwear
   // and dresses (legwearTop: the height above which they go entirely, Infinity for a dress).
-  if (m.lower && legwearTop == null) { m.mesh.geometry.attributes.labHide.needsUpdate = true; continue; }
+  if (m.lower && legwearTop == null) { sent(); continue; }
   for (const v of m.verts) {
     if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) { if (!m.discard && box.containsPoint(o.set(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) && pokedThrough(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) faceOut.push(v * 3, m.pos); continue; }
     const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; o.set(x, y, z); if (!box.containsPoint(o)) continue;
     // Skin close to the fabric and away from its openings is inside the garment (this catches small seam gaps).
-    if (near(all, x, y, z, .03) < .03 && near(openGrid, x, y, z, .045) > .045) { m.hide[v] = 1; continue; }
+    if (grid.near(x, y, z, .03) && !grid.near(x, y, z, .045, true)) { m.hide[v] = 1; continue; }
     // The fitting trousers under legwear, by a hem (not the waistband): a ray from just below a flared hem would find the hem and cut a hole
     // in the trousers that shows through below it. Elsewhere the ray still hides them where they push through the cloth.
-    if (m.lower && legwearTop != null && z < legwearTop - .12 && near(openGrid, x, y, z, .045) <= .045) continue;
+    if (m.lower && legwearTop != null && z < legwearTop - .12 && grid.near(x, y, z, .045, true)) continue;
     // Fabric just outside this skin (covering it), or just inside it (the skin has pushed through): hide the skin.
     d.set(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]).normalize();
-    ray.set(o, d); ray.far = .05; let hit = ray.intersectObject(probe, false).length > 0;
-    if (!hit) { ray.set(o, d.negate()); ray.far = .05; hit = ray.intersectObject(probe, false).length > 0; }
-    if (hit) m.hide[v] = 1;
+    if (grid.crosses(x - d.x * .05, y - d.y * .05, z - d.z * .05, x + d.x * .05, y + d.y * .05, z + d.z * .05)) m.hide[v] = 1;
   }
   // Legwear: the fitting trousers above the garment's waistband sit under the top; hide them so no band peeks out.
   if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop) m.hide[v] = 1;
   // Grow the sunk region by one ring of neighbours, so the edge of a covered patch never peeks out.
-  const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
+  const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const { hide } = m, grown = m.grown ||= new Uint8Array(hide.length); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (hide[a] || hide[b] || hide[c]) grown[a] = grown[b] = grown[c] = 1; } for (const v of m.verts) { if (grown[v] && !hide[v] && !isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) hide[v] = 1; grown[v] = 0; } }
   // Hair is drawn as many small strands: one partly covered would leave its uncovered end floating on the cloth, so a
   // strand with any covered point goes whole. Large pieces (a scalp cap joined to its strands) are left as they are.
   if (m.discard && idx) {
-    const n = m.hide.length, root = new Int32Array(n).map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
-    for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); if (a !== b) root[a] = b; const r = find(b); if (r !== c) root[c] = r; }
-    const size = new Int32Array(n), hit = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { const r = find(i); size[r]++; if (m.hide[i]) hit[r] = 1; }
-    for (let i = 0; i < n; i++) { const r = find(i); if (hit[r] && size[r] < n * .04 && !m.hide[i]) m.hide[i] = 1; }
+    if (!m.strands) {
+      const n = m.hide.length, root = new Int32Array(n).map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+      for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); if (a !== b) root[a] = b; const r = find(b); if (r !== c) root[c] = r; }
+      const by = new Map(); for (const v of m.verts) { const r = find(v); (by.get(r) || by.set(r, []).get(r)).push(v); } m.strands = [...by.values()].filter(l => l.length < n * .04);
+    }
+    for (const l of m.strands) if (l.some(v => m.hide[v])) for (const v of l) m.hide[v] ||= 1;
   }
   // On the head, covered skin whose sunk place is still outside the fabric is cut out (labHide 2), and so are covered
   // ears (beside the face, brow to jaw height): their normals run along the ear, so sinking slides them sideways.
@@ -373,25 +363,25 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
     const nl = Math.hypot(m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]) || 1;
     if (pokedThrough(m.pos[v * 3] - m.nrm[v * 3] / nl * .025, m.pos[v * 3 + 1] - m.nrm[v * 3 + 1] / nl * .025, m.pos[v * 3 + 2] - m.nrm[v * 3 + 2] / nl * .025)) m.hide[v] = 2;
   }
-  m.mesh.geometry.attributes.labHide.needsUpdate = true;
+  sent();
   }
   // Face points the cloth has slipped inside of (a hood's rim across the brow): the face stays as built and the cloth
   // near them is moved out from the head's centre to 4 mm outside the skin.
-  if (faceOut.length) {
+  if (faceOut.length && !moving) {
     // The triangle the ray from the head's centre crosses has its three corners moved out (twice: a move can bring a
     // neighbouring triangle in front of another point).
     const pos = cloth.geometry.attributes.position, pull = (i, r) => { const dx = cp[i * 3] - headC.x, dy = cp[i * 3 + 1] - headC.y, dz = cp[i * 3 + 2] - headC.z, cr = Math.hypot(dx, dy, dz); if (cr >= r || cr < 1e-6) return; const k = r / cr; cp[i * 3] = headC.x + dx * k; cp[i * 3 + 1] = headC.y + dy * k; cp[i * 3 + 2] = headC.z + dz * k; };
     for (let pass = 0; pass < 2; pass++) {
       for (let k = 0; k < faceOut.length; k += 2) {
-        const P = faceOut[k + 1], i3 = faceOut[k]; o.set(P[i3], P[i3 + 1], P[i3 + 2]); d.copy(o).sub(headC); const dist = d.length(); ray.set(headC, d.normalize()); ray.far = dist;
-        for (const h of ray.intersectObject(probe, false)) for (const i of [h.face.a, h.face.b, h.face.c]) pull(i, dist + .004);
+        const P = faceOut[k + 1], i3 = faceOut[k]; o.set(P[i3], P[i3 + 1], P[i3 + 2]); d.copy(o).sub(headC); const dist = d.length(), hit = []; grid.crosses(headC.x, headC.y, headC.z, o.x, o.y, o.z, (a, b, c) => hit.push(a, b, c));
+        for (const i of hit) pull(i, dist + .004);
       }
       pos.needsUpdate = true; cloth.geometry.computeBoundingSphere();
     }
     cloth.geometry.computeVertexNormals();
   }
 }
-function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.mesh.geometry.attributes.labHide.needsUpdate = true; } }
+function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.was = null; m.mesh.geometry.attributes.labHide.needsUpdate = true; } }
 
 /**
  * Fit: room in the body of a top on top of Form's close-cut block (about 5 cm round the chest). Millimetres added at
@@ -843,7 +833,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   /** What a frame from the thread (or a kept drape) changes on the drawn garment. */
   function wear(h, outward) { h.geo.attributes.position.needsUpdate = h.geo.attributes.normal.needsUpdate = true; h.geo.boundingBox = h.geo.boundingSphere = null; outward.forEach((o, k) => { h.mats[k].userData.outward.value = o; }); }
-  const mask = h => { if (h.body.kind !== 'real' && !h.body.pairs) return; const at = performance.now(); try { maskUnderCloth(h.body, h.mesh, h.owner, h.legwearTop()); } catch (err) { console.warn('Lab skin mask:', err); } st.maskAt = performance.now(); st.maskMs = st.maskAt - at; };
+  const mask = (h, moving = null) => { if (h.body.kind !== 'real' && !h.body.pairs) return; const at = performance.now(); try { maskUnderCloth(h.body, h.mesh, h.open ||= openEdges(h.cloth), h.legwearTop(), moving); } catch (err) { console.warn('Lab skin mask:', err); } st.maskAt = performance.now(); st.maskMs = st.maskAt - at; };
   /** The cloth has come to rest. */
   function settledNow(h) { st.solving = false; progress(null); mask(h); if (fitMap) applyFitMap(); frameGarment(); onStatus('Draped. Drag to turn it.'); render(); dropStill(); onDraped(); }
   const thread = clothThread(m => {
@@ -859,15 +849,17 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (reduced && m.stage === 'morph') { progress(m.share); return back(); }
     if (h === st.next) { h.show(); h.held = true; if (m.stage === 'morph') onStatus('Settling onto your model…'); st.next = null; if (fitMap) applyFitMap(); frameGarment(); }
     if (st.hung !== h) return back();
+    const at = performance.now();
     h.geo.attributes.position.array.set(m.pos); h.geo.attributes.normal.array.set(m.nrm); wear(h, m.outward);
     if (st.simPositions?.length === m.sim.length) st.simPositions.set(m.sim); else st.simPositions = m.sim.slice();
     if (m.material) { h.cloth.material.set(m.material); h.shaped = true; }
     st.frames = (st.frames || 0) + 1; st.stepMs = m.ms; if (st.frames % 20 === 0) frameGarment();
     if (st.solving && h.run === st.run) progress(m.share < 1 ? m.share : null);
     if (fitMap && !m.done) strainColors();
+    st.wearMs = performance.now() - at;
     if (m.done) { if (!h.shaped && h.run === st.run && h.fabric === room.project?.fabric) remember(h.key, st.simPositions); if (h.run === st.run) settledNow(h); else mask(h); }
-    // Skin the cloth has just left or covered, a few times a second while it moves.
-    else if (m.stage === 'live' && performance.now() - st.maskAt > Math.max(250, st.maskMs * 12)) mask(h);
+    // Skin the cloth has just left or covered, a part of the body at a time while it moves.
+    else if (m.stage === 'live' && st.frames % 3 === 0 && performance.now() - st.maskAt > st.maskMs * 6) mask(h, h.moving ||= {});
     render(); requestAnimationFrame(back);
   });
   /** `project` as it is this moment in a drag, `id` the piece being reshaped: the hanging cloth follows. */
@@ -884,7 +876,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   return Object.assign(room, {
     /** For fit checks (site/lab-fitcheck.mjs): the live renderer, scene, camera and cloth. */
-    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: st.solving, st }),
+    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: st.solving, st, mask: () => st.hung && mask(st.hung) }),
     prepareBody, drape: (project, options) => { st.asked = null; return drape(project, options); }, render, live,
     /** The hanging garment is made of `fabric` from now on: it moves at once (drape follows with the new cut). */
     refabric(fabric) { const h = st.hung; if (h?.held) { h.fabric = fabric; thread.send({ type: 'fabric', run: h.run, fabric }); } },

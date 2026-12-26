@@ -266,3 +266,51 @@ export function strainOf(cloth, positions, fabric) {
   for (let i = 0; i < all; i++) sum[i] = weight[i] ? sum[i] / weight[i] : 0;
   return sum;
 }
+
+/**
+ * The drawn cloth in a grid, for asking what lies near a point or across a short line (which skin is covered). `points`
+ * may name a part of its particles: `open`, those on an edge that is not sewn (hems, necklines, cuffs).
+ */
+export function clothGrid(P, index, open, cell = .03) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], count = P.length / 3; for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < lo[k]) lo[k] = P[i]; if (P[i] > hi[k]) hi[k] = P[i]; }
+  const dims = lo.map((v, k) => Math.max(1, Math.min(200, Math.floor((hi[k] - v) / cell) + 1))), [nx, ny, nz] = dims, at = (v, k) => Math.max(0, Math.min(dims[k] - 1, Math.floor((v - lo[k]) / cell)));
+  // Each cell's list sits in one array, one cell after another.
+  const lists = (n, each) => { const start = new Int32Array(nx * ny * nz + 1); for (let i = 0; i < n; i++) each(i, c => start[c + 1]++); for (let c = 1; c < start.length; c++) start[c] += start[c - 1]; const items = new Int32Array(start[start.length - 1]), fill = start.slice(); for (let i = 0; i < n; i++) each(i, c => { items[fill[c]++] = i; }); return { start, items }; };
+  const cellOf = i => at(P[i * 3], 0) + nx * (at(P[i * 3 + 1], 1) + ny * at(P[i * 3 + 2], 2));
+  const points = lists(count, (i, put) => put(cellOf(i))), rims = lists(count, (i, put) => { if (open[i]) put(cellOf(i)); });
+  const tris = lists(index.length / 3, (t, put) => {
+    const a = index[t * 3] * 3, b = index[t * 3 + 1] * 3, c = index[t * 3 + 2] * 3, r = [0, 1, 2].map(k => [at(Math.min(P[a + k], P[b + k], P[c + k]), k), at(Math.max(P[a + k], P[b + k], P[c + k]), k)]);
+    for (let z = r[2][0]; z <= r[2][1]; z++) for (let y = r[1][0]; y <= r[1][1]; y++) for (let x = r[0][0]; x <= r[0][1]; x++) put(x + nx * (y + ny * z));
+  });
+  const outside = (x0, x1, k) => x1 < lo[k] || x0 > hi[k];
+  return {
+    /** Whether a particle (`rim`: of an open edge) lies within r of a point. */
+    near(x, y, z, r, rim = false) {
+      if (outside(x - r, x + r, 0) || outside(y - r, y + r, 1) || outside(z - r, z + r, 2)) return false; const { start, items } = rim ? rims : points, r2 = r * r;
+      for (let k = at(z - r, 2); k <= at(z + r, 2); k++) for (let j = at(y - r, 1); j <= at(y + r, 1); j++) for (let i = at(x - r, 0); i <= at(x + r, 0); i++) { const c = i + nx * (j + ny * k); for (let q = start[c]; q < start[c + 1]; q++) { const v = items[q] * 3; if ((P[v] - x) ** 2 + (P[v + 1] - y) ** 2 + (P[v + 2] - z) ** 2 < r2) return true; } }
+      return false;
+    },
+    /** Whether the cloth crosses the line from a to b; with `hit`, called for every triangle that does. */
+    crosses(ax, ay, az, bx, by, bz, hit = null) {
+      const dx = bx - ax, dy = by - ay, dz = bz - az; let any = false;
+      if (outside(Math.min(ax, bx), Math.max(ax, bx), 0) || outside(Math.min(ay, by), Math.max(ay, by), 1) || outside(Math.min(az, bz), Math.max(az, bz), 2)) return false;
+      const { start, items } = tris;
+      for (let k = at(Math.min(az, bz), 2); k <= at(Math.max(az, bz), 2); k++) for (let j = at(Math.min(ay, by), 1); j <= at(Math.max(ay, by), 1); j++) for (let i = at(Math.min(ax, bx), 0); i <= at(Math.max(ax, bx), 0); i++) {
+        const c = i + nx * (j + ny * k);
+        for (let q = start[c]; q < start[c + 1]; q++) {
+          const t = items[q] * 3, a = index[t] * 3, b = index[t + 1] * 3, e = index[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[e] - P[a], vy = P[e + 1] - P[a + 1], vz = P[e + 2] - P[a + 2];
+          const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, det = ux * px + uy * py + uz * pz; if (Math.abs(det) < 1e-14) continue;
+          const sx = ax - P[a], sy = ay - P[a + 1], sz = az - P[a + 2], u = (sx * px + sy * py + sz * pz) / det; if (u < 0 || u > 1) continue;
+          const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det; if (v < 0 || u + v > 1) continue;
+          const w = (vx * qx + vy * qy + vz * qz) / det; if (w < 0 || w > 1) continue; if (!hit) return true; any = true; hit(index[t], index[t + 1], index[t + 2]);
+        }
+      }
+      return any;
+    }
+  };
+}
+/** Which particles lie on an edge that is not sewn to anything. */
+export function openEdges(cloth) {
+  const T = cloth.triangles, n = cloth.positions.length / 3, rep = leaders(n, cloth.pairs), once = new Map(); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = rep[T[t + k]], b = rep[T[t + (k + 1) % 3]], key = Math.min(a, b) * n + Math.max(a, b); once.set(key, (once.get(key) || 0) + 1); }
+  const rim = new Uint8Array(n), out = new Uint8Array(n); for (const [key, c] of once) if (c === 1) { rim[key % n] = 1; rim[Math.floor(key / n)] = 1; } for (let i = 0; i < n; i++) out[i] = rim[rep[i]]; return out;
+}

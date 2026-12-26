@@ -21,7 +21,7 @@ const ease = t => t * t * (3 - 2 * t);
 
 /** `post(message, transfer)` answers the page; `later(fn)` runs fn after waiting messages have been heard. */
 export function createLiveCloth(post, later, { js = false, now = () => performance.now() } = {}) {
-  const fields = new Map(); let K = null, G = null, job = null, look = null, queue = Promise.resolve(), busy = false, spare = [], waiting = false;
+  const fields = new Map(); let K = null, G = null, job = null, look = null, queue = Promise.resolve(), busy = false, spare = [], waiting = 0; // frames on their way to the screen: two at most
   const load = key => { const f = fields.get(key); if (!f) throw new Error('The body is missing'); fields.delete(key); fields.set(key, f); return f; };
   async function cut(m) {
     K ||= await makeKernel({ js });
@@ -33,7 +33,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     J.dress = start === 'dress' ? DRESS : 0; J.morph = start === 'dress' && fit ? MORPH : 0;
     garment.cling(start !== 'dress'); garment.body(J.fit || J.body);
     if (start !== 'dress') settleIn(garment, J);
-    G = garment; job = J; look = makeLook(cloth, garment.s, m.lift); waiting = false; spare = [];
+    G = garment; job = J; look = makeLook(cloth, garment.s, m.lift); waiting = 0; spare = [];
     if (J.idle) post({ type: 'ready', run: J.run }); else run();
   }
   /** The garment is on its wearer: a top hangs from the shoulders by its own weight, legwear stays held at the waist. */
@@ -58,7 +58,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     const sim = spare.pop() || new Float32Array(G.s.all * 3), pos = spare.pop() || new Float32Array(G.s.all * 3), nrm = spare.pop() || new Float32Array(G.s.all * 3);
     G.out(sim); const { outward } = look(sim, pos, nrm), out = { type: 'frame', run: J.run, stage, share: Math.min(1, J.frame / (J.dress + J.morph + (J.dress ? 40 : 20))), sim, pos, nrm, outward: outward.slice(), done, ms }, move = [sim.buffer, pos.buffer, nrm.buffer];
     if (J.material) { out.material = G.cloth.material.slice(); move.push(out.material.buffer); J.material = false; }
-    waiting = true; post(out, move);
+    waiting++; post(out, move);
   }
   function run() { if (busy) return; busy = true; later(turn); }
   function turn() {
@@ -69,7 +69,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
       do { stage = advance(J); steps++; } while (now() - from < (stage === 'dress' ? 40 : 9) && J.frame < most && J.still < STILL && (stage === 'dress' || steps < 3));
       const done = J.frame >= most || (J.still >= STILL && J.frame > J.dress + J.morph + 12);
       if (stage === 'dress' && !done) post({ type: 'stage', run: J.run, stage, share: J.frame / (J.dress + J.morph + 40) });
-      else if (!waiting || done) send(J, stage, done, (now() - from) / steps);
+      else if (waiting < 2 || done) send(J, stage, done, (now() - from) / steps);
       if (done) { J.idle = true; J.live = false; return; }
     } catch (error) { J.idle = true; post({ type: 'failed', run: J.run, error: String(error?.message || error) }); return; }
     run();
@@ -79,7 +79,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
   return m => {
     if (m.type === 'field') { fields.set(m.key, m.field); while (fields.size > KEEP) fields.delete(fields.keys().next().value); }
     else if (m.type === 'cut') queue = queue.then(() => cut(m)).catch(error => { console.warn('Lab cloth:', error); post({ type: 'failed', run: m.run, error: String(error?.message || error) }); });
-    else if (m.type === 'back') { waiting = false; if (spare.length < 6) spare.push(...m.buffers.filter(b => b.length === (G?.s.all || 0) * 3)); }
+    else if (m.type === 'back') { waiting = Math.max(0, waiting - 1); if (spare.length < 6) spare.push(...m.buffers.filter(b => b.length === (G?.s.all || 0) * 3)); }
     else if (m.type === 'stop') { queue = queue.then(() => { if (job) job.idle = true; }); }
     else queue = queue.then(() => {
       const J = job; if (!J || J.run !== m.run) return;
