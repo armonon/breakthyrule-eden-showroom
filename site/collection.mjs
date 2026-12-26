@@ -1,11 +1,11 @@
 // The Collection tab of archive.html: what you are reading now (from any shelf: our books, outside texts, scans, PDFs),
 // the books you starred with your place in them, your own shelves, and keeping it all on another device
 // (site/reading-sync.mjs). Cards are the page's own (window.btrArchive.card); everything kept is site/reading-store.mjs.
-import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rrdf22c36e7e';
-import { books, hint } from '/site/reading-data.mjs?v=rrdf22c36e7e';
-import * as store from '/site/reading-store.mjs?v=rrdf22c36e7e';
-import { openFromPage } from '/site/reader.mjs?v=rrdf22c36e7e';
-import * as sync from '/site/reading-sync.mjs?v=rrdf22c36e7e';
+import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rre1f452d14b';
+import { books, hint } from '/site/reading-data.mjs?v=rre1f452d14b';
+import * as store from '/site/reading-store.mjs?v=rre1f452d14b';
+import { openFromPage } from '/site/reader.mjs?v=rre1f452d14b';
+import * as sync from '/site/reading-sync.mjs?v=rre1f452d14b';
 
 const $ = id => document.getElementById(id);
 let list = [], pick = 'all', order = 'new', drawn = '';
@@ -75,6 +75,15 @@ export function openSync() {
   draw(); open();
 }
 
+// Nothing saved yet: the reader's own bookcase, with the one book it comes with, and two ways to find the next.
+let own = null;
+function emptyShelf() {
+  const box = h('section', { className: 'rr-own', ariaLabel: 'Your shelf' }), ways = h('div', { className: 'rr-sync-actions' }, button('Browse the subjects', { className: 'rr-btn rr-btn-solid', onclick: () => window.btrArchive.show('library') }), button('Surprise me', { icon: 'dice', className: 'rr-btn', onclick: () => { window.btrArchive.show('library'); window.btrArchive.randomSubject(); } }));
+  if (own) box.append(own.host, ways); // kept as it stands when the rest of the tab is drawn again
+  else { box.append(ways); import('/site/reading-room.mjs?v=rre1f452d14b').then(room => { if (own || !box.isConnected) return; own = room.ownShelf(); box.prepend(own.host); }).catch(() => {}); }
+  return box;
+}
+export const ownState = () => own?.state() || null;
 function draw() {
   const mount = $('collection');
   if (!mount || $('panel-saved').hidden || !window.btrBooks || !window.btrArchive?.card) return;
@@ -90,7 +99,7 @@ function draw() {
   const shown = matches(pick);
   if (order === 'title') shown.sort((a, b) => a.star.title.localeCompare(b.star.title)); else if (order === 'read') shown.sort((a, b) => (b.at?.at || 0) - (a.at?.at || 0));
   const sort = h('select', { id: 'collection-sort', onchange: () => { order = sort.value; draw(); } }, ...[['new', 'Newest saved'], ['read', 'Last read'], ['title', 'Title A–Z']].map(([value, textContent]) => h('option', { value, textContent, selected: value === order })));
-  mount.replaceChildren(
+  mount.replaceChildren(...[
     h('div', { className: 'library-section-head' }, h('div', {}, h('h2', { id: 'collection-title', textContent: 'Your collection' }), h('p', { textContent: stars.length ? `${plural(stars.length, 'book')} saved. Open one and you are back where you stopped.` : 'Books you star are kept here, with your place in them.' })),
       h('div', { className: 'rr-col-actions' }, button(sync.state().on ? 'On your devices' : 'Use on another device', { icon: sync.state().on ? 'check' : 'share', className: 'rr-btn', onclick: openSync }), button('Reader’s card', { icon: 'card', className: 'rr-btn', onclick: () => window.btrReading?.card() }))),
     ...(going.length ? [h('h3', { className: 'rr-h', textContent: 'Continue reading' }), readingRow(going)] : []),
@@ -99,8 +108,8 @@ function draw() {
       const card = window.btrArchive.card(star);
       card.append(h('div', { className: 'rr-col-foot' }, at ? h('span', { className: 'rr-col-place' }, h('span', { textContent: at.fin ? 'Finished' : `${at.where} · ${Math.max(1, Math.round(at.part * 100))}%` }), h('span', { className: 'rr-meter', ariaHidden: 'true' }, h('i', { style: `width:${Math.max(3, Math.round(at.part * 100))}%` }))) : h('span', { textContent: 'Not started' }), button(star.shelf || 'Add to a shelf', { className: 'rr-col-shelf', title: 'Put this book on one of your shelves', onclick: () => shelfMenu(star) })));
       return card;
-    })) : h('div', { className: 'rr-col-empty' }, h('h3', { textContent: 'Nothing saved yet' }), h('p', { textContent: 'Press the star on any book. Here are three ways to find a first one.' }),
-      h('div', { className: 'rr-sync-actions' }, button('Browse the subjects', { className: 'rr-btn rr-btn-solid', onclick: () => window.btrArchive.show('library') }), button('Surprise me with a subject', { icon: 'dice', className: 'rr-btn', onclick: () => { window.btrArchive.show('library'); window.btrArchive.randomSubject(); } }), button('Open a whole book', { icon: 'book', className: 'rr-btn', onclick: () => window.btrArchive.show('read') }))));
+    })) : emptyShelf()].filter(Boolean));
+  if (stars.length && own) { own.dispose(); own = null; }
   if (focused) mount.querySelector(`[data-pick="${CSS.escape(focused)}"]`)?.focus();
 }
 for (const name of ['btr:reading-view', 'btr:reading-change', 'btr:reader-closed', 'btr:books-ready', 'btr:reading-sync']) document.addEventListener(name, () => draw());

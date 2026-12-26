@@ -3,10 +3,11 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrdf22c36e7e';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrdf22c36e7e';
-import * as store from '/site/reading-store.mjs?v=rrdf22c36e7e';
-import { openFromPage } from '/site/reader.mjs?v=rrdf22c36e7e';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rre1f452d14b';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rre1f452d14b';
+import * as store from '/site/reading-store.mjs?v=rre1f452d14b';
+import { openFromPage } from '/site/reader.mjs?v=rre1f452d14b';
+import { createPageBook } from '/site/page-book.mjs?v=rre1f452d14b';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -57,7 +58,7 @@ export function starControl(record, { label = false } = {}) {
 document.addEventListener('btr:reading-change', () => { for (const control of document.querySelectorAll('.rr-star[data-star-key]')) paintStar(control); });
 
 // ---------- the viewer ----------
-let view = null;
+let view = null, pagesNow = null;
 function closeView() { if (view?.open) view.close(); }
 function frame(src, title) {
   const wait = h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' });
@@ -67,80 +68,57 @@ function frame(src, title) {
   setTimeout(() => wait.remove(), 9000);
   return [wait, element];
 }
-// The scanned pages of an Internet Archive book, drawn here from the Archive's own page images: one long column to
-// scroll, each page fetched as it nears the screen. scanInfo says how many pages there are and whether the scan is a
-// lending copy (no open images).
+// The scanned pages of an Internet Archive book, from the Archive's own page images. scanInfo says how many pages there
+// are and whether the scan is a lending copy (no open images).
+const scansKnown = new Map();
 async function scanInfo(id) {
+  if (scansKnown.has(id)) return scansKnown.get(id);
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch('https://archive.org/metadata/' + encodeURIComponent(id) + '/metadata', { signal: controller.signal });
     const about = (await response.json()).result || {};
-    return { pages: Math.max(0, Math.min(3000, Number(about.imagecount) || 0)), lending: String(about['access-restricted-item']) === 'true' };
+    const info = { pages: Math.max(0, Math.min(3000, Number(about.imagecount) || 0)), lending: String(about['access-restricted-item']) === 'true' };
+    if (info.pages) scansKnown.set(id, info); return info;
   } catch { return { pages: 0, lending: false, failed: true }; } finally { clearTimeout(timer); }
 }
-// `draw(sheet, i)` puts page i on its sheet; `clear(sheet)`, where given, takes it off again far from the screen.
-function pageColumn({ count, title, tools, place, record, draw, clear }) {
-  const had = store.scan(place), asked = record.page > 0 && record.page <= count ? record.page : 0, from = asked || (had && !had.fin && had.p > 1 && had.p <= count ? had.p : 1);
-  const field = h('input', { type: 'number', min: 1, max: count, value: from, className: 'bkv-page-n', inputMode: 'numeric', ariaLabel: `Page, of ${count}` });
-  const column = h('div', { className: 'bkv-pages', tabIndex: 0, role: 'region', ariaLabel: title + ', scanned pages' });
-  const sheets = Array.from({ length: count }, (_, i) => h('figure', { className: 'bkv-page', data: { n: i + 1 } }));
-  column.append(...sheets);
-  // fetch a page a little before it is seen; the page nearest the top is the page you are on, and is remembered
-  let saver = 0, settled = false;
-  const at = n => { field.value = n; clearTimeout(saver); saver = setTimeout(() => { if (settled) store.setScan(place, Number(n), count, record); }, 900); };
-  const load = new IntersectionObserver(entries => { for (const entry of entries) { const i = Number(entry.target.dataset.n) - 1; if (entry.isIntersecting) { if (!entry.target.dataset.on) { entry.target.dataset.on = '1'; draw(entry.target, i); } if (!clear) load.unobserve(entry.target); } else if (clear && entry.target.dataset.on) { delete entry.target.dataset.on; clear(entry.target); } } }, { root: column, rootMargin: '150% 0px' });
-  const seen = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting && document.activeElement !== field) at(entry.target.dataset.n); }, { root: column, rootMargin: '-10% 0px -80% 0px' });
-  const go = n => { const sheet = sheets[Math.max(1, Math.min(count, Math.round(n) || 1)) - 1]; column.scrollTop = sheet.offsetTop - 8; at(sheet.dataset.n); };
-  requestAnimationFrame(() => { if (from > 1) { go(from); if (!asked) toast(`Back on page ${from}.`, { action: 'Start again', onAction: () => go(1) }); } settled = true; for (const sheet of sheets) { load.observe(sheet); seen.observe(sheet); } });
-  field.onchange = () => go(Number(field.value));
-  field.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); go(Number(field.value)); column.focus(); } };
-  column.addEventListener('keydown', event => { const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (step && !event.altKey && !event.metaKey) { event.preventDefault(); go(Number(field.value) + step); } });
-  let zoom = 1;
-  const size = step => { zoom = Math.max(.6, Math.min(2.2, zoom + step)); const n = Number(field.value); column.style.setProperty('--z', zoom); go(n); };
-  tools.prepend(h('div', { className: 'bkv-pager' },
-    h('label', {}, h('span', { textContent: 'Page ' }), field, h('span', { textContent: ' of ' + count })),
-    count > 2 && h('button', { type: 'button', className: 'bkv-btn bkv-random', ariaLabel: 'Random page', title: 'A random page', onclick: () => { let n = 1 + Math.floor(Math.random() * (count - 1)); if (n >= Number(field.value)) n++; go(n); } }, icon('dice', 17)),
-    h('button', { type: 'button', className: 'bkv-btn bkv-zoom', ariaLabel: 'Smaller pages', title: 'Smaller pages', textContent: 'A−', onclick: () => size(-.2) }), h('button', { type: 'button', className: 'bkv-btn bkv-zoom', ariaLabel: 'Larger pages', title: 'Larger pages', textContent: 'A+', onclick: () => size(.2) })));
-  return column;
+// Every one of these gives the page book (site/page-book.mjs) one page at a time: page(i, px) -> { url, ratio?, free? }.
+const picture = src => new Promise((ok, no) => { const image = new Image(); image.decoding = 'async'; image.onload = () => ok({ url: src, ratio: image.naturalWidth / image.naturalHeight }); image.onerror = no; image.src = src; });
+// The Archive's page image first; the same page through our own site (netlify/functions/book-page.mjs), for networks that
+// cannot reach the Archive's image servers; then its IIIF copy. One that is slow to answer is not waited for: the next
+// is asked as well and whichever comes first is shown (and asked first from then on).
+let bestSource = 0;
+const titleOf = id => fetch('/api/book-page?title=1&ia=' + encodeURIComponent(id), { signal: AbortSignal.timeout(6000) }).then(answer => answer.ok ? answer.json() : {}).then(about => Number(about.title) || 0).catch(() => 0);
+function scanPages(id) {
+  const name = encodeURIComponent(id);
+  return (i, px) => new Promise((ok, no) => {
+    const wide = Math.max(600, Math.min(1600, Math.ceil(px / 200) * 200)), sources = [`https://archive.org/download/${name}/page/n${i}_w${wide}.jpg`, `/api/book-page?ia=${name}&n=${i}&w=${wide}`, `https://iiif.archive.org/iiif/${name}$${i}/full/${wide},/0/default.jpg`];
+    const first = bestSource; let asked = 0, lost = 0, done = false, timer = 0;
+    const ask = () => { clearTimeout(timer); if (done || asked >= sources.length) return; const turn = (first + asked++) % sources.length; timer = setTimeout(ask, 3500); picture(sources[turn]).then(made => { if (done) return; done = true; clearTimeout(timer); bestSource = turn; ok(made); }, () => { if (done) return; if (++lost === sources.length) { clearTimeout(timer); no(new Error('page')); } else ask(); }); };
+    ask(); setTimeout(() => { if (!done) { done = true; no(new Error('page')); } }, 30000);
+  });
 }
-// The Archive's page image first; then the same page through our own site (netlify/functions/book-page.mjs), for
-// networks that cannot reach the Archive's image servers; then its IIIF copy.
-function scanColumn(id, count, title, tools, record) {
-  const wide = Math.min(1400, Math.round(Math.min(innerWidth, 1000) * Math.min(2, devicePixelRatio || 1) / 200) * 200) || 800, name = encodeURIComponent(id);
-  let best = 0;
-  return pageColumn({ count, title, tools, record, place: id, draw(sheet, i) {
-    const sources = [`https://archive.org/download/${name}/page/n${i}_w${wide}.jpg`, `/api/book-page?ia=${name}&n=${i}&w=${wide}`, `https://iiif.archive.org/iiif/${name}$${i}/full/${wide},/0/default.jpg`];
-    let turn = best, tried = 0, timer = 0;
-    const image = h('img', { alt: `Page ${i + 1} of ${title}`, decoding: 'async' });
-    const next = () => { clearTimeout(timer); if (++tried >= sources.length) { const again = button('Try again', { className: 'bkv-btn', onclick: () => { sheet.replaceChildren(image); tried = 0; ask(); } }); sheet.replaceChildren(h('p', { className: 'bkv-page-miss' }, `Page ${i + 1} could not be fetched.`, again)); return; } turn = (turn + 1) % sources.length; ask(); };
-    const ask = () => { clearTimeout(timer); timer = setTimeout(next, 15000); image.src = sources[turn]; };
-    image.onload = () => { clearTimeout(timer); best = turn; sheet.classList.add('is-in'); };
-    image.onerror = next;
-    sheet.append(image); ask();
-  } });
-}
-// A PDF, drawn page by page with PDF.js (site/vendor/pdfjs, fetched only here): phones show at most the first page of a
-// PDF in a frame. Pages are cleared again when they are far away, as each is a large canvas.
+// A PDF of the shelf whose pages are ready-made pictures (books.js `pages`, made by tools/site/build-pdf-pages.py).
+const fileOf = url => { try { return decodeURIComponent(url.split(/[?#]/)[0].split('/').at(-1)); } catch { return ''; } };
+const readyPages = url => (window.showroomBooks || []).find(item => item.pages && item.file === fileOf(url))?.pages;
+// Any other PDF, drawn page by page with PDF.js (site/vendor/pdfjs, fetched only then). Only the parts a page needs are
+// fetched: `disableStream` matters, without it the whole file (up to 74 MB) came down before anything was shown.
 let pdfjs = null;
-async function pdfColumn(url, title, tools, record, box) {
-  pdfjs ||= import('/site/vendor/pdfjs/pdf.min.mjs').then(lib => { lib.GlobalWorkerOptions.workerSrc = '/site/vendor/pdfjs/pdf.worker.min.mjs'; return lib; }).catch(error => { pdfjs = null; throw error; });
-  const task = (await pdfjs).getDocument({ url, disableAutoFetch: true, rangeChunkSize: 262144, isEvalSupported: false }), doc = await task.promise;
+const loadPdfjs = () => pdfjs ||= import('/site/vendor/pdfjs/pdf.min.mjs').then(lib => { lib.GlobalWorkerOptions.workerSrc = '/site/vendor/pdfjs/pdf.worker.min.mjs'; return lib; }).catch(error => { pdfjs = null; throw error; });
+async function pdfPages(url, box) {
+  const task = (await loadPdfjs()).getDocument({ url, disableAutoFetch: true, disableStream: true, rangeChunkSize: 131072, isEvalSupported: false }), doc = await task.promise;
+  if (!box.open) { task.destroy(); throw new Error('closed'); }
   box.addEventListener('close', () => task.destroy(), { once: true });
-  const first = (await doc.getPage(1)).getViewport({ scale: 1 }), jobs = new Map();
-  const column = pageColumn({ count: doc.numPages, title, tools, record, place: url.split('/').at(-1), async draw(sheet, i) {
-    try {
-      const page = await doc.getPage(i + 1), size = page.getViewport({ scale: 1 }), wide = Math.min(1600, sheet.clientWidth * Math.min(2, devicePixelRatio || 1)), look = page.getViewport({ scale: wide / size.width });
-      if (!sheet.dataset.on) return;
-      const canvas = h('canvas', { width: Math.round(look.width), height: Math.round(look.height), role: 'img', ariaLabel: `Page ${i + 1} of ${title}` });
-      const job = page.render({ canvasContext: canvas.getContext('2d'), viewport: look }); jobs.set(sheet, job);
-      await job.promise;
-      if (!sheet.dataset.on) return;
-      sheet.style.aspectRatio = `${size.width}/${size.height}`; sheet.replaceChildren(canvas); sheet.classList.add('is-in');
-    } catch (error) { if (error?.name !== 'RenderingCancelledException' && sheet.dataset.on) sheet.replaceChildren(h('p', { className: 'bkv-page-miss', textContent: `Page ${i + 1} could not be drawn.` })); }
-  }, clear(sheet) { jobs.get(sheet)?.cancel(); jobs.delete(sheet); for (const canvas of sheet.querySelectorAll('canvas')) canvas.width = canvas.height = 0; sheet.replaceChildren(); sheet.classList.remove('is-in'); } });
-  column.style.setProperty('--page', `${first.width}/${first.height}`);
-  return column;
+  const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+  return { count: doc.numPages, ratio: first.width / first.height, page: async (i, px) => {
+    const page = await doc.getPage(i + 1), size = page.getViewport({ scale: 1 }), look = page.getViewport({ scale: Math.min(1800, Math.max(700, px)) / size.width });
+    const canvas = h('canvas', { width: Math.round(look.width), height: Math.round(look.height) }), pen = canvas.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: pen, viewport: look }).promise; page.cleanup();
+    const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .9)); canvas.width = canvas.height = 0; const src = URL.createObjectURL(blob);
+    return { url: src, ratio: size.width / size.height, free: () => URL.revokeObjectURL(src) };
+  } };
 }
+// Called when somebody has a PDF in hand (its card is up): what opening it needs is fetched ahead.
+export function warm(record) { const way = how(record); if (way.kind !== 'pdf') return; const ready = readyPages(way.url); if (ready) for (const n of [2, 3]) picture(`${ready.base}${n}.webp`).catch(() => {}); else loadPdfjs().catch(() => {}); }
 // The badge on a result: can this book be read here? Scans start as "Read here"; one question to the Internet Archive
 // for the whole page of results then marks the lending copies "Borrow only".
 const BADGES = { read: ['Read here', 'Opens in this page'], preview: ['Preview here', 'A partial preview opens in this page'], borrow: ['Borrow only', 'A lending copy: opening it looks for an open scan of the same book'], catalog: ['Catalogue only', 'No copy is linked: opening it looks for a free scan of the same book'] };
@@ -228,19 +206,23 @@ function openView(record, way) {
       h('div', { className: 'bkv-name' }, h('strong', { textContent: record.title }), record.author && h('span', { textContent: record.author })), tools),
     body);
   shut.onclick = () => box.close();
-  box.addEventListener('close', () => { box.remove(); document.documentElement.classList.remove('bkv-open'); if (view === box) view = null; if (back?.isConnected) back.focus({ preventScroll: true }); });
+  box.addEventListener('close', () => { if (pagesNow && box.contains(pagesNow.el)) { pagesNow.close(); pagesNow = null; } box.remove(); if (view === box) { view = null; document.documentElement.classList.remove('bkv-open'); } if (back?.isConnected) back.focus({ preventScroll: true }); });
   document.body.append(box);
   view = box;
   document.documentElement.classList.add('bkv-open');
   const outside = (href, label) => h('a', { className: 'bkv-btn bkv-out', href, target: '_blank', rel: 'noopener', title: label + ' (opens in a new tab)' }, h('span', { textContent: label }), icon('out', 14));
+  // the closed book lies on the desk at once; its cover opens when the first page is in
+  const lay = (at, place, cover) => { pagesNow?.close(); const made = pagesNow = createPageBook({ record: at, place, cover, tools }); body.replaceChildren(made.el); made.focus(); return made; };
   const show = now => {
     tools.replaceChildren(starControl(record, { label: true }));
     if (now.kind === 'ia') {
       tools.append(button('Read as text', { icon: 'book', className: 'bkv-btn bkv-solid', title: 'The same book as plain text in our reader: highlights, notes, read aloud', onclick: () => { hint(now.slug, record); box.close(); openFromPage(now.slug); } }));
-      body.replaceChildren(h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' }));
+      const made = lay({ ...record, url: 'https://archive.org/details/' + now.id }, now.id, false), page = scanPages(now.id);
+      const first = titleOf(now.id); // asked at the same moment as the page count
       scanInfo(now.id).then(async info => {
-        if (view !== box) return;
-        if (info.pages && !info.lending) { const column = scanColumn(now.id, info.pages, record.title, tools, { ...record, url: 'https://archive.org/details/' + now.id }); body.replaceChildren(column); column.focus({ preventScroll: true }); return; }
+        if (view !== box || pagesNow !== made) return;
+        if (info.pages && !info.lending) { made.open({ count: info.pages, page, first }); return; }
+        made.close(); pagesNow = null;
         const link = h('a', { className: 'bkv-btn bkv-out', href: 'https://archive.org/details/' + encodeURIComponent(now.id), target: '_blank', rel: 'noopener' }, h('span', { textContent: 'Borrow it at the Internet Archive' }), icon('out', 14));
         const status = h('p', { className: 'bkv-status', role: 'status', textContent: info.lending ? 'This scan is a lending copy: its pages open only after borrowing it at the Internet Archive. Looking for an open copy to read here…' : 'The pages of this scan could not be fetched. Looking for another copy…' });
         const go = h('p', { className: 'bkv-card-go' });
@@ -259,12 +241,13 @@ function openView(record, way) {
     } else if (now.kind === 'pdf') {
       const url = ownPdf(now.url);
       tools.append(outside(now.url, 'PDF'));
-      body.replaceChildren(h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' }));
-      pdfColumn(url, record.title, tools, record, box).then(column => { if (view === box) { body.replaceChildren(column); column.focus({ preventScroll: true }); } })
-        .catch(() => { if (view === box) body.replaceChildren(...frame(now.url + '#view=FitH', record.title)); });
+      const ready = readyPages(now.url), made = lay(record, now.url.split('/').at(-1), Boolean(record.cover)), first = record.cover ? 1 : 0; // the cover is the first page: a new reader lands on the next one
+      if (ready) made.open({ count: ready.count, ratio: ready.ratio, first, page: i => picture(`${ready.base}${i + 1}.webp`) });
+      else pdfPages(url, box).then(doc => { if (view === box && pagesNow === made) made.open({ ...doc, first }); })
+        .catch(() => { if (view === box && pagesNow === made) { made.close(); pagesNow = null; body.replaceChildren(...frame(now.url + '#view=FitH', record.title)); } });
     }
   };
-  if (way.kind !== 'catalog') { show(way); box.showModal(); return box; }
+  if (way.kind !== 'catalog') { box.showModal(); show(way); return box; }
   // Nothing to read at the catalogue's own link: look for a free scan of the same book.
   const status = h('p', { className: 'bkv-status', role: 'status', textContent: 'Looking for a copy you can read here…' });
   const places = linksOf(record).slice(0, 4);
@@ -298,5 +281,5 @@ export function openBook(record) {
   return openView(record, way);
 }
 
-window.btrBooks = { open: openBook, how, badge, status, settle, shelfCounts, shelfOf, openScans, match, starControl, stars: () => store.stars(), starred: record => store.starred(record), state: () => ({ open: Boolean(view), stars: store.stars().length, shelf: shelf.length }) };
+window.btrBooks = { open: openBook, warm, how, badge, status, settle, shelfCounts, shelfOf, openScans, match, starControl, stars: () => store.stars(), starred: record => store.starred(record), state: () => ({ open: Boolean(view), stars: store.stars().length, shelf: shelf.length, reading: pagesNow?.state() || null }) };
 document.dispatchEvent(new CustomEvent('btr:books-ready'));

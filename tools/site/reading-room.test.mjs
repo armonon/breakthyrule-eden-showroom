@@ -264,3 +264,22 @@ test('the reader puts nothing of ours on the pages', () => {
   const reader = readFileSync(new URL('../../site/reader.mjs', import.meta.url), 'utf8');
   for (const word of ['suggest', "kind: 'spark'", 'data.notes', 'notesFor', '/knowledge/books/']) assert.ok(!reader.includes(word) || word === 'suggest' && !reader.includes('rdr-suggest'), word);
 });
+
+test('a scan opens at its title page, counted as the page pictures are numbered', async () => {
+  const { titleLeaf, createBookPage } = await import('../../netlify/functions/book-page.mjs');
+  const page = (type, shown = true) => `<page leafNum="1"><pageType>${type}</pageType><addToAccessFormats>${shown}</addToAccessFormats></page>`;
+  const xml = `<book><pageData>${page('Color Card', false)}${page('Cover')}${page('Normal')}${page('Normal')}${page('Title')}${page('Normal')}</pageData></book>`;
+  assert.equal(titleLeaf(xml), 3); assert.equal(titleLeaf('<book/>'), 0); assert.equal(titleLeaf(page('Normal').repeat(80) + page('Title')), 0);
+  const asked = [], handle = createBookPage(async url => { asked.push(url); return new Response(xml); });
+  assert.deepEqual(await (await handle(new Request('https://breakthyrule.com/api/book-page?ia=abc&title=1'))).json(), { title: 3 });
+  assert.deepEqual(asked, ['https://archive.org/download/abc/abc_scandata.xml']);
+  assert.equal((await handle(new Request('https://breakthyrule.com/api/book-page?ia=../x&title=1'))).status, 400);
+});
+test('the pages of a picture book lie in pairs, its first page alone on the right', async () => {
+  const code = readFileSync(new URL('../../site/page-book.mjs', import.meta.url), 'utf8'), pairOf = Function('clamp', 'return ' + /export const pairOf = (.*);/.exec(code)[1])((n, a, b) => Math.max(a, Math.min(b, n)));
+  assert.deepEqual([0, 1, 2, 3, 4, 55, 99].map(i => pairOf(i, 2, 56)), [-1, 1, 1, 3, 3, 55, 55]); assert.deepEqual([0, 5, 99].map(i => pairOf(i, 1, 56)), [0, 5, 55]);
+});
+test('the ready-made pages of a PDF are all there', async () => {
+  const list = Function('window', readFileSync(new URL('../../books.js', import.meta.url), 'utf8') + ';return window.showroomBooks')({}), ready = list.filter(book => book.pages);
+  assert.ok(ready.length); for (const { pages } of ready) for (let n = 1; n <= pages.count; n++) assert.ok(existsSync(new URL('../..' + pages.base + n + '.webp', import.meta.url)), pages.base + n);
+});

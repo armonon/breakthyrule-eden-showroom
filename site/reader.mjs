@@ -6,13 +6,14 @@
 // The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrdf22c36e7e';
-import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrdf22c36e7e';
-import { createBook } from '/site/book-pages.mjs?v=rrdf22c36e7e';
-import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrdf22c36e7e';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrdf22c36e7e';
-import * as store from '/site/reading-store.mjs?v=rrdf22c36e7e';
-import { shareNote } from '/site/reading-notes.mjs?v=rrdf22c36e7e';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rre1f452d14b';
+import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rre1f452d14b';
+import { createBook } from '/site/book-pages.mjs?v=rre1f452d14b';
+import { closedBook } from '/site/page-book.mjs?v=rre1f452d14b';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rre1f452d14b';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rre1f452d14b';
+import * as store from '/site/reading-store.mjs?v=rre1f452d14b';
+import { shareNote } from '/site/reading-notes.mjs?v=rre1f452d14b';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -125,10 +126,12 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false 
   }
   applyLook();
   voice.stop(); closeSlip(); ui.book.stop(); ui.book.off(); root.dataset.pages = 'scroll'; root.classList.add('is-blank'); at = null;
-  ui.page.replaceChildren(h('p', { className: 'rdr-loading', role: 'status', textContent: 'Fetching the book…' }));
+  let known = {}; try { known = JSON.parse(sessionStorage.getItem('btr-book-' + slug) || '{}'); } catch {}
+  const waiting = setTimeout(() => ui.page.replaceChildren(closedBook({ title: known.title || '', author: known.author }, 'Fetching the book…')), known.title ? 0 : 160); // a book already here opens before this is seen
   let data, list;
-  try { [data, list] = await Promise.all([book(slug), books()]); }
+  try { [data, list] = await Promise.all([book(slug), books()]); clearTimeout(waiting); }
   catch {
+    clearTimeout(waiting);
     ui.title.textContent = 'Book unavailable';
     const scan = /^ia-/.test(slug);
     ui.page.replaceChildren(h('div', { className: 'rdr-empty' }, h('h1', { textContent: scan ? 'The text of this scan is not open.' : 'This book could not be opened.' }), h('p', { textContent: scan ? 'Some scans are lending copies with no open text. Its scanned pages still open here.' : 'Check your connection and try again, or pick another book from the shelves.' }),
@@ -548,7 +551,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrdf22c36e7e');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rre1f452d14b');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

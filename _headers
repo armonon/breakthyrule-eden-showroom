@@ -22,6 +22,16 @@
 /assets/loading/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 
+# Named by their own content (tools/lab/build-ready-people.cjs), but for people.json and the stills.
+/models/lab-people/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/library/pages/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/images/my-shelf/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
 /models/blanks/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 

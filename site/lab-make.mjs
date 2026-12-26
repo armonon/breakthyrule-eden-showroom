@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=16';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=83';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=84';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=3';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -48,7 +48,9 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const startDrape = () => { clearTimeout(drapeTimer); drapeTimer = 0; return room?.drape(project, { stale: () => !!drapeTimer }); };
 
 // ---------------------------------------------------------------- project and history
-function remember() { drafted = true; history.push(F.serializeGarment(project)); if (history.length > 60) history.shift(); future = []; syncHistory(); }
+// The starting block on the table while nobody has changed it: another body gets it cut afresh, not graded from this one.
+let block = '';
+function remember() { drafted = true; block = ''; history.push(F.serializeGarment(project)); if (history.length > 60) history.shift(); future = []; syncHistory(); }
 function syncHistory() { $('make-undo').disabled = !history.length; $('make-redo').disabled = !future.length; }
 function undo() { const prev = history.pop(); if (!prev) return; future.push(F.serializeGarment(project)); project = F.parseGarment(prev); selected = project.pieces.some(p => p.id === selected) ? selected : project.pieces[0]?.id || null; syncHistory(); changed(); }
 // A refused edit goes back to the state before it without becoming something to redo.
@@ -63,7 +65,7 @@ async function newProject(kind, { standard = false } = {}) {
   project = kind === 'custom' ? { ...F.emptyGarmentProject(), ...fitting } : fitTemplateLength(widen(F.createGarmentTemplate(kind, orderSize(), fitting), EASE[ease]), body);
   if (fabric) project.fabric = { ...project.fabric, color: fabric.color };
   project.graphics = carryGraphics(before, project);
-  history = []; future = []; syncHistory(); userView = null; pendingSew = null;
+  history = []; future = []; syncHistory(); userView = null; pendingSew = null; block = kind === 'custom' ? '' : kind;
   selected = project.pieces[0]?.id || null; selGraphic = null; tool = kind === 'custom' ? 'draw' : 'select'; renderArtDrawer();
   changed();
 }
@@ -72,6 +74,7 @@ async function refit() {
   if (!room) return;
   const body = await room.prepareBody(bodyVariant(project?.kind));
   if (!project?.pieces) return;
+  if (block && block === project.kind && !savedSize && cutFor === 'body' && !(project.graphics?.length)) { await newProject(block); return; }
   if (savedSize) { /* already cut to the size in the cart: drape it as it is */ }
   else if (project.kind !== 'custom' && project.pieces.length) {
     const target = measure() || body.measurements;
@@ -930,7 +933,7 @@ function exportAs(kind) {
   } catch (err) { console.warn('Lab export:', err); status('The pattern could not be exported: ' + (err.message || err), true); }
 }
 function openDesign(text, label = 'Design') {
-  try { const next = F.parseGarment(text); if (project?.pieces) remember(); project = next; selected = project.pieces[0]?.id || null; selPoint = null; userView = null; renderFabric(); changed(); status(`${label} opened: ${project.pieces.length} pieces, ${project.seams.length} seams.`); return true; }
+  try { const next = F.parseGarment(text); if (project?.pieces) remember(); block = ''; project = next; selected = project.pieces[0]?.id || null; selPoint = null; userView = null; renderFabric(); changed(); status(`${label} opened: ${project.pieces.length} pieces, ${project.seams.length} seams.`); return true; }
   catch (err) { status('That file is not a Garment Lab design: ' + (err.message || ''), true); return false; }
 }
 /** Saved online: a link that opens this design on any device (/lab#make=ID). */

@@ -8,6 +8,7 @@
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
 import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=16';
+import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -58,11 +59,14 @@ async function realBody(c, label, top = false, wide = top) {
   const rest = () => new Promise(r => setTimeout(r, 0));
   // Timings in the browser's performance panel and performance.getEntriesByType('measure') ('lab body: …').
   let at = performance.now(); const step = name => { const now = performance.now(); try { performance.measure('lab body: ' + name, { start: at, end: now }); } catch {} at = now; };
+  // A ready-made person (lab-people.mjs) is a file with its measurements beside it; anybody else is generated here.
+  const person = await personOf(c), variant = top ? 'top' : 'bare', known = person?.bodies[variant]; if (person) announce(person);
   const model = await buildCharacter(c, { top }); step('build'); await rest();
   const fit = fitCharacter(T, model, { legwear: wide }); step('pose'); await rest();
   const base = bodyFromCharacter(c, Math.round(fit.height * 1000));
   let measurements = base.measurements;
-  try { measurements = measureBody(fit.surface, base.measurements); if (fit.armLength > .4 && fit.armLength < .9) measurements.armLength = Math.round(fit.armLength * 1000); } catch (err) { console.warn('Lab model measure:', err); }
+  if (known) measurements = { ...known.measurements };
+  else try { measurements = measureBody(fit.surface, base.measurements); if (fit.armLength > .4 && fit.armLength < .9) measurements.armLength = Math.round(fit.armLength * 1000); } catch (err) { console.warn('Lab model measure:', err); }
   step('measure'); await rest();
   // Form's own fitting body for these measurements, built once and used three ways below.
   let ref = null; try { ref = F.createBuiltInAvatar(base.profile, measurements).object; } catch (err) { console.warn('Lab model align:', err); }
@@ -77,10 +81,14 @@ async function realBody(c, label, top = false, wide = top) {
   // Built by triangle (quickSdf, about a second); Form's BVH-built field only if that finds no surface.
   // Kept on the device by character, so the same body comes back without building its field again (fieldStore).
   const fieldKey = [FIELD_VERSION, window.BTRAra?.WORKER, window.BTRAra?.ASSETS, JSON.stringify(c), top, wide].join('|');
-  let collider = await storedField(fieldKey);
-  if (!collider) { collider = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (collider) storeField(fieldKey, collider); }
-  const legsCollider = collider;
-  if (!collider) throw new Error('No collision surface');
+  let made = null;
+  const field = () => made ||= (async () => {
+    let f = await storedField(fieldKey);
+    if (!f) { f = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (f) storeField(fieldKey, f); }
+    if (!f) throw new Error('No collision surface'); return f;
+  })().catch(error => { made = null; throw error; });
+  // Only a solve needs it: a ready-made person usually comes with the drape already settled, so theirs waits until then.
+  const collider = known ? null : await field(), legsCollider = collider;
   step('collision field');
   // Shoulder-top to crotch on this body, for capping a template's length (fitTemplateLength).
   // The garment first settles on Form's fitting body, whose crotch can sit higher than the character's: use the higher.
@@ -93,7 +101,7 @@ async function realBody(c, label, top = false, wide = top) {
   // The posed bounds of each skinned part (a pass over every vertex) are worked out here, while the body is built in
   // idle time, not by three on the first frame it is drawn (about 0.1-0.3 s).
   fit.stage.traverse(n => { if (n.isSkinnedMesh && !n.boundingSphere) n.computeBoundingSphere(); });
-  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, shoulderZ, frameBox, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
+  return { kind: 'real', key: JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : ''), top, wide, torsoDrop, shoulderZ, frameBox, model, profile: base.profile, measurements, visual: fit.stage, box: fit.skin.geometry.boundingBox.clone(), collider, legsCollider, field, person: known ? person : null, variant, skin: fit.skin, surface: fit.surface, pairs: fit.pairs,
     label: `${label} · ${Math.round(fit.height * 100)} cm` };
 }
 /**
@@ -410,9 +418,12 @@ const RANDOM_KEY = 'btr-lab-random-model';
 let randomChar = (() => { try { const c = JSON.parse(localStorage.getItem(RANDOM_KEY) || 'null'); return c?.version === 2 && c.appearance ? c : null; } catch { return null; } })();
 const keepRandom = c => { try { localStorage.setItem(RANDOM_KEY, JSON.stringify(c)); } catch {} return c; };
 // A kept model is checked against today's character schema; one that no longer fits it is replaced.
-function randomModel(sys) {
+// A first visit meets one of the ready-made people, and New random goes through the rest before anyone is generated.
+async function randomModel(sys) {
   if (randomChar) { try { sys.R.validate(sys.schema, { ...randomChar.appearance }); } catch { randomChar = null; } }
-  return randomChar ||= keepRandom(randomCharacter(sys.schema, sys.R));
+  if (randomChar) return randomChar;
+  const met = await nextPerson(document.documentElement.dataset.labPerson).catch(() => null);
+  return randomChar ||= keepRandom(met || randomCharacter(sys.schema, sys.R));
 }
 export function newRandomModel() { randomChar = null; try { localStorage.removeItem(RANDOM_KEY); } catch {} }
 /**
@@ -424,7 +435,7 @@ export async function prebuildBody() {
   fieldDb();
   await loadFabric();
   const sys = await loadCharacterSystem({ poseOnly: true }), saved = savedCharacter();
-  const c = saved || randomModel(sys);
+  const c = saved || await randomModel(sys);
   return cached(JSON.stringify(c), () => realBody(c, saved ? (c.name || 'Your model') : 'Random model', false, false));
 }
 
@@ -586,6 +597,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   const bar = document.createElement('div'); bar.className = 'fit-progress'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Draping'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.hidden = true;
   bar.append(document.createElement('i')); el.append(bar);
   // 'busy': the model is being built or the pattern cut (no fraction to show yet), a band moving along the bar.
+  // The still of the same person that stood here while everything loaded (lab-product-entry.js) goes once the 3D is dressed.
+  const dropStill = (body = null, kind = 'tshirt') => { const still = el.querySelector('.fit-still:not(.is-gone)'); if (!still || (body?.person?.id === still.dataset.person && kind === 'tshirt' && !st.cloth?.visible)) return; still.classList.add('is-gone'); setTimeout(() => still.remove(), 600); };
   const progress = v => { bar.classList.toggle('is-busy', v === 'busy'); if (v == null) { bar.hidden = true; return; } bar.hidden = false; if (v === 'busy') { bar.removeAttribute('aria-valuenow'); return; } const pc = Math.round(Math.max(0, Math.min(1, v)) * 100); bar.firstChild.style.width = pc + '%'; bar.setAttribute('aria-valuenow', String(pc)); };
   const st = { yaw: .45, pitch: .06, zoom: 1, frame: 0, solver: null, cloth: null, run: 0, focus: null, focusSize: 0, bodyBox: null };
   let bodyJob = 0, drag = null;
@@ -706,7 +719,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (room.model === 'standard') next = await cached('form:' + size(), () => formBody(size()));
       else {
         const sys = await loadCharacterSystem({ poseOnly: true });
-        const c = room.model === 'yours' && room.character ? room.character : randomModel(sys);
+        const c = room.model === 'yours' && room.character ? room.character : await randomModel(sys);
         const label = room.model === 'yours' ? (c.name || 'Your model') : 'Random model', key = JSON.stringify(c) + (top ? ':top' : '') + (wide ? ':wide' : '');
         // Only say so when a body is really being built (a block change on the same body is instant).
         // Every caller drapes next, and the drape takes the bar over.
@@ -767,13 +780,13 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (run !== st.run || stale()) return;
     if (st.prev && st.prevBody !== body) dropPrev();
     if (body.pairs && !st.prev) unmask(body);
-    st.prevBody = body;
+    st.prevBody = body; dropStill(body, project.kind);
     if (body.visual.parent !== turn) { await ready(body.visual); if (run !== st.run || stale()) return; turn.add(body.visual); }
     st.bodyBox = body.frameBox || body.box; body.visual.visible = room.view === 'model';
     const legs = LOWER_GARMENTS.has(project.kind);
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
     if (body.kind === 'real') showLowerBody(body.model, true);
-    const field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
+    let field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
     if (!project.pieces.length || !project.seams.length) { dropPrev(); progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
     // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
     // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
@@ -790,7 +803,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     try {
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
       // sewn at enough points that the sleeve cap can't bow away from the body between them.
-      const cutAt = performance.now();
+      const cutAt = performance.now(), settled = body.person ? readyDrape(project, body.person).catch(() => null) : null; // fetched while the pattern is cut
       const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3);
       try { performance.measure('lab cut', { start: cutAt, end: performance.now() }); } catch {}
       if (run !== st.run || stale()) return;
@@ -831,8 +844,6 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // in seconds instead of a full dressing. A new piece, another garment or another body drapes from the start.
       const warm = warmStart(topo, project, body);
       const staged = body.kind === 'real' && !warm, settle = 110, morph = 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
-      const fitField = staged ? await fitBodyField(project.avatarProfile, project.avatar) : field;
-      if (run !== st.run) return;
       // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
       const parent = new Int32Array(count).map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
       for (const c of topo.constraints) if (c.kind === 'seam') { const a = find(c.a), b = find(c.b); if (a !== b) parent[a] = b; }
@@ -921,14 +932,16 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         st.last = { body, kind: project.kind, positions: st.simPositions?.slice(), material: topo.materialCoordinates, ranges: st.ranges };
         if (fitMap) setTimeout(applyFitMap, 0);
         if (staged || body.pairs) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : project.kind === 'dress' ? Infinity : null); } catch (err) { console.warn('Lab skin mask:', err); } }
-        frameGarment(); onStatus('Draped. Drag to turn it.'); render(); onDraped();
+        frameGarment(); onStatus('Draped. Drag to turn it.'); render(); dropStill(); onDraped();
       };
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
       // changes (which do not move the cloth) show at once instead of solving again.
       const dkey = drapeKey(project, body);
       let hit = drapeCache.get(dkey);
-      if (!hit && !window.labStopAt) { hit = await storedDrape(dkey); if (run !== st.run || stale()) return; }
-      if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
+      if (!hit && !window.labStopAt) { hit = await storedDrape(dkey) || await settled; if (run !== st.run || stale()) return; }
+      if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); if (!field && body.field) setTimeout(() => body.field().catch(() => {}), 1500); return; } // ready for the first change
+      const fitField = staged ? await fitBodyField(project.avatarProfile, project.avatar) : null; if (run !== st.run) return;
+      field ||= await body.field(); if (run !== st.run) return;
       const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=6', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
       const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
@@ -943,7 +956,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         // Fit-check hook: window.labStopAt = n freezes the drape after n frames (shown, solver stopped).
         if (!staged && frames === 1) dropPrev();
         if (window.labStopAt && frames >= window.labStopAt) { dropPrev(); st.cloth.visible = true; const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals(); geo.attributes.position.needsUpdate = true; worker.terminate(); if (st.solver === worker) st.solver = null; render(); onStatus('Draped. Drag to turn it.'); return; }
-        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / doneAt); return; } }
+        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropStill(); dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / doneAt); return; } }
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
         // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
         // opens a crack between panels.
@@ -968,10 +981,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
+        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField || field), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
       worker.postMessage({ type: 'start' });
       if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
-    } catch (err) { dropPrev(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
+    } catch (err) { dropPrev(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
   }
   function frameGarment() {
     if (!st.cloth) return;

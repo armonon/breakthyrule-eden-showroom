@@ -4,7 +4,7 @@
 // from a slightly different place: soft shadows, dark corners and smooth edges come out of the average. A book that moves
 // is drawn on its own over that picture. With options.under it works behind the saved picture (site/bookcase-still.mjs)
 // and says onReady when its own is finished; open() then hands it the buttons. Every book is also a real button over its place, for keyboards and readers.
-import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rrdf22c36e7e';
+import { PX, binding, jacketSpine, toneOf, wood, pages, plate, loadFonts, seeded } from '/site/bookcase-art.mjs?v=rre1f452d14b';
 
 const SIDE = 3.2, BOARD = 2.3, TOP = 2.6, FOOT = 4.4, DEEP = 25, FAR = 175;
 const phoneLike = () => matchMedia('(pointer:coarse)').matches;
@@ -18,6 +18,7 @@ export function loadThree() {
 export function layout(rows, wide) {
   const small = wide < 560, inside = small ? wide / 8.4 - SIDE * 2 : Math.max(74, Math.min(124, wide / 9.2)) - SIDE * 2, shelves = [];
   for (const row of rows) {
+    if (row.kind === 'empty') { shelves.push({ label: '', placed: [], high: small ? 13 : 15, free: 0 }); continue; } // a bare shelf (the reader's own, in the Collection tab)
     if (!row.books.length) continue;
     if (row.kind === 'front') {
       const ratio = book => book.ratio || .69, gap = small ? 1 : 1.5;
@@ -236,7 +237,7 @@ export async function mountBookcase(host, rows, options = {}) {
     const button = v.button = Object.assign(document.createElement('button'), { type: 'button', className: 'bc-book' }); button.style.cssText = `left:${(l / W * 100).toFixed(3)}%;top:${(t / H * 100).toFixed(3)}%;width:${((r - l) / W * 100).toFixed(3)}%;height:${((b - t) / H * 100).toFixed(3)}%`; button.setAttribute('aria-label', v.book.say); button.dataset.key = v.book.key;
     const out = () => { if (taken) return; v.to = 1; tip.replaceChildren(Object.assign(document.createElement('strong'), { textContent: v.book.title }), Object.assign(document.createElement('span'), { textContent: v.book.line })); tip.hidden = false; const wide = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(W - wide - 4, l + (r - l) / 2 - wide / 2)) + 'px'; tip.style.top = t > tip.offsetHeight + 16 ? t - tip.offsetHeight - 12 + 'px' : b + 10 + 'px'; (window.requestIdleCallback || setTimeout)(() => openCover(v)); wake(); };
     const back = () => { v.to = 0; tip.hidden = true; wake(); };
-    button.onpointerenter = event => { if (event.pointerType === 'mouse') out(); }; button.onpointerleave = back; button.onfocus = () => { if (button.matches(':focus-visible')) out(); }; button.onblur = back; button.onclick = () => takeDown(v);
+    button.onpointerenter = event => { if (event.pointerType === 'mouse') out(); }; button.onpointerleave = back; button.onfocus = () => { if (button.matches(':focus-visible')) out(); }; button.onblur = back; button.onclick = () => options.press ? options.press(v.book) : takeDown(v); // `press`: open the book at once instead of taking it down
     if (v.book.progress) { const mark = document.createElement('i'); mark.className = 'bc-mark' + (v.book.progress === 1 ? ' is-done' : ''); button.append(mark); }
     buttons.append(button);
   }

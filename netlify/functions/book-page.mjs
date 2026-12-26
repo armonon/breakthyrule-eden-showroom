@@ -8,10 +8,31 @@ export function pageSource(params) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(ia) || !/^\d{1,4}$/.test(n) || !/^\d{3,4}$/.test(w) || +w < 200 || +w > 1600) return null;
   return `https://archive.org/download/${ia}/page/n${+n}_w${Math.round(+w / 200) * 200}.jpg`;
 }
+// GET /api/book-page?ia=<identifier>&title=1 answers { title: <leaf> }, the number (as `n`) of the scan's title page, from
+// the Archive's own page list, so a book opens there and not on its boards and blank leaves. 0 when none is marked.
+export function titleLeaf(xml) {
+  let n = 0;
+  for (const [, page] of String(xml).matchAll(/<page\b([\s\S]*?)<\/page>/g)) {
+    if (/<addToAccessFormats>\s*false/i.test(page)) continue; // leaves left out of the reading copy have no number
+    if (/<pageType>\s*Title(?: Page)?\s*</i.test(page)) return n < 60 ? n : 0;
+    n++;
+  }
+  return 0;
+}
+async function titleOf(ia, fetcher) {
+  try {
+    const response = await fetcher(`https://archive.org/download/${ia}/${ia}_scandata.xml`, { signal: AbortSignal.timeout(8000), redirect: 'follow' });
+    if (!response.ok || Number(response.headers.get('content-length')) > LIMIT) return no(404, 'No page list');
+    const text = await response.text(); if (text.length > LIMIT) return no(404, 'No page list');
+    return new Response(JSON.stringify({ title: titleLeaf(text) }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=2592000', 'Netlify-CDN-Cache-Control': 'public, durable, max-age=2592000', 'Netlify-Vary': 'query=ia|n|w|title', 'X-Content-Type-Options': 'nosniff' } });
+  } catch { return no(404, 'No page list'); }
+}
 export function createBookPage(fetcher = fetch) {
   return async function bookPage(request) {
     if (request.method !== 'GET') return no(405, 'Method not allowed', { Allow: 'GET' });
-    const url = pageSource(new URL(request.url).searchParams);
+    const asked = new URL(request.url).searchParams;
+    if (asked.get('title') === '1') { const ia = asked.get('ia') || ''; return /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(ia) ? titleOf(ia, fetcher) : no(400, 'Unknown book'); }
+    const url = pageSource(asked);
     if (!url) return no(400, 'Unknown page');
     try {
       const response = await fetcher(url, { signal: AbortSignal.timeout(9000), redirect: 'follow', headers: { Accept: 'image/jpeg' } });
@@ -19,7 +40,7 @@ export function createBookPage(fetcher = fetch) {
       if (!response.ok || !['image/jpeg', 'image/png', 'image/webp'].includes(kind)) return no(404, 'The page could not be fetched');
       const image = await response.arrayBuffer();
       if (!image.byteLength || image.byteLength > LIMIT) return no(404, 'The page could not be fetched');
-      return new Response(image, { headers: { 'Content-Type': kind, 'Cache-Control': 'public, max-age=2592000, immutable', 'Netlify-CDN-Cache-Control': 'public, durable, max-age=2592000', 'Netlify-Vary': 'query=ia|n|w', 'X-Content-Type-Options': 'nosniff' } });
+      return new Response(image, { headers: { 'Content-Type': kind, 'Cache-Control': 'public, max-age=2592000, immutable', 'Netlify-CDN-Cache-Control': 'public, durable, max-age=2592000', 'Netlify-Vary': 'query=ia|n|w|title', 'X-Content-Type-Options': 'nosniff' } });
     } catch { return no(404, 'The page could not be fetched'); }
   };
 }
