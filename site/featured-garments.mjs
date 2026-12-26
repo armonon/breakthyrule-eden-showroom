@@ -1,12 +1,25 @@
-import {prepareFeaturedGarment, loadFeaturedTexture} from './featured-garment-materials.mjs?v=2';
+import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=3';
 
-// A single clock, graphic and renderer for the three collection previews.
-const GRAPHICS = ['illuminti','house-of-horus','diamond-body','nu-cross','divide','war','god-loves-u'];
-const NAMES = {'illuminti':'Illuminati','house-of-horus':'House of Horus','diamond-body':'Diamond Body','nu-cross':'Nu Cross','divide':'Divide','war':'WAR','god-loves-u':'God Loves You'};
+// The three FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
+// be read on; the back is always the eye sun. To add a graphic, put its archive id (images/breakthyrule/graphics/) in this list.
+// Taken out at the owner's request: House of Horus, the crosses (nu-cross, cross-2, cross-of-avalon) and Defy Gravity (gravity).
+const GRAPHICS = [
+  'illuminti diamond-body divide war god-loves-u american-flagger angel-copy angel-crying angel-patch app avant-garde bad-angels',
+  'baphomet black-nuns buzzin-like-a-bee cool-stuff casting-spells centaur chrism crazy-face cult-leader destroy devoted dove',
+  'dreams-r-nitemares-2 everything-pada explore-1 eye-see-you faith feel-the-flame flowers-1 flowers-of-avalon-1 fruit',
+  'gatekeeper-green glory god-is-a-tree gods-chariot grace head i-am-light i-speak-desire i-stand-with-the-people',
+  'jester-of-avalon jesus-and-birds jesus-pass-it-on keep-going-png layer-3 lets-make lion logic love-doves love-doves-1',
+  'love-gives-wings mind-control mirrors momentous music-is-my-savior no-satan nomad owl-of-avalon pari peace-p2 prem-chaos',
+  'primal-mystical project-project quartine red-heart red-squaler repent-copy sara-la-kali satan-has-no-rights',
+  'save-it-for-a-sunny-day see-through-stay-quiet shhh shoota-clean silver-angel spiritual-athlete spiritual-scientist-1',
+  'spiritual-warfare star-of-judah star-power stay-weird the-hand-of-god the-haze-of-love the-walker the-work-force they-all-p-2',
+  'this-is-love to-avalon underground-market walk-on-water war-lord what-in-the-world white-dove world-wide-connection',
+  'world-wide-spirtual'
+].join(' ').split(' ');
 const KINDS = ['tee','hoodie','crewneck'];
 const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck'};
 const PRICES = {tee:'$30–$85',hoodie:'$50–$180',crewneck:'$40–$150'};
-const COLORS = ['#f2efe7','#17191d','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
+const COLORS = ['#f2efe7','#35353b','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
 const TURN_SECONDS = 4.8, TRANSITION_SECONDS = 1.2, TAU = Math.PI * 2;
 const sample = list => list[Math.floor(Math.random()*list.length)];
 
@@ -21,22 +34,30 @@ function mount() {
   });
   const visible=new Set(), models=new Map();
   let renderer,scene,camera,frame=0,last=0,started=false,ready=false,failed=false,angle=0,pass=0,blend=1;
-  let graphic=GRAPHICS[0], nextLook=null, pendingNext=false, alive=true, held=false, pageSleeping=false;
+  let nextLook=null, pendingNext=false, alive=true, held=false, pageSleeping=false;
   const hovered=new Set(),focused=new Set();
   const settled=new Promise(resolve=>{const idle=()=>window.requestIdleCallback?requestIdleCallback(()=>resolve(),{timeout:1500}):setTimeout(resolve,300);if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true});});
   const active=()=>alive && !pageSleeping && (window.showroomPageActive?.() ?? !document.hidden) && visible.size>0;
-  let bag=GRAPHICS.slice(1);
+  // Every graphic comes up once before any comes back.
+  let bag=[];
   function nextGraphic(){
-    if(!bag.length) bag=GRAPHICS.filter(id=>id!==graphic);
-    const index=Math.floor(Math.random()*bag.length);
-    return bag.splice(index,1)[0];
+    if(!bag.length) bag=GRAPHICS.filter(id=>!cards.some(card=>card.graphic?.id===id));
+    return bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+  }
+  // One look for each card. A picture that cannot be fetched is passed over for the next one.
+  async function look(card){
+    for(let i=0;;i++) try{
+      const art=await loadGraphic(nextGraphic()),was='#'+card.to.getHexString(),fit=COLORS.map(color=>[color,reads(art.ink,color)]).sort((a,b)=>b[1]-a[1]);
+      const good=fit.filter(([color,share])=>share>.72&&color!==was);
+      return {art,color:good.length?sample(good)[0]:fit[0][0]};
+    }catch(error){if(i>3)throw error;}
   }
   function publish(){
     for(const card of cards){
       const label=LABELS[card.kind],url='/product?item=core-'+card.kind;
       card.host.href=url;
-      card.host.setAttribute('aria-label',`${label}, ${NAMES[graphic]} artwork. Explore this garment.`);
-      Object.assign(card.host.dataset,{featuredKind:card.kind,featuredGraphic:graphic,featuredTurn:String(pass),featuredColor:card.to.getHexString()});
+      card.host.setAttribute('aria-label',`${label}. Explore this garment.`);
+      Object.assign(card.host.dataset,{featuredKind:card.kind,featuredGraphic:card.graphic?.id||'',featuredTurn:String(pass),featuredColor:card.to.getHexString()});
       const title=card.article.querySelector('h3 a'),price=card.article.querySelector('.core-card-price');
       if(title){title.textContent=label; title.href=url;}
       if(price){price.textContent=PRICES[card.kind];price.setAttribute('aria-label',`${PRICES[card.kind]}, Random to Cut and Sew`);}
@@ -48,21 +69,22 @@ function mount() {
     if(pendingNext||nextLook||!alive||reduced.matches)return;
     pendingNext=true;
     try{
-      const next=nextGraphic(), texture=await loadFeaturedTexture(next);
-      if(!alive)return;
-      // Keep tee, hoodie and crewneck in place while their artwork and colors change.
-      nextLook={graphic:next,texture,colors:cards.map(card=>new T.Color(sample(COLORS.filter(color=>color.slice(1)!==card.to.getHexString()))))};
+      const looks=await Promise.all(cards.map(look));
+      if(alive)nextLook=looks;
     }catch{
-      // Keep the current complete design if an image is temporarily unavailable.
-      nextLook={graphic,texture:null,colors:cards.map(card=>card.to.clone())};
+      // Keep the current complete design if the archive is out of reach for a moment.
+      nextLook=cards.map(card=>({art:card.graphic,color:'#'+card.to.getHexString()}));
     }finally{pendingNext=false;request();}
+  }
+  function wear(card,art){
+    if(card.graphic===art)return;
+    const old=card.graphic;card.graphic=art;models.get(card.kind).material.setGraphic(art);old?.texture.dispose();
   }
   function commitLook(){
     if(!nextLook)return false;
-    graphic=nextLook.graphic; pass++; blend=0;
+    pass++; blend=0;
     for(let i=0;i<cards.length;i++){
-      const card=cards[i];card.from.copy(card.to);card.to.copy(nextLook.colors[i]);
-      if(nextLook.texture)models.get(card.kind).material.setGraphic(nextLook.texture);
+      const card=cards[i];card.from.copy(card.to);card.to.set(nextLook[i].color);wear(card,nextLook[i].art);
     }
     nextLook=null;publish();prepareNext();return true;
   }
@@ -76,21 +98,20 @@ function mount() {
     try{
       renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
       window.showroomEnableKTX2?.(renderer);
-      renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+      renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.26; // as the remade shirts are shown (LOOK in recreations.mjs)
       renderer.setPixelRatio(1);renderer.setSize(480,600,false);
-      scene=new T.Scene();window.showroomProductLights?.(scene);
-      if(!scene.children.length){scene.add(new T.HemisphereLight(0xffffff,0x8d8583,2.5));const light=new T.DirectionalLight(0xffffff,3);light.position.set(-3,5,6);scene.add(light);}
+      scene=new T.Scene();
+      const studio=window.btrStudioLight(scene,renderer);studio.pool.visible=false;studio.key.shadow.mapSize.set(1024,1024);
       camera=new T.PerspectiveCamera(30,.8,.05,40);camera.position.set(0,.05,4.4);camera.lookAt(0,0,0);
-      const texture=await loadFeaturedTexture(graphic);
-      for(const kind of KINDS){
-        const gltf=await window.showroomAssets.model(`/core-collection/models/core-${kind}-black.glb`,{priority:'low'});
+      const first=await Promise.all(cards.map(look));
+      for(const [i,kind] of KINDS.entries()){
+        const material=await prepareFeaturedGarment(kind);
         if(!alive)return;
-        const material=await prepareFeaturedGarment(gltf,kind);
-        material.setGraphic(texture);
         const bounds=new T.Box3().setFromObject(material.model),size=bounds.getSize(new T.Vector3());
         const centered=new T.Group();centered.add(material.model);material.model.position.sub(bounds.getCenter(new T.Vector3()));
-        const model=new T.Group();model.add(centered);model.scale.setScalar(Math.min(1.9/size.y,1.55/Math.max(size.x,size.z)));
+        const model=new T.Group();model.add(centered);model.scale.setScalar(Math.min(2.05/size.y,1.78/Math.max(size.x,size.z)));
         models.set(kind,{model,material});
+        cards[i].to.set(first[i].color);cards[i].from.copy(cards[i].to);wear(cards[i],first[i].art);
       }
       ready=true;publish();draw(0);
       cards.forEach(card=>card.host.classList.add('core-model-ready'));

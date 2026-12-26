@@ -118,6 +118,20 @@ export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hoo
 // One of our bodies as an undyed blank, for the Garment Lab.
 export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };
 
+// One of our bodies for a scene that is not a viewer, whose cloth turns from one colour to the next from the hem up and whose prints can be
+// changed (the FW27 cards on the products page). Boxes are metres on the flat pattern: left edge from the middle, top down from the shoulder, width, height.
+export async function changing(name) {
+  const T = window.THREE, body = (await bodies())[name]; if (!body) throw new Error('No body ' + name);
+  const [gltf, parts] = await Promise.all([window.showroomAssets.model(body.url + '?v=' + V), pictures({}, body, (key, make) => make())]), mesh = meshOf(gltf.scene), m = clothMaterial(body, parts), u = m.userData.u, sewn = m.onBeforeCompile;
+  const dye = { uFrom: { value: new T.Color() }, uTo: { value: new T.Color() }, uTurned: { value: 1 } };
+  m.onBeforeCompile = s => { sewn(s); Object.assign(s.uniforms, dye);
+    s.fragmentShader = 'uniform vec3 uFrom, uTo; uniform float uTurned;\n' + s.fragmentShader.replace('vec4 ink = back', 'diffuseColor.rgb = mix(uFrom, uTo, smoothstep(-.18, .18, uTurned * 1.4 - .2 - (1. - clamp(place.y / uSheet.y, 0., 1.))) ); vec4 ink = back'); };
+  m.customProgramCacheKey = () => 'btr-cloth-3-turning'; mesh.material.dispose(); mesh.material = m; mesh.castShadow = mesh.receiveShadow = true;
+  return { model: gltf.scene,
+    print(side, art, box) { u[side === 'front' ? 'uFront' : 'uBack'].value = art; u.uOn.value[side === 'front' ? 'x' : 'y'] = art ? 1 : 0; if (art) u[side === 'front' ? 'uFrontBox' : 'uBackBox'].value.set(...box); },
+    dye(from, to, turned = 1) { dye.uFrom.value.copy(from); dye.uTo.value.copy(to); dye.uTurned.value = Math.max(0, Math.min(1, turned)); m.sheenColor.copy(to).lerp(new T.Color(1, 1, 1), .25).multiplyScalar(.13); } };
+}
+
 // One wearer per viewer. show(piece) resolves true once the garment stands there, false when a newer one took over.
 export function createWearer(viewer) {
   let token = 0, prints = [], size = null, worn = null; const kept = {}, keep = (key, make) => kept[key] ||= make().catch(e => { delete kept[key]; throw e; });
