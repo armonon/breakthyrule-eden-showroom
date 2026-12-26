@@ -16,11 +16,14 @@ window.createNightDistrict=function(T,scene,{stone,leafMat,layout,reduced,prepar
   if(standArt.has(windows))return standArt.get(windows);
   const W=1024,H=512,k=W/18,canvas=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;},c=canvas(),g=c.getContext('2d'),e=canvas(),l=e.getContext('2d');
   let seed=windows?7:3;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,Y=m=>H-m*k;
-  g.fillStyle='#d3d3cb';g.fillRect(0,0,W,H);l.fillStyle='#000';l.fillRect(0,0,W,H);
-  for(let row=0;row<18;row++)for(let i=0;i<18;i++){const v=196+rnd()*36|0,x=(i+(row%2)*.5)*k,y=Y((row+1)*.5);g.fillStyle=`rgb(${v},${v-2},${v-9})`;for(const at of [x,x-W])g.fillRect(at+1.5,y+1.5,k-3,k*.5-3);}
+  g.fillStyle='#85837a';g.fillRect(0,0,W,H);l.fillStyle='#000';l.fillRect(0,0,W,H);
+  for(let row=0;row<18;row++)for(let i=0;i<18;i++){const v=180+rnd()*56|0,x=(i+(row%2)*.5)*k,y=Y((row+1)*.5);g.fillStyle=`rgb(${v},${v-2},${v-9})`;for(const at of [x,x-W])g.fillRect(at+1.5,y+1.5,k-3,k*.5-3);}
   for(let i=0;i<5000;i++){const v=120+rnd()*120|0;g.fillStyle=`rgba(${v},${v},${v-6},.16)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*2);}
   for(let i=0;i<46;i++){const x=rnd()*W,y=rnd()*H*.5,h=60+rnd()*200,f=g.createLinearGradient(0,y,0,y+h);f.addColorStop(0,'rgba(52,50,44,.3)');f.addColorStop(1,'rgba(52,50,44,0)');g.fillStyle=f;g.fillRect(x,y,2+rnd()*9,h);}
   const foot=g.createLinearGradient(0,Y(0),0,Y(1.6));foot.addColorStop(0,'rgba(38,38,32,.62)');foot.addColorStop(1,'rgba(38,38,32,0)');g.fillStyle=foot;g.fillRect(0,Y(1.6),W,1.6*k);
+  // the base course: two rows of longer, darker stone under a weathered lip
+  g.fillStyle='#4e4c45';g.fillRect(0,Y(1),W,k);for(let row=0;row<2;row++)for(let i=0;i<12;i++){const v=118+rnd()*34|0,x=(i+(row%2)*.5)*1.5*k;g.fillStyle=`rgb(${v},${v-3},${v-10})`;for(const at of [x,x-W])g.fillRect(at+1.5,Y((row+1)*.5)+1.5,1.5*k-3,.5*k-3);}
+  g.fillStyle='rgba(30,29,24,.35)';g.fillRect(0,Y(.3),W,.3*k);g.fillStyle='#dcd9cb';g.fillRect(0,Y(1.05),W,.07*k);g.fillStyle='rgba(20,20,18,.5)';g.fillRect(0,Y(.98),W,.05*k);
   g.fillStyle='#e4e2d6';g.fillRect(0,Y(4.75),W,.2*k);g.fillStyle='rgba(20,20,18,.55)';g.fillRect(0,Y(4.55),W,.12*k);
   if(windows)for(let i=0;i<4;i++){const x=i*4.5*k,w=.62*k,top=Y(7.3),sill=Y(5.35),lit=i===1||i===2;
    for(const at of i?[x]:[0,W]){const shape=(q,o)=>{q.beginPath();q.moveTo(at-w-o,sill+o*.4);q.lineTo(at-w-o,top);q.arc(at,top,w+o,Math.PI,0);q.lineTo(at+w+o,sill+o*.4);q.closePath();q.fill();};
@@ -257,10 +260,13 @@ const v=new T.Vector3(x,y,z);p.localToWorld(v);lamps.push(v);}
  // pipes rust, glass a room behind it. The wash follows the '@wash' copies.
  // 'own' keeps the building's own scan, laid in world space; the observatory's trowelled rings read as fake at any size.
  const FACADE={observatory:'plaster'};
+ // How each landmark's wall is laid (matrix-world.js 'masonry'): height and length of a block in metres (0: no blocks,
+ // the wall is rendered or its own scan already shows them), how far its scan's blotches are evened out, and the height of the base course it stands on.
+ const MASON={baptist:[.62,1.5,.72,1.24],firstcong:[0,0,.3,1],christian:[0,0,.3,1],immanuel:[0,0,.3,1],vibiana:[0,0,.35,.9],hotel:[0,0,.3,.8],latheatre:[0,0,.25,.8],methodist:[0,0,.25,.9],girard:[0,0,.2,.8]};
  function dress(s,scene){
   const weather=new Map();
   scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){const n=m.name.replace(/@wash$/,'');m.userData.mxWash=/@wash$/.test(m.name);m.userData.mxFill=!m.userData.mxWash;
-   if(/(_wall|_side|_stone)$|^concrete_brick_wall_001$|^large_sandstone_blocks/.test(n)){m.userData.mxKind='facade';m.userData.mxLayer=FACADE[s.id]||'own';weather.set(m,(weather.get(m)??true)&&!!o.geometry.attributes._weather);}
+   if(/(_wall|_side|_stone)$|^concrete_brick_wall_001$|^large_sandstone_blocks/.test(n)){m.userData.mxKind='facade';m.userData.mxLayer=FACADE[s.id]||'own';if(/_wall$/.test(n)&&MASON[s.id])m.userData.mxMason=MASON[s.id];weather.set(m,(weather.get(m)??true)&&!!o.geometry.attributes._weather);}
    else if(/_wood$/.test(n))m.userData.mxKind='planks';
    else if(/_pipe$/.test(n))m.userData.mxKind='metal';
    else if(/_water$/.test(n))m.userData.mxKind='water';

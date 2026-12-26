@@ -6,7 +6,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, HEADWEAR_WEIGHTS, DAI
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
-import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=views-17';
+import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=shirts-1';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
@@ -24,7 +24,7 @@ if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 const origin=info.querySelector(':scope > .studio-origin'),seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):origin||h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});if(origin&&origin!==seal)origin.replaceWith(seal);else if(!seal.isConnected)info.prepend(seal);
 mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
-if(design||product)mountOptions();
+try{if(design||product)mountOptions();}finally{info.dataset.set='1';}// the photographs' row shows once the options stand over it (product-studio.css), so it is never seen to move
 function mountOptions(){
  let edit=params.get('edit'),saved=edit&&cart.get(edit)?.config;if(!saved)edit=null;
  const garment=design?.garment,construction=garment==='longsleeve'?'cut-sew':'canvas',defaultColor=productDesignDefaultColor(design,params.get('color'));
