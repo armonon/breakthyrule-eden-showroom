@@ -4,6 +4,7 @@ import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
 import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=metal-1';
 import { createDiscoveryStage } from './discovery-stage.mjs?v=change-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
+import { METAL_COLORS } from '/labkit/product-options.mjs';
 import { secondPrintCents } from '/labkit/product-options.mjs';
 import { pickMetal, tintMetal, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=1';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
@@ -67,7 +68,7 @@ function prepareDescriptor(descriptor) {
   if (descriptor.category === 'belt' || descriptor.category === 'necklace') {
     const metal = pickMetal(); if (metal === 'silver') return { ...descriptor, metal };
     const priceCents = descriptor.priceCents + METAL_COLOR_ADD_CENTS;
-    return { ...descriptor, id: descriptor.id + ':' + metal, metal, priceCents, priceText: money(priceCents), href: descriptor.href + '&metal=' + metal };
+    return { ...descriptor, id: descriptor.id + ':' + metal, metal, name: descriptor.name + ' in ' + METAL_COLORS[metal].name, priceCents, priceText: money(priceCents), href: descriptor.href + '&metal=' + metal };
   }
   if (descriptor.renderKind === 'core') {
     const graphic = FW27_GRAPHICS[Math.floor(Math.random() * FW27_GRAPHICS.length)];

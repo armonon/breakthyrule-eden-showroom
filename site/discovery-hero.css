@@ -79,3 +79,20 @@ html body #photo-story .discovery-words{position:absolute;z-index:0;top:.42em;le
 #photo-story .discovery-words b{font-weight:400;display:inline-flex}
 #photo-story .discovery-words i{font-style:normal;display:inline-block;transform-origin:50% 60%}
 #photo-story .is-bare .discovery-words + #discovery-stage{z-index:1;top:11cqw}
+
+/* The piece's name, over its price and in the same lettering (owner's request, 26 December 2026) */
+html body #photo-story .is-bare #discovery-name{position:absolute;left:0;right:0;bottom:39px;margin:0;padding:0 12px;text-align:center;font:400 17px/1.3 'Special Elite','Courier Prime','Courier New',monospace;letter-spacing:.02em;color:#f4f1e9;text-wrap:balance;pointer-events:none}
+#photo-story .is-bare #discovery-stage{bottom:62px}
+#photo-story .is-bare .discovery-loading{bottom:66px}
+
+/* Over the film and the people (#wearer-hero, which now gives this header its height): the piece, the house's name, the
+   piece's name and price stand on top of everything. The film's own wordmark is unseen; the people still stand on its line. */
+#photo-story.discovery-hero.is-over{padding:0!important}
+#photo-story.is-over #discovery-chance{position:absolute;inset:0 0 auto;box-sizing:border-box;height:min(100%,calc(100svh - 84px));z-index:2;max-width:var(--btr-col,1100px);margin:0 auto;padding:18px 0 0!important}
+#photo-story.is-over .discovery-layout.is-bare{height:100%}
+#photo-story.is-over .is-bare .discovery-object{height:100%;max-height:none;min-height:0}
+#photo-story.is-over .discovery-timeline{display:none}
+#photo-story.is-over :is(#discovery-name,#discovery-price){text-shadow:0 1px 3px #000,0 0 14px #000}
+#photo-story.is-over .discovery-words{text-shadow:0 2px 18px #0009}
+#photo-story.is-over #wearer-title{visibility:hidden}
+@media(max-width:700px){#photo-story.is-over #discovery-chance{height:min(100%,calc(100svh - 92px))}}
