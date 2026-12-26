@@ -88,7 +88,7 @@ function dye(mesh, piece, body, { front, back }) {
 
 // One piece on its own, for a scene that is not a viewer (the products page's Garment Lab icon).
 export async function garment(id, kind) {
-  const [items, list] = await Promise.all([recreations(), bodies()]), found = items.find(i => i.id === id), piece = found && version(found, kind), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
+  const [items, list] = await Promise.all([recreations(), bodies()]), found = items.find(i => i.id === id), piece = found && await version(found, kind), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
   const own = (key, make) => make(), [gltf, parts] = await Promise.all([window.showroomAssets.model(body.url + '?v=' + V), pictures(piece, body, own)]);
   const mesh = meshOf(gltf.scene); mesh.material.dispose(); mesh.material = clothMaterial(body, parts); dye(mesh, piece, body, parts); gltf.scene.scale.y *= longer(piece, body); gltf.scene.userData.backFirst = !piece.front; gltf.scene.userData.maps = Object.values(parts).filter(Boolean); return gltf.scene;
 }
@@ -119,7 +119,18 @@ export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hoo
 // in the same share of the trunk. A piece that already is that garment is returned as it is.
 const FAMILY = { tee: 'tee', 'tee-boxy': 'tee', hood: 'hoodie', 'hood-up': 'hoodie', crew: 'crewneck' }, BODY = { tee: 'tee', hoodie: 'hood', crewneck: 'crew' };
 export const familyOf = piece => FAMILY[piece.body] || null;
-export const version = (piece, kind) => !BODY[kind] || FAMILY[piece.body] === kind ? piece : { ...piece, body: BODY[kind], tall: null, versionOf: piece.id };
+// A print keeps its own proportions and its share of the trunk's width, made smaller where it would not fit: on a hoodie's front it stays above the pocket.
+const LIMIT = { hood: .53 };
+function refit(print, from, to, bottom, head = .04) {
+  if (!print?.box) return print; const [x0, y0, x1, y1] = print.box, wide = (x1 - x0) * from.w, high = (y1 - y0) * from.h;
+  const k = Math.min(to.w / from.w, .92 * to.w / wide, (bottom - head) * to.h / high), w = wide * k / to.w, h = high * k / to.h;
+  const top = Math.max(head, Math.min(y0, bottom - h)), mid = Math.min(Math.max((x0 + x1) / 2, .04 + w / 2), .96 - w / 2);
+  return { ...print, box: [mid - w / 2, top, mid + w / 2, top + h], ...(print.dark ? { dark: { ...print.dark, box: [mid - w / 2, top, mid + w / 2, top + h] } } : {}) };
+}
+export async function version(piece, kind) {
+  if (!BODY[kind] || FAMILY[piece.body] === kind) return piece; const list = await bodies(), from = list[piece.body], to = list[BODY[kind]];
+  return { ...piece, body: BODY[kind], tall: null, versionOf: piece.id, front: piece.front && refit(piece.front, from, to, LIMIT[BODY[kind]] || .95, BODY[kind] === 'hood' ? .13 : .04), back: piece.back && refit(piece.back, from, to, .95) };
+}
 // One of our bodies as an undyed blank, for the Garment Lab.
 export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };
 

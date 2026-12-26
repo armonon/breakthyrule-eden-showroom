@@ -147,7 +147,7 @@
   // The products page's four spinning 3D icons and a shop bag, each a link of its own: a press on one goes there
   // instead of in. The shop is the page under the splash, so its icon simply goes in (enter).
   // Their stills show at once; the live ones (site/product-portals.mjs) come after the art and the page's scripts.
-  const DOORS = [['eden', '/showroom', 'Eden'], ['shop', '/?nocover', 'Shop'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
+  const DOORS = [['eden', '/showroom', 'Eden'], ['shop', '/?nocover', 'Shop'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
   let doors = null, icons = null;
   // The icons are bitmapped like the collage: one dot per DOT CSS pixels, a few levels a channel, hard edges.
   // Finer on a phone, where they are small: whole screen pixels nearest 1.3 CSS px.
