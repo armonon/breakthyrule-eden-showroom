@@ -161,7 +161,7 @@ async function show(item, { manual = false, append = true, historyTarget = null 
   if (busy || artBusy || disposed) return false;
   busy = true; controls(); const my = ++revision;
   if (current) breakWords();
-  if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; }
+  if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; window.btrApple?.($('discovery-loading')); }
   section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'true');
   try {
     const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : item.metal ? root => tintMetal(null, root, item.metal, ['BTR_Strap']) : undefined });

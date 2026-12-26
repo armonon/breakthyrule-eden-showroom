@@ -19,7 +19,7 @@ form.addEventListener('submit', async e => {
   if (busy) return;
   const amount = tidy();
   if (amount !== keyFor) { key = newKey(); keyFor = amount; }
-  busy = true; for (const b of buttons) b.disabled = true; status.textContent = 'Opening secure checkout…';
+  busy = true; for (const b of buttons) b.disabled = true; status.textContent = 'Opening secure checkout…'; window.btrApple?.(status);
   try {
     const r = await fetch('/api/lab/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: [{ product: 'studio-product', productId: 'donation', quantity: 1, options: { amount } }], idempotencyKey: key }) });
     const data = await r.json().catch(() => ({}));

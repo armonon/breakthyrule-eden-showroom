@@ -6,14 +6,14 @@
 // The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrce92eb7ce3';
-import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrce92eb7ce3';
-import { createBook } from '/site/book-pages.mjs?v=rrce92eb7ce3';
-import { closedBook } from '/site/page-book.mjs?v=rrce92eb7ce3';
-import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrce92eb7ce3';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrce92eb7ce3';
-import * as store from '/site/reading-store.mjs?v=rrce92eb7ce3';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrce92eb7ce3';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrddd984728c';
+import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrddd984728c';
+import { createBook } from '/site/book-pages.mjs?v=rrddd984728c';
+import { closedBook } from '/site/page-book.mjs?v=rrddd984728c';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrddd984728c';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrddd984728c';
+import * as store from '/site/reading-store.mjs?v=rrddd984728c';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrddd984728c';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -565,7 +565,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrce92eb7ce3');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrddd984728c');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

@@ -248,7 +248,7 @@ async function ensure3D() {
   if (!url || three.failed) return false;
   if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { ...LOOK, spin: .45, wheelZoom: false, cacheLimit: 7 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); new ResizeObserver(() => { if (three.worn) stageZoom(); }).observe($('stage-3d')); }
   if (three.loaded === url) { three.loading = url; return true; }
-  three.loading = url; $('stage-loading').hidden = false;
+  three.loading = url; $('stage-loading').hidden = false; window.btrApple?.($('stage-loading'));
   // A still of the blank (tools/lab/blank-posters.cjs) stands in until the model is drawn.
   const poster = $('stage-poster'), still = body ? `/models/gallery/still-${body}.webp` : url === BLANKS.sweatpants ? '/models/blanks/pants.webp' : '';
   if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) poster.src = still; }
@@ -372,7 +372,7 @@ uploadButton.onclick = () => {
 uploadInput.addEventListener('change', () => { const file = uploadInput.files[0]; uploadInput.value = ''; acceptUpload(file, pickSide); });
 async function acceptUpload(file, side) {
   if (!file || uploadBusy) return;
-  uploadBusy = true; uploadButton.disabled = true; uploadButton.textContent = 'Uploading…'; uploadStatus.textContent = 'Saving your original graphic…'; renderReview();
+  uploadBusy = true; uploadButton.disabled = true; uploadButton.textContent = 'Uploading…'; uploadStatus.textContent = 'Saving your original graphic…'; window.btrApple?.(uploadStatus); renderReview();
   try {
     const { asset } = await uploadArtworkFile(file);
     if (!state.uploads.some(existing => existing.id === asset.id)) state.uploads.push(asset);

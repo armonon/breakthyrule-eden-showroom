@@ -220,6 +220,15 @@ window.showroomAssets={
  }
 };
 
+// Before a piece is first drawn: its pictures go up one a frame and its shaders are built off the main thread where the browser can,
+// so the first turn of a preview never stops the page while somebody scrolls.
+window.btrWarm3D=async(renderer,root,camera,scene,alive=()=>true)=>{
+ const textures=new Set();
+ root.traverse(o=>{for(const m of[].concat(o.material||[]))for(const v of Object.values(m))if(v?.isTexture)textures.add(v);});
+ for(const texture of textures){if(!alive())return;try{renderer.initTexture(texture);}catch{}await new Promise(r=>requestAnimationFrame(()=>r()));}
+ if(alive())try{await renderer.compileAsync?.(root,camera,scene);}catch{}
+};
+
 // Let every product renderer sleep while the full-screen Codex covers the page.
 // One observer publishes changes; each viewer keeps its own viewport visibility.
 (() => {

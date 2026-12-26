@@ -43,7 +43,7 @@ function makeEnvironment(T) {
 function ensureRenderer() {
   if (renderer) return true;
   const T = window.THREE;
-  if (!T || !window.showroomAssets?.model) return false;
+  if (!T || !window.showroomAssets?.model || window.btrSoftwareGL?.()) return false;
   try {
     renderer = new T.WebGLRenderer({canvas: document.createElement('canvas'), antialias: true, alpha: true});
     window.showroomEnableKTX2?.(renderer);
@@ -88,7 +88,7 @@ function pump() {
   if (dead || !pageActive()) return;
   while (loads < 2 && queue.length) {
     const task = queue.shift(); loads++;
-    window.showroomAssets.model(task.item.model, {priority: 'low'}).then(gltf => {
+    window.showroomAssets.model(task.item.model, {priority: 'low'}).then(async gltf => {
       const T = window.THREE, source = gltf.scene;
       const box = new T.Box3().setFromObject(source), size = box.getSize(new T.Vector3());
       source.position.sub(box.getCenter(new T.Vector3()));
@@ -97,6 +97,7 @@ function pump() {
       root.updateMatrixWorld(true);
       const dimensions = new T.Box3().setFromObject(root).getSize(new T.Vector3());
       const entry = {root, radius: Math.hypot(dimensions.x, dimensions.z) / 2, halfHeight: dimensions.y / 2};
+      if (renderer) { entry.metal = metalOf(task.item.id); tintMetal(null, root, entry.metal, ['BTR_Strap']); await window.btrWarm3D?.(renderer, root, camera, scene, () => !dead); }
       if (dead) { disposeModel(root); task.resolve(null); return; }
       cache.set(task.item.model, entry); task.resolve(entry); trim();
     }).catch(() => task.resolve(null)).finally(() => {
