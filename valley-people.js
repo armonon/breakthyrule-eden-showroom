@@ -5,6 +5,7 @@
 //  further    the same body and robe skinned on the graphics card from a small texture of bone matrices per person
 //             (no vertex bake, exact normals), one instanced draw per person kind.
 //  far        a light copy of that mesh (vertices merged on a 3 cm grid, one bone each).
+// (one-world-view.js draws the people of the One World with it too: cast, crisp and reach are its own there.)
 // createValleyPeople(THREE, scene, {mobile}) -> {ready, update(sim, camera, t, dt), pick(ray), headOf(id, v), inspect()}
 (function(root){
  const FEMININE=new Set(['riviera','marina','garden','sunset']);
@@ -14,13 +15,13 @@
  const ROBES=['#e9dcc0','#d8b67e','#b9683f','#7d8f5e','#5f7f92','#a8766a'],GREY='#6d7076';
  const TRIM=['#8c5a34','#7a3b2a','#e0c48a','#e6d9b8','#d9c79c','#6a3f48'];
 
- root.createValleyPeople=function(T,scene,{mobile=false,height=(x,z)=>0}={}){
+ root.createValleyPeople=function(T,scene,{mobile=false,height=(x,z)=>0,cast=root.ValleySim?.PEOPLE,crisp=mobile?20:34,reach=mobile?15:21}={}){
   const A=root.GardenAnim,RB=root.GardenCharacterRocketbox,kinds=[],group=new T.Group();group.name='Valley people';scene.add(group);
   // Only the slots in use go to the GPU each frame, from buffers marked as changing.
   const up=(a,n)=>{if(a.usage!==T.DynamicDrawUsage)a.setUsage(T.DynamicDrawUsage);const A=a.array,w=Math.min(A.length,n*a.itemSize);let o=a._sent,lo=0,hi=w-1;if(!o)o=a._sent=A.slice();else{lo=-1;for(let i=0;i<w;i++)if(A[i]!==o[i]){if(lo<0)lo=i;hi=i;}if(lo<0)return;o.set(A.subarray(lo,hi+1),lo);}if(hi>=lo){a.addUpdateRange(lo,hi-lo+1);a.needsUpdate=true;}};// only what changed since it was last sent (three.js clears the ranges once they are uploaded)
-  const CAP=80,TYPES=mobile?5:8,NEAR=mobile?2:5,ids=root.ValleySim.PEOPLE.slice(0,TYPES),slot=mobile?256:512;
+  const CAP=80,TYPES=mobile?5:8,NEAR=mobile?2:5,ids=cast.slice(0,TYPES),slot=mobile?256:512;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),time={value:0},nextFrame=()=>new Promise(r=>setTimeout(r,0));
-  const colour=h=>new T.Color(h),V=new T.Vector3(),Q=new T.Quaternion(),X=new T.Vector3(1,0,0);
+  const colour=h=>new T.Color(h),V=new T.Vector3(),Q=new T.Quaternion(),X=new T.Vector3(1,0,0),Z=new T.Vector3(0,0,1),ASIDE=new Set(['idle','idleF','walk','walkF','look','ill']);
   const poseName=(f,female)=>{
    if(f.fall||f.pose==='held'||f.pose==='fall')return 'fall';if(f.path&&f.path.length)return f.run?'run':f.carry?'carry':female?'walkF':'walk';
    const p=f.pose;if(p&&POSES[p])return p;return female?'idleF':'idle';};
@@ -31,11 +32,13 @@
    for(let i=0;i<rig.bones.length;i++){rig.bones[i].position.copy(rig.rest[i]);rig.bones[i].quaternion.identity();}
    if(id)A.apply(T,rig.model,[{id,t:name==='lie'?A.duration(id)-.02:t,weight:1,loop:name!=='lie'}]);
    const B=rig.by,turn=(n,a)=>{const b=B[n];if(b)b.quaternion.premultiply(Q.setFromAxisAngle(X,a));},set=(n,a)=>{const b=B[n];if(b)b.quaternion.setFromAxisAngle(X,a);};
+   // room for the skirt: arms that hang are carried a little away from the body
+   if(ASIDE.has(name))for(const k of 'LR'){const b=B['upperarm01.'+k];if(b)b.quaternion.premultiply(Q.setFromAxisAngle(Z,(k==='L'?1:-1)*rig.side*.13));}
    if(name==='kneel'){const s=Math.sin(t*1.05)*.5+.5;for(const k of 'LR'){set('upperleg01.'+k,-.42);set('lowerleg01.'+k,2.02);set('foot.'+k,.75);turn('upperarm01.'+k,-.95-.12*s);turn('lowerarm01.'+k,-1.15);}B.root.position.y=rig.thigh*.91+.07;B.root.quaternion.identity();turn('spine03',.12+.1*s);turn('spine02',.1+.1*s);turn('neck01',.22+.12*s);}
    if(name==='sit'){B.root.position.y-=.27;}
   }
   function rigOf(bones,skeleton,host){const by=Object.fromEntries(bones.map(b=>[b.name,b])),w=n=>by[n].getWorldPosition(new T.Vector3());host.updateMatrixWorld(true);
-   return {bones,by,rest:bones.map(b=>b.position.clone()),model:{skeleton,userData:{}},thigh:w('upperleg01.L').distanceTo(w('lowerleg01.L'))};}
+   return {bones,by,rest:bones.map(b=>b.position.clone()),model:{skeleton,userData:{}},side:Math.sign(w('upperarm01.L').x)||1,thigh:w('upperleg01.L').distanceTo(w('lowerleg01.L'))};}
 
   // ---- the robe, cut from the body itself: a shell over torso and arms, a skirt to the ankles, a sash, and a hood or a hat
   function tailor(geo,skeleton,kind){
@@ -47,7 +50,16 @@
    const shell=(test,off,m)=>{const map=new Int32Array(n).fill(-1);for(let v=0;v<n;v++)if(test(v)){const o=off(v);map[v]=add(P[v*3]+N[v*3]*o,P[v*3+1]+N[v*3+1]*o,P[v*3+2]+N[v*3+2]*o,N[v*3],N[v*3+1],N[v*3+2],SI.slice(v*4,v*4+4),SW.slice(v*4,v*4+4),m);}
     for(let k=0;k<I.length;k+=3){const a=map[I[k]],b=map[I[k+1]],c=map[I[k+2]];if(a>=0&&b>=0&&c>=0)out.i.push(a,b,c);}return map;};
    const wristX=Math.abs(new T.Vector3().setFromMatrixPosition(skeleton.boneInverses[bi('wrist.L')].clone().invert()).x);
+   // Sleeves: the body wears a short-sleeved shirt, and a plain shell shows its hem. From the shoulder down the cloth takes
+   // an even round of its own about the arm, as wide as the widest thing under it.
+   const jointAt=k=>new T.Vector3().setFromMatrixPosition(skeleton.boneInverses[bi(k)].clone().invert()),ARM=set(['upperarm01.L','upperarm01.R','lowerarm01.L','lowerarm01.R','wrist.L','wrist.R']),BINS=18,sleeves={};
+   for(const e of 'LR'){const A0=jointAt('upperarm01.'+e),E0=jointAt('lowerarm01.'+e),W0=jointAt('wrist.'+e),l1=A0.distanceTo(E0),l2=E0.distanceTo(W0);sleeves[e]={A0,E0,W0,l1,l2,r:new Float32Array(BINS+1)};}
+   const onArm=v=>{if(!body[v]||w(v,ARM)<.5)return null;const q=sleeves[P[v*3]>0===sleeves.L.A0.x>0?'L':'R'],p=new T.Vector3(P[v*3],P[v*3+1],P[v*3+2]);let best=null;for(const [a,b,l,o] of [[q.A0,q.E0,q.l1,0],[q.E0,q.W0,q.l2,q.l1]]){const d=b.clone().sub(a).divideScalar(l),h=clamp(p.clone().sub(a).dot(d),0,l),c=a.clone().addScaledVector(d,h),r=p.distanceTo(c);if(!best||r<best.r)best={q,c,r,t:(o+h)/(q.l1+q.l2),out:p.clone().sub(c)};}return best;};
+   const arms=new Map();for(let v=0;v<n;v++){const a=onArm(v);if(a){arms.set(v,a);const i=Math.round(a.t*BINS);if(a.t>.12&&a.t<.9)a.q.r[i]=Math.max(a.q.r[i],a.r);}}
+   for(const q of Object.values(sleeves)){const a=[...q.r];for(let i=0;i<=BINS;i++)if(!a[i])a[i]=a[i-1]||a.slice(i).find(x=>x)||.05;const b=a.map((v,i)=>Math.max(v,a[i-1]||0,a[i+1]||0));q.r=b.map((v,i)=>(b[Math.max(0,i-1)]+b[i]*2+b[Math.min(BINS,i+1)])/4);}
    const covered=shell(v=>body[v]&&P[v*3+1]>.78&&P[v*3+1]<1.5&&w(v,TORSO)>.55,v=>{const s=w(v,LOW),x=Math.abs(P[v*3])/wristX;return .022+s*.035*clamp((x-.62)/.38,0,1);},1);
+   for(const [v,a] of arms){const o=covered[v];if(o<0||a.r<1e-4)continue;const f=a.t*BINS,i=Math.min(BINS-1,Math.floor(f)),R=a.q.r[i]+(a.q.r[i+1]-a.q.r[i])*(f-i)+.014+.026*clamp((a.t-.45)/.5,0,1),u=clamp((a.t-.07)/.2,0,1),k=u*u*(3-2*u);if(!k)continue;a.out.divideScalar(a.r);
+    for(let j=0;j<3;j++){const c=a.c.getComponent(j)+a.out.getComponent(j)*R;out.p[o*3+j]+=(c-out.p[o*3+j])*k;out.n[o*3+j]+=(a.out.getComponent(j)-out.n[o*3+j])*k;}const l=Math.hypot(out.n[o*3],out.n[o*3+1],out.n[o*3+2])||1;for(let j=0;j<3;j++)out.n[o*3+j]/=l;}
    // the skirt
    let rx=0,z0=9,z1=-9;for(let v=0;v<n;v++){const y=P[v*3+1],x=Math.abs(P[v*3]);if(!body[v]||Math.abs(y-.98)>.06||x>.3)continue;rx=Math.max(rx,x);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2]);}
    const zc=(z0+z1)/2,rz=(z1-z0)/2+.03;rx+=.03;const K=28,R=8,LL=bi('upperleg01.L'),LR=bi('upperleg01.R'),KL=bi('lowerleg01.L'),KR=bi('lowerleg01.R'),RT=bi('root'),rings=[],hem=kind.short?.36:.085;
@@ -58,7 +70,29 @@
    // the head: a hood, a head cloth or a straw hat
    let hx=0,hz0=9,hz1=-9,top=0;for(let v=0;v<n;v++){if(!head[v])continue;const x=Math.abs(P[v*3]),y=P[v*3+1],z=P[v*3+2];if(y<1.48||x>.2)continue;hx=Math.max(hx,x);hz0=Math.min(hz0,z);hz1=Math.max(hz1,z);top=Math.max(top,y);}
    const hc=(hz0+hz1)/2,hr=Math.max(hx,(hz1-hz0)/2)+.012,HB=bi('head');
-   if(kind.head==='hood'){shell(v=>{const y=P[v*3+1],l=Math.hypot(N[v*3],N[v*3+1],N[v*3+2])||1;if(!(head[v]||body[v]&&y>1.38&&w(v,HEAD)>.4))return false;return !(N[v*3+2]/l>.18&&y<top-.055&&P[v*3+2]>hc-.01);},v=>.032+(P[v*3+2]<hc?.018:0),1);}
+   // A cowl of its own cloth, measured over the head and the hair that lies on it: rows from the shoulders to the crown,
+   // open in front of the face, so no strand can break through (a copy of the hair's cards came out in shreds).
+   if(kind.head==='hood'){
+    const own=[];{const q=geo.groups[1],seen=new Set();for(let i=q.start;i<q.start+q.count;i++)seen.add(I[i]);for(const v of seen)if(P[v*3+1]>1.44&&Math.abs(P[v*3])<.24)own.push(v);}
+    const crown=own.reduce((m,v)=>Math.max(m,P[v*3+1]),0),mid=own.filter(v=>P[v*3+1]>1.56),zf=mid.reduce((m,v)=>Math.max(m,P[v*3+2]),-9),zb=mid.reduce((m,v)=>Math.min(m,P[v*3+2]),9),c0=(zf+zb)/2,HR=16,HK=26,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+    const gap=y=>.3+.72*ss(1.47,1.56,y)-1.02*ss(crown-.105,crown-.04,y),rows=[];
+    for(let j=0;j<=HR;j++){const t=j/HR,y=t<.25?1.385+(1.5-1.385)*t*4:1.5+(crown+.05-1.5)*Math.sin((t-.25)/.75*1.5708);
+     let ex=.075,eb=.08,ef=.075;for(const v of own)if(Math.abs(P[v*3+1]-y)<.034){ex=Math.max(ex,Math.abs(P[v*3]));eb=Math.max(eb,c0-P[v*3+2]);ef=Math.max(ef,P[v*3+2]-c0);}
+     let far=1;for(const v of own)if(Math.abs(P[v*3+1]-y)<.034){const x=P[v*3],z=P[v*3+2]-c0,a=Math.atan2(Math.abs(x),z);if(a>gap(y)*.8)far=Math.max(far,Math.hypot(x/ex,z/(z<0?eb:ef)));}
+     rows.push({y,ex:ex*far,eb:eb*far,ef:ef*far});}
+    // an even shape: each row at least as full as its neighbours nearly are, then smoothed; the crown closes over
+    for(const k of ['ex','eb','ef']){const a=rows.map(r=>r[k]),b=a.map((v,j)=>Math.max(v,(a[j-1]??0)*.94,(a[j+1]??0)*.94));rows.forEach((r,j)=>{r[k]=(b[Math.max(0,j-1)]+2*b[j]+b[Math.min(HR,j+1)])/4;});}
+    const full=rows.reduce((m,r)=>({ex:Math.max(m.ex,r.ex),eb:Math.max(m.eb,r.eb),ef:Math.max(m.ef,r.ef)}),{ex:0,eb:0,ef:0}),NK=bi('neck01'),SP=bi('spine01'),grid=[],TOP=crown+.05;
+    // the round of the crown, as wide as whatever stands furthest out of it needs
+    let wide=1;for(const v of own){const y=P[v*3+1],u=(y-1.6)/(TOP-1.6);if(u<=0)continue;const d=Math.sqrt(1-u*u),z=P[v*3+2]-c0;if(z>0&&Math.abs(P[v*3])<z)continue;wide=Math.max(wide,Math.hypot(P[v*3]/((full.ex+.01)*d),z/((z<0?full.eb:full.ef)+.01)/d));}wide=Math.min(1.22,wide);const X0=(full.ex+.02)*wide,B0=(full.eb+.026)*wide,F0=(full.ef+.014)*wide;
+    rows.forEach((r,j)=>{const low=1-ss(1.385,1.52,r.y),up=clamp((r.y-1.6)/(TOP-1.6),0,1),dome=j===HR?0:Math.sqrt(Math.max(0,1-up*up)),row=[],g0=Math.max(0,gap(r.y));
+     const fx=up>0?X0*dome:r.ex+(X0-full.ex)*ss(1.5,1.6,r.y)+.022*(1-ss(1.5,1.6,r.y)),fb=up>0?B0*dome:r.eb+(B0-full.eb)*ss(1.5,1.6,r.y)+.03*(1-ss(1.5,1.6,r.y)),ff=up>0?F0*dome:r.ef+(F0-full.ef)*ss(1.5,1.6,r.y)+.016*(1-ss(1.5,1.6,r.y));
+     for(let k=0;k<=HK;k++){const e=k/HK*2-1,a=e*(3.14159-g0),brim=ss(.82,1,Math.abs(e))*ss(1.5,1.58,r.y)*(1-up*.4),x=Math.sin(a)*(fx*(1-low)+.205*low)*(1+.05*brim),back=Math.cos(a),z=c0-back*((back>0?fb:ff)*(1-low)+(back>0?.15:.135)*low)+.022*brim-.012*Math.sin(up*3.14)+(low>0?.004*Math.sin(a*7)*low:0);row.push([x,r.y+.012*brim*up-.03*low*Math.abs(Math.sin(a)),z]);}
+     grid.push(row);});
+    const at=(j,k)=>grid[clamp(j,0,HR)][clamp(k,0,HK)],ids=grid.map((row,j)=>row.map((p,k)=>{const u=at(j,k+1).map((v,q)=>v-at(j,k-1)[q]),w=at(j+1,k).map((v,q)=>v-at(j-1,k)[q]);let nn=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...nn);if(l<1e-7||j===HR)nn=[0,1,0];else if(nn[0]*p[0]+nn[1]*(p[1]-1.58)*.3+nn[2]*(p[2]-c0)<0)nn=nn.map(v=>-v);
+     const h=ss(1.44,1.54,p[1]),nk=(1-h)*.45;return add(...p,...nn,[HB,NK,SP,0],[h,nk,1-h-nk,0],1);}));
+    for(let j=0;j<HR;j++)for(let k=0;k<HK;k++){const a=ids[j][k],b=ids[j+1][k],c=ids[j][k+1],d=ids[j+1][k+1];out.i.push(a,b,c,c,b,d);}
+   }
    if(kind.head==='hat'){const rows=[];for(const [r,y] of [[hr+.15,-.015],[hr+.145,0],[hr+.03,.045],[hr*.72,.1],[hr*.3,.145],[0,.155]]){const row=[];for(let k=0;k<=20;k++){const a=k/20*6.28318;row.push(add(Math.sin(a)*r,top-.085+y,hc+Math.cos(a)*r,Math.sin(a)*.5,1,Math.cos(a)*.5,[HB,0,0,0],[1,0,0,0],3));}rows.push(row);}for(let j=0;j<rows.length-1;j++)for(let k=0;k<20;k++){const a=rows[j][k],b=rows[j+1][k],c=rows[j][k+1],d=rows[j+1][k+1];out.i.push(a,c,b,c,d,b);}}
    // what the robe hides is not drawn at all
    const keep=[];for(let k=0;k<I.length;k+=3){const a=I[k],b=I[k+1],c=I[k+2],hid=v=>body[v]&&(covered[v]>=0&&P[v*3+1]<1.42&&Math.abs(P[v*3])<wristX*.93||!kind.short&&w(v,LEG)>.6&&P[v*3+1]>.2);if(!(hid(a)&&hid(b)&&hid(c)))keep.push(a,b,c);}
@@ -137,7 +171,7 @@
   function remove(a){actors.splice(actors.indexOf(a),1);a.host.removeFromParent();a.robe.material.dispose();a.model.skeleton?.dispose();for(const c of a.model.root.children)if(c.isSkinnedMesh&&c!==a.robe)c.geometry.dispose();}
 
   const seen=new Map(),M=new T.Matrix4(),E=new T.Euler(0,0,0,"YXZ"),P3=new T.Vector3(),S3=new T.Vector3(),C=new T.Color(),D=new T.Color(),grey=colour(GREY),robes=ROBES.map(colour),trims=TRIM.map(colour),shown=[];let nearIds=new Set();
-  const stools=new T.InstancedMesh(new T.CylinderGeometry(.19,.21,.24,10),new T.MeshLambertMaterial({color:'#7b5a3c'}),CAP);stools.count=0;stools.castShadow=true;stools.frustumCulled=false;group.add(stools);
+  const stools=new T.InstancedMesh(new T.CylinderGeometry(.14,.155,.24,10),new T.MeshLambertMaterial({color:'#7b5a3c'}),CAP);stools.count=0;stools.castShadow=true;stools.frustumCulled=false;group.add(stools);
   function update(sim,camera,t,dt){
    time.value=t;const cam=camera.position,live=kinds.filter(Boolean);for(const k of live)k.full.n=k.far.n=0;if(!live.length)return;shown.length=0;let seats=0;
    const raid=sim.state.raid,all=raid?[...sim.state.followers,...raid.raiders.filter(r=>!r.gone)]:sim.state.followers;
@@ -159,15 +193,15 @@
      if(stride){const g=clamp((v.sp||0)/stride,.45,1.7);if(Math.abs(g-v.gait)>v.gait*.1){const base=p.len/p.period*POSES[name][2]*(f.pace||1),r=base*g,fr=t*v.a[2]+v.a[3];v.a=[v.a[0],v.a[1],r,((fr-t*r)%p.len+p.len)%p.len];v.gait=g;}}}
     v.k=Math.min(1,v.k+dt*4.5);v.dist=Math.hypot(v.x-cam.x,v.y+1-cam.y,v.z-cam.z);v.who=f.id;shown.push(v);
     C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.god==='raid'){C.set('#6e2f24').offsetHSL(0,0,(f.tint%3-1)*.035);D.set('#2c2420');}if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
-    if(name==='sit'&&seats<CAP){M.makeTranslation(v.x-Math.sin(v.yaw)*.05,v.y+.11,v.z-Math.cos(v.yaw)*.05);stools.setMatrixAt(seats++,M);}
+    if(name==='sit'&&seats<CAP){M.makeTranslation(v.x-Math.sin(v.yaw)*.02,v.y+.11,v.z-Math.cos(v.yaw)*.02);stools.setMatrixAt(seats++,M);}
    }
    stools.count=seats;up(stools.instanceMatrix,seats);
    for(const [id,v] of seen)if(v.at!==t){const a=actors.find(q=>q.who===id);if(a){a.who=0;a.host.visible=false;}seen.delete(id);}
    // who gets a real body: the nearest, with a little loyalty so they do not flicker in and out
-   const reach=mobile?15:21,close=shown.filter(v=>v.dist<reach*(nearIds.has(v.who)?1.15:1)).sort((a,b)=>a.dist*(nearIds.has(a.who)?.85:1)-b.dist*(nearIds.has(b.who)?.85:1)).slice(0,NEAR);nearIds=new Set(close.map(v=>v.who));
+   const close=shown.filter(v=>v.dist<reach*(nearIds.has(v.who)?1.15:1)).sort((a,b)=>a.dist*(nearIds.has(a.who)?.85:1)-b.dist*(nearIds.has(b.who)?.85:1)).slice(0,NEAR);nearIds=new Set(close.map(v=>v.who));
    for(const a of actors)if(a.who&&!nearIds.has(a.who)){a.who=0;a.host.visible=false;}
    let made=0;for(const v of close){let a=actors.find(q=>q.who===v.who);if(!a){if(made)continue;made++;a=actor(v.kind);if(!a)continue;a.who=v.who;a.pose=v.pose;a.mix=1;a.host.visible=true;}v.actor=a;act(a,v,t,dt);}
-   for(const v of shown){if(nearIds.has(v.who)&&actors.some(a=>a.who===v.who))continue;const L=v.dist<(mobile?20:34)?v.kind.full:v.kind.far,i=L.n++;if(i>=CAP)continue;
+   for(const v of shown){if(nearIds.has(v.who)&&actors.some(a=>a.who===v.who))continue;const L=v.dist<crisp?v.kind.full:v.kind.far,i=L.n++;if(i>=CAP)continue;
     E.set(v.tilt+(v.lean||0),v.yaw,v.tilt*.5*Math.sin(t*3+v.who)+(v.bank||0));M.compose(P3.set(v.x,v.y,v.z),Q.setFromEuler(E),S3.setScalar(v.size));L.mesh.setMatrixAt(i,M);const at=L.at;at.iA.array.set(v.a,i*4);at.iB.array.set(v.b,i*4);at.iK.array[i]=v.k;at.iC.array.set(v.c,i*3);at.iD.array.set(v.d,i*3);}
    for(const k of live)for(const L of [k.full,k.far]){L.mesh.count=Math.min(L.n,CAP);if(L.mesh.count){up(L.mesh.instanceMatrix,L.mesh.count);for(const q of Object.values(L.at))up(q,L.mesh.count);}}
   }
