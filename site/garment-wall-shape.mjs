@@ -81,7 +81,7 @@ function mountGrid(host,items,opts={}){
  grid.append(...cards);
  // One live shirt for the whole wall: its viewer moves to the shirt being looked at.
  const stage=h('span',{className:'gw-live',ariaHidden:'true'});let live=null,token=0,wait=0,on=null;
- const make=async()=>{const m=await import('/site/recreations.mjs?v=4');const viewer=window.createGarmentViewer(stage,{...m.LOOK,spin:1.1,cacheLimit:4});viewer.setAuto(false);return {m,viewer,wearer:m.createWearer(viewer),list:await m.recreations()};};
+ const make=async()=>{const m=await import('/site/recreations.mjs?v=5');const viewer=window.createGarmentViewer(stage,{...m.LOOK,spin:1.1,cacheLimit:4});viewer.setAuto(false);return {m,viewer,wearer:m.createWearer(viewer),list:await m.recreations()};};
  async function wake(i){const it=items[i],card=cards[i];if(!it.piece||on===card||still.matches||window.btrSoftwareGL?.()||!window.createGarmentViewer||!window.THREE)return;const my=++token;rest(false);on=card;
   const box=card.firstChild;stage.classList.remove('is-on');box.append(stage);
   try{const L=await(live||=make().catch(e=>{live=null;throw e;}));const piece=L.list.find(p=>p.id===it.piece);if(!piece||my!==token)return;

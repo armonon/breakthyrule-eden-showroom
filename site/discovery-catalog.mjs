@@ -4,7 +4,8 @@ export { DISCOVERY_GRAPHICS, curatedDiscoveryPicks } from '../labkit/showcase-ar
 
 const MONEY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const BLANKS = { tee: '/models/blanks/tee.glb', hoodie: '/models/blanks/hoodie.glb', crewneck: '/models/blanks/crewneck.glb' };
-export const DISCOVERY_WEIGHTS = Object.freeze({ garments: 9, mystery: 4, accessories: 4, metals: 3 });
+// Garments lead; chains, pendants and belts come round often (owner's choice, December 2026).
+export const DISCOVERY_WEIGHTS = Object.freeze({ garments: 10, mystery: 2, accessories: 3, metals: 5 });
 const CORE_NAMES = { 'core-tee': 'FW27 Crew Tee', 'core-hoodie': 'FW27 Crew Hoodie', 'core-crewneck': 'FW27 Crewneck' };
 const currency = 'USD';
 const money = cents => Number.isFinite(cents) ? MONEY.format(cents / 100) : 'Design preview';
@@ -55,12 +56,15 @@ export async function buildDiscoveryCatalog({
     // The white gloves below link to this same published product and its price.
     if (item === gloves && accessories.some(accessory => accessory.family === 'gloves')) continue;
     const accessory = /beanie|gloves|mask/i.test(item.slug || item.id);
+    // Garments are shown as the pieces remade in 3D (site/recreations.mjs); one without such a piece stays out of the rotation.
+    if (!accessory && !item.remade) continue;
     const priceCents = cents(item.price), photo = item.images?.[0];
     items.push(base(item, accessory ? 'accessory' : 'garment', accessory ? 'accessory' : 'garment', {
       id: item.slug || item.id, sourceId: item.slug || item.id,
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(item.slug || item.id),
       poster: scope.showroomAssets?.web?.(photo) || photo || null,
       description: item.description || '', chapter: item.chapter,
+      ...(accessory ? {} : { model: 'remade:' + item.remade, remade: item.remade }),
       cameraElevationDegrees: accessory ? 15 : 0
     }));
   }
@@ -124,14 +128,14 @@ export async function buildDiscoveryCatalog({
   }
   for (const offer of Object.values(labCatalog?.MYSTERY_PACKAGES || {})) {
     const garmentType = offer.id === 'one-tee' ? 'tee' : offer.id === 'outerwear' ? 'hoodie' : null;
-    const visualization = garmentType ? 'garment' : 'box';
+    const visualization = 'box'; // always the box with the bow (site/discovery-stage.mjs mysteryBox)
     items.push(base({ ...offer, id: 'mystery-' + offer.id }, 'mystery', 'mystery', {
       sourceId: offer.id, name: offer.id === 'one-tee' ? 'Mystery Tee' : 'Mystery ' + offer.name,
       description: offer.blurb, priceCents: offer.priceCents, priceText: money(offer.priceCents),
-      href: '/mystery-box?package=' + encodeURIComponent(offer.id), ctaText: 'View mystery package',
-      model: garmentType ? BLANKS[garmentType] : null,
+      href: '/mystery-box?package=' + encodeURIComponent(offer.id), ctaText: 'View mystery package', cameraElevationDegrees: 22,
+      model: null,
       colorway: { kind: 'random', name: 'Selected by the house' },
-      mystery: { packageId: offer.id, units: offer.units, countLabel: offer.countLabel, visualization, garmentType, questionMarks: true, offerOnly: true }
+      mystery: { packageId: offer.id, units: offer.units, countLabel: offer.countLabel, visualization, garmentType, questionMarks: false, offerOnly: true }
     }));
   }
   return [...new Map(items.map(item => [item.id, item])).values()];
@@ -144,13 +148,11 @@ function shuffled(values, random) {
 }
 const groupOf = item => item.category === 'mystery' ? 'mystery' : item.category === 'belt' || item.category === 'necklace' ? 'metals' : item.category === 'accessory' ? 'accessories' : 'garments';
 
-/** Nine real catalog offers and one generated Lab design in every shuffled ten-slot batch.
+/** Real catalog offers only (the generated Lab designs left the rotation at the owner's request, December 2026).
  * Category and item shuffle bags prevent starvation, while weighted mystery bags favor the $30 tee.
- * makeGenerated is synchronous and should return the renderer's seeded Lab descriptor.
  */
 export function createDiscoveryScheduler(items, { random = Math.random, makeGenerated } = {}) {
   if (!Array.isArray(items) || !items.length) throw new Error('Discovery needs at least one catalog item');
-  if (typeof makeGenerated !== 'function') throw new Error('Discovery needs a generated-design factory');
   const groups = new Map(), itemBags = new Map(), lastByGroup = new Map();
   for (const item of items) { const group = groupOf(item); if (!groups.has(group)) groups.set(group, []); groups.get(group).push(item); }
   let slots = [], categories = [], lastId = null, generated = 0, catalog = 0, batch = 0;
@@ -199,15 +201,14 @@ export function createDiscoveryScheduler(items, { random = Math.random, makeGene
     let item = bag.pop(); lastByGroup.set(group, item.id); catalog++; seen.add(item.id); groupCounts[group] = (groupCounts[group] || 0) + 1;
     if (item.mystery) {
       const mystery = { ...item.mystery }, isTee = mystery.packageId === 'one-tee';
-      mystery.visualization = mystery.garmentType && random() < (isTee ? .75 : .65) ? 'garment' : 'box';
-      item = { ...item, mystery, model: mystery.visualization === 'garment' ? BLANKS[mystery.garmentType] : null };
+      item = { ...item, mystery, model: null };
       packageCounts[mystery.packageId] = (packageCounts[mystery.packageId] || 0) + 1;
     }
     return item;
   }
   return {
     next() {
-      if (!slots.length) { slots = shuffled([...Array(9).fill('catalog'), 'generated'], random); batch++; }
+      if (!slots.length) { slots = Array(10).fill('catalog'); batch++; }
       const kind = slots.pop();
       const item = kind === 'generated' ? makeGenerated({ sequence: generated + 1, random }) : catalogItem();
       if (!item || typeof item.then === 'function') throw new Error('Generated-design factory must return a descriptor synchronously');
