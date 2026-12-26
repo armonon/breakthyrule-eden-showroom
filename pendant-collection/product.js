@@ -18,7 +18,7 @@ function loadPlayerStyles() {
 }
 
 function showMessage(viewer, title, message) {
-  document.title = 'BREAKTHYRULE — ' + title;
+  document.title=title+' | Break Thy Rule';
   byId('name').textContent = title;
   byId('price').textContent = '';
   byId('description').textContent = message;
@@ -73,7 +73,7 @@ export async function renderPendantProduct(slug) {
   }
 
   loadPlayerStyles();
-  document.title = 'BREAKTHYRULE — ' + item.name;
+  document.title=item.name+' | Break Thy Rule';
   byId('name').textContent = item.name;
   if(!document.body.dataset.productStudio) byId('price').textContent = new Intl.NumberFormat('en-US', {
     style: 'currency', currency: item.currency, maximumFractionDigits: 0

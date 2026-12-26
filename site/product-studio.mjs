@@ -85,7 +85,7 @@ function mountOptions(){
    const kind=state.garment,other=kind==='longsleeve'?'tee':kind;
    for(const b of boxes){b.el.querySelector('input').checked=b.kind===kind;const o=offeringFor({construction:b.kind==='longsleeve'?'cut-sew':state.construction,garment:b.kind,labMode:b.kind==='longsleeve'?'cut-sew':state.labMode});b.price.textContent=o?formatCents(o.priceCents+secondPrintCents(design.id,b.kind,state.labMode)):'';}
    if(shown!==other){shown=other;for(const l of links){l.img.src=still(l.item,other);l.name.textContent=versionName(l.item,other);l.el.href='/product?item='+encodeURIComponent(l.item.slug)+'&g='+other;}}
-   const title=versionName(piece,kind);$('name').textContent=title;document.title='BREAKTHYRULE — '+title;ends();
+   const title=versionName(piece,kind);$('name').textContent=title;document.title=title+' | Break Thy Rule';ends();
   }};
   versions.sync();updatePrice();
   const on=boxes.find(b=>b.kind===state.garment)?.el;if(on&&on.offsetLeft+on.offsetWidth>track.clientWidth-52){track.scrollLeft=on.offsetLeft+on.offsetWidth-track.clientWidth+58;ends();} // the chosen box clear of the arrow

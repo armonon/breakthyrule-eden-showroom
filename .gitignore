@@ -27,3 +27,11 @@ sound-library/
 
 # What Netlify publishes, made by tools/release/publish.mjs.
 dist/
+
+# The guide pages and the sitemap, written by tools/seo/build.mjs in the Netlify build. /library/covers and /library/pages are real files.
+/clothing/
+/make/
+/games/
+/library/index.html
+/library/*/index.html
+/sitemap.xml
