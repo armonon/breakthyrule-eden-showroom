@@ -7,7 +7,8 @@
 // Beyond Form's own fields a piece may carry
 //   part       what it is ('front', 'sleeve', 'neckband'…): lab-launch.mjs places it on the body by this;
 //   foldEdge   the edge that lies on a fold: the piece is drawn once and cut double (ribs, cuffs, waistbands);
-//   applied    a patch sewn on top of other pieces (pockets, flaps): { lift, hosts: [{ pieceId, ox, oy, sx, from, to }] }.
+//   applied    a patch sewn on top of other pieces (pockets, flaps): { lift, hosts: [{ pieceId, ox, oy, sx, from, to, edge }] }: its
+//              point (x, y) lies on the host at (ox + sx·x, oy + y); with `edge`, x is counted from the host's right (1) or left (-1) side.
 //              Role 'facing', so it is cut but not simulated: lab-patches.mjs lays it on its panel in the 3D view;
 // a seam may carry `stated`, the length ratio it is drafted with (a rib is cut shorter than the edge it joins).
 // The project itself carries `draft` { block, size, options, body, sign }: enough to draft it again for another size.
@@ -268,7 +269,7 @@ function draftLegs(id, b, o) {
     // Patch pockets over the outseam at the thigh, half on the front and half on the back, with a flap above each.
     const w = 95, tall = 215, flap = 62, top = t.crotchY - 62, xf = q => sideAt(S.pieces[0], q), xb = q => sideAt(S.pieces[1], q);
     for (const [Side, sg] of [['Left', 1], ['Right', -1]]) {
-      const hosts = (y, h) => { const m = y + h / 2, a = xf(m), c = xb(m), F = `cargo-${Side.toLowerCase()}-leg-`; return sg > 0 ? [{ pieceId: F + 'front', ox: r1(a), oy: r1(y), sx: 1, from: -9999, to: 0 }, { pieceId: F + 'back', ox: r1(c), oy: r1(y), sx: -1, from: 0, to: 9999 }] : [{ pieceId: F + 'front', ox: r1(-a), oy: r1(y), sx: 1, from: 0, to: 9999 }, { pieceId: F + 'back', ox: r1(-c), oy: r1(y), sx: -1, from: -9999, to: 0 }]; };
+      const hosts = (y, h) => { const m = y + h / 2, a = xf(m), c = xb(m), F = `cargo-${Side.toLowerCase()}-leg-`; return sg > 0 ? [{ pieceId: F + 'front', edge: 1, ox: r1(a), oy: r1(y), sx: 1, from: -9999, to: 0 }, { pieceId: F + 'back', edge: 1, ox: r1(c), oy: r1(y), sx: -1, from: 0, to: 9999 }] : [{ pieceId: F + 'front', edge: -1, ox: r1(-a), oy: r1(y), sx: 1, from: 0, to: 9999 }, { pieceId: F + 'back', edge: -1, ox: r1(-c), oy: r1(y), sx: -1, from: -9999, to: 0 }]; };
       S.piece(`${Side} cargo pocket`, 'pocket', 'facing', 'leg', sg, outline(-w, 0).line('Pocket foot', { x: w, y: 0 }).line('Pocket side', { x: w, y: tall }).line('Pocket opening', { x: -w, y: tall }).line('Pocket side', { x: -w, y: 0 }).done(), { edgeAllowance: [30, 30, 25, 30], applied: { lift: 13, hosts: hosts(top - tall, tall) } });
       S.piece(`${Side} pocket flap`, 'flap', 'facing', 'leg', sg, outline(-w - 4, 0).line('Flap edge', { x: w + 4, y: 0 }).line('Flap end', { x: w + 4, y: flap }).line('Flap top', { x: -w - 4, y: flap }).line('Flap end', { x: -w - 4, y: 0 }).done(), { cutQuantity: 2, applied: { lift: 19, hosts: hosts(top - flap + 16, flap) } });
     }
