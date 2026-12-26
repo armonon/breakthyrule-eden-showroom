@@ -504,3 +504,18 @@ test('the masks are on sale without a studio record, and the studio can still cl
   slots = (await f.lab.publicStatus()).slots;
   assert.equal(slots['studio:lion-mask'].available, 0); assert.equal(slots['studio:mask-pair'].unlimited, true);
 });
+
+test('a donation ships nothing: no region, no address, no shipping fee, and it is paid without waiting in production', async () => {
+  const f = await fixture({ SQUARE_SHIPPING_MODE: 'regional', SQUARE_US_SHIPPING_CENTS: '1000', SQUARE_INTERNATIONAL_SHIPPING_CENTS: '2500' });
+  const gift = { product: 'studio-product', productId: 'donation', quantity: 1, options: {}, unitCents: 1 };
+  const made = await f.http('checkout', { items: [gift], idempotencyKey: 'donation_checkout_key_1' });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  const sent = f.calls.find(c => c.method === 'POST').body;
+  assert.equal(sent.order.line_items[0].base_price_money.amount, 300); assert.equal(sent.checkout_options.ask_for_shipping_address, false); assert.equal(sent.checkout_options.shipping_fee, undefined);
+  f.pay('GIFT_1', { shipping_address: undefined });
+  await f.webhook('evt_gift', 'GIFT_1');
+  const order = (await f.store.get('orders/' + made.body.orderId)).value;
+  assert.equal(order.payment.status, 'paid'); assert.equal(order.production.status, 'delivered');
+  // With a piece beside it, the order ships like any other.
+  assert.equal((await f.http('checkout', { items: [gift, item], idempotencyKey: 'donation_checkout_key_2' })).body.code, 'shipping_region_required');
+});
