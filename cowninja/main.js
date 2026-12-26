@@ -492,9 +492,9 @@ async function boot() {
       if (!side) { say('NO ROOM TO GET OFF', 1.2); return; }
       camYaw = Math.PI - c.yaw; camPitch = -.15;
       if (!foot.enter(side[0], side[1], camYaw)) return;
-      mode = 'foot'; cow.setRider(false); calling = 0; keys.delete('shift'); foot.play('jumpLand', { fade: .05, speed: 1.3, mask: 'full' }); say('ON FOOT', 1);
+      mode = 'foot'; cow.setRider(false); calling = 0; keys.delete('shift'); if (!moves.has('dismount') || !moves.play(foot.ninja?.person.motion, 'dismount', { speed: 1.7, fade: .06 })) foot.play('jumpLand', { fade: .05, speed: 1.3, mask: 'full' }); say('ON FOOT', 1);
       if (!touch.active) renderer.domElement.requestPointerLock?.();
-    } else if (o.kind === 'mount') { const fx = foot.state.x, fz = foot.state.z; if (o.swap) herd.swap(o.swap, cow); mode = 'ride'; crouchOn = false; foot.leave(); cow.mountFrom(fx, fz); calling = 0; document.exitPointerLock?.(); audio.moo(.14); }
+    } else if (o.kind === 'mount') { const fx = foot.state.x, fz = foot.state.z; if (o.swap) herd.swap(o.swap, cow); mode = 'ride'; crouchOn = false; foot.leave(); cow.mountFrom(fx, fz, m => moves.has('mount') && moves.play(m, 'mount', { speed: 1.9, fade: .06 })); calling = 0; document.exitPointerLock?.(); audio.moo(.14); }
     else if (o.kind === 'takedown') {
       const f = o.farmer, A = window.GardenAnim;
       // The source pair faces the same way, with the ninja behind the farmer. Both sample the same clock, so slow
@@ -520,7 +520,7 @@ async function boot() {
   }
   // The whistle: on foot it brings the cow to you. Anyone close enough hears it too.
   function whistle() {
-    const now = gameNow(); if (phase !== 'play' || now - whistleAt < 1500) return; whistleAt = now; audio.whistle(); if (mode === 'foot') moves.idle(foot.ninja?.person.motion, 'call', { mask: foot.state.speed > .5 ? 'upper' : 'full', speed: 1.2, fade: .12 });
+    const now = gameNow(); if (phase !== 'play' || now - whistleAt < 1500) return; whistleAt = now; audio.whistle(); if (mode === 'foot') moves.idle(foot.ninja?.person.motion, foot.state.crouched && moves.has('reachUp') ? 'reachUp' : 'call', { mask: foot.state.speed > .5 ? 'upper' : 'full', speed: 1.2, fade: .12 });
     const a = actor(); farmers.noise(a.x, a.z, 15, .55);
     const n = herd.recall(); if (mode === 'foot') calling = 14; else audio.moo(.2);
     say(n ? `HERD · TO ME (${n})` : mode === 'foot' ? 'CALLING YOUR COW' : 'NO FREE COWS YET', 1.4);

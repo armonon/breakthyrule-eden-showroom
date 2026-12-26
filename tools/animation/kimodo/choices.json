@@ -20,5 +20,14 @@
  "dodge3": 0,
  "dodge8": 0,
  "flip3": 0,
- "stop4": 0
+ "stop4": 0,
+ "getUpBack3": 0,
+ "getUpBack4": 0,
+ "getUpFront3": 0,
+ "getUpFront4": 0,
+ "stomp2": 0,
+ "stomp3": 0,
+ "airAttack6": 0,
+ "shoveMan4": 0,
+ "brawl7": 0
 }

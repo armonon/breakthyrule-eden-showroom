@@ -74,6 +74,10 @@ def study(group, z):   # -> dict(a, b, hit, turn, score)
             for f in range(6, n - 5):
                 top = y[max(0, f - 9):f].max(); best = max(best, (top - y[f] - 4 * max(0, y[f] - .12), f))[:2] if y[f] <= y[f:f + 3].min() + .01 else best
         h = best[1]; r |= dict(a=max(0, h - 13), b=min(n, h + 14), hit=h, score=best[0]); d = z['rot'][h, 0] @ [0, 0, 1]; r['turn'] = -np.arctan2(d[0], d[2])
+    elif group in ('mount', 'dismount'):   # from the leap (the hips' quickest rise or drop) on
+        v = np.r_[0, np.diff(hips[:, 1])] * FPS; h = int(np.argmax(v if group == 'mount' else -v)); r |= dict(a=max(0, h - (6 if group == 'mount' else 3)), b=min(n, h + 27), score=float(abs(v[h])))
+    elif group == 'turnBack':   # the turn itself
+        f = z['rot'][:, 0] @ np.array([0, 0, 1.]); w = np.unwrap(np.arctan2(f[:, 0], f[:, 2])); d = np.array([abs(w[min(n - 1, i + 18)] - w[i]) for i in range(n)]); s = int(np.argmax(d)); r |= dict(a=max(0, s - 2), b=min(n, s + 22), score=float(d[s]))
     elif group == 'startRun':
         s = int(np.argmax(run > .5)); r |= dict(a=max(0, s - 4), b=min(n, s + 26), score=run[s:s + 26].max())
     else: r |= dict(a=0, b=min(n, 110), score=float(speed(p[:, at('RightHand')]).max()))

@@ -156,7 +156,7 @@ export function createFoot({ scene, world, moves = null, tumble = null, onEffect
   let flip = null;
   // Little things between the big ones, all from the move library: a skid when he pulls up out of a run, a landing by
   // height, and something to do with himself when he has stood still for a while. Any step lets go of them.
-  let ran = 0, fell = 0, stood = 0, wasAir = false, restAt = 6;
+  let ran = 0, fell = 0, stood = 0, wasAir = false, restAt = 6, started = false, headX = 0, headZ = 0;
   function smallMoves(held) {
     const motion = ninja?.person.motion; if (!motion || !moves?.ready) return;
     const quiet = !state.airborne && !state.climbing && !state.busy && !guardWeight && !dashing && tick >= faceUntil, v = Math.hypot(controller.velocity.x, controller.velocity.z);
@@ -164,6 +164,12 @@ export function createFoot({ scene, world, moves = null, tumble = null, onEffect
     if (state.airborne) fell = Math.max(fell, -(state.velocity.y || 0));
     else { if (wasAir && fell > 6.5 && quiet && !held && !state.hidden) moves.idle(motion, 'land', { speed: 1.35, fade: .06 }); fell = 0; }
     wasAir = state.airborne;
+    // Throwing himself into a run, and whipping round in one: the arms and shoulders only, the feet have their own mind.
+    if (!held) { started = false; headX = headZ = 0; }
+    else if (quiet && !state.crouched && v > 3.4) {
+      if (!started) { started = true; if (v < 6 && moves.has('startRun')) moves.play(motion, 'startRun', { mask: 'upper', speed: 1.5, fade: .1 }); }
+      const x = controller.velocity.x / v, z = controller.velocity.z / v; if (headX * x + headZ * z < -.35 && moves.has('turnBack')) { moves.play(motion, 'turnBack', { mask: 'upper', speed: 1.7, fade: .08 }); headX = x; headZ = z; } else { headX += (x - headX) * .09; headZ += (z - headZ) * .09; }
+    }
     if (quiet && !held && ran > 5.5 && !state.crouched) { moves.idle(motion, 'stop', { speed: 1.25, fade: .08 }); ran = 0; }
     ran = held && !state.airborne ? Math.max(v, ran * .97) : ran * .8;
     if (quiet && !held && v < .2 && !state.crouched && !state.hidden) { stood += 1 / 60; if (stood > restAt) { moves.idle(motion, 'restless', { fade: .35 }); restAt = stood + 9 + (tick % 7); } } else if (!held) stood = 0;

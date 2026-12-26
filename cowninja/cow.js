@@ -248,7 +248,7 @@ export function createCow({ scene, physics, spawn, assets }) {
       rider.seat.rotation.x = .1 + charge * .32 + stumble * .35; rider.seat.position.y = .93 + Math.abs(Math.sin(gait * Math.PI * 2 + .6)) * .04 * run;
       rider.seat.rotation.z = shaken ? Math.sin(clock * 11) * .07 + stumble * .25 * Math.sign(Math.sin(clock * 3) || 1) : 0;
       // Getting on: the rider comes up from where you stood in an arc and lands in the seat.
-      const m = rider.mount; if (m) { m.t += dt / .42; const k = Math.min(1, m.t), e = 1 - (1 - k) * (1 - k); rider.seat.position.x = m.x * (1 - e); rider.seat.position.z = .08 + (m.z - .08) * (1 - e); rider.seat.position.y += m.y * (1 - e) + Math.sin(k * Math.PI) * .5; if (k >= 1) rider.mount = null; }
+      const m = rider.mount; if (m) { m.t += dt / m.T; const k = Math.min(1, m.t), e = 1 - (1 - k) * (1 - k); rider.seat.position.x = m.x * (1 - e); rider.seat.position.z = .08 + (m.z - .08) * (1 - e); rider.seat.position.y += m.y * (1 - e) + Math.sin(k * Math.PI) * .5; if (k >= 1) rider.mount = null; }
     }
   }
 
@@ -268,11 +268,11 @@ export function createCow({ scene, physics, spawn, assets }) {
   }
   const setRider = on => { if (rider) { rider.seat.visible = on; if (!on) rider.mount = null; } };
   // Mounting from a point in the world: the rider vaults from there into the seat.
-  function mountFrom(x, z) {
+  function mountFrom(x, z, leap = null) {
     if (!rider) return; setRider(true);
     const dx = x - state.x, dz = z - state.z, c = Math.cos(yaw), s2 = Math.sin(yaw);   // into the cow's frame (the seat is turned round)
-    rider.mount = { t: 0, x: dx * c + dz * s2, z: -dx * s2 + dz * c, y: -.75 };
-    rider.person.motion?.play?.('pkVault', { fade: .05, speed: 1.5, mask: 'full' });
+    rider.mount = { t: 0, x: dx * c + dz * s2, z: -dx * s2 + dz * c, y: -.75, T: .42 };
+    if (leap?.(rider.person.motion)) rider.mount.T = .62; else rider.person.motion?.play?.('pkVault', { fade: .05, speed: 1.5, mask: 'full' });
   }
   const kick = () => { if (kickT > 0 || airborne || Math.abs(speed) > 9) return false; kickT = 1; return true; }, buck = () => { buckT = 1; };
   const setShaken = on => { shaken = on; if (on) nextStumble = .4; };

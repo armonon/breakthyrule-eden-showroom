@@ -344,3 +344,6 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 @media (max-height:480px){.cn-touching #cn-prompt{right:calc(232px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));max-width:26vw}}
 @media (orientation:portrait){.cn-touching #cn-toast,.cn-touching #cn-toast.long{top:calc(214px + env(safe-area-inset-top));max-width:78vw}.cn-touching #cn-caption{top:calc(262px + env(safe-area-inset-top));max-width:86vw}#cn-lesson{top:31%;max-width:86vw}}
 @media (prefers-reduced-motion:reduce){.cn-pad button.teach{animation:none;outline:3px solid #ffc04a}}
+/* While the first fight teaches, and while the buttons themselves say what they do, nothing else speaks. */
+#cn-app:has(#cn-lesson:not([hidden])) #cn-tip{display:none}
+.cn-touching:has([data-name="act"].ready:not([hidden])) #cn-prompt{display:none}

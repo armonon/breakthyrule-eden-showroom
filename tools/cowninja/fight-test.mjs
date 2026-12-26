@@ -45,3 +45,14 @@ test('a heavy unit is rocked, not felled', () => {
   const g = stage(); g.people.push(g.man(0, 5, { role: 'heavy' })); g.state.velocity.z = 7; g.step(120);
   assert.equal(g.log.knocks.length, 0); assert.ok(g.log.hurts.length >= 1); assert.ok(g.log.stuns.length >= 1);
 });
+
+test('a grabbed man is swung round and thrown at the one the stick points to', () => {
+  const g = stage(), a = g.man(0, 1), b = g.man(-4, 0); g.people.push(a, b); g.state.yaw = -Math.PI / 2;
+  assert.equal(g.fight.grab(a), true); assert.ok(a.held); g.step(60);
+  assert.equal(g.log.knocks.length, 1); const k = g.log.knocks[0]; assert.equal(k.by, 'thrown'); assert.equal(k.f, a); assert.ok(k.x < -5 && Math.abs(k.z) < 1.5); assert.equal(a.held, null); assert.equal(g.fight.holding(), false);
+});
+
+test('a man who is down is stamped on, and one out of reach cannot be grabbed', () => {
+  const g = stage(), f = g.man(0, 1, { ragdoll: { pelvis: () => ({ x: 0, y: .2, z: 1 }) }, floored: true, hp: 20 }); g.people.push(f); g.tap(); g.step(60); assert.equal(g.log.stamps, 1);
+  const far = stage(), m = far.man(0, 5); far.people.push(m); assert.equal(far.fight.grab(m), false);
+});
