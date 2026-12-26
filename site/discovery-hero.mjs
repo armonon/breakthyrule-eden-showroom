@@ -393,7 +393,9 @@ if (section && mount) {
     else if (current && !busy && !artBusy && !next) prepareNext();
   };
   const observer = new IntersectionObserver(entries => { heroNear = entries.some(e => e.isIntersecting); nearby = heroNear || !!looked; maybeStart(); }, { rootMargin: '120px' }); observer.observe(section);
-  if (!standalone) lookAlong(maybeStart);
+  // Off (owner's request, 26 December 2026): the corner box that came up for a garment pointed at in the wardrobe. Every shirt there
+  // turns where it hangs now (site/garment-wall-shape.mjs). To bring it back: if (!standalone) lookAlong(maybeStart);
+  void lookAlong;
   document.addEventListener('btr:page-visibility', maybeStart);
   document.addEventListener('visibilitychange', maybeStart);
   section.addEventListener('focusin', event => { keyboardFocus = !!event.target.closest('.discovery-details') && event.target.matches(':focus-visible'); controls(); });
