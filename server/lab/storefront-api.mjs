@@ -614,6 +614,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       id: o.id,
       createdAt: o.createdAt,
       mode: o.mode,
+      donation: o.shipping?.mode === "none",
       items: o.items.map((i) => ({ title: i.describe.title, spec: i.describe.spec, quantity: i.quantity, unitCents: i.unitCents, totalCents: i.totalCents, lines: i.lines, product: i.product, construction: i.construction, garment: i.garment, picks: i.picks || null, color: i.color, customColor: i.customColor || "", artwork: i.artwork, art: i.art || null, print: i.print || null, sourceDesign: i.sourceDesign || null, graphicLayout: i.graphicLayout || null, productDesign: i.productDesign || null, productId: i.productId || null, options: i.options || null, notes: i.notes || "", ...i.product === "mystery-pack" ? { package: i.package, units: i.units, ...i.expectedUnits ? { expectedUnits: i.expectedUnits } : {} } : {}, ...i.uploads?.length ? { uploads: i.uploads } : {}, ...i.product === "made" ? { design: i.design, kind: i.kind, size: i.size, thumb: i.thumb || "" } : {} })),
       subtotalCents: o.subtotalCents,
       currency: o.currency,

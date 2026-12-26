@@ -13,7 +13,7 @@ export function saleMessage(order, kind, publicUrl) {
     ...(review && order.payment?.reviewReason ? ['Why: ' + order.payment.reviewReason] : []),
     '', ...lines, '',
     ...(Number.isFinite(order.subtotalCents) ? ['Pieces: ' + money(order.subtotalCents)] : []),
-    ...(order.shipping ? ['Shipping (' + (order.shipping.region === 'us' ? 'United States' : order.shipping.region === 'international' ? 'international' : 'flat') + '): ' + money(order.shipping.amountCents || 0)] : []),
+    ...(order.shipping && order.shipping.mode !== 'none' ? ['Shipping (' + (order.shipping.region === 'us' ? 'United States' : order.shipping.region === 'international' ? 'international' : 'flat') + '): ' + money(order.shipping.amountCents || 0)] : []),
     ...(Number.isFinite(paid) ? ['Paid: ' + money(paid)] : []),
     ...(order.customerNote ? ['', 'Note from the customer: ' + order.customerNote] : []),
     '', 'Address and details are in the studio: ' + String(publicUrl || '').replace(/\/$/, '') + '/lab-admin'
