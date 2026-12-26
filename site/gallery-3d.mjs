@@ -4,7 +4,7 @@ const script = src => new Promise((ok, no) => { const s = document.createElement
 let engine = null, open = null, showing = false, turn = 0;
 const start = () => engine ||= (async () => {
   if (!window.THREE) await script('/assets/three.min.js?v=187');
-  if (!window.showroomAssets) await script('/asset-loader.js?v=big-1');
+  if (!window.showroomAssets) await script('/asset-loader.js?v=hung-1');
   if (!window.createGarmentViewer?.studio) await script('/site/garment-stage.js?v=studio-3');
   return import('/site/recreations.mjs?v=9');
 })().catch(e => { engine = null; throw e; });

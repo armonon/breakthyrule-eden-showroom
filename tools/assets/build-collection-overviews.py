@@ -14,7 +14,7 @@ belts = js_catalog('btr-belts/catalog.js')
 necklaces = json.loads((ROOT / 'pendant-collection/catalog.json').read_text())
 groups = {
     'products': [(item['slug'], item['images'][0]) for item in garments],
-    'necklaces': [('pendant-' + item['slug'], item['media'] + item['slug'] + '-full-poster.png') for item in necklaces],
+    'chains': [('pendant-' + item['slug'], item['media'] + item['slug'] + '-close-poster.webp') for item in necklaces],
     'belts': [(item['id'], '/btr-belts/' + item['poster']) for item in belts]
 }
 report = {}

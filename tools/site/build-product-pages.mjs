@@ -18,7 +18,7 @@ for(const c of window.BTR_CORE||[])add(c.id,{name:c.title,description:'Break Thy
 // Belts and accessories build a viewer of their own, taller than the garment's (own: the page then keeps its words under the fold on a phone until it stands).
 for(const a of window.BTR_ACCESSORIES||[]){const hat=a.family==='trucker'?(window.BTR_HAT_STYLES||[]).find(s=>s.id===a.hatStyle):null;add(a.id,{own:1,name:a.family==='trucker'?'Custom Hat':a.name,description:a.family==='trucker'?'Mesh trucker or six-panel baseball cap. Choose the panel colors and the graphics on the front.':a.description,price:a.price&&a.price!=='Customize'?a.price:'',image:hat?.poster||a.poster,lcp:2});}
 for(const b of window.BTR_BELTS||[]){const p={name:b.name,description:'Belt with buckle and strap.',price:b.price,image:'/btr-belts/'+b.poster,lcp:2,own:1};add(b.id,p);add(b.designSlug,p);}
-for(const n of JSON.parse(read('pendant-collection/catalog.json')))add('pendant-'+n.slug,{name:n.name+' Necklace',heading:n.name,description:'Pendant and chain included.',price:n.price,image:n.media+n.slug+'-big-poster.webp',lcp:2});
+for(const n of JSON.parse(read('pendant-collection/catalog.json')))add('pendant-'+n.slug,{name:n.name+' Necklace',heading:n.name,description:'Pendant and chain included.',price:n.price,image:n.media+n.slug+'-hung-poster.webp',lcp:2});
 for(const [id,p] of Object.entries(pages)){const file=path.join(root,p.image.split('?')[0]);if(!fs.existsSync(file)){console.warn('missing picture for',id,p.image);delete pages[id];}}
 // The "How we operate" block above a product is only for the made-to-order designs; every other piece is marked so the
 // edge function sends the page without it (product-studio.mjs hid it after the page had drawn, and the page jumped).
