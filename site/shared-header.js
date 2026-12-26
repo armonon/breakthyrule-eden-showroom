@@ -3,15 +3,17 @@
   'use strict';
   // Opening the site lands on the splash (see site/landing.js). A page here opened fresh (not from another of our
   // pages, not Back/Forward) goes to the home splash with ?then=<this page>; the splash offers to continue to it, so
-  // shared links still work. Bots and automated test browsers (headless, webdriver) are not sent. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
+  // shared links still work. Only a typed address or a bookmark: somebody who follows a link here from a search or another
+  // site gets the page they asked for (sending them elsewhere while a search engine sees the page is a "sneaky redirect",
+  // which Google removes sites for), and the guide pages (tools/seo/) never send anybody away. Bots and automated test browsers (headless, webdriver) are not sent. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
   try {
     const page = location.pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '') || 'index';
     const exempt = /^(index|showroom|showroom-start|beyond-eden|open-world|valley|expedition|cowninja|combat-.*|ragdoll-lab|world-lab|fort-lab|studio|broadcast|shirt-study|lab-admin|lab-order|lab-testpay|lab-setup|passport|404)$/.test(page)
-      || location.pathname === '/' || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|nocover)(=|&|$)/.test(location.search.slice(1))
+      || location.pathname === '/' || /^\/(?:clothing|library|make|games|knowledge)\//.test(location.pathname) || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|nocover)(=|&|$)/.test(location.search.slice(1))
       || document.documentElement.classList.contains('eden-embed');
     const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
-    let fromSite = false; try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
-    if (!exempt && nav !== 'back_forward' && !fromSite && window.top === window && !navigator.webdriver && !/bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent || '')) {
+    const followed = !!document.referrer; // from any page, ours or not
+    if (!exempt && nav !== 'back_forward' && !followed && window.top === window && !navigator.webdriver && !/bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent || '')) {
       location.replace('/?then=' + encodeURIComponent(location.pathname + location.search + location.hash));
       return;
     }

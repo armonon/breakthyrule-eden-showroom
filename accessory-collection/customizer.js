@@ -44,7 +44,7 @@
    host.dataset.hatStyle=style?.id||'trucker';
   }
   async function selectStyle(next){
-   if(!next)return;const token=++styleToken;shapeOptions.setAttribute('aria-busy','true');shapeStatus.textContent='Loading '+next.name+'…';
+   if(!next)return;const token=++styleToken;shapeOptions.setAttribute('aria-busy','true');shapeStatus.textContent='Loading '+next.name+'…';window.btrApple?.(shapeStatus);
    const ok=await media.setStyle(next);if(token!==styleToken)return;
    shapeOptions.setAttribute('aria-busy','false');
    if(ok){style=next;syncStyle();media.front();await render();if(token!==styleToken)return;shapeStatus.textContent=next.name+' ready. Your colors and graphics stay with you.';

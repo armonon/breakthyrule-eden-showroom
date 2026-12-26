@@ -1,7 +1,7 @@
 import { heroWords, breakWords } from './hero-words.mjs?v=1';
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=names-2';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=names-3';
 import { createDiscoveryStage } from './discovery-stage.mjs?v=change-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { METAL_COLORS } from '/labkit/product-options.mjs';
@@ -161,7 +161,7 @@ async function show(item, { manual = false, append = true, historyTarget = null 
   if (busy || artBusy || disposed) return false;
   busy = true; controls(); const my = ++revision;
   if (current) breakWords();
-  if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; }
+  if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; window.btrApple?.($('discovery-loading')); }
   section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'true');
   try {
     const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : item.metal ? root => tintMetal(null, root, item.metal, ['BTR_Strap']) : undefined });

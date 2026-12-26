@@ -1,5 +1,5 @@
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
-import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=5';
+import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=6';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { PRODUCT_DESIGNS } from '/labkit/product-options.mjs';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
@@ -248,7 +248,7 @@ async function ensure3D() {
   if (!url || three.failed) return false;
   if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { ...LOOK, spin: .45, wheelZoom: false, cacheLimit: 7 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); new ResizeObserver(() => { if (three.worn) stageZoom(); }).observe($('stage-3d')); }
   if (three.loaded === url) { three.loading = url; return true; }
-  three.loading = url; $('stage-loading').hidden = false;
+  three.loading = url; $('stage-loading').hidden = false; window.btrApple?.($('stage-loading'));
   // A still of the blank (tools/lab/blank-posters.cjs) stands in until the model is drawn.
   const poster = $('stage-poster'), still = body ? `/models/gallery/still-${body}.webp` : url === BLANKS.sweatpants ? '/models/blanks/pants.webp' : '';
   if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) poster.src = still; }
@@ -372,7 +372,7 @@ uploadButton.onclick = () => {
 uploadInput.addEventListener('change', () => { const file = uploadInput.files[0]; uploadInput.value = ''; acceptUpload(file, pickSide); });
 async function acceptUpload(file, side) {
   if (!file || uploadBusy) return;
-  uploadBusy = true; uploadButton.disabled = true; uploadButton.textContent = 'Uploading…'; uploadStatus.textContent = 'Saving your original graphic…'; renderReview();
+  uploadBusy = true; uploadButton.disabled = true; uploadButton.textContent = 'Uploading…'; uploadStatus.textContent = 'Saving your original graphic…'; window.btrApple?.(uploadStatus); renderReview();
   try {
     const { asset } = await uploadArtworkFile(file);
     if (!state.uploads.some(existing => existing.id === asset.id)) state.uploads.push(asset);
@@ -528,6 +528,7 @@ function renderPricing(quote) {
   document.querySelector('.flow-price-extras').textContent = (lines.artwork.cents ? '' : 'Artwork included. ') + 'Shipping and tax calculated separately.';
 }
 function renderReview() {
+  keepDesign();
   if (productPage === 'random') {
     const name = 'Random ' + (OFFERINGS[state.construction]?.[state.garment]?.name || 'Garment');
     $('lab-product-title').textContent = name; document.title = 'BREAKTHYRULE — ' + name;
@@ -583,10 +584,37 @@ function renderTrust(info) {
   $('trust').replaceChildren(...items.map(t => h('li', { textContent: t })));
 }
 function renderAll() { renderConstruction(); renderGarments(); renderSizes(); renderColors(); renderArt(); renderStage(); renderReview(); announceDesign(); }
+// ---------- your design is kept on this device ----------
+// Only what the visitor changed is kept, and it opens again next time; links, bag items and the shop's own pages never read it.
+const DESIGN_KEY = 'btr-lab-design-v1';
+let opened = null, start = null, keepTimer = 0;
+const designNow = () => JSON.stringify({ design: config(), front: state.frontSize, back: state.backSize });
+function keepDesign() { if (opened == null) return; clearTimeout(keepTimer); keepTimer = setTimeout(writeDesign, 400); }
+function writeDesign() {
+  clearTimeout(keepTimer); if (opened == null) return;
+  const now = designNow(); if (now === opened) return;
+  try { localStorage.setItem(DESIGN_KEY, now); } catch {}
+  opened = now; if ($('design-over')) $('design-over').hidden = false;
+}
+addEventListener('pagehide', writeDesign);
+/** A plain garment again; the design is put away once the visitor has said yes. */
+function startOver() {
+  if (!confirm('Start a new design? The one on the garment will be cleared.')) return;
+  clearTimeout(keepTimer); opened = null; try { localStorage.removeItem(DESIGN_KEY); } catch {}
+  location.href = '/lab';
+}
+function reopenDesign() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(DESIGN_KEY) || 'null'); if (!kept?.design) return false;
+    if (!applyDesign(kept.design)) { designIssue = ''; localStorage.removeItem(DESIGN_KEY); return false; }
+    for (const [key, was] of [['frontSize', kept.front], ['backSize', kept.back]]) if (typeof was === 'string') state[key] = was;
+    return true;
+  } catch { return false; }
+}
 // The "On your model" view (site/lab-onmodel.mjs) follows every change to the design.
 function announceDesign() { try { window.dispatchEvent(new CustomEvent('btr:lab-design', { detail: { ...config(), backSize: state.backSize } })); } catch {} }
 window.btrLabDesign = { config: () => ({ ...config(), backSize: state.backSize }), artUrl: (id, full) => isUploadId(id) ? uploadedArtworkUrl(uploadForId(id, state.uploads)) : full ? '/images/breakthyrule/graphics/full/' + id + '.webp' : artworkThumb(id) };
-document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=85').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
+document.querySelectorAll('[data-stage-view]').forEach(b => { b.onclick = () => import('./lab-onmodel.mjs?v=86').then(m => m.showOnModel(b.dataset.stageView === 'model')).catch(() => {}); });
 const refresh = () => { renderArt(); renderStage(); renderReview(); };
 
 // ---------- events ----------
@@ -858,8 +886,8 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // The Garment studio is one tab with two modes: Design (our blanks, your colour and graphics) and Pattern (shape your
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
-let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=91');
+let studioMode = 'design', handed = null, reopened = false;
+const makeModule = () => import('./lab-make.mjs?v=92');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -867,11 +895,12 @@ function setStudioMode(mode, { push = true } = {}) {
   for (const b of document.querySelectorAll('[data-studio-mode]')) { const on = b.dataset.studioMode === mode; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
   if ($('make')) $('make').hidden = mode !== 'pattern';
   if (mode === 'pattern') {
-    // The first time Pattern opens, it starts from the garment, colour and graphics chosen in Design (a shared or
-    // saved pattern link opens that instead).
+    // Pattern starts from the garment, colour and graphics chosen in Design, and follows them until the pattern itself
+    // has been worked on. A pattern kept from last time wins over a Design nobody has touched on this visit, and a
+    // shared or saved pattern link opens that instead.
     const linked = /^#make=/.test(location.hash);
-    const first = !patternStarted; patternStarted = true;
-    makeModule().then(async m => { if (first && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=85'); m.handOff(await designAsProject(config()), { quiet: true, size: state.size }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
+    const now = designNow(), first = handed == null, fresh = first ? opened == null || now !== start : now !== handed; handed = now;
+    makeModule().then(async m => { if ((first || fresh) && !(m.hasOwnPattern() && !(first && fresh)) && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=86'); m.handOff(await designAsProject(config()), { quiet: true, size: state.size }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
     window.btrOnModel?.room?.stop?.();
   } else if (changed && three.viewer) three.viewer.redraw();
   if (push && (document.body.dataset.labTab || 'build') === 'build') history.replaceState(history.state, '', location.pathname + location.search + (mode === 'pattern' ? (/^#make=/.test(location.hash) ? location.hash : '#make') : ''));
@@ -906,7 +935,7 @@ const warmMake = () => { makeModule().catch(() => {}); warmFitting(); };
 for (const ev of ['pointerenter', 'focus', 'touchstart']) $('mode-pattern')?.addEventListener(ev, warmMake, { once: true, passive: true });
 // The same for Design's On your model view.
 for (const b of document.querySelectorAll('[data-stage-view=model]')) for (const ev of ['pointerenter', 'focus', 'touchstart'])
-  b.addEventListener(ev, () => { import('./lab-onmodel.mjs?v=85').catch(() => {}); warmFitting(); }, { once: true, passive: true });
+  b.addEventListener(ev, () => { import('./lab-onmodel.mjs?v=86').catch(() => {}); warmFitting(); }, { once: true, passive: true });
 for (const b of document.querySelectorAll('[data-studio-mode]')) b.onclick = () => setStudioMode(b.dataset.studioMode);
 document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
@@ -914,8 +943,8 @@ document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
 });
 // Design → Pattern: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
-  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=85'), makeModule()]);
-  patternStarted = true; make.handOff(await designAsProject(config()), { size: state.size }); showTab('make');
+  const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=86'), makeModule()]);
+  handed = designNow(); make.handOff(await designAsProject(config()), { size: state.size }); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {
   const b = $('stage-draft'), label = b.textContent; b.disabled = true; b.textContent = 'Cutting the pattern…';
@@ -973,7 +1002,7 @@ graphicsEditor=createGarmentGraphicsEditor({host:graphicsHost,viewerHost:$('stag
   // Graphics chosen before they could be placed stand in the usual area; they stay there when placing starts.
   for(const side of ['front','back'])if(state.picks[side].length&&!placedOn(side)){if(side==='front'&&state.frontSize==='all')state.frontSize='standard';if(side==='back'&&state.backSize==='all')state.backSize='full';}
   state.picks=next.picks;state.graphicLayout=next.graphicLayout;state.artwork='pick';designIssue='';three.printError='';
-  if(!graphicUpdateFrame)graphicUpdateFrame=requestAnimationFrame(()=>{graphicUpdateFrame=0;renderSelectedArt();renderReview();renderThree();});
+  if(!graphicUpdateFrame)graphicUpdateFrame=requestAnimationFrame(()=>{graphicUpdateFrame=0;renderSelectedArt();renderReview();renderThree();announceDesign();});
  },
  onUpload(asset){if(!state.uploads.some(a=>a.id===asset.id))state.uploads.push(asset);},
  onStatus(busy){uploadBusy=busy;renderReview();}
@@ -1017,14 +1046,16 @@ flow = createLabFlow({
       const url = new URL(location.href); url.searchParams.set('g', design.garment); url.searchParams.set('seed', design.seed); if(design.artwork==='pick')url.searchParams.set('art','curated-1'); url.hash = '';
       history.replaceState(history.state, '', url);
     } catch { designIssue = 'This generated design could not load. Please choose your artwork again.'; }
-  } else preselect(params.get('c'), params.get('g'));
+  } else if (!params.get('c') && !params.get('g') && !params.get('package') && !params.get('print') && !productPage && reopenDesign()) reopened = true;
+  else preselect(params.get('c'), params.get('g'));
   renderAll(); renderPackages(); renderCatalog(); syncPrintControls();
-  if (editId || kept || params.get('design') || productPage === 'random') {
+  if (editId || kept || reopened || params.get('design') || productPage === 'random') {
     const restored = ['construction', 'garment', 'color'];
     if (state.artwork !== 'pick' || state.picks.front.length + state.picks.back.length) restored.push('art');
     if (state.size && FITS[state.construction].some(fit => fit.id === state.fit)) restored.push('size');
     flow.restore(restored);
   } else if (params.get('c') && params.get('g')) flow.restore(['construction', 'garment']);
+  opened = start = designNow(); if ($('design-over')) { $('design-over').hidden = !reopened; $('design-over').onclick = startOver; }
   showTab(location.hash.slice(1) || (packageState.editId || isPackage(params.get('package')) ? 'packages' : 'build'), false); renderWorn();
   if (params.get('print') === 'page') acceptHandoff();
   // From the in-game Garment Lab (or any link) with ?design=…&draft=1: that design opens as a pattern in Make.

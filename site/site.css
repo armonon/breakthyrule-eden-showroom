@@ -190,9 +190,3 @@ body[data-page=gallery]:not(.btr-collage-active) > main.wrap{visibility:hidden;a
 /* Bold words too: without a bold stand-in they ran about 5% narrower than DM Sans and a word changed lines when it came. */
 @font-face{font-family:"DM Sans Fallback";font-weight:600;src:local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Helvetica Neue Bold"),local("Liberation Sans Bold");size-adjust:100.5%;ascent-override:98.3%;descent-override:31%;line-gap-override:0%}
 @font-face{font-family:"DM Sans Fallback";font-weight:700 900;src:local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Helvetica Neue Bold"),local("Liberation Sans Bold");size-adjust:102%;ascent-override:96.9%;descent-override:30.6%;line-gap-override:0%}
-/* On the live site a script added at publish time (splash-ads.js) puts a "Surprise me" button under a page's heading
-   a few seconds in. Its row is kept from the start (56 px on phones, 62 px above 680 px: measured on the live pages), so
-   the page under the heading does not drop when it comes. netlify/edge-functions/snippet-hosts.js marks <html> when
-   the page carries that script; without it nothing is kept. */
-html[data-btr-surprise]:not(:has(.hero-actions)) .page-head:not(:has(.btr-discovery-invite))::after{content:"";display:block;height:62px}
-@media(max-width:680px){html[data-btr-surprise]:not(:has(.hero-actions)) .page-head:not(:has(.btr-discovery-invite))::after{height:56px}}

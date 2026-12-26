@@ -51,12 +51,14 @@ for (const k in HANDLING) Object.assign(WEAPONS[k], HANDLING[k]);
 // The realistic body (sim-walk.js) and what its state does to a shot (sim.js). Speeds in m/s, stamina 0..100.
 export const SIM = {
   speed: { aim: 2.1, walk: 2.8, jog: 4.7, sprint: 7, crouch: 2.2, tired: 5.8 }, strafe: .88, back: .72, flag: .85, weight: .1,
-  accel: 24, build: 4, brake: 30, turn: 38, air: 3,
+  accel: 24, build: 4, brake: 30, turn: 38, air: 9,
+  // free running with momentum: a run along a wall in the air (need: the momentum it takes; time and more: seconds, and more with full momentum; gravity and lift on the wall; speed kept; kick: the push off it, up: share of a jump's rise), the step up a wall in front (kickUp) and how much higher a ledge is then caught
+  wall: { need: .22, time: .95, more: .6, gravity: 3.4, lift: 2.3, speed: 7.1, kick: 4.4, up: .95, cool: .3, reach: .32, kickUp: 5.5, catchMore: .9 }, coyote: .13, buffer: .14,
   // momentum: earned by keeping a sprint going and by clean vaults, spent by stopping, turning hard and running into things
-  momentum: { speed: 1.3, jog: .5, fill: 3.2, keep: .35, drop: 1.6, vault: .22, wall: .5 }, gravity: 15, jump: .95, jumpRun: .2, jumpGap: .3, jumpCost: 8, minJump: 8, catch: 2.35,   // jumpRun: how much higher with full momentum; catch: the highest ledge Space held in the air takes hold of
+  momentum: { speed: 1.3, jog: .5, fill: 3.2, keep: .35, drop: 1.6, vault: .22, wall: .5 }, gravity: 15, jump: .95, jumpRun: .3, jumpGap: .08, jumpCost: 6, minJump: 0, catch: 2.35,   // jumpRun: how much higher with full momentum; catch: the highest ledge Space held in the air takes hold of
   slide: { time: .95, least: .3, push: 1.06, drag: 4.4, end: 2.6, steer: .9, cost: 6 },   // a slide out of a sprint: longest, shortest, the push into it, what the floor takes (m/s2), the speed it ends at, steering (rad/s), stamina
   blast: { floor: .38, down: 1.1, more: .9 },   // a blast you live through: closer than this share of its reach (1 at the centre) floors you, for this long plus this much more at the centre
-  vault: 1.1, mantle: 1.8, vaultTime: .58, vaultFast: .34, mantleTime: 1.05, vaultCost: 4, mantleCost: 12, vaultReach: 2.4,
+  vault: 1.1, mantle: 1.8, vaultTime: .52, vaultFast: .27, mantleTime: 1.05, vaultCost: 4, mantleCost: 12, vaultReach: 2.4,
   stamina: { sprint: 10.5, rest: 14, jog: 7, wait: .9, back: 25, breath: 15 },
   lean: { reach: .3, roll: .13, drop: .04, rate: 5.5 }, crouchTime: .22, eye: 1.62, eyeCrouch: 1.15,
   // recoil: how much of a kick comes back by itself, after how long, how fast; what stance does to it
@@ -80,6 +82,8 @@ export const PRESET = {
   charge: 95, pound: 120, poundRadius: 4,
   frag: { count: 2, max: 3, dmg: 105, radius: 5, fuse: 2.2, speed: 11 },
   smoke: { count: 1, max: 1, fuse: 1.3, speed: 11, radius: 4.5, grow: .6, life: 12 },
+  // the shoulder launcher everybody carries: one rocket, the next `every` seconds after it is fired (first: seconds into a round before it is ready)
+  rocket: { every: 30, first: 6, dmg: 125, radius: 5.6, speed: 36, life: 3.5, arm: .12 },
   roundTime: 150, toWin: 5, swapAfter: 4, flagAt: 25, flagReturn: 15, introTime: 4, endTime: 4.5,
 };
 
@@ -122,6 +126,6 @@ export function arm(f, kinds) {
 // Medals: original names for the moments an arena shooter celebrates.
 export const MEDALS = {
   first: 'FIRST STRIKE', head: 'HEADSHOT', double: 'DOUBLE', triple: 'TRIPLE', quad: 'QUAD', ace: 'ACE',
-  melee: 'KNUCKLES', back: 'BACKSTAB', pound: 'SLAM', charge: 'BODY BLOW', frag: 'BLAST', sniper: 'LONG SHOT',
+  melee: 'KNUCKLES', back: 'BACKSTAB', pound: 'SLAM', charge: 'BODY BLOW', frag: 'BLAST', rocket: 'ROCKET', sniper: 'LONG SHOT',
   last: 'LAST STANDING', clutch: 'CLUTCH', flag: 'FLAG RUN', carrier: 'FLAG STOP', revenge: 'PAYBACK', pop: 'SHIELDS DOWN', clean: 'UNTOUCHED', crush: 'BROUGHT THE HOUSE DOWN', slam: 'DOWNBEAT',
 };

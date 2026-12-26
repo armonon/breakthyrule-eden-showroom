@@ -3,11 +3,11 @@
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrce92eb7ce3';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrce92eb7ce3';
-import * as store from '/site/reading-store.mjs?v=rrce92eb7ce3';
-import { openFromPage } from '/site/reader.mjs?v=rrce92eb7ce3';
-import { createPageBook } from '/site/page-book.mjs?v=rrce92eb7ce3';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rraf2492a40c';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rraf2492a40c';
+import * as store from '/site/reading-store.mjs?v=rraf2492a40c';
+import { openFromPage } from '/site/reader.mjs?v=rraf2492a40c';
+import { createPageBook } from '/site/page-book.mjs?v=rraf2492a40c';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -61,7 +61,7 @@ document.addEventListener('btr:reading-change', () => { for (const control of do
 let view = null, pagesNow = null;
 function closeView() { if (view?.open) view.close(); }
 function frame(src, title) {
-  const wait = h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' });
+  const wait = h('p', { className: 'bkv-wait', role: 'status', textContent: 'Opening the book…' }); window.btrApple?.(wait);
   const element = h('iframe', { className: 'bkv-frame', src, title, allow: 'fullscreen' });
   element.setAttribute('allowfullscreen', '');
   element.addEventListener('load', () => wait.remove());

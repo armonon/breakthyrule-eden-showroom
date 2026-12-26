@@ -104,6 +104,7 @@ function mount() {
       // One scale for all of them (the widest sets it), so the tee is the same size as the hoodie and the crewneck
       // beside it; each fitted to its own frame, the tee came out a third larger.
       const scale=Math.min(...[...models.values()].map(entry=>entry.fit));for(const entry of models.values())entry.model.scale.setScalar(scale);
+      for(const entry of models.values()){await window.btrWarm3D?.(renderer,entry.model,camera,scene,()=>alive);if(!alive)return;}
       ready=true;publish();draw(0);
       cards.forEach(card=>card.host.classList.add('core-model-ready'));
       prepareNext();request();

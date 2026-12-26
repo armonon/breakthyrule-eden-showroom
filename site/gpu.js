@@ -11,6 +11,8 @@
     const force = new URLSearchParams(location.search).get('gl');
     if (force === 'full') return (answer = false);
     if (force === 'soft') return (answer = true);
+    // The check makes a drawing context of its own, tens of milliseconds on a phone: one answer serves the whole visit.
+    try { const kept = sessionStorage.getItem('btr-soft-gl'); if (kept) { answer = kept === '1'; document.documentElement.toggleAttribute('data-soft-gl', answer); return answer; } } catch {}
     answer = false;
     try {
       const canvas = document.createElement('canvas');
@@ -26,6 +28,7 @@
         answer = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
         fast.getExtension('WEBGL_lose_context')?.loseContext();
       }
+      try { sessionStorage.setItem('btr-soft-gl', answer ? '1' : '0'); } catch {}
     } catch { answer = false; }
     document.documentElement.toggleAttribute('data-soft-gl', answer);
     return answer;

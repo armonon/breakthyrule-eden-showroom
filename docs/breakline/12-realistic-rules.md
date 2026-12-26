@@ -88,3 +88,18 @@ Owner's request. Crouch out of a full sprint is a slide (`SIM.slide`). In first 
 ## 26 December 2026: blasts by distance
 
 Owner's request. A grenade throws the dead away from it as ragdolls. Living through one close in (`SIM.blast.floor`) floors you for one to two seconds: no moving, aiming or firing, then you get up. Further out it shoves and shakes you; further still people duck.
+
+## Free running, free jumps and the rocket (26 December 2026)
+
+Owner's request after playing: the vault felt scripted, jumping felt restricted, and the wall run was missed.
+
+- A tap of Space is always a jump: a moment after an edge and a moment before the ground still count, and it can be
+  taken again as soon as the feet are down. Only what is too tall to jump onto is climbed on the tap.
+- Low cover is vaulted by sprinting at it or holding Space; Space half way over pushes off the cover into a jump.
+- With momentum, a jump along a wall runs on it for about a second (W held); Space kicks off. Space in the air against
+  a wall in front steps up it once (a higher ledge is then in reach); beside you it pushes off.
+- A hard landing with momentum is rolled out of. A wall brushed at a run puts a hand on it.
+- Every vault and climb is one of six ways, never the same twice running.
+- The rocket: one each, the next thirty seconds after it is fired. Key 3 or B, D-pad down, RKT on phones.
+
+Numbers: `SIM.wall`, `SIM.coyote`, `SIM.buffer`, `rules.rocket` in `breakline/rules.js`.

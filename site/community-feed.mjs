@@ -199,7 +199,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
       if (!draft.requestId || draft.signature !== signature) { draft.requestId = makeRequestId(); draft.signature = signature; }
       persist();
       sending = true; textarea.readOnly = true; select.disabled = true; submit.disabled = true; form.setAttribute('aria-busy', 'true');
-      status.textContent = 'Preparing your guest identity…'; submit.textContent = 'Publishing…';
+      status.textContent = 'Preparing your guest identity…'; globalThis.btrApple?.(status); submit.textContent = 'Publishing…';
       try {
         const session = await client.ensureSession();
         knownGuestName = session.guest.name;
@@ -259,7 +259,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
   async function load({ refresh: force = false, more: append = false } = {}) {
     if (busy || append && !nextCursor || loaded && !force && !append) return;
     busy = true; changesDuringLoad = new Map(); refresh.disabled = true; more.disabled = true; feedList.setAttribute('aria-busy', 'true');
-    feedStatus.textContent = append ? 'Loading more conversations…' : posts.length ? 'Refreshing conversations…' : 'Loading public conversations…';
+    feedStatus.textContent = append ? 'Loading more conversations…' : posts.length ? 'Refreshing conversations…' : 'Loading public conversations…'; globalThis.btrApple?.(feedStatus);
     try {
       const data = await client.request('/feed' + (append ? '?cursor=' + encodeURIComponent(nextCursor) : ''));
       if (!Array.isArray(data?.posts)) throw new Error('Invalid feed');
@@ -310,7 +310,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
   async function loadMoreReplies() {
     if (commentsBusy || !commentsCursor || !threadId) return;
     const id = threadId, generation = threadGeneration;
-    commentsBusy = true; commentsMore.disabled = true; commentsStatus.textContent = 'Loading more replies…';
+    commentsBusy = true; commentsMore.disabled = true; commentsStatus.textContent = 'Loading more replies…'; globalThis.btrApple?.(commentsStatus);
     try {
       const data = await client.request('/feed?post=' + encodeURIComponent(id) + '&commentCursor=' + encodeURIComponent(commentsCursor));
       if (generation !== threadGeneration) return;
@@ -326,7 +326,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
     threadId = id; threadOpener = opener; threadPost = null; replyComposer = null;
     commentsCursor = null; commentsBusy = false; commentsMore.disabled = false; commentsStatus.textContent = '';
     feedView.hidden = true; threadView.hidden = false; threadRetry.hidden = true; threadContent.replaceChildren();
-    threadStatus.textContent = 'Loading this conversation…'; threadContent.setAttribute('aria-busy', 'true');
+    threadStatus.textContent = 'Loading this conversation…'; globalThis.btrApple?.(threadStatus); threadContent.setAttribute('aria-busy', 'true');
     threadTitle.focus({ preventScroll: true }); threadView.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     try {
       const data = await client.request('/feed?post=' + encodeURIComponent(id));

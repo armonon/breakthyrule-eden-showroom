@@ -512,15 +512,17 @@ test('a donation ships nothing: no region, no address, no shipping fee, and it i
   assert.equal(made.status, 200, JSON.stringify(made.body));
   const sent = f.calls.find(c => c.method === 'POST').body;
   assert.equal(sent.order.line_items[0].base_price_money.amount, 300); assert.equal(sent.checkout_options.ask_for_shipping_address, false); assert.equal(sent.checkout_options.shipping_fee, undefined);
-  // The giver may type another amount: whole dollars, one gift, $1,000 at most.
+  // The giver may type any amount, cents too: one gift, and no more than Square takes from a card.
   const other = (amount, n, quantity = 1) => f.http('checkout', { items: [{ ...gift, quantity, options: { amount } }], idempotencyKey: 'donation_amount_key_' + n });
-  for (const [bad, n, q] of [[1001, 1], [0, 2], [2.5, 3], ['20', 4], [-5, 5], [1000, 6, 2]]) assert.equal((await other(bad, n, q)).status, 400, String(bad));
+  for (const [bad, n, q] of [[50001, 1], [0, 2], [2.505, 3], ['20', 4], [.5, 8], [-5, 5], [1000, 6, 2]]) assert.equal((await other(bad, n, q)).status, 400, String(bad));
   f.pay('GIFT_1', { shipping_address: undefined });
   await f.webhook('evt_gift', 'GIFT_1');
   const order = (await f.store.get('orders/' + made.body.orderId)).value;
   assert.equal(order.payment.status, 'paid'); assert.equal(order.production.status, 'delivered');
-  assert.equal((await other(1000, 7)).status, 200);
-  assert.equal(f.calls.filter(c => c.method === 'POST' && c.body.order).at(-1).body.order.line_items[0].base_price_money.amount, 100000);
+  assert.equal((await other(20.55, 10)).status, 200);
+  assert.equal(f.calls.filter(c => c.method === 'POST' && c.body.order).at(-1).body.order.line_items[0].base_price_money.amount, 2055);
+  assert.equal((await other(12500, 7)).status, 200);
+  assert.equal(f.calls.filter(c => c.method === 'POST' && c.body.order).at(-1).body.order.line_items[0].base_price_money.amount, 1250000);
   // With a piece beside it, the order ships like any other.
   assert.equal((await f.http('checkout', { items: [gift, item], idempotencyKey: 'donation_checkout_key_2' })).body.code, 'shipping_region_required');
 });

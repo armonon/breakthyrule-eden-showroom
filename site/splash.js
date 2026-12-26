@@ -227,7 +227,7 @@
     root.hidden = false; root.classList.remove('is-leaving', 'is-ready');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Break Thy Rule');
     root.replaceChildren();
-    art = document.createElement('div'); art.className = 'splash-art'; art.setAttribute('aria-hidden', 'true');
+    art = document.createElement('div'); art.className = 'splash-art'; art.setAttribute('aria-hidden', 'true'); const apple = document.createElement('span'); apple.className = 'btr-apple'; apple.setAttribute('aria-hidden', 'true'); apple.append(document.createElement('i')); root.append(apple);
     mosh = document.createElement('canvas'); mosh.className = 'splash-mosh'; art.append(mosh);
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
