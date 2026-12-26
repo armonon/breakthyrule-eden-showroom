@@ -1,5 +1,6 @@
-"""Regenerate the compact collection's small poster thumbnails from local catalogs."""
+"""Regenerate the compact collection's small poster thumbnails from local catalogs. Name groups to do only those: chains, belts, products."""
 import json
+import sys
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -19,6 +20,8 @@ groups = {
 }
 report = {}
 for group, items in groups.items():
+    if len(sys.argv) > 1 and group not in sys.argv[1:]:
+        continue
     target = OUTPUT / group
     target.mkdir(parents=True, exist_ok=True)
     for slug, source in items:
