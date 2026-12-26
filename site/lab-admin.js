@@ -9,7 +9,7 @@ import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artw
 
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null && k !== false) n.append(k); return n; };
-// The piece's old name, so the studio knows at once which design "Archive Tee 09" is.
+// The piece's old name, so the studio knows at once which design "Sacred Masters Tee" is.
 const workingName = it => (Object.hasOwn(PRODUCT_DESIGNS, it.productDesign?.id) ? PRODUCT_DESIGNS[it.productDesign.id] : Object.hasOwn(STUDIO_PRODUCTS, it.productId) ? STUDIO_PRODUCTS[it.productId] : null)?.was || '';
 const money = c => c == null ? '—' : '$' + (c / 100).toFixed(2);
 const prodName = id => PRODUCTION_STATUSES.find(s => s.id === id)?.name || '—';

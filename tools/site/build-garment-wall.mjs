@@ -36,7 +36,7 @@ for(const it of gallery){
  const named=/^(.*?) original product photograph$/.exec(it.alt||'')?.[1]||'';
  if(named&&seenName.has(named.toLowerCase()))continue;
  seenThumb.add(it.thumb);if(named)seenName.add(named.toLowerCase());
- items.push({thumb:it.thumb,src:it.src,name:'',price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive',...still(piece?.id)});if(piece)shown.add(piece.id);
+ items.push({thumb:it.thumb,src:it.src,name:named,price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive',...still(piece?.id)});if(piece)shown.add(piece.id);
 }
 // The gallery's other remade garments, which have no cut-out of their own.
 for(const r of remade)if(!shown.has(r.id)&&!OFF.has(r.id)){const s=still(r.id);if(s.still)items.push({thumb:s.still,src:s.still,name:'',price:'',href:'',alt:'A Break Thy Rule garment from the archive',...s});}

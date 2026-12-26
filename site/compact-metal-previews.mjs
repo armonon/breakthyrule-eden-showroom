@@ -204,7 +204,7 @@ function draw(time) {
 let necklaceCatalog;
 async function catalogFor(key) {
   if (key === 'belts') return (window.BTR_BELTS || []).map(item => ({...item, model: '/btr-belts/' + item.model, poster: '/btr-belts/' + item.poster}));
-  necklaceCatalog ||= fetch('/pendant-collection/catalog.json?v=names-1').then(response => {
+  necklaceCatalog ||= fetch('/pendant-collection/catalog.json?v=names-3').then(response => {
     if (!response.ok) throw new Error('Necklace catalog unavailable'); return response.json();
   });
   return (await necklaceCatalog).map(item => ({...item, id: 'pendant-' + item.slug, model: '/pendant-collection/models/' + item.slug + '-discovery.glb', poster: item.media + item.slug + '-hung-poster.webp'}));

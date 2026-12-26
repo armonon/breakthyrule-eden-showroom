@@ -29,7 +29,7 @@ export async function buildDiscoveryCatalog({
 } = {}) {
   const sources = [
     ['showroomCollection', '/garment-catalog.js'], ['BTR_CORE', '/core-collection/catalog.js'],
-    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-1']
+    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-3']
   ];
   await Promise.all(sources.map(async ([key, url]) => {
     if (Array.isArray(scope[key])) return;
@@ -41,7 +41,7 @@ export async function buildDiscoveryCatalog({
   }
   if (!pendants) {
     try {
-      const response = await fetcher('/pendant-collection/catalog.json?v=names-1');
+      const response = await fetcher('/pendant-collection/catalog.json?v=names-3');
       if (!response.ok) throw new Error('Catalog HTTP ' + response.status);
       pendants = await response.json();
     } catch (error) { onWarning('Discovery necklaces unavailable', error); pendants = []; }
@@ -92,7 +92,7 @@ export async function buildDiscoveryCatalog({
     for (const style of styles) {
       const sourceItem = { ...item, hatStyle: style.id, model: style.model, defaultGraphic: 'centaur' };
       items.push(base(item, 'accessory', 'hat', {
-        ...extra, id: item.id + ':' + style.id, name: style.id === 'trucker' ? 'Fall Winter 27 Trucker' : 'Fall Winter 27 Baseball Cap',
+        ...extra, id: item.id + ':' + style.id, name: style.id === 'trucker' ? item.name : item.name.replace(/trucker/i, 'Baseball Cap'),
         href: extra.href + (extra.href.includes('?') ? '&' : '?') + 'hat=' + encodeURIComponent(style.id),
         model: style.model, poster: style.id === 'trucker' ? item.poster : style.poster,
         sourceItem, ink: style.ink || null,
