@@ -50,7 +50,7 @@ window.createCollectionRack=function(T,scene,chrome,rod){
   rod(hook,[-.18,.20,0],[.18,.20,0],.004);
   rod(hook,[0,.265,0],[-.18,.20,0],.0035);rod(hook,[0,.265,0],[.18,.20,0],.0035);
   const label=document.createElement('canvas');label.width=512;label.height=128;
-  const ctx=label.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,128);ctx.fillStyle='#202020';ctx.font='24px Arial';ctx.fillText(item.id+' / '+item.name.toUpperCase(),20,49,472);ctx.font='19px Arial';ctx.fillStyle=item.estimated?'#995434':'#707070';ctx.fillText(item.estimated?'UNVERIFIED / PLAIN ESTIMATE':item.qualityRevision==='tailored-v6'?'TAILORED / GHOST STUDIO':item.qualityRevision?.startsWith('sewn-')?'SEWN COTTON / GHOST STUDIO':item.qualitySample?'SEWN PANEL / QUALITY SAMPLE':item.price+' / GHOST STUDIO',20,90,472);
+  const ctx=label.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,128);ctx.fillStyle='#202020';ctx.font='24px Arial';ctx.fillText(item.name.toUpperCase(),20,49,472);ctx.font='19px Arial';ctx.fillStyle=item.estimated?'#995434':'#707070';ctx.fillText(item.estimated?'UNVERIFIED / PLAIN ESTIMATE':item.qualityRevision==='tailored-v6'?'TAILORED / GHOST STUDIO':item.qualityRevision?.startsWith('sewn-')?'SEWN COTTON / GHOST STUDIO':item.qualitySample?'SEWN PANEL / QUALITY SAMPLE':item.price+' / GHOST STUDIO',20,90,472);
   const labelTexture=new T.CanvasTexture(label);labelTexture.colorSpace=T.SRGBColorSpace;
   const labelMesh=new T.Mesh(new T.PlaneGeometry(.52,.12),new T.MeshBasicMaterial({map:labelTexture,toneMapped:false}));
   labelMesh.position.set(0,-.30,.065);labelMesh.userData.collectionIndex=i;slot.add(labelMesh);

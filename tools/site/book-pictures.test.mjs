@@ -50,3 +50,28 @@ test('every picture our own books show is there, in a chapter that exists', () =
   for (const name of readdirSync(new URL('site/data/reading/', root))) { const book = JSON.parse(readFileSync(new URL('site/data/reading/' + name, root), 'utf8')); for (const pic of book.pics || []) { count++; assert.ok(existsSync(new URL('.' + pic.src, root)), pic.src); assert.ok(book.chapters[pic.c] && pic.b < book.chapters[pic.c].b.length); assert.ok(pic.w > 0 && pic.h > 0); } }
   assert.ok(count > 1200);
 });
+
+test('a layout file is read whether or not fetch has unpacked it already', async () => {
+  const { pagesOf } = await import('../../netlify/functions/book-pictures.mjs'), { gzipSync } = await import('node:zlib');
+  const text = '<document><page width="100" height="200">a</page><page width="100" height="200">b</page></document>';
+  for (const body of [text, gzipSync(text)]) {
+    const pages = [], into = { pics: [], page: page => pages.push(page) };
+    assert.equal(await pagesOf(new Response(body), '<page ', (xml, n) => ({ n }), into), true);
+    assert.deepEqual(pages, [{ n: 0 }, { n: 1 }]);
+  }
+  assert.equal(await pagesOf(new Response(gzipSync(text).subarray(0, 40)), '<page ', () => null, { pics: [], page() {} }), false);
+});
+
+test('a transfer that breaks off is made good by the second address', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const page = '<page width="1000" height="1500"><block blockType="Picture" l="200" t="300" r="800" b="900"></block></page>', text = '<document>' + page.repeat(3) + '</document>', asked = [];
+  const answer = await createBookPictures(async url => {
+    asked.push(url);
+    if (url.includes('manifest')) return Response.json({ items: [0, 1, 2].map(n => ({ width: 1000, height: 1500, items: [{ items: [{ body: { service: [{ id: `https://iiif.archive.org/image/iiif/3/x_000${n}.jp2` }] } }] }] })) });
+    if (url.includes('/download/')) return new Response(gzipSync(text).subarray(0, 60));
+    return new Response(text);
+  })(new Request('https://x/api/book-pictures?ia=x'));
+  assert.equal((await answer.json()).pics.length, 3);
+  assert.match(answer.headers.get('netlify-cdn-cache-control'), /durable/);
+  assert.ok(!asked.some(url => url.includes('hocr')));
+});

@@ -2,6 +2,8 @@
 (()=>{
  const el=window.siteEl,$=id=>document.getElementById(id);
  const requestedSlug=new URLSearchParams(location.search).get('item');
+ // The Cross Tee is the back of the Jesus★ Tee (owner, 26 December 2026): its old address opens that shirt.
+ if(requestedSlug==='cross-tee'){location.replace('/product?item=jesus-star-tee');return;}
  const slug=requestedSlug==='accessory-apple-gloves-black'?'accessory-gloves-white':requestedSlug;
  if(slug==='core-thermal'){location.replace('/core.html');return;}
  if(slug?.startsWith('pendant-')){
@@ -28,7 +30,7 @@
  if(belt){window.renderBeltProduct(belt);return;}
  // FW27: our own bodies with a graphic from the archive on the front (labkit/fw27.mjs; ?art= opens on one) and the eye sun on the back.
  const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art');
- const g=core?{slug,name:core.title,price:'',chapter:'C',label:'FW27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
+ const g=core?{slug,name:core.title,price:'',chapter:'C',label:'Fall Winter 27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
  if(!g){
   document.title='BREAKTHYRULE — Product not found';
   $('name').textContent='Product not found';$('description').textContent='This piece is no longer available at this address. Explore the collection to find another.';
@@ -42,7 +44,7 @@
  if(g.accessoryId){const replacement=window.BTR_ACCESSORIES?.find(p=>p.id===g.accessoryId);if(replacement){window.renderAccessoryProduct({...replacement,name:g.name,price:g.price});return;}}
  const archiveModel=g.model?.startsWith('/graphic-models/');if(archiveModel)document.body.classList.add('archive-product');
  document.title='BREAKTHYRULE — '+g.name;
- $('numeral').textContent=g.chapter;$('chapter').textContent=g.label||'Chapter '+g.chapter+', plate '+g.id;$('name').textContent=g.name;$('price').textContent=g.price;
+ $('numeral').textContent=g.chapter;$('chapter').textContent=g.label||'Archive';$('name').textContent=g.name;$('price').textContent=g.price;
  $('tagline').textContent=g.tagline;$('description').textContent=g.description;$('model-note').textContent=g.modelNote||'';
  const photos=g.images.map(src=>window.showroomAssets.web(src));
  $('photo').src=photos[0];$('photo').alt=g.imageAlt||g.name;

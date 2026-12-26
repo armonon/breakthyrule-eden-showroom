@@ -7,8 +7,9 @@
 // Answer: { pics: [{ src, big, w, h, s, cap, before, after }] }, s = width as a share of the printed page's text.
 const MOST = 700, WAIT = 45000, BYTES = 9 * 1024 * 1024;
 const IA = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, PG = /^\d{1,7}$/, FILE = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,119}\.(?:jpe?g|png|gif|webp)$/i;
-const json = (status, data, cache = 'no-store') => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': cache === 'no-store' ? cache : 'public, max-age=86400', ...(cache === 'no-store' ? {} : { 'Netlify-CDN-Cache-Control': cache, 'Netlify-Vary': 'query=ia|pg|f' }) } });
-const KEEP = 'public, durable, max-age=2592000', letters = text => String(text).normalize('NFKD').replace(/[^\p{L}\d]+/gu, '').toLowerCase();
+const KEEP = 'public, durable, max-age=2592000';
+const json = (status, data, cache = 'no-store') => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': cache === KEEP ? 'public, max-age=86400' : cache, ...(cache === 'no-store' ? {} : { 'Netlify-CDN-Cache-Control': cache, 'Netlify-Vary': 'query=ia|pg|f' }) } });
+const letters = text => String(text).normalize('NFKD').replace(/[^\p{L}\d]+/gu, '').toLowerCase();
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', hellip: '…', eacute: 'é', egrave: 'è', agrave: 'à', ccedil: 'ç', uuml: 'ü', ouml: 'ö', auml: 'ä', aelig: 'æ', oelig: 'œ' };
 const plain = html => String(html).replace(/<[^>]*>/g, '').replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w{2,8}));/gi, (all, d, x, name) => { const code = d ? +d : x ? parseInt(x, 16) : 0; return code ? code < 0x110000 ? String.fromCodePoint(code) : '' : NAMED[name] ?? ''; }).replace(/\s+/g, ' ').trim();
 
@@ -69,20 +70,28 @@ export function offsetOf(sizes, files) {
   let best = [0, -1]; for (const shift of [0, 1, -1, 2]) { let same = 0; for (const [n, [w, h]] of sizes) { const file = files.get(n + shift); if (file && Math.abs(file.w - w) < 3 && Math.abs(file.h - h) < 3) same++; } if (same > best[1]) best = [shift, same]; }
   return best[1] > sizes.size * .5 ? best[0] : null;
 }
-async function pagesOf(response, cut, read, into, gzip) {
-  let body = response.body; if (gzip) body = body.pipeThrough(new DecompressionStream('gzip'));
-  const reader = body.getReader(), decoder = new TextDecoder(); let kept = '', n = -1, whole = true;
+// The Archive labels its .gz files Content-Encoding: gzip, so fetch has usually unpacked them already: the first bytes tell.
+async function unpacked(body) {
+  const reader = body.getReader(), first = []; let size = 0;
+  while (size < 2) { const { done, value } = await reader.read(); if (done) break; first.push(value); size += value.length; }
+  const start = first.flatMap(part => [...part.subarray(0, 2)]), whole = new ReadableStream({ async pull(to) { if (first.length) return to.enqueue(first.shift()); const { done, value } = await reader.read(); if (done) to.close(); else to.enqueue(value); }, cancel: why => reader.cancel(why) });
+  return start[0] === 0x1f && start[1] === 0x8b ? whole.pipeThrough(new DecompressionStream('gzip')) : whole;
+}
+export async function pagesOf(response, cut, read, into) {
+  let reader; try { reader = (await unpacked(response.body)).getReader(); } catch { return false; }
+  const decoder = new TextDecoder(); let kept = '', n = -1, whole = true;
   const take = text => { if (n >= 0) { const page = read(text, n); if (page) into.page(page); } n++; };
   try { for (;;) { const { done, value } = await reader.read(); if (done) break; kept += decoder.decode(value, { stream: true }); for (let at; (at = kept.indexOf(cut, 1)) > 0;) { take(kept.slice(0, at)); kept = kept.slice(at); if (into.pics.length > MOST) { reader.cancel().catch(() => {}); return true; } } } } catch { whole = false; }
   if (whole) take(kept); return whole;
 }
 async function scan(id, fetcher) {
-  const signal = AbortSignal.timeout(WAIT), at = `https://archive.org/cors/${id}/${id}`, list = () => fetcher(`https://iiif.archive.org/iiif/3/${id}/manifest.json`, { signal }).then(answer => answer.ok ? answer.json() : null).catch(() => null), plates = list().then(found => found || list());  // it fails now and then: asked twice
-  const into = collector(); let whole = false, found = false;
-  for (const [file, cut, read, gzip] of [['_abbyy.gz', '<page ', abbyyPage, true], ['_hocr.html', '<div class="ocr_page"', hocrPage]]) {
-    let response; try { response = await fetcher(at + file, { signal, redirect: 'follow' }); } catch { continue; }
+  const signal = AbortSignal.timeout(WAIT), straight = `https://archive.org/download/${id}/${id}`, round = `https://archive.org/cors/${id}/${id}`, list = () => fetcher(`https://iiif.archive.org/iiif/3/${id}/manifest.json`, { signal }).then(answer => answer.ok ? answer.json() : null).catch(() => null), plates = list().then(found => found || list());  // it fails now and then: asked twice
+  let into = collector(), whole = false, found = false;
+  // /download sends us to the machine that keeps the file; /cors passes it along, slowly, and often breaks off. The fullest answer counts.
+  for (const [at, cut, read] of [[straight + '_abbyy.gz', '<page ', abbyyPage], [round + '_abbyy.gz', '<page ', abbyyPage], [straight + '_hocr.html', '<div class="ocr_page"', hocrPage], [round + '_hocr.html', '<div class="ocr_page"', hocrPage]]) {
+    if (signal.aborted) break; let response; try { response = await fetcher(at, { signal, redirect: 'follow' }); } catch { continue; }
     if (!response.ok || !response.body) { response.body?.cancel?.().catch(() => {}); continue; }
-    found = true; whole = await pagesOf(response, cut, read, into, gzip); break;
+    found = true; const fresh = collector(); whole = await pagesOf(response, cut, read, fresh); if (fresh.sizes.size > into.sizes.size) into = fresh; if (whole && into.sizes.size) break;
   }
   if (!found) return null;
   const files = new Map(); for (const canvas of (await plates)?.items || []) { const service = canvas.items?.[0]?.items?.[0]?.body?.service?.[0]?.id || '', n = /_(\d{4,5})\.\w+$/.exec(service); if (n && service.startsWith('https://iiif.archive.org/')) files.set(+n[1], { service, w: canvas.width, h: canvas.height }); }
@@ -125,7 +134,7 @@ export function createBookPictures(fetcher = fetch) {
     try {
       if (file) return await picture(pg, file, fetcher);
       const got = ia ? await scan(ia, fetcher) : await gutenberg(pg, fetcher); if (!got) return json(404, { error: 'No pictures could be found' });
-      return json(200, { pics: got.pics }, got.whole ? KEEP : 'public, max-age=600');
+      return json(200, { pics: got.pics }, got.whole ? KEEP : got.pics.length ? 'public, max-age=600' : 'no-store');
     } catch { return json(404, { error: 'No pictures could be found' }); }
   };
 }

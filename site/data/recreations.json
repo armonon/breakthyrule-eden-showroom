@@ -898,38 +898,12 @@
    }
   },
   {
-   "id": "cross-tee",
-   "body": "tee",
-   "photos": [
-    "original-product-000-6b49f5b5-3f27-4f32-b604-01645a7ae0cd",
-    "original-product-001-6b49f5b5-3f27-4f32-b604-01645a7ae0cd"
-   ],
-   "cloth": "#dce0da",
-   "tall": 1.434,
-   "back": {
-    "art": "/images/recreations/cross-tee-back.webp",
-    "box": [
-     0.1167,
-     0.165,
-     0.8874,
-     0.86
-    ],
-    "dark": {
-     "art": "/images/recreations/cross-tee-back-dark.webp",
-     "box": [
-      0.1208,
-      0.1679,
-      0.8843,
-      0.8614
-     ]
-    }
-   }
-  },
-  {
    "id": "jesus-star-tee",
    "body": "tee",
    "photos": [
-    "original-product-002-8ea2387e-42c7-4655-8f1f-ec4335658cee"
+    "original-product-002-8ea2387e-42c7-4655-8f1f-ec4335658cee",
+    "original-product-000-6b49f5b5-3f27-4f32-b604-01645a7ae0cd",
+    "original-product-001-6b49f5b5-3f27-4f32-b604-01645a7ae0cd"
    ],
    "cloth": "#f1efe7",
    "tall": 1.468,
@@ -952,14 +926,22 @@
     }
    },
    "back": {
-    "art": "/images/recreations/jesus-star-tee-eye.webp",
+    "art": "/images/recreations/jesus-star-tee-back.webp",
     "box": [
-     0.1372,
-     0.1544,
-     0.8628,
-     0.7852
+     0.1167,
+     0.165,
+     0.8874,
+     0.86
     ],
-    "eye": true
+    "dark": {
+     "art": "/images/recreations/jesus-star-tee-back-dark.webp",
+     "box": [
+      0.1208,
+      0.1679,
+      0.8843,
+      0.8614
+     ]
+    }
    }
   },
   {
@@ -1528,8 +1510,8 @@
    ],
    "cloth": "#cebf82",
    "tall": 0.84,
-   "back": {
-    "art": "/images/recreations/gods-chariot-longsleeve-back.webp",
+   "front": {
+    "art": "/images/recreations/gods-chariot-longsleeve-front.webp",
     "box": [
      0.1508,
      0.1971,
@@ -1537,12 +1519,31 @@
      0.9015
     ],
     "dark": {
-     "art": "/images/recreations/gods-chariot-longsleeve-back-dark.webp",
+     "art": "/images/recreations/gods-chariot-longsleeve-front-dark.webp",
      "box": [
       0.149,
       0.1955,
       0.808,
       0.9031
+     ]
+    }
+   },
+   "back": {
+    "art": "/images/recreations/gods-chariot-longsleeve-eye.webp",
+    "box": [
+     0.2406,
+     0.1833,
+     0.7594,
+     0.8
+    ],
+    "eye": true,
+    "dark": {
+     "art": "/images/recreations/gods-chariot-longsleeve-eye-dark.webp",
+     "box": [
+      0.2406,
+      0.1833,
+      0.7594,
+      0.8
      ]
     }
    }
