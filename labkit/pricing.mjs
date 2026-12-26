@@ -1,4 +1,4 @@
-import { FW27_GRAPHICS, FW27_FIRST, EYE_BACKS } from './fw27.mjs';
+import { FW27_GRAPHICS, FW27_FIRST, EYE_BACKS, FW27_KINDS, FW27_INKS } from './fw27.mjs';
 import { normalizeGraphicLayout, layoutSummary } from './graphic-layout.mjs';
 import { PRODUCT_DESIGNS, designName, STUDIO_PRODUCTS, GRAPHIC_COLORS, secondPrintCents, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
 // Validation and pricing for Garment Lab items. Pure functions, shared by browser and server.
@@ -66,7 +66,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     if (artwork === 'product-design') {
       const ref = Object.hasOwn(PRODUCT_DESIGNS,raw.productDesign?.id) ? PRODUCT_DESIGNS[raw.productDesign.id] : null;
       if (!ref || ref.available === false) errors.push('Choose an available collection design.');
-      else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[ref.garment] : 'Red' };
+      else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[FW27_KINDS[ref.id]] : 'Red', ...(ref.core && typeof raw.productDesign?.ink === 'string' && Object.hasOwn(FW27_INKS, raw.productDesign.ink) && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? { ink: raw.productDesign.ink } : {}) };
     }
     const maxQ = construction === 'cut-sew' ? 1 : MAX_QUANTITY;
     const quantity = raw.quantity == null ? 1 : qty(raw.quantity, maxQ);
@@ -186,7 +186,7 @@ export function describeItem(item) {
   if (item.product === 'garment') {
     const o = offeringFor(item);
     const spec = [
-      ...(item.productDesign ? [`Design: ${designName(item.productDesign.id, item.garment)}`, ...(PRODUCT_DESIGNS[item.productDesign.id].core ? GRAPHIC_COLORS.includes(item.productDesign.graphic) ? [`Graphic color: ${item.productDesign.graphic}`, 'Complete logo chest embroidery · Eye back print 16 × 19 in'] : [`Front: ${graphicName(item.productDesign.graphic)}`, 'Back: Eye sun in red'] : EYE_BACKS.has(item.productDesign.id) ? ['Back: Eye sun, in the hue of the piece'] : [])] : []),
+      ...(item.productDesign ? [`Design: ${designName(item.productDesign.id, item.garment)}`, ...(PRODUCT_DESIGNS[item.productDesign.id].core ? GRAPHIC_COLORS.includes(item.productDesign.graphic) ? [`Graphic color: ${item.productDesign.graphic}`, 'Complete logo chest embroidery · Eye back print 16 × 19 in'] : [`Front: ${graphicName(item.productDesign.graphic)}`, ...(item.productDesign.ink ? [`Front printed in one color: ${FW27_INKS[item.productDesign.ink][0]}`] : []), 'Back: Eye sun in red'] : EYE_BACKS.has(item.productDesign.id) ? ['Back: Eye sun, in the hue of the piece'] : [])] : []),
       `Construction: ${item.labMode === 'random' ? 'Random base — studio selected' : item.productDesign && item.construction === 'canvas' ? 'Blank' : CONSTRUCTIONS[item.construction].name}`,
       ...(CONSTRUCTIONS[item.construction].material ? [`Material: ${CONSTRUCTIONS[item.construction].material}`] : []),
       `Size: ${item.size}` + (FITS[item.construction].length > 1 ? ` · Fit: ${FITS[item.construction].find(f => f.id === item.fit)?.name}` : ''),

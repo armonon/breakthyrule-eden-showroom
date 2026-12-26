@@ -35,9 +35,9 @@ test('every current accessory and metal product has a real model, price and prod
 });
 
 test('FW27 labels show the canonical Random to Cut and Sew ranges',()=>{
-  const core=catalog.filter(item=>item.category==='core');assert.equal(core.length,4);
+  const core=catalog.filter(item=>item.category==='core');assert.equal(core.length,5);
   for(const item of core){
-    const kind=item.sourceId.replace('core-','');
+    const kind=item.sourceId.replace('core-','').replace('thermal','longsleeve');
     assert.match(item.name,/^Fall Winter 27 /);
     assert.deepEqual(item.priceRangeCents,[(labCatalog.RANDOM_OFFERINGS[kind]||labCatalog.OFFERINGS.canvas[kind]).priceCents+(kind==='tee'?1000:0),labCatalog.OFFERINGS['cut-sew'][kind].priceCents]);
     assert.match(item.priceText,/^\$\d+–\$\d+$/);
