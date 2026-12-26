@@ -14,3 +14,11 @@ test('a design keeps its number whatever it is made as, and the studio its worki
   for (const g of window.showroomCollection) if (PRODUCT_DESIGNS[g.slug]) { assert.match(g.name, /^Archive .+ \d\d$/); assert.ok(PRODUCT_DESIGNS[g.slug].was, g.slug); }
   for (const [id, name] of chains) { const belt = window.BTR_BELTS.find(b => b.id === id.replace('pendant-', 'belt-')); if (belt) assert.equal(belt.name.slice(-2), name.slice(-2)); assert.ok(STUDIO_PRODUCTS[id].was); }
 });
+
+test('the bag, the order and Square call a piece by its name', async () => {
+  const { describeItem, normalizeItem } = await import('../../labkit/pricing.mjs');
+  const title = (id, garment, extra = {}) => { const n = normalizeItem({ product: 'garment', garment, labMode: 'blank', construction: 'canvas', size: 'M', fit: 'blank', color: 'white', artwork: 'product-design', productDesign: { id, graphic: 'original' }, quantity: 1, ...extra }); assert.ok(n.ok, JSON.stringify(n)); return describeItem(n.item).title; };
+  assert.equal(title('sacred-masters-tee', 'tee'), 'Archive Tee 09');
+  assert.equal(title('sacred-masters-tee', 'hoodie'), 'Archive Hoodie 09');
+  assert.equal(title('core-tee', 'tee'), 'Fall Winter 27 Tee');
+});
