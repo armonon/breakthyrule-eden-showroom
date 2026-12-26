@@ -3,11 +3,14 @@
 import { PRODUCTION_STATUSES, PAYMENT_STATUSES } from '/labkit/catalog.mjs';
 import { artworkThumb, ARTWORK_POOL } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
+import { PRODUCT_DESIGNS, STUDIO_PRODUCTS } from '/labkit/product-options.mjs';
 import { sidesFor, graphicName } from '/labkit/pricing.mjs';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
 
 const $ = id => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null && k !== false) n.append(k); return n; };
+// The piece's old name, so the studio knows at once which design "Archive Tee 09" is.
+const workingName = it => (Object.hasOwn(PRODUCT_DESIGNS, it.productDesign?.id) ? PRODUCT_DESIGNS[it.productDesign.id] : Object.hasOwn(STUDIO_PRODUCTS, it.productId) ? STUDIO_PRODUCTS[it.productId] : null)?.was || '';
 const money = c => c == null ? '—' : '$' + (c / 100).toFixed(2);
 const prodName = id => PRODUCTION_STATUSES.find(s => s.id === id)?.name || '—';
 const nameOf = Object.fromEntries(ARTWORK_POOL.map(a => [a.id, a.name]));
@@ -106,7 +109,7 @@ async function openOrder(id) {
       // Made to the customer's pattern: open the order's frozen copy in Make for the cutting files (PDF, DXF, SVG).
       const made = it.product === 'made' && /^D-[A-Z2-9]{12}$/.test(it.design || '') ? h('p', { className: 'made-open' }, h('a', { className: 'solid', href: '/lab#make=' + it.design, target: '_blank', rel: 'noopener', textContent: 'Open the pattern in Make ↗' }), ' Files for the cutter are under Pattern files there.') : null;
       const fulfilmentCount = it.expectedUnits ? `Expected total: ${it.expectedUnits.min}–${it.expectedUnits.max} pieces` : it.units > 1 ? `Fulfil ${it.units} pieces` : '';
-      return h('div', { className: 'detail-item' }, art, h('div', {}, h('strong', { textContent: `${it.describe.title}${it.quantity > 1 ? ' × ' + it.quantity : ''} — ${money(it.totalCents)}` }), h('ul', { className: 'cart-spec' }, ...it.describe.spec.map(s => h('li', { textContent: s })), fulfilmentCount ? h('li', { textContent: fulfilmentCount }) : null), refs, relic, made));
+      return h('div', { className: 'detail-item' }, art, h('div', {}, h('strong', { textContent: `${it.describe.title}${it.quantity > 1 ? ' × ' + it.quantity : ''} — ${money(it.totalCents)}` }), h('ul', { className: 'cart-spec' }, workingName(it) ? h('li', { textContent: 'Working name (only you see this): ' + workingName(it) }) : null, ...it.describe.spec.map(s => h('li', { textContent: s })), fulfilmentCount ? h('li', { textContent: fulfilmentCount }) : null), refs, relic, made));
     })),
     o.customerNote ? h('section', {}, h('h3', { textContent: 'Customer note' }), h('p', { textContent: o.customerNote })) : null,
     h('section', {}, h('h3', { textContent: 'Customer & payment' }),
