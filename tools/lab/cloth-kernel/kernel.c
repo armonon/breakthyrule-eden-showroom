@@ -32,12 +32,12 @@ static i32 nv, nt, nh;
 static f32 *x, *p, *v, *w;          // positions, positions at the start of the substep, velocities, inverse masses
 static i32 *tri; static f32 *tr;    // triangles; per triangle: flat inverse (a1,b1 warp; a2,b2 weft), area, scale of its cloth
 static i32 *hin; static f32 *hk;    // hinges (edge a,b, opposite c,d); per hinge: four weights and its stiffness (N/m)
-static i32 ng, *gs, *gi;            // welded groups (particles sewn together): offsets and members
 static f32 *anchor, *hold;          // where a particle is held and how firmly (share per second)
 static f32 *mu;                     // friction against the body, per particle
 static f32 *extra;                  // extra distance to the body, per particle (open edges)
-void EXPORT(garment)(i32 n, i32 t, i32 h, i32 g, f32 *x_, f32 *p_, f32 *v_, f32 *w_, i32 *tri_, f32 *tr_, i32 *hin_, f32 *hk_, i32 *gs_, i32 *gi_, f32 *an, f32 *ho, f32 *mu_, f32 *ex) {
-  nv = n; nt = t; nh = h; ng = g; x = x_; p = p_; v = v_; w = w_; tri = tri_; tr = tr_; hin = hin_; hk = hk_; gs = gs_; gi = gi_; anchor = an; hold = ho; mu = mu_; extra = ex;
+static f32 *slack, *flatSlack;      // how far a particle (a triangle's middle) still is from the body: it need not ask again until it has moved that far
+void EXPORT(garment)(i32 n, i32 t, i32 h, f32 *x_, f32 *p_, f32 *v_, f32 *w_, i32 *tri_, f32 *tr_, i32 *hin_, f32 *hk_, f32 *an, f32 *ho, f32 *mu_, f32 *ex, f32 *sl, f32 *fs) {
+  nv = n; nt = t; nh = h; x = x_; p = p_; v = v_; w = w_; tri = tri_; tr = tr_; hin = hin_; hk = hk_; anchor = an; hold = ho; mu = mu_; extra = ex; slack = sl; flatSlack = fs;
 }
 // Cloth: stiffness in N/m along the warp, the weft and in shear, the strain each way where it stops giving.
 static f32 kWarp, kWeft, kShear, limWarp, limWeft, squash;
@@ -67,11 +67,13 @@ static inline f32 sample(f32 X, f32 Y, f32 Z, f32 *g) {
 static f32 probe[4];
 f32 *EXPORT(distance)(f32 X, f32 Y, f32 Z) { probe[0] = sample(X, Y, Z, probe + 1); return probe; }
 
-// ---- cloth on cloth: each point against the triangles it is close to, kept on the side it is on
+// ---- cloth on cloth: a sleeve against the body of the garment, a hood or a pocket lying on it. Each point against the
+// triangles of other parts it is close to; the outer layer is kept outside, parts of one layer on the side they are on.
+// Folds within a part may pass through one another: telling a fold from a tangle costs more than it shows.
 static f32 gap; static i32 maxc, nc; static i32 *ci; static f32 *cf;   // contacts: point, a, b, c / weights, side, distance wanted
-static i32 cellsN, *cellStart, *cellItem, maxItem; static i32 *ns, *ni; static i32 *rep, *order; static f32 *mate; static i32 *piece;
-void EXPORT(layers)(f32 thickness, i32 cap, i32 *ci_, f32 *cf_, i32 cells, i32 *cs, i32 *cit, i32 items, i32 *nearS, i32 *nearI, i32 *rep_, i32 *order_, f32 *material, i32 *piece_) {
-  gap = thickness; maxc = cap; ci = ci_; cf = cf_; cellsN = cells; cellStart = cs; cellItem = cit; maxItem = items; ns = nearS; ni = nearI; rep = rep_; order = order_; mate = material; piece = piece_; nc = 0;
+static i32 cellsN, *cellStart, *cellItem, maxItem; static i32 *ns, *ni; static i32 *order, *over;   // which part of the garment a particle and a triangle are of: layer * 16 + part (a seam between two: -1)
+void EXPORT(layers)(f32 thickness, i32 cap, i32 *ci_, f32 *cf_, i32 cells, i32 *cs, i32 *cit, i32 items, i32 *nearS, i32 *nearI, i32 *order_, i32 *over_) {
+  gap = thickness; maxc = cap; ci = ci_; cf = cf_; cellsN = cells; cellStart = cs; cellItem = cit; maxItem = items; ns = nearS; ni = nearI; order = order_; over = over_; nc = 0;
 }
 static inline i32 hash(i32 i, i32 j, i32 k) { return (i32)(((unsigned)i * 73856093u ^ (unsigned)j * 19349663u ^ (unsigned)k * 83492791u) % (unsigned)cellsN); }
 #define F3(a, i) a[(i) * 3], a[(i) * 3 + 1], a[(i) * 3 + 2]
@@ -92,10 +94,10 @@ static void findContacts(f32 cell, f32 reach) {
   }
   for (i32 i = 0; i < nv && nc < maxc; i++) {
     f32 X = x[i * 3], Y = x[i * 3 + 1], Z = x[i * 3 + 2];
-    if (rep[i] != i) continue; // sewn particles stand in one place: one of them looks for the lot
+    if (order[i] < 0) continue;
     i32 h = hash((i32)FLOOR(X * inv), (i32)FLOOR(Y * inv), (i32)FLOOR(Z * inv));
     for (i32 at = cellStart[h]; at < cellStart[h + 1] && nc < maxc; at++) {
-      i32 t = cellItem[at], a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2];
+      i32 t = cellItem[at]; if (over[t] == order[i]) continue; i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2];
       f32 ax = x[a * 3], ay = x[a * 3 + 1], az = x[a * 3 + 2], ux = x[b * 3] - ax, uy = x[b * 3 + 1] - ay, uz = x[b * 3 + 2] - az, qx = x[c * 3] - ax, qy = x[c * 3 + 1] - ay, qz = x[c * 3 + 2] - az, rx = X - ax, ry = Y - ay, rz = Z - az;
       f32 nx = uy * qz - uz * qy, ny = uz * qx - ux * qz, nz = ux * qy - uy * qx, nn = nx * nx + ny * ny + nz * nz; if (nn < 1e-16f) continue;
       f32 d = (rx * nx + ry * ny + rz * nz) / SQRT(nn); if (ABS(d) > reach) continue;
@@ -103,13 +105,12 @@ static void findContacts(f32 cell, f32 reach) {
       f32 cx = ry * qz - rz * qy, cy = rz * qx - rx * qz, cz = rx * qy - ry * qx; f32 bb = (cx * nx + cy * ny + cz * nz) / nn;
       cx = uy * rz - uz * ry; cy = uz * rx - ux * rz; cz = ux * ry - uy * rx; f32 bc = (cx * nx + cy * ny + cz * nz) / nn, ba = 1.f - bb - bc;
       if (ba < -.05f || bb < -.05f || bc < -.05f) continue;
-      i32 ra = rep[a], rb = rep[b], rc = rep[c], skip = 0;
-      for (i32 k = ns[i]; k < ns[i + 1]; k++) { i32 q = ni[k]; if (q == ra || q == rb || q == rc) { skip = 1; break; } }
+      i32 skip = 0;
+      for (i32 k = ns[i]; k < ns[i + 1]; k++) { i32 q = ni[k]; if (q == a || q == b || q == c) { skip = 1; break; } }
       if (skip) continue;
-      if (piece[i] == piece[a]) { f32 mx = mate[i * 2] - mate[a * 2], my = mate[i * 2 + 1] - mate[a * 2 + 1]; if (mx * mx + my * my < 9.f * gap * gap * 1e6f) continue; }
       f32 side = d >= 0.f ? 1.f : -1.f, want = gap, have = ABS(d);
-      if (order[i] != order[a] && field) { // one piece is laid on the other: the outer one belongs further from the body
-        f32 g[3]; if (sample(X, Y, Z, g) < 1.f) { f32 out = g[0] * nx + g[1] * ny + g[2] * nz; f32 s = (order[i] > order[a]) == (out > 0.f) ? 1.f : -1.f; if (s != side) { side = s; have = -have; } }
+      if ((order[i] >> 4) != (over[t] >> 4) && field) { // one piece is laid on the other: the outer one belongs further from the body
+        f32 g[3]; if (sample(X, Y, Z, g) < 1.f) { f32 out = g[0] * nx + g[1] * ny + g[2] * nz; f32 s = (order[i] > over[t]) == (out > 0.f) ? 1.f : -1.f; if (s != side) { side = s; have = -have; } }
       }
       if (want > have + .0008f) want = have + .0008f; // eased apart, never thrown
       ci[nc * 4] = i; ci[nc * 4 + 1] = a; ci[nc * 4 + 2] = b; ci[nc * 4 + 3] = c;
@@ -160,6 +161,20 @@ static inline void stretch(i32 t, f32 idt2) {
   f32 m = -cs / (sum + idt2 / (kShear * k)); wa *= m; wb *= m; wc *= m;
   A[0] += gax * wa; A[1] += gay * wa; A[2] += gaz * wa; B[0] += gbx * wb; B[1] += gby * wb; B[2] += gbz * wb; C[0] += gcx * wc; C[1] += gcy * wc; C[2] += gcz * wc;
 }
+// Cloth gives as far as it gives and no further, and pushed together it folds instead of shrinking: triangles still
+// beyond either, once more. Most are not, and cost a glance.
+#define PACKED .8f
+static inline void limit(i32 t) {
+  i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; const f32 *r = tr + t * 6; if (r[5] <= 0.f) return;
+  f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3;
+  for (i32 way = 0; way < 2; way++) {
+    f32 s = r[way * 2], q = r[way * 2 + 1], o = -(s + q), lim = 1.f + (way ? limWeft : limWarp);
+    f32 X = A[0] * o + B[0] * s + C[0] * q, Y = A[1] * o + B[1] * s + C[1] * q, Z = A[2] * o + B[2] * s + C[2] * q, l = X * X + Y * Y + Z * Z; if (l <= lim * lim) { if (l >= PACKED * PACKED || l < 1e-8f) continue; lim = PACKED; }
+    f32 ga = w[a] * o, gb = w[b] * s, gc = w[c] * q, sum = ga * o + gb * s + gc * q; if (sum <= 0.f) continue;
+    l = SQRT(l); f32 m = (lim - l) / (sum * l); X *= m; Y *= m; Z *= m;
+    A[0] += X * ga; A[1] += Y * ga; A[2] += Z * ga; B[0] += X * gb; B[1] += Y * gb; B[2] += Z * gb; C[0] += X * gc; C[1] += Y * gc; C[2] += Z * gc;
+  }
+}
 static inline void bend(i32 h, f32 idt2) {
   i32 a = hin[h * 4], b = hin[h * 4 + 1], c = hin[h * 4 + 2], d = hin[h * 4 + 3]; const f32 *k = hk + h * 5;
   f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3, *D = x + d * 3;
@@ -169,16 +184,10 @@ static inline void bend(i32 h, f32 idt2) {
   f32 ga = w[a] * k[0], gb = w[b] * k[1], gc = w[c] * k[2], gd = w[d] * k[3];
   A[0] += lx * ga; A[1] += ly * ga; A[2] += lz * ga; B[0] += lx * gb; B[1] += ly * gb; B[2] += lz * gb; C[0] += lx * gc; C[1] += ly * gc; C[2] += lz * gc; D[0] += lx * gd; D[1] += ly * gd; D[2] += lz * gd;
 }
-static void weld(f32 share) {
-  for (i32 g = 0; g < ng; g++) {
-    f32 X = 0.f, Y = 0.f, Z = 0.f, M = 0.f; i32 held = -1;
-    for (i32 k = gs[g]; k < gs[g + 1]; k++) { i32 i = gi[k]; if (w[i] <= 0.f) { held = i; break; } f32 m = 1.f / w[i]; X += x[i * 3] * m; Y += x[i * 3 + 1] * m; Z += x[i * 3 + 2] * m; M += m; }
-    if (held >= 0) { X = x[held * 3]; Y = x[held * 3 + 1]; Z = x[held * 3 + 2]; } else { M = 1.f / M; X *= M; Y *= M; Z *= M; }
-    for (i32 k = gs[g]; k < gs[g + 1]; k++) { i32 i = gi[k]; if (w[i] <= 0.f) continue; x[i * 3] += (X - x[i * 3]) * share; x[i * 3 + 1] += (Y - x[i * 3 + 1]) * share; x[i * 3 + 2] += (Z - x[i * 3 + 2]) * share; }
-  }
-}
-static f32 *slack; // how far a particle still is from anything on the body: it need not ask again until it has moved that far
-void EXPORT(scratch)(f32 *s) { slack = s; }
+// How far a point at distance d is moved out. The last of the way it is stopped dead; the rest of the room it keeps (its
+// own thickness, air) gives like a cushion, so where there is no room for all of it, in an armpit, cloth lies squeezed
+// and still instead of being thrown from side to side.
+static inline f32 room(f32 want, f32 d) { f32 least = want * .3f, soft = (want - d) * .2f; return d < least && least - d > soft ? least - d : soft; }
 static i32 touching;
 static void collide(f32 thick) {
   touching = 0; if (!field) return;
@@ -189,22 +198,38 @@ static void collide(f32 thick) {
     f32 g[3], d = sample(X[0], X[1], X[2], g), want = thick + extra[i];
     if (d >= want) { slack[i] = (d - want) * .7f; continue; }
     slack[i] = 0.f; touching++;
-    f32 l = SQRT(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]); if (l < 1e-6f) continue; l = 1.f / l; f32 nx = g[0] * l, ny = g[1] * l, nz = g[2] * l;
-    f32 push = want - d; if (push > .02f) push = .02f; X[0] += nx * push; X[1] += ny * push; X[2] += nz * push;
+    f32 l = SQRT(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]); if (l < 1e-6f) continue;
+    l = 1.f / l; f32 nx = g[0] * l, ny = g[1] * l, nz = g[2] * l;
+    f32 push = room(want, d); if (push > .02f) push = .02f; X[0] += nx * push; X[1] += ny * push; X[2] += nz * push;
     // Friction (Coulomb): the slide along the skin is held back by as much as the skin presses.
     dx = X[0] - P[0]; dy = X[1] - P[1]; dz = X[2] - P[2]; f32 dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz;
+    if (dn > push) dn = push; if (dn > 0.f) { P[0] += nx * dn; P[1] += ny * dn; P[2] += nz * dn; } // it comes to rest on the skin, it does not bounce off
     f32 slide = SQRT(dx * dx + dy * dy + dz * dz), grip = mu[i] * push; f32 k = slide <= grip ? 1.f : grip * .8f / slide;
     X[0] -= dx * k; X[1] -= dy * k; X[2] -= dz * k;
+  }
+  // The middle of each triangle too, or a shoulder, an elbow or a thin arm comes through between the points.
+  for (i32 t = 0; t < nt; t++) {
+    i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3;
+    f32 s = flatSlack[t]; if (s > 0.f) {
+      const f32 *PA = p + a * 3, *PB = p + b * 3, *PC = p + c * 3; f32 dx = A[0] + B[0] + C[0] - PA[0] - PB[0] - PC[0], dy = A[1] + B[1] + C[1] - PA[1] - PB[1] - PC[1], dz = A[2] + B[2] + C[2] - PA[2] - PB[2] - PC[2];
+      s -= SQRT(dx * dx + dy * dy + dz * dz) * (1.f / 3.f); if (s > 0.f) { flatSlack[t] = s; continue; }
+    }
+    f32 g[3], d = sample((A[0] + B[0] + C[0]) * (1.f / 3.f), (A[1] + B[1] + C[1]) * (1.f / 3.f), (A[2] + B[2] + C[2]) * (1.f / 3.f), g), want = thick * .8f + (extra[a] + extra[b] + extra[c]) * (1.f / 3.f);
+    if (d >= want) { flatSlack[t] = (d - want) * .7f; continue; }
+    flatSlack[t] = 0.f; f32 sum = w[a] + w[b] + w[c], l = SQRT(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]); if (l < 1e-6f || sum <= 0.f) continue;
+    f32 push = room(want, d); if (push > .02f) push = .02f; push *= 3.f / (sum * l); f32 ka = push * w[a], kb = push * w[b], kc = push * w[c];
+    A[0] += g[0] * ka; A[1] += g[1] * ka; A[2] += g[2] * ka; B[0] += g[0] * kb; B[1] += g[1] * kb; B[2] += g[2] * kb; C[0] += g[0] * kc; C[1] += g[1] * kc; C[2] += g[2] * kc;
   }
 }
 
 /** Steps the garment by `dt` seconds in `n` substeps. drag: velocity lost per second; calm: share of the relative motion
- *  inside a triangle taken out each substep; sew: how far seams are closed (0..1); most: fastest a point may go (m/s).
+ *  inside a triangle taken out each substep; most: fastest a point may go (m/s).
  *  Returns the mean kinetic energy per particle mass (m²/s²). */
 static f32 stats[6];
-f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32 sew, f32 most, f32 cell, i32 flip) {
+f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32 most, f32 cell) {
   f32 h = dt / (f32)n, idt2 = 1.f / (h * h), ih = 1.f / h, keep = 1.f / (1.f + drag * h), far = most * h, fastest = 0.f, energy = 0.f;
   for (i32 i = 0; i < nv; i++) slack[i] = 0.f;
+  for (i32 t = 0; t < nt; t++) flatSlack[t] = 0.f;
   findContacts(cell, gap + most * dt * .25f < gap * 2.2f ? gap + most * dt * .25f : gap * 2.2f);
   for (i32 q = 0; q < n; q++) {
     for (i32 i = 0; i < nv; i++) {
@@ -212,16 +237,16 @@ f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32
       V[2] -= gravity * h; X[0] += V[0] * h; X[1] += V[1] * h; X[2] += V[2] * h;
       f32 k = hold[i] * h; if (k > 0.f) { if (k > .9f) k = .9f; for (i32 c = 0; c < 3; c++) { f32 m = (anchor[i * 3 + c] - X[c]) * k; X[c] += m; P[c] += m; } }
     }
-    if ((q + flip) & 1) { for (i32 t = nt - 1; t >= 0; t--) stretch(t, idt2); for (i32 k = nh - 1; k >= 0; k--) bend(k, idt2); }
-    else { for (i32 t = 0; t < nt; t++) stretch(t, idt2); for (i32 k = 0; k < nh; k++) bend(k, idt2); }
+    for (i32 t = 0; t < nt; t++) stretch(t, idt2); for (i32 k = 0; k < nh; k++) bend(k, idt2);
+    for (i32 t = nt - 1; t >= 0; t--) limit(t);
+    for (i32 t = 0; t < nt; t++) limit(t);
     solveContacts();
-    weld(sew);
     collide(thick);
     for (i32 i = 0; i < nv; i++) {
       if (w[i] <= 0.f) continue;
       f32 *X = x + i * 3, *P = p + i * 3, *V = v + i * 3, dx = X[0] - P[0], dy = X[1] - P[1], dz = X[2] - P[2], l = SQRT(dx * dx + dy * dy + dz * dz);
       if (l > far) { f32 k = far / l; dx *= k; dy *= k; dz *= k; X[0] = P[0] + dx; X[1] = P[1] + dy; X[2] = P[2] + dz; l = far; }
-      f32 k = ih * keep; V[0] = dx * k; V[1] = dy * k; V[2] = dz * k;
+      f32 k = ih * keep; if (slack[i] <= 0.f) k *= .85f; /* lying on something: what little it moves dies away */ V[0] = dx * k; V[1] = dy * k; V[2] = dz * k;
       if (q == n - 1) { if (l > fastest) fastest = l; energy += l * l; }
     }
     if (calm > 0.f) for (i32 t = 0; t < nt; t++) {

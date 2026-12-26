@@ -96,5 +96,23 @@ export async function sdfField(meshes, { min, h, dims, reach = 3 }, pause = null
   };
   await sweep(1); await sweep(-1);
   for (let i = 0; i < total; i++) if (!near[i]) values[i] = S[i] * Math.max(R, Number.isFinite(D[i]) ? D[i] : R);
+  return sides(values, dims, h);
+}
+
+/**
+ * Which side of the body each cell is on, told from the whole field. A character is several open shells (a head set into
+ * a neck, a mouth, eyelids); at their rims the nearest normal can point the wrong way, and a wedge of "inside" then
+ * stands out of the nape into the open air, where a collar shakes on it. The air reaches in from the edge of the grid
+ * through every cell clear of a surface; whatever it cannot reach is inside. Cells right at a surface side with the
+ * cells round them. Distances stay as they are. Changes `values` in place.
+ */
+export function sides(values, [dx, dy, dz], h) {
+  const total = values.length, skin = .75 * Math.max(...h), up = dx * dy, air = new Uint8Array(total), queue = new Int32Array(total); let head = 0, tail = 0;
+  const reach = i => { if (!air[i] && Math.abs(values[i]) >= skin) { air[i] = 1; queue[tail++] = i; } };
+  for (let z = 0; z < dz; z++) for (let y = 0; y < dy; y++) for (let x = 0; x < dx; x++) if (!x || !y || !z || x === dx - 1 || y === dy - 1 || z === dz - 1) reach(x + dx * y + up * z);
+  while (head < tail) { const i = queue[head++], x = i % dx, y = ((i % up) / dx) | 0, z = (i / up) | 0; if (x) reach(i - 1); if (x < dx - 1) reach(i + 1); if (y) reach(i - dx); if (y < dy - 1) reach(i + dx); if (z) reach(i - up); if (z < dz - 1) reach(i + up); }
+  const close = []; for (let i = 0; i < total; i++) { const d = Math.abs(values[i]); if (d >= skin) values[i] = air[i] ? d : -d; else close.push(i); }
+  const near = []; for (let z = -1; z <= 1; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (x || y || z) near.push(x + dx * y + up * z);
+  for (let pass = 0; pass < 3; pass++) for (const i of close) { let sum = 0; for (const o of near) sum += values[i + o] ?? 0; if (Math.abs(sum) > 26 * .12 * skin) values[i] = Math.sign(sum) * Math.abs(values[i]); }
   return values;
 }
