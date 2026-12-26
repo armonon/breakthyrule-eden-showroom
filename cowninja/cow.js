@@ -25,16 +25,18 @@ const LEGS = [ // name prefix, phase offset at a walk (lateral sequence), at a g
 ];
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 
+const FAR2 = (matchMedia?.('(pointer: coarse)').matches ? 13 : 24) ** 2;   // how near a cow is drawn whole, squared metres
+const EYES2 = (matchMedia?.('(pointer: coarse)').matches ? 18 : 45) ** 2;   // and to where her eyes are
 function buildCow(assets, { tint = null } = {}) {
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body);
-  const model = assets?.skinned('cow'), bones = new Map(), eyes = [];
+  const model = assets?.skinned('cow'), bones = new Map(), eyes = [], high = [], low = [];
   if (model) {
     body.add(model); model.updateMatrixWorld(true);
     model.traverse(o => {
       // Culled by a generous sphere round the rest pose (the legs and head never swing far beyond it), so cows behind
       // the camera or outside a shadow's reach are not drawn.
       // The eyes sit inside the head's own outline: they add nothing to its shadow, so they are kept out of the shadow maps.
-      if (o.isMesh) { const eye = /eye/i.test(o.material.name); if (eye) eyes.push(o); o.castShadow = !eye; o.receiveShadow = true; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; if (tint && !/eye/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(tint); } }
+      if (o.isMesh) { const eye = /eye/i.test(o.material.name); (eye ? eyes : /low/.test(o.name) ? low : high).push(o); o.castShadow = !eye; o.receiveShadow = true; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true; if (tint && !/eye/i.test(o.material.name)) { o.material = o.material.clone(); o.material.color.set(tint); } }
       if (o.isBone) {
         // Rotations are given about the cow's own axes (x across, y up, z back); each bone keeps those axes as seen
         // from its parent at rest, which stay right while the chain above it only swings fore and aft.
@@ -43,13 +45,19 @@ function buildCow(assets, { tint = null } = {}) {
       }
     });
   }
+  // Two bodies share her bones: the whole one near you, and a plain one (cow.glb, `cow-low`) further off, which is also the
+  // one that casts her shadow at any distance (layer 1 is seen by the shadow cameras only).
+  for (const m of low) { m.layers.enable(1); if (high[0]) m.skeleton = high[0].skeleton; } if (low.length) for (const m of high) m.castShadow = false; for (const m of eyes) if (high[0]) m.skeleton = high[0].skeleton;
+  let plain = null;
+  function detail(away2) { if (!low.length) return; for (const m of eyes) m.visible = away2 < EYES2; const far = away2 > (plain ? .85 : 1) * FAR2; if (far === plain) return; plain = far; for (const m of high) m.visible = !far; for (const m of low) far ? m.layers.enable(0) : m.layers.disable(0); }
+  detail(0);
   // Swing a bone: rx forward/up (+), ry to its left (+), rz roll.
   function pose(name, rx = 0, ry = 0, rz = 0) {
     const b = bones.get(name); if (!b) return;
     qa.setFromAxisAngle(b.x, rx); if (ry) qa.multiply(qb.setFromAxisAngle(b.y, ry)); if (rz) qa.multiply(qb.setFromAxisAngle(b.z, rz));
     b.bone.quaternion.copy(qa).multiply(b.rest);
   }
-  return { group, body, model, bones, pose, eyes };
+  return { group, body, model, bones, pose, eyes, detail };
 }
 
 // Write one frame of gait. run 0..1 (how close to a flat-out charge), gait in cycles, extras optional.

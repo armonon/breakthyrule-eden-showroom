@@ -37,6 +37,8 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
       const d = (c.pen.id === 'hall' ? 0 : 1000 + stations[0].field.steps(c.p.x, c.p.z) * 10) + (g ? away(c.p, g) : 0); if (d < bd && stations[0].field.steps(c.p.x, c.p.z) >= 0) { bd = d; best = c; } }
     return best;
   }
+  // Whether anybody is next is asked every frame; the walk through every pen is made four times a second.
+  let askAgain = 0, someone = null; const upNext = () => { if (askAgain <= 0 || someone && someone.state !== 'penned') { askAgain = .25; someone = next(); } return someone; };
   function call() {
     const cow = next(); if (!cow) return false;
     const by = drovers().filter(idle).sort((p, q) => away(p.p, cow.p) - away(q.p, cow.p))[0]; if (!by) return false;
@@ -71,8 +73,8 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
 
   let now = 0;
   function update(dt, time, { live = true, alarm = false } = {}) {
-    now = time; if (!live) { draw(); return; }
-    const men = drovers().length, waiting = herd.penned > 0 && !!next();
+    now = time; askAgain -= dt; if (!live) { draw(); return; }
+    const men = drovers().length, waiting = herd.penned > 0 && !!upNext();
     if (!men && !stopped) { stopped = true; relief = reliefs < L.reliefs ? L.relief * pace : 0; if (herd.penned) onEvent({ type: 'line-stopped', relief }); }
     if (men) stopped = false;
     if (stopped && relief > 0 && farmers.spawn && herd.penned) { relief -= dt; if (relief <= 0) { reliefs++; const [x, z] = L.reliefFrom, s = stations[turn % stations.length]; farmers.spawn('drover', x, z, [s.x - 2, s.z], { yaw: Math.PI / 2, act: 'watch' }); stopped = false; clock = Math.min(clock, 12); onEvent({ type: 'line-relief' }); } }
@@ -120,7 +122,7 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
   function status() {
     const roped = lines.filter(l => l.phase !== 'fetch').map(l => ({ cow: l.cow, by: l.by, kind: l.kind, phase: l.phase, eta: l.phase === 'hold' ? l.left : l.station.field.steps(l.by.p.x, l.by.p.z) / (L.pace * temperOf(l.cow).led) + L.hold })).sort((p, q) => p.eta - q.eta);
     const coming = lines.find(l => l.phase === 'fetch' && l.kind === 'line');
-    return { roped, coming: coming?.cow || null, seconds: Math.max(0, clock), stopped: !drovers().length, relief, taken, idle: !herd.penned || !next() };
+    return { roped, coming: coming?.cow || null, seconds: Math.max(0, clock), stopped: !drovers().length, relief, taken, idle: !herd.penned || !upNext() };
   }
   function reset() { for (const l of [...lines]) drop(l, 'reset'); lines.length = 0; clock = L.first * pace; turn = 0; catchIn = L.catchEvery; stopped = false; taken = 0; rescued = 0; relief = 0; reliefs = 0; draw(); }
   return { update, reset, status, setPace(v) { pace = v; }, between, cut, lineOf, lines, ropes, stations, nav: keys, call, get clock() { return clock; }, set clock(v) { clock = v; }, get taken() { return taken; }, get rescued() { return rescued; } };

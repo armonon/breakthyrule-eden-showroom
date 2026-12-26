@@ -186,6 +186,7 @@
             <label>Look <select name="style"><option value="photo">Photoreal night</option><option value="dusk">Anime dusk</option><option value="rain">Anime rain</option><option value="painted">Painted afternoon</option></select></label>
             <label>Night <select name="difficulty"><option value="gentle">Gentle</option><option value="night">Standard</option><option value="butcher">Merciless</option></select></label>
             <label>Headband and sash <select name="sash"><option value="red">Red</option><option value="green">Green</option><option value="white">White</option><option value="violet">Violet</option><option value="gold">Gold</option></select></label>
+            <label class="cn-check"><input type="checkbox" name="gloom"> Gloom: deep shadows, burning lights</label>
             <label class="cn-check"><input type="checkbox" name="hints"> Key hints on screen</label>
             <p id="cn-settings-note" class="cn-small" hidden>The look, and the graphics level in full, apply the next time the game starts.</p>
             <button type="button" id="cn-settings-reset" class="cn-ghost">RESET TO DEFAULTS</button>
@@ -268,10 +269,7 @@
   </main>
   <!-- People come from the main game: the same characters, animation and ragdoll as Eden. -->
   <script defer src="/assets/character-human-base.js"></script>
-  <script defer src="/assets/character-human-full.js"></script>
-  <script defer src="/assets/character-human-assets.js"></script>
   <script defer src="/character-details.js"></script>
-  <script defer src="/character-human-proxies.js"></script>
   <script defer src="/movement-state.js"></script>
   <!-- On foot: the main game's own movement and parkour, and its sound. -->
   <script defer src="/expedition-world.js"></script>

@@ -16,6 +16,7 @@ import { createPolice } from '/cowninja/police.js';
 import { createAwareness } from '/cowninja/awareness.js';
 import { createMinimap } from '/cowninja/minimap.js';
 import { createFx } from '/cowninja/fx.js';
+import { createBlobs } from '/cowninja/blobs.js';
 import { createSearchlights } from '/cowninja/searchlights.js';
 import { createGrass } from '/cowninja/grass.js';
 import { createBushes } from '/cowninja/bushes.js';
@@ -43,7 +44,7 @@ const query = new URLSearchParams(location.search);
 // The look: photoreal at night (default); anime dusk or anime rain (?style=dusk | rain; P cycles them in game);
 // or the painted late-afternoon style (?style=painted).
 // Player settings, kept in this browser. The look and the graphics level are read at start (a URL parameter wins).
-const SETTINGS_KEY = 'cowninja-settings', SETTINGS_DEFAULT = { sensitivity: 1, invertY: false, volume: .8, music: .7, narrator: 1, captions: true, quality: 'auto', style: 'photo', shake: true, haptics: true, fov: 62, hints: true, difficulty: 'night', sash: 'red' };
+const SETTINGS_KEY = 'cowninja-settings', SETTINGS_DEFAULT = { sensitivity: 1, invertY: false, volume: .8, music: .7, narrator: 1, captions: true, quality: 'auto', style: 'photo', gloom: true, shake: true, haptics: true, fov: 62, hints: true, difficulty: 'night', sash: 'red' };
 const settings = (() => { try { return { ...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return { ...SETTINGS_DEFAULT }; } })();
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* private mode */ } };
 const QUALITY = { high: 0, medium: 1, low: 2, lowest: 3 };
@@ -77,7 +78,7 @@ async function boot() {
   status.textContent = 'Loading the yard…';
   const [physics, assets] = await Promise.all([
     createPhysics(),
-    loadAssets({ renderer, limit: (q => q >= 3 || matchMedia?.('(pointer: coarse)').matches ? { props: 512 } : q >= 2 ? { props: 1024 } : {})(Number(query.get('q') ?? QUALITY[settings.quality] ?? 0)), onProgress: (done, total, waiting = [], bytes = new Map()) => {
+    loadAssets({ renderer, limit: (q => q >= 3 || matchMedia?.('(pointer: coarse)').matches ? { props: 512, lite: true } : q >= 2 ? { props: 1024 } : {})(Number(query.get('q') ?? QUALITY[settings.quality] ?? 0)), onProgress: (done, total, waiting = [], bytes = new Map()) => {
       // Name what is still coming, with megabytes for the big files, so a slow connection never looks like a hang.
       const mb = n => (n / 1048576).toFixed(1), big = waiting.filter(n => bytes.has(n)).map(n => `${n} ${mb(bytes.get(n)[0])}/${mb(bytes.get(n)[1])} MB`);
       const rest = waiting.length - big.length;
@@ -314,6 +315,7 @@ async function boot() {
     g.position.set(x, y, z); g.rotation.y = yaw; scene.add(g); return g; });
   let boxed = null;
   // Bushes to hide in (config.js, bushes.js).
+  const blobs = createBlobs({ scene }), underfoot = () => { const l = farmers.farmers.map(f => f.person); l.push(foot.ninja?.person, cow.rider?.person); return l; };
   const bushes = createBushes({ scene, spots: TUNE.bushes.spots, radius: TUNE.bushes.radius }); world.bushes = bushes.list;
   const boxNear = (p) => boxes.find(b => b !== boxed && Math.hypot(b.position.x - p.x, b.position.z - p.z) < 1.4 && Math.abs(b.position.y - p.y) < .7);
   function boxKeys() { held.clear(); for (const k of keys) if (k !== 'shift' && k !== 'space') held.add(k); held.add('crouch'); return held; }
@@ -383,8 +385,16 @@ async function boot() {
     onDive: ({ seconds }) => { graceUntil = Math.max(graceUntil, gameNow() + seconds * 1000); }, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
     onHit: ({ farmer, ko, id }) => { lesson.did(id === 'tackle' ? 'tackle' : id === 'throw' ? 'throw' : 'hit'); buzz(ko ? [30, 20, 45] : 22); audio.hit('body', farmer.p.x, farmer.p.z, 1); farmers.noise(farmer.p.x, farmer.p.z, 9, .35); } } });
   // Phones and tablets start without reflections, occlusion and temporal smoothing; desktops get everything and step down if slow.
+  // Gloom: the night exposed high and its shadows let go (post.js), under a darker, closer haze. On unless switched off in
+  // Settings, live; ?gloom=0 | 1 for one visit. Only numbers change, never a light or a pass, so it costs nothing to draw.
+  const gloomOn = () => STYLE !== 'photo' ? 0 : query.has('gloom') ? Number(query.get('gloom')) : settings.gloom === false ? 0 : 1, haze = { color: scene.fog.color.clone(), density: scene.fog.density };
+  function applyGloom() { const g = gloomOn(); post.set({ gloomy: g }); if (STYLE === 'photo') { scene.fog.color.copy(haze.color).lerp(new THREE.Color(0x090c11), g); scene.fog.density = haze.density + .0025 * g; } }
   const handheld = matchMedia?.('(pointer: coarse)').matches;
-  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 3 : 0))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE });
+  // Every step down in play costs a short freeze, so a device starts its next visits (three days) at what it settled on.
+  const SCALE_KEY = 'btr-sharpness-cowninja';
+  const settled = (() => { if (query.has('q') || settings.quality !== 'auto') return null; try { const k = JSON.parse(localStorage.getItem(SCALE_KEY) || 'null'); return k && Date.now() - k.at < 3 * 864e5 && [0, 1, 2, 3].includes(k.quality ?? 0) ? k : null; } catch { return null; } })();
+  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 3 : settled?.quality || 0))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE, gloom: gloomOn() });
+  applyGloom();
 
   // Input. `keys` holds what is held; E (use) and Q (whistle) are single presses.
   const keys = new Set(), map = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space',  ControlLeft: 'crouch' };
@@ -642,17 +652,18 @@ async function boot() {
       if (el.name === 'captions') hud.caption.hidden = true;
       if (el.name === 'hints') hud.keys.hidden = !v;
       if (el.name === 'quality') applyQuality();
+      if (el.name === 'gloom') applyGloom();
       if (el.name === 'difficulty') harden();
       if (el.name === 'sash') setSash(v);
       if (el.name === 'style' || el.name === 'quality') $('cn-settings-note').hidden = false;
     });
     form.addEventListener('submit', e => e.preventDefault());
-    $('cn-settings-reset').onclick = () => { Object.assign(settings, SETTINGS_DEFAULT); saveSettings(); for (const [k, v] of Object.entries(settings)) set(k, v); show(); audio.volume?.(settings.volume); music.volume(settings.music * .55); hearNarrator(); hud.keys.hidden = !settings.hints; applyQuality(); harden(); setSash(settings.sash); };
+    $('cn-settings-reset').onclick = () => { Object.assign(settings, SETTINGS_DEFAULT); saveSettings(); for (const [k, v] of Object.entries(settings)) set(k, v); show(); audio.volume?.(settings.volume); music.volume(settings.music * .55); hearNarrator(); hud.keys.hidden = !settings.hints; applyQuality(); applyGloom(); harden(); setSash(settings.sash); };
   }
   function applyQuality() {
     if (settings.quality === 'auto' || query.has('q')) return;
     const next = QUALITY[settings.quality]; if (next == null || next === quality) return; quality = next;
-    post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
+    post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE, gloom: gloomOn() });
     renderer.setPixelRatio(quality >= 3 ? .75 : quality >= 2 ? 1 : TOP_RATIO); renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
   // The checkpoint: once a pen is open, dying puts you back at the staff gate with the world as you left it
@@ -807,32 +818,32 @@ async function boot() {
     physics.step(STEP);
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
-  let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0;
-  // Every step makes the canvas anew (a short freeze), so a phone starts its next visit at the sharpness it settled on.
-  const SCALE_KEY = 'btr-sharpness-cowninja';
-  function keepScale() { if (handheld) try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, at: Date.now() })); } catch {} }
-  if (handheld && !query.has('q') && settings.quality === 'auto') try {
-    const k = JSON.parse(localStorage.getItem(SCALE_KEY) || 'null');
-    if (k && Date.now() - k.at < 3 * 864e5 && k.scale >= .75 && k.scale < 1) { scale = k.scale; renderer.setPixelRatio(TOP_RATIO * scale); }
-  } catch {}
+  let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0, switching = false, wasLong = false;
+  function keepScale() { try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, quality, at: Date.now() })); } catch {} }
+  if (settled) { if (settled.scale >= .75 && settled.scale < 1) { scale = settled.scale; renderer.setPixelRatio(TOP_RATIO * scale); } if (quality >= 2) lowerTo(true); }
   function tune(dt, now) {
     if (phase !== 'play' || paused || (quality >= 3 && (!handheld || scale <= .76)) || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
+    { const alone = dt > .06 && !wasLong; wasLong = dt > .06; if (alone) return; }   // one long frame (another tab, a notification) says nothing about how fast this machine draws
     slow += dt; busy += lastWork; measured++;
-    if (measured < 90) return;
+    if (switching || measured < 90) return;
     const average = slow / measured, cpu = busy / measured / 1000; slow = 0; busy = 0; measured = 0;
-    if (average < .021) return;
+    if (average < .0178) return;   // 60 a second is the aim: a steady 16.7 ms is as good as it gets on a 60 Hz screen
     // First the resolution, in steps, keeping every effect; then the effects.
     // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
     // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
     const gpuBound = cpu < average * .7;
     if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); keepScale(); measureFrom = now + 1200; return; }
-    if (average < .03 || quality >= 3) return;
-    quality++; measureFrom = now + 1500;
+    if (average < .022 || quality >= 3) return;
+    const to = quality + 1; switching = true;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
-    post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE });
-    if (quality === 2 && gpuBound) renderer.setPixelRatio(1);
-    if (quality === 3) { if (gpuBound) renderer.setPixelRatio(.75); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; o.shadow.needsUpdate = true; } }); }
+    // The lighter picture's shaders are built in the background while the present one goes on being drawn; only then are they swapped.
+    const lighter = createGrimPost({ renderer, scene, camera, level: to, style: STYLE, gloom: gloomOn() }), built = lighter.compile(); renderer.setRenderTarget(null); renderer.setMRT(null);
+    Promise.resolve(built).catch(() => {}).then(() => { switching = false; if (settings.quality !== 'auto') { lighter.dispose(); return; } const old = post; post = lighter; old.dispose(); quality = to; keepScale(); measureFrom = performance.now() + 2000; slow = busy = measured = 0; lowerTo(gpuBound); });
+  }
+  function lowerTo(gpuBound) {
+    if (quality === 2 && gpuBound) renderer.setPixelRatio(Math.min(1, renderer.getPixelRatio()));
+    if (quality === 3) { if (gpuBound) renderer.setPixelRatio(Math.min(.75, renderer.getPixelRatio())); scene.traverse(o => { if (o.isLight && o.castShadow && o.shadow.mapSize.x > 512 && !o.isDirectionalLight) { o.shadow.mapSize.set(512, 512); o.shadow.map?.dispose(); o.shadow.map = null; o.shadow.needsUpdate = true; } }); }
     renderer.setSize(container.clientWidth, container.clientHeight, false);
   }
 
@@ -889,6 +900,7 @@ async function boot() {
   harden(); slaughter.reset(); showPasture();
   let last = performance.now(), acc = 0, hudAt = 0, beat = 0;
   let introSkip = false, stillFrames = 0, stillSize = '';
+  const counted = [];   // the pools whose count goes up and down: smoke, sparks, blood, grass
   function frame(real) {
     const began = performance.now();
     pad.update(real);
@@ -917,7 +929,7 @@ async function boot() {
       if (c.speed > 5 && Math.random() < dt * (2 + c.speed * .3)) fx.hoofDust(c.p.x + Math.sin(c.yaw) * (Math.random() - .6) * 2, c.p.z - Math.cos(c.yaw) * (Math.random() - .6) * 2, c.speed);
       if (near < 18 && Math.random() < dt * .45) fx.breath(c.p.x + Math.sin(c.yaw) * 1.25, 1.05, c.p.z - Math.cos(c.yaw) * 1.25, Math.sin(c.yaw), -Math.cos(c.yaw)); }
     if (mode === 'ride' && Math.random() < dt * .4) fx.breath(cow.state.x + cow.state.forward.x * 1.3, 1.05, cow.state.z + cow.state.forward.z * 1.3, cow.state.forward.x, cow.state.forward.z);
-    fx.update(dt, time, a); grass.update(camera.position); searchlights.update(dt, time, { active: alarm && live, actor: a, onFoot: mode === 'foot' });
+    fx.update(dt, time, a, world.indoors(camera.position.x, camera.position.z)); grass.update(camera.position); searchlights.update(dt, time, { active: alarm && live, actor: a, onFoot: mode === 'foot' });
     // Pushing through a bush shakes it.
     if (mode === 'foot') { const b = foot.state.inBush ? world.inBush(foot.state.x, foot.state.z) : null; if (b && foot.state.speed > .3) b.shake = 1; }
     bushes.update(dt, time);
@@ -961,7 +973,7 @@ async function boot() {
       if (show) { const charge = o.type === 'charge', pulse = 1 + Math.sin(time * 5) * .08, size = charge ? o.gate.half + .6 : 2.2; orderMark.position.set(o.x, .12, o.z); orderMark.scale.setScalar(size * pulse); orderMark.material.color.set(charge ? 0xff4a2a : 0x5dff8a); }
       else if (live && now - orderFlash < 500) { orderMark.visible = true; orderMark.position.set(hitPoint.x, .12, hitPoint.z); orderMark.scale.setScalar(1.2); orderMark.material.color.set(0xff2020); } }
     hurtFlash = Math.max(0, hurtFlash - dt * 1.6); post.set({ hurt: hurtFlash * .9 + (health < 30 && live ? .18 : 0) });
-    updateCamera(dt); tune(raw, real);
+    blobs.update(underfoot()); updateCamera(dt); tune(raw, real);
     { const roped = slaughter.status().roped.length > 0, p = foot.state;
       narrator.update({ live, calm: !alarm && !roped && farmers.alertLevel() < .3, floor: nearFloor(a), high: mode === 'foot' && !p.airborne && p.y > 3, hidden: mode === 'foot' && !!p.hidden }); }
     // The score follows how much trouble you are in; the cows call to each other, more so when one of them is taken.
@@ -997,6 +1009,7 @@ async function boot() {
       setPrompt((aim.on || pulling?.crank) && forecast ? forecast : o ? (o.kind === 'none' ? o.label : `${touch.active ? 'USE' : pad.active ? 'X' : 'E'} · ${o.label}`) : forecast); hud.prompt.classList.toggle('show', !!o || !!forecast);
       if (hud.keys.dataset.mode !== mode) hud.keys.dataset.mode = mode;
       if (message && now > messageUntil) { message = ''; $('cn-toast').classList.remove('show'); } }
+    for (const m of counted) m.visible = m.count > 0;   // an empty pool of particles is still a draw
     world.renderSky(renderer); post.render(); lastWork = performance.now() - began;
   }
   addEventListener('resize', () => { renderer.setSize(container.clientWidth, container.clientHeight, false); camera.aspect = container.clientWidth / container.clientHeight; camera.updateProjectionMatrix(); });
@@ -1005,7 +1018,7 @@ async function boot() {
   // every mesh drawn regardless of the view, the pipelines are built asynchronously, then two real frames draw the
   // shadow maps and the effect passes. Nothing hitches the first time it appears in play.
   status.textContent = 'Preparing the picture…'; status.style.setProperty('--p', '100%');
-  { const t0 = performance.now(), undo = [police.warm(), blasts.warm(), blood.warm(), fx.warm(), searchlights.warm()], shown = [], culled = [];
+  { const t0 = performance.now(), undo = [police.warm(), blasts.warm(), blood.warm(), fx.warm(), searchlights.warm(), (blobs.update(underfoot()), blobs.warm())], shown = [], culled = [];
     for (const o of [foot.holder, orderMark, aimMark, stone, tracer.mesh, ...awareness.cones, ...slaughter.ropes]) if (!o.visible) { o.visible = true; shown.push(o); }
     cow.setRider(true);
     world.root.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } });
@@ -1016,6 +1029,7 @@ async function boot() {
     for (let i = 0; i < 2; i++) { world.update(0, world.spawn); world.renderSky(renderer); post.render(); await new Promise(r => requestAnimationFrame(r)); }
     for (const o of shown) o.visible = false; for (const u of undo) u(); cow.setRider(false); world.update(0, world.spawn);
     warm = { compileMs: Math.round(t1 - t0), drawMs: Math.round(performance.now() - t1), meshes: culled.length }; }
+  for (const o of scene.children) if (o.isInstancedMesh && !o.frustumCulled && o.name !== 'blobs') counted.push(o);
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(frame);
   window.cowNinja = { moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,

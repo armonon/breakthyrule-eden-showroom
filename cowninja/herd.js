@@ -183,7 +183,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
 
   // Who stands within reach of a cow's hind feet, and what they get.
   let fond = null, fondWas = null;
-  const behind = (x, z, yaw, reach) => farmers.standing().filter(p => { const dx = p.p.x - x, dz = p.p.z - z, back = -(dx * Math.sin(yaw) - dz * Math.cos(yaw)), across = Math.abs(dx * Math.cos(yaw) + dz * Math.sin(yaw)); return !p.held && back > .5 && back < reach && across < .85 && (p.p.y || 0) < 1; });
+  const behind = (x, z, yaw, reach, men = farmers.standing()) => men.filter(p => { const dx = p.p.x - x, dz = p.p.z - z, back = -(dx * Math.sin(yaw) - dz * Math.cos(yaw)), across = Math.abs(dx * Math.cos(yaw) + dz * Math.sin(yaw)); return !p.held && back > .5 && back < reach && across < .85 && (p.p.y || 0) < 1; });
   function kickOut(x, z, yaw, reach = 2.7) { const hit = behind(x, z, yaw, reach); for (const p of hit) farmers.knock(p, -Math.sin(yaw) * 7.5, Math.cos(yaw) * 7.5, 'hooves'); onEvent({ type: 'kick', hit: hit.length, x: x - Math.sin(yaw) * 1.6, z: z + Math.cos(yaw) * 1.6 }); return hit.length; }
 
   function update(dt, wallTime, focus = null, eye = null) {   // eye: where the camera is (detail that cannot be seen from there is left out)
@@ -249,6 +249,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
 
     fond = lead.resting ? nearest(lead.x, lead.z, 3.2) : null; if (fond && (fond.stun > 0 || fond.flee && time < fond.flee.until)) fond = null;
     if (fond !== fondWas) { fondWas = fond; if (fond) onEvent({ type: 'nuzzle', cow: fond }); }
+    const men = farmers.standing();   // once a frame, not once a cow
     for (const c of cows) {
       let ax = 0, az = 0, cap = 1.1, turnRate = 2, graze = 0;
       const T = temperOf(c); if (c.stun > 0) c.stun -= dt;
@@ -329,10 +330,10 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       }
       // A free cow kicks out at a man who comes up behind her; and one left in peace beside you puts her nose to you.
       if (c.kick > 0) { const was = c.kick; c.kick = Math.min(1, was + dt / .62); if (was < .5 && c.kick >= .5) kickOut(c.p.x, c.p.z, c.yaw); if (c.kick >= 1) { c.kick = 0; c.kickAt = clock; } }
-      else if (c.state === 'free' && c.speed < 3 && !(clock - c.kickAt < 4) && behind(c.p.x, c.p.z, c.yaw, 2.5).some(p => p.state === 'chase')) c.kick = .01;
+      else if (c.state === 'free' && c.speed < 3 && !(clock - c.kickAt < 4) && behind(c.p.x, c.p.z, c.yaw, 2.5, men).some(p => p.state === 'chase')) c.kick = .01;
       { const d = Math.hypot(c.p.x - lead.x, c.p.z - lead.z), still = !!lead.resting && c === fond; c.nuzzle = Math.max(0, Math.min(1, (c.nuzzle || 0) + (still ? dt * 1.6 : -dt * 2.5)));
         if (still) { const to = Math.atan2(lead.x - c.p.x, -(lead.z - c.p.z)), off = Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)); if (Math.abs(off) > .55) c.yaw += Math.sign(off) * dt * .9; c.fondSide = Math.max(-1, Math.min(1, -off)); if (d > 1.75) { c.p.x += Math.sin(to) * dt * .5; c.p.z -= Math.cos(to) * dt * .5; } } }
-      if (c.state === 'free' && c.speed > H.knockSpeed) for (const p of farmers.standing()) if (Math.hypot(p.p.x - c.p.x, p.p.z - c.p.z) < 1.2) farmers.knock(p, vx, vz, 'herd');
+      if (c.state === 'free' && c.speed > H.knockSpeed) for (const p of men) if (!p.ragdoll && Math.hypot(p.p.x - c.p.x, p.p.z - c.p.z) < 1.2) farmers.knock(p, vx, vz, 'herd');
       if (c.state === 'free' && Math.hypot(c.p.x - exit.x, c.p.z - exit.z) < exit.radius) { c.state = 'saved'; saved++; onEvent({ type: 'saved', saved, count, name: c.name }); }
       // Draw. Far from the action a cow only keeps its place.
       const run = Math.min(1, c.speed / 15), moving = Math.min(1, c.speed / 1.2);
@@ -340,7 +341,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       c.model.group.position.set(c.p.x, Math.abs(Math.sin(c.gait * Math.PI * 2)) * .05 * run, c.p.z); c.model.group.rotation.y = -c.yaw; c.model.group.rotation.z = -c.turn * .12 * run;
       const far = focus ? Math.hypot(c.p.x - focus.x, c.p.z - focus.z) : 0, grp = c.model.group; grp.visible = far < SEEN;
       // The eyes are a mesh of their own, a few centimetres across: beyond 45 m of the camera they are less than a pixel.
-      if (c.model.eyes?.length) { const ex = eye ? c.p.x - eye.x : 0, ez = eye ? c.p.z - eye.z : 0, shown = eye ? ex * ex + ez * ez < 2025 : far < 45; for (const m of c.model.eyes) m.visible = shown; }
+      if (c.model.eyes?.length) { const ex = eye ? c.p.x - eye.x : 0, ez = eye ? c.p.z - eye.z : 0, away = eye ? ex * ex + ez * ez : far * far; c.model.detail(away); }
       // Far off (not animated), a cow's matrices are brought up to date every fourth frame, staggered across the herd.
       grp.matrixWorldAutoUpdate = far < 70; if (far >= 70 && grp.visible && (frameNo + c.slot) % 4 === 0) grp.updateMatrixWorld(true);
       if (c.kick > 0) { const up = Math.sin(c.kick * Math.PI); grp.rotation.set(-up * .3, -c.yaw, grp.rotation.z, 'YXZ'); grp.position.y += up * .2; } else if (grp.rotation.x) grp.rotation.x = 0;

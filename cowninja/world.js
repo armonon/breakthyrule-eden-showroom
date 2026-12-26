@@ -70,6 +70,15 @@ function paintedSky() {
   return mix(mix(low, mid, smoothstep(float(-.02), float(.18), y)), top, pow(max(y, float(0)), float(.65)));
 }
 
+// three writes every object's data afresh each frame as soon as the picture keeps motion vectors (temporal anti-aliasing),
+// because anything might have moved. What never moves (userData.still) is checked the ordinary way instead: once its
+// data is on the graphics card it is only drawn. The camera's own motion is shared by all and still goes up every frame.
+if (!THREE.NodeMaterialObserver.prototype.cowninjaSteady) {
+  const proto = THREE.NodeMaterialObserver.prototype, needsRefresh = proto.needsRefresh, needsVelocity = proto.needsVelocity; let steady = false; proto.cowninjaSteady = true;
+  proto.needsVelocity = function (renderer) { return !steady && needsVelocity.call(this, renderer); };
+  proto.needsRefresh = function (renderObject, frame) { steady = renderObject.object.userData.still === true; const r = needsRefresh.call(this, renderObject, frame); steady = false; return r; };
+}
+
 export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, style = 'photo' }) {
   const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
   const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit };   // the safe ground is a rule of the game (config.js), not of the map
@@ -411,7 +420,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     clouds = null; scene.backgroundNode = painted ? paintedSky() : animeSky(dusk ? 'dusk' : 'rain'); scene.environment = null; scene.environmentIntensity = 0;
     scene.fog = painted ? new THREE.Fog(0xdfe6df, 70, 420) : dusk ? new THREE.Fog(0xb89ab8, 50, 360) : new THREE.Fog(0x8a96a2, 25, 220);
   }
-  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(quality >= 3 ? 1024 : 2048, quality >= 3 ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
+  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(quality >= 3 ? 1024 : 2048, quality >= 3 ? 1024 : 2048); const SPAN = quality >= 3 ? 30 : 40; /* metres of moon shadow round you; phones take less of the yard, drawn sharper */ Object.assign(moon.shadow.camera, { left: -SPAN, right: SPAN, top: SPAN, bottom: -SPAN, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
   // painted: a low afternoon sun, long shadows; dusk: the sun on the horizon behind the site; rain: high and dim.
   const moonOffset = painted ? new THREE.Vector3(-70, 34, -46) : dusk ? new THREE.Vector3(30, 14, 70) : rain ? new THREE.Vector3(-20, 70, -10) : new THREE.Vector3(-38, 60, -30);
   moon.position.copy(moonOffset); scene.add(moon, moon.target);
@@ -530,6 +539,9 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   // ---- static batching. Everything placed on its own (props, kit, posts, bulbs) that shares a material and stands in
   // the same 40 m tile becomes one mesh in world space: one draw instead of dozens. Small things stop casting shadows.
   // Then the whole static world stops recomputing its matrices every frame (only gates, levers and loose bodies move).
+  // What stands inside a building is not seen from far off outside: each thing knows its room (an index into the site's
+  // interiors, -1 outdoors), and cullDetails leaves a whole room out while the camera is well away from it.
+  const roomAt = (x, z, r = 0) => (data.interiors || []).findIndex(c => x - r > c[0] - .6 && x + r < c[1] + .6 && z - r > c[2] - .6 && z + r < c[3] + .6);
   const moving = new Set([...dynamic.map(d => d.mesh), ...gates.flatMap(g => [...g.leaves.map(l => l.hinge), g.post.group])]);
   const batchStats = { before: 0, after: 0 };
   if (new URLSearchParams(location.search).get('batch') !== '0') {
@@ -542,7 +554,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
         for (let p = o; p; p = p.parent) if (moving.has(p) || !p.visible) return;
         const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
         if (sphere.radius < .35) o.castShadow = false;
-        const k = [o.material.uuid, o.castShadow, o.receiveShadow, attrKey(g), Math.floor(sphere.center.x / TILE), Math.floor(sphere.center.z / TILE)].join('|');
+        const k = [o.material.uuid, o.castShadow, o.receiveShadow, attrKey(g), Math.floor(sphere.center.x / TILE), Math.floor(sphere.center.z / TILE), roomAt(sphere.center.x, sphere.center.z)].join('|');
         let l = groups.get(k); if (!l) groups.set(k, l = []); l.push(o); batchStats.before++;
       });
     }
@@ -561,7 +573,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       let merged = null; try { merged = mergeGeometries(list.map(flat), false); } catch (error) { merged = null; }
       if (!merged) { batchStats.after += list.length; continue; }
       merged.computeBoundingSphere(); merged.computeBoundingBox();
-      const one = new THREE.Mesh(merged, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.name = 'batch';
+      const one = new THREE.Mesh(merged, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.name = 'batch'; one.userData.biggest = Math.max(...list.map(o => o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis()));
       root.add(one); for (const o of list) o.removeFromParent(); batchStats.after++;
     }
     // Drop the groups left empty.
@@ -579,17 +591,19 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   // checked whenever the camera has moved a few metres. Loose props are measured where their body is now.
   const NEAREST = LITE ? 20 : 35, TIMES = LITE ? 42 : 90;
   const details = [], dynHolders = new Map(dynamic.map(d => [d.mesh, d]));
-  { const box = new THREE.Box3(), sph = new THREE.Sphere();
+  { const box = new THREE.Box3(), sph = new THREE.Sphere(); root.updateMatrixWorld(true);
     for (const top of root.children) {
-      if (top === assets.site || top.name === 'batch' || top.isLight || (top.isInstancedMesh && !top.userData.detail)) continue;
+      if (top === assets.site || top.isLight || (top.isInstancedMesh && !top.userData.detail)) continue;
       if (top.isInstancedMesh) {   // a tile of copies: how big one copy is decides the reach; measured from the tile's edge
         if (!top.geometry.boundingSphere) top.geometry.computeBoundingSphere(); const e = new THREE.Matrix4().fromArray(top.instanceMatrix.array, 0);
-        const reach = Math.max(NEAREST, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * TIMES); if (reach > 300) continue;
-        const b = top.boundingSphere; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null }); continue;
+        const reach = Math.max(NEAREST, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * TIMES); if (reach > 300 && roomAt(top.boundingSphere.center.x, top.boundingSphere.center.z, top.boundingSphere.radius * .7) < 0) continue;
+        const b = top.boundingSphere; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null, room: roomAt(b.center.x, b.center.z, b.radius * .7) }); continue;
       }
-      root.updateMatrixWorld(true); box.setFromObject(top); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
-      const reach = Math.max(NEAREST, sph.radius * TIMES); if (reach > 300) continue;
-      details.push({ o: top, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
+      if (top.name === 'batch') { const b = top.geometry.boundingSphere, B = top.geometry.boundingBox, room = roomAt(b.center.x, b.center.z), reach = Math.max(NEAREST, top.userData.biggest * TIMES);
+        const whole = room >= 0 && roomAt(B.min.x, B.min.z) === room && roomAt(B.max.x, B.max.z) === room; if (reach > 300 && !whole) continue; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null, room: whole ? room : -1 }); continue; }
+      box.setFromObject(top); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
+      const reach = Math.max(NEAREST, sph.radius * TIMES), room = dynHolders.has(top) ? -1 : roomAt(sph.center.x, sph.center.z, sph.radius * .7); if (reach > 300 && room < 0) continue;
+      details.push({ o: top, room, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
     } }
   // ---- loose props of one kind share a draw. Thirty crates were thirty draws in the picture and in every shadow map
   // they stood in; now the copies of one model that start in the same 48 m tile are one instanced mesh, each copy
@@ -608,10 +622,54 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     }
     batchStats.loose = looseSets.length;
   }
+  // ---- the still world's shadows. Every building part, prop and post that never moves used to be its own draw in every
+  // shadow map; their shapes alone (no pictures) are joined here by tile (32 m, 14 m under a roof) and drawn once each. They live on layers
+  // only the shadow cameras look at: 1 for all of them, 2 for the ceiling lamps' alone (what stands under a roof never
+  // meets the moon). Cut-out materials (wire, leaves) and whatever moves still cast for themselves.
+  const LAYER = 1, INDOOR = 2;
+  moon.shadow.camera.layers.enable(LAYER); for (const s of spotPool) { s.light.shadow.camera.layers.enable(LAYER); s.light.shadow.camera.layers.enable(INDOOR); }
+  if (new URLSearchParams(location.search).get('casters') !== '0') {
+    const jobs = new Map(), plain = new Map(), v = new THREE.Vector3(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere();
+    const loosely = new Set(looseSets.map(s => s.im));
+    const add = (geo, matrix, side) => {
+      if (!geo.boundingSphere) geo.computeBoundingSphere(); ball.copy(geo.boundingSphere).applyMatrix4(matrix);
+      const inside = ball.radius < 12 && ball.center.y < ceilingAt(ball.center.x, ball.center.z) && roomAt(ball.center.x, ball.center.z) >= 0; if (inside && !SPOTS) return;
+      const k = side + '|' + (inside ? INDOOR : LAYER) + '|' + (ball.radius > 40 ? 'all' : Math.floor(ball.center.x / (inside ? 14 : 32)) + ':' + Math.floor(ball.center.z / (inside ? 14 : 32)));
+      let j = jobs.get(k); if (!j) jobs.set(k, j = { side, layer: inside ? INDOOR : LAYER, parts: [], verts: 0, count: 0 });
+      const I = trimmed(geo, matrix.getMaxScaleOnAxis()); j.parts.push([geo, matrix.clone(), I]); j.verts += geo.attributes.position.count; j.count += I ? I.count : geo.attributes.position.count; };
+    // A shadow map's dot is about 4 cm of ground (8 on phones): in the rich shapes, corners closer together than that become
+    // one and the triangles between them go. Thin and simple shapes (posts, bars, sheets) are left exactly as they are.
+    const plainer = new Map(), GRID = LITE ? .05 : .03;
+    const trimmed = (geo, scale) => { const I = geo.index, P = geo.attributes.position; if (!I || I.count < 1500) return I; if (plainer.has(geo)) return plainer.get(geo);
+      if (!geo.boundingBox) geo.computeBoundingBox(); const B = geo.boundingBox, w = [B.max.x - B.min.x, B.max.y - B.min.y, B.max.z - B.min.z], cell = Math.min(GRID / scale, Math.min(...w) / 5), nx = Math.ceil(w[0] / cell) + 2, ny = Math.ceil(w[1] / cell) + 2;
+      if (!(cell > 0)) { plainer.set(geo, I); return I; }
+      const first = new Map(), to = new Uint32Array(P.count); for (let i = 0; i < P.count; i++) { const k = Math.round((P.getX(i) - B.min.x) / cell) + nx * (Math.round((P.getY(i) - B.min.y) / cell) + ny * Math.round((P.getZ(i) - B.min.z) / cell)); let f = first.get(k); if (f === undefined) first.set(k, f = i); to[i] = f; }
+      const out = []; for (let i = 0; i < I.count; i += 3) { const a = to[I.getX(i)], b = to[I.getX(i + 1)], c = to[I.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+      const r = { count: out.length, getX: i => out[i] }; plainer.set(geo, r); return r; };
+    const still = o => { for (let p = o; p && p !== root; p = p.parent) if (moving.has(p) || p.userData.hidden) return false; return true; };
+    root.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || loosely.has(o) || Array.isArray(o.material) || o.material.alphaTest > 0 || o.material.transparent || o.material.positionNode || !still(o)) return;
+      if (o.isInstancedMesh) { if (scatterSets.some(s => s.im === o)) return; for (let i = 0; i < o.count; i++) add(o.geometry, m4.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld), o.material.side); } else add(o.geometry, o.matrixWorld, o.material.side);
+      o.castShadow = false; });
+    for (const j of jobs.values()) {
+      const pos = new Float32Array(j.verts * 3), index = new Uint32Array(j.count); let at = 0, n = 0;
+      for (const [geo, matrix, I] of j.parts) { const P = geo.attributes.position, flip = matrix.determinant() < 0, from = n, total = I ? I.count : P.count;
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(matrix); pos[(at + i) * 3] = v.x; pos[(at + i) * 3 + 1] = v.y; pos[(at + i) * 3 + 2] = v.z; }
+        for (let i = 0; i < total; i++) index[n++] = at + (I ? I.getX(i) : i);
+        if (flip) for (let i = from; i < n; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; }
+        at += P.count; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.computeBoundingSphere();
+      if (!plain.has(j.side)) plain.set(j.side, new THREE.MeshBasicMaterial({ side: j.side }));
+      const one = new THREE.Mesh(g, plain.get(j.side)); one.name = 'casters'; one.castShadow = true; one.receiveShadow = false; one.matrixAutoUpdate = false; one.matrixWorldAutoUpdate = false; one.layers.set(j.layer); root.add(one);
+    }
+    batchStats.casters = jobs.size; batchStats.casterTriangles = [...jobs.values()].reduce((n, j) => n + j.count / 3, 0);
+  }
+  // Whatever stands still says so: the renderer then does not write its place, light and motion afresh every frame (steady, below).
+  for (const top of root.children) if (!moving.has(top) && !looseSets.some(s => s.im === top) && !scatterSets.some(s => s.im === top)) top.traverse(o => { if (!o.isMesh) return; o.userData.still = true; const m = o.material; if (m.isMeshStandardMaterial && !m.isNodeMaterial) o.static = true; });   // static: nothing about it is compared either (lamps' bulbs flicker, so theirs are)
   let detailAt = { x: 1e9, z: 1e9 };
   function cullDetails(cx, cz) {
     if (Math.hypot(cx - detailAt.x, cz - detailAt.z) < 3) return; detailAt = { x: cx, z: cz };
-    for (const d of details) { const x = d.dyn ? d.o.position.x + d.dx : d.x, z = d.dyn ? d.o.position.z + d.dz : d.z, ex = x - cx, ez = z - cz; d.o.visible = ex * ex + ez * ez < d.r2 && !d.o.userData.hidden; }
+    const ROOM = LITE ? 26 : 60, shut = (data.interiors || []).map(c => Math.hypot(Math.max(c[0] - cx, 0, cx - c[1]), Math.max(c[2] - cz, 0, cz - c[3])) > ROOM);
+    for (const d of details) { if (d.room >= 0 && shut[d.room]) { d.o.visible = false; continue; } const x = d.dyn ? d.o.position.x + d.dx : d.x, z = d.dyn ? d.o.position.z + d.dz : d.z, ex = x - cx, ez = z - cz; d.o.visible = ex * ex + ez * ez < d.r2 && !d.o.userData.hidden; }
   }
   batchStats.details = details.length;
 
