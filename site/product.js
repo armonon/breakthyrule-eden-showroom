@@ -11,7 +11,7 @@
   $('showcase')?.closest('section')?.remove();
   const buy=$('buy');buy.textContent='Back to necklaces';buy.href='/?nocover=1#necklaces';buy.removeAttribute('target');buy.removeAttribute('rel');
   buy.parentElement.querySelector('a[href="/showroom"]')?.remove();
-  import('/pendant-collection/product.js?v=big-1').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
+  import('/pendant-collection/product.js?v=hung-1').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
    document.title='BREAKTHYRULE — Necklace unavailable';
    $('name').textContent='Necklace unavailable';
    $('description').textContent='This necklace could not load. Please try again or return to the collection.';
@@ -54,7 +54,7 @@
  let turn=null;function turned(yaw){const n=Math.floor((yaw-2.2)/(Math.PI*2));if(turn!==null&&n!==turn&&viewer.isAuto()&&wearer)window.BTRProductMedia.onTurn?.();turn=n;}
  const remade=!!g.remade&&!!window.createGarmentViewer.studio,foot=remade?72:0,viewer=window.createGarmentViewer($('viewer'),{wheelZoom:'pinch',...(remade&&{spin:.35,exposure:1.26,trueColour:true,studio:true,foot,...(core&&{onFrame:turned})})});
  // kind: the design on another garment (tee, hoodie, crewneck: site/product-studio.mjs offers them; ?g= opens one).
- let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=9');if(core)return wearCore(m,bare);const found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=await m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
+ let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=10');if(core)return wearCore(m,bare);const found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=await m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
 
  let best=null;async function wearCore(m,bare){
   const [f,{FW27_GRAPHICS,FW27_FIRST}]=await Promise.all([import('/site/featured-garment-materials.mjs?v=5'),import('/labkit/fw27.mjs')]);if(!FW27_GRAPHICS.includes(art))art=FW27_FIRST[fwKind];

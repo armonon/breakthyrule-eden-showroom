@@ -13,7 +13,7 @@
  };
  const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
  // One button for each game in the All games list, with the first sentence of its text (or a shorter line of our own).
- const SHORT={cowninja:'Free the cows and lead the herd out',hoops:'Pickup basketball in the garden, 2v2 or 3v3',expedition:'Eight lost pages at night, alone, with three flares','free-world':'Build forts and knock things down in an endless land',valley:'Be the god of a small valley'};
+ const SHORT={dimintorman:'You, him, one torch and eight pages in a dead city',cowninja:'Free the cows and lead the herd out',hoops:'Pickup basketball in the garden, 2v2 or 3v3',expedition:'Eight lost pages at night, alone, with three flares','free-world':'Build forts and knock things down in an endless land',valley:'Be the god of a small valley'};
  const games=()=>(window.edenGames?.()||[]).map(g=>['@game-'+g.id,g.title,g.ok?SHORT[g.id]||g.text.split(/(?<=\.)\s/)[0].replace(/\.$/,''):g.note||g.text,g.run,!g.ok]);
  const GROUPS=[
   ['Play',[

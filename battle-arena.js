@@ -76,12 +76,12 @@
   // anybody's enemy until you fire a gun or lay a hand on one of the lodge. Then the city wakes (chaos) and comes for you
   // alone, until you have been quiet and out of sight for a while. Eight pages: five lie about, three are carried by the
   // Masons. The temple is locked; with all eight you break its door in. Without o.deadCity nothing here changes.
-  const DEAD=o.deadCity||null,DEAD_PAGES=8,DEAD_HELD=3;let chaosUntil=-1,wasChaos=false,ram=0,ramAt=-9,shutHint=-99;
+  const DEAD=o.deadCity||null,ALONE=!!DEAD?.alone/* DimintorMan (open-world-hunt.js): nobody else, no guns, every page in the street */,DEAD_PAGES=8,DEAD_HELD=3;let chaosUntil=-1,wasChaos=false,ram=0,ramAt=-9,shutHint=-99;
   const chaos=()=>!!DEAD&&clock<chaosUntil;
   function arm(b,on){if(!on)b.model.motion?.hold?.(null);else if(!b.K?.unarmed)setBotWeapon(b,b.weapon);b.model.motion?.aimAt?.(null);}
   function sleepBot(b){b.alive=false;b.asleep=true;b.retire=false;b.respawnAt=Infinity;b.root.visible=false;b.target=null;b.goal=null;b.path=[];}
   function provoke(why='shot',secs=70){
-   if(!DEAD||!active||hall.state!=='idle'||!player?.alive)return false;const was=chaos();chaosUntil=Math.max(chaosUntil,clock+secs);if(was)return true;
+   if(!DEAD||ALONE||!active||hall.state!=='idle'||!player?.alive)return false;const was=chaos();chaosUntil=Math.max(chaosUntil,clock+secs);if(was)return true;
    wasChaos=true;player.protectUntil=0;for(const b of bots){if(b.asleep){b.asleep=false;respawnBot(b);}else if(b.alive){b.retire=false;arm(b,true);b.goal=null;b.think=rand(.1,.9);b.aimT=1;}}
    DEAD.onChaos?.(why);return true;}
   function calmDown(quiet=false){chaosUntil=-1;if(!wasChaos)return;wasChaos=false;for(const b of bots){if(!b.alive)continue;b.state='roam';b.target=null;b.seen=null;b.goal=null;b.path=[];b.restUntil=0;arm(b,false);if(b.sleeper)b.retire=true;}if(!quiet)DEAD.onCalm?.();}
@@ -1017,7 +1017,7 @@
   // How many of each, by device: phones carry fewer bodies. ?enemies=0 turns the new kinds off (rivals only, as before).
   function lineup(){
    const lite=!!(typeof window.edenRenderProfile==='function'?window.edenRenderProfile():window.edenRenderProfile)?.mobile,off=/[?&]enemies=0/.test(location.search)||!window.EdenEnemies;
-   if(DEAD)return DEAD.lineup||(lite?[['mason',3],['order',2],['agent',1],['rival',2]]:[['mason',3],['order',4],['agent',2],['rival',3]]);
+   if(ALONE)return [];if(DEAD)return (lite?[['mason',3],['order',2],['agent',1],['rival',2]]:[['mason',3],['order',4],['agent',2],['rival',3]]);
    return off?[['rival',7]]:[['rival',lite?4:5],['agent',2],['order',3],['zombie',lite?3:6]];
   }
   function payKill(target,meta){
@@ -1871,15 +1871,15 @@
     clearMatch();pads=[];active=true;suspended=false;phase='live';countdown=0;clock=0;ended=null;matchStart=0;
     o.setNight(NIGHT_MAX);combat.setHudMode('arena');document.body.classList.add('battle-on');
     // Centre cache: one chest before the altar, six around it; they restock a minute after being opened.
-    makeChest(CENTER.x,CENTER.z+5.6,0);for(let i=0;i<6;i++){const a=i/6*TAU+.3;makeChest(CENTER.x+Math.cos(a)*6.4,CENTER.z+Math.sin(a)*6.4,-a+Math.PI/2);}
+    if(!ALONE)makeChest(CENTER.x,CENTER.z+5.6,0);if(!ALONE)for(let i=0;i<6;i++){const a=i/6*TAU+.3;makeChest(CENTER.x+Math.cos(a)*6.4,CENTER.z+Math.sin(a)*6.4,-a+Math.PI/2);}
     // Weapon pads along each building's approach: whatever is taken comes back PAD_RESTOCK seconds later.
-    for(const lm of layout.landmarks){const list=(LANDMARK_LOOT[lm.id]||['armor','bandage']).filter(s=>!DEAD||typeof s==='string'&&s!=='ammo'&&s!=='c4').slice(0,DEAD?1:99);list.forEach((spec,i)=>{const x=lm.x-lm.w/2+1.5+(i/(list.length-1||1))*(lm.w-3),z=lm.z+lm.d/2+2.2+(i%2)*.9;const p=new T.Vector3(x,0,z);if(!noLoot(p))pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});});}
-    for(let i=0;i<(DEAD?5:10);i++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);if(noLoot(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r)continue;dropItem(rollItem(pick(DEAD?['bandage','bandage','armor']:['ammo','armor','bandage','c4',{weapon:pick(['pistol','pump','smg','rifle','sniper'])}])),x,z);}
+    if(!ALONE)for(const lm of layout.landmarks){const list=(LANDMARK_LOOT[lm.id]||['armor','bandage']).filter(s=>!DEAD||typeof s==='string'&&s!=='ammo'&&s!=='c4').slice(0,DEAD?1:99);list.forEach((spec,i)=>{const x=lm.x-lm.w/2+1.5+(i/(list.length-1||1))*(lm.w-3),z=lm.z+lm.d/2+2.2+(i%2)*.9;const p=new T.Vector3(x,0,z);if(!noLoot(p))pads.push({spec,x,z,l:dropItem(rollItem(spec),x,z),respawnAt:0});});}
+    for(let i=0;i<(ALONE?0:DEAD?5:10);i++){const x=rand(B[0]+6,B[1]-6),z=rand(B[2]+6,B[3]-6),p=new T.Vector3(x,0,z);if(noLoot(p)||Math.hypot(x-CENTER.x,z-CENTER.z)<A.r)continue;dropItem(rollItem(pick(DEAD?['bandage','bandage','armor']:['ammo','armor','bandage','c4',{weapon:pick(['pistol','pump','smg','rifle','sniper'])}])),x,z);}
     // Every gun variant and both grenades have a spot of their own somewhere on the map, spread at least 9 m apart and
     // out of the centre ring; like the building pads, the same thing comes back PAD_RESTOCK seconds after it is taken.
     // So does every class's own gun, the rocket launcher included (two launchers, back after ROCKET_RESTOCK), and eight
     // spots give any weapon at all, rolled again each time they restock.
-    {const specs=DEAD?[{weapon:'pistol'},{weapon:'pump'}]:[];if(!DEAD){for(const [weapon,list] of Object.entries(combat.variants||{}))for(const v of list)specs.push(weapon==='c4'?{explosive:v.id}:{weapon,variant:v.id});
+    {const specs=DEAD&&!ALONE?[{weapon:'pistol'},{weapon:'pump'}]:[];if(!DEAD){for(const [weapon,list] of Object.entries(combat.variants||{}))for(const v of list)specs.push(weapon==='c4'?{explosive:v.id}:{weapon,variant:v.id});
      for(const weapon of Object.keys(AMMO_FOR))specs.push({weapon,variant:null});specs.push({weapon:'rocket',variant:null});for(let i=0;i<8;i++)specs.push({anyWeapon:true});}
      const taken=pads.map(q=>[q.x,q.z]);
      for(const spec of specs.sort(()=>Math.random()-.5)){

@@ -9,7 +9,7 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const price = item => new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency, maximumFractionDigits: 0}).format(item.price) + ' USD';
-const url = (item, view, suffix) => `${item.media}${item.slug}-${view === 'full' ? 'big' : view}-${suffix}`;
+const url = (item, view, suffix) => `${item.media}${item.slug}-${view === 'full' ? 'hung' : 'close'}-${suffix}`;
 const spin = (item, view, autoplay = true) => {
   const node = document.createElement('transparent-spin');
   node.setAttribute('src', url(item, view, 'packed.mp4'));
@@ -29,7 +29,7 @@ if (metalwork && !document.getElementById('necklaces')) {
   // Slow connections can still finish mounting the necklaces after entry.
   const timeout = setTimeout(() => finishArrival(new Error('Collection still loading')), 15000);
   try {
-    const response = await fetch('/pendant-collection/catalog.json?v=names-1');
+    const response = await fetch('/pendant-collection/catalog.json?v=hung-1');
     if (!response.ok) throw new Error('Collection unavailable');
     const items = await response.json();
     if (!Array.isArray(items) || !items.length) throw new Error('Incomplete collection');

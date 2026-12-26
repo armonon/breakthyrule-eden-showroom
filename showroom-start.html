@@ -6,8 +6,8 @@
  <meta name="theme-color" content="#0b0b0b">
  <link rel="canonical" href="https://breakthyrule.com/showroom-start.html">
  <title>BREAKTHYRULE — Enter the Garden of Eden</title>
- <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden, step into the Free World, hunt for Beyond Eden's lost pages, play BREAKLINE or COWNinja, or rule Thy Valley."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
- <meta name="description" content="Enter the Garden of Eden, step into the Free World, hunt for Beyond Eden's lost pages, play BREAKLINE or COWNinja, or rule Thy Valley.">
+ <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="BREAKTHYRULE — Enter the Garden of Eden"><meta property="og:description" content="Enter the Garden of Eden, face him alone in DimintorMan, hunt for Beyond Eden's lost pages, play BREAKLINE or COWNinja, or watch The One World grow."><meta property="og:url" content="https://breakthyrule.com/showroom-start.html"><meta property="og:image" content="https://breakthyrule.com/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+ <meta name="description" content="Enter the Garden of Eden, face him alone in DimintorMan, hunt for Beyond Eden's lost pages, play BREAKLINE or COWNinja, or watch The One World grow.">
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">
  <!-- Netlify serves this at /showroom (netlify.toml) so players choose before the game's heavy assets load.
       Every game is played solo for now; multiplayer is switched off in play-online.js (SOLO_ONLY). -->
@@ -46,6 +46,8 @@
   .choice img{display:block;width:100%;height:auto;aspect-ratio:16/8.4;object-fit:cover;background:#1d1b1a}
   .text{display:flex;flex-direction:column;gap:5px;padding:13px 16px 15px}
   .choice strong{font-size:24px;font-weight:400;letter-spacing:.02em}
+  #dimintorman img{object-position:54% 50%}
+  #character img{object-position:50% 0}
   .choice span{font-size:14px;line-height:1.4;color:var(--muted)}
   .choice .warn{font-size:13px;color:#e39a8f}
   @media (prefers-reduced-motion:reduce){.choice,.door :is(img,canvas){transition:none}.choice:hover,.door:hover :is(img,canvas){transform:none}}
@@ -60,7 +62,7 @@
    <div class="brand"><img src="/assets/og-default.jpg" alt="" width="34" height="34">Break Thy Rule</div>
   </header>
   <h1 class="gt-script">Choose a game</h1>
-  <p class="lead">Ten free games in your browser. You play alone, on a computer or a phone.</p>
+  <p class="lead">Eight free games in your browser. You play alone, on a computer or a phone.</p>
   <nav class="doors" id="product-portals" aria-label="Places" data-apple="/site/netlify-snippets/apple-leaf-optimized.glb" data-garments="3" data-distance="1.2">
    <a class="door" data-portal="eden" href="/showroom.html"><span data-portal-stage aria-hidden="true"><img src="/site/portals/eden.webp?v=2" width="477" height="240" alt="" decoding="async"><canvas data-portal-canvas></canvas></span><strong>Eden</strong></a>
    <a class="door" data-portal="lab" href="/lab#make"><span data-portal-stage aria-hidden="true"><img src="/site/portals/lab.webp?v=2" width="477" height="240" alt="" decoding="async"><canvas data-portal-canvas></canvas></span><strong>Garment Lab</strong></a>
@@ -69,6 +71,10 @@
    <button id="portal-motion-toggle" type="button" hidden>Ⅱ</button>
   </nav>
   <div class="choices">
+   <a class="choice" id="character" href="/showroom.html?play=character">
+    <img src="/images/games/character.webp" alt="" width="720" height="450" decoding="async">
+    <div class="text"><strong>Create your character</strong><span id="character-note" role="status">Make your own person: body, face, hair and clothes.</span></div>
+   </a>
    <a class="choice" id="multi" href="/showroom.html">
     <img src="/images/games/eden.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>Eden</strong><span>Walk the garden, then fight, play basketball or run the rooftops of Nu Apple.</span></div>
@@ -81,14 +87,6 @@
     <img src="/images/games/orchard-court.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>The Orchard Court</strong><span>Pickup basketball in the garden, two or three a side, alone with bots. First to eleven.</span></div>
    </a>
-   <a class="choice" id="jester" href="/showroom.html?play=jester">
-    <img src="/images/games/jester.webp" alt="" width="720" height="450" decoding="async">
-    <div class="text"><strong>Fight the Jester</strong><span>Three rounds of boxing against the Violet Trickster at the garden theatre.</span></div>
-   </a>
-   <a class="choice" id="range" href="/showroom.html?play=range">
-    <img src="/images/games/firing-range.webp" alt="" width="720" height="450" decoding="async">
-    <div class="text"><strong>Firing Range</strong><span>Forty seconds, one lit target at a time. Beat your best with every gun.</span></div>
-   </a>
    <a class="choice" id="breakline" href="/breakline.html">
     <img src="/images/games/breakline.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>BREAKLINE</strong><span>Team shooter with bots, four against four. One life a round, first to five rounds. On the map Shake It Up it is sixteen for themselves and the building breaks.</span></div>
@@ -97,9 +95,9 @@
     <img src="/images/games/beyond-eden.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>Beyond Eden</strong><span>Find eight lost pages in Nu Apple at night, before the Attendant finds you.</span></div>
    </a>
-   <a class="choice" id="free" href="/open-world.html">
-    <img src="/images/games/free-world.webp" alt="" width="720" height="450" decoding="async">
-    <div class="text"><strong>Free World</strong><span>Explore an endless land, find its fourteen palaces, build forts and knock them down.</span></div>
+   <a class="choice" id="dimintorman" href="/open-world.html?hunt=1">
+    <img src="/images/games/dimintorman.webp" alt="" width="1200" height="420" decoding="async">
+    <div class="text"><strong>DimintorMan</strong><span>You and him, alone in a dead city with one torch. Find eight pages before he takes you.</span><span class="warn">Jump scares and flashing light. Best with headphones.</span></div>
    </a>
    <a class="choice" id="cowninja" href="/cowninja.html">
     <img src="/images/games/cowninja.webp" alt="" width="720" height="450" decoding="async">
@@ -107,22 +105,36 @@
    </a>
    <a class="choice" id="one-world" href="/one-world.html">
     <img src="/images/games/one-world.webp" alt="" width="720" height="450" decoding="async">
-    <div class="text"><strong>The One World</strong><span>One world everybody watches together, live. It began with a single fire and never stops growing.</span></div>
-   </a>
-   <a class="choice" id="valley" href="/valley.html">
-    <img src="/images/games/valley.webp" alt="" width="720" height="450" decoding="async">
-    <div class="text"><strong>Thy Valley</strong><span>Be the god of a small village. Send rain or lightning, and be loved or feared.</span></div>
+    <div class="text"><strong>The One World</strong><span>One world everybody watches together, live. Then enter your own: a small village, and you are its god.</span></div>
    </a>
   </div>
  </main>
  <script>
   'use strict';
   // Carry options like ?night=1 into whichever game the player picks. Each opens here, alone.
-  // Netlify's clean links turn href="/showroom.html" into "/showroom", which is this page (netlify.toml): the Eden card
-  // only reloaded the picker. A script's text is not rewritten, so the garden's real address is set here.
-  for (const a of document.querySelectorAll('#multi,[data-portal=eden]')) a.setAttribute('href', '/showroom.html');
+  // Netlify's clean links turn href="/showroom.html" into "/showroom", which is this page (netlify.toml): the cards
+  // for Eden and the games inside it only reloaded the picker. A script's text is not rewritten, so the garden's real address is set here.
+  for (const a of document.querySelectorAll('a[href]')) a.setAttribute('href', a.getAttribute('href').replace(/^\/showroom(?:\.html)?(?=$|[?#])/, '/showroom.html'));
   const q = location.search;
   if (q) for (const a of document.querySelectorAll('a.choice,[data-portal=eden]')) { const h = a.getAttribute('href'); a.href = h + (h.includes('?') ? q.replace('?', '&') : q); }
+
+  // Create your character opens right here, over the list (the creator of the garden and the Lab, saved on this device).
+  // If it cannot load, the link's own address opens it in the garden instead.
+  const maker = document.getElementById('character'), makerNote = document.getElementById('character-note');
+  let making = false;
+  const reach = () => import('/site/lab-character.mjs?v=maker-1').then(m => m.loadCharacterSystem()).catch(() => {});
+  for (const e of ['pointerenter', 'pointerdown', 'focus']) maker.addEventListener(e, reach, { once: true, passive: true });
+  maker.addEventListener('click', async e => {
+   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+   e.preventDefault(); if (making) return; making = true;
+   const was = makerNote.textContent; makerNote.textContent = 'Opening…'; maker.setAttribute('aria-busy', 'true');
+   try {
+    const { openCreator } = await import('/site/lab-character.mjs?v=maker-1');
+    const opening = openCreator({ wearLabel: 'Use this character', onSaved() { makerNote.textContent = 'Saved. Your character is ready to play.'; } });
+    await opening; if (makerNote.textContent === 'Opening…') makerNote.textContent = was;
+   } catch (error) { console.warn('The creator could not open here', error); if (!document.getElementById('character-dialog')?.open) location.href = maker.href; }
+   finally { making = false; maker.removeAttribute('aria-busy'); }
+  });
 
   // The products page's spinning icons (site/product-portals.mjs). Their still pictures are in the page; the 3D is
   // fetched once the page has settled, and not with Save-Data, reduced motion or without a real GPU.
@@ -130,7 +142,7 @@
   async function icons() {
    if (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
    await add('/site/gpu.js?v=1'); if (window.btrSoftwareGL?.()) return;
-   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=big-1', '/garment-catalog.js?v=prices-3']) await add(src);
+   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=hung-1', '/garment-catalog.js?v=prices-4']) await add(src);
    await add('/site/product-portals.mjs?v=fw27-2', 'module');
   }
   const start = () => (window.requestIdleCallback || setTimeout)(() => icons().catch(() => {}));

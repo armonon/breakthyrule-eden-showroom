@@ -260,3 +260,9 @@ html body.silkroad-product .fw-graphic:hover { border-color:#d9e27a; }
 html body.silkroad-product .fw-graphic:has(input:checked) { outline:3px solid #d9e27a;outline-offset:-1px;z-index:1; }
 html body.silkroad-product .fw-graphic:has(input:focus-visible) { outline:3px solid #fff;outline-offset:1px;z-index:2; }
 html body.silkroad-product .product-info .fw-front { margin-top:16px; }
+/* Belts and necklaces: silver or one solid colour. */
+html body.silkroad-product .studio-metal-grid .studio-choice-face { min-height:0;padding:9px 8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap; }
+html body.silkroad-product .studio-metal-dot { width:16px;height:16px;border-radius:50%;border:1px solid #ffffff55;flex:none; }
+/* A hat's colourways show their two colours (the page's button rule painted them all dark). */
+html body.silkroad-product #product-config .hat-customizer button.hat-colorway { background:linear-gradient(var(--front) 0 60%,var(--brim) 60%) !important;min-height:0;padding:0; }
+html body.silkroad-product #viewer transparent-spin { filter:var(--metal-filter,none); }

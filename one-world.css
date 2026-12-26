@@ -33,3 +33,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
  .sheet{left:var(--l);right:var(--r);width:auto;top:auto;bottom:calc(var(--b) + 66px);max-height:52dvh}.open #ticker,.open #caption{display:none}}
 @media (max-height:480px){#ticker{display:none}.sheet{max-height:calc(100dvh - 90px);top:calc(var(--t) + 4px);bottom:auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* The way into a world of your own: Thy Valley (valley.html). On the veil it shows when this world cannot be reached. */
+#mine{height:46px;padding:0 22px;border-radius:23px;display:flex;align-items:center;background:var(--gold);color:#211803;font-size:15px;font-weight:650;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#mine:is(:hover,:focus-visible){filter:brightness(1.08)}#mine:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#follow[aria-pressed=true]{background:rgba(255,255,255,.16)!important;color:var(--ink)}
+.replaying #mine{display:none}
+#veil[data-state=failed] a.mine{display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:23px;background:var(--gold);color:#211803;font-weight:650;text-decoration:none;margin-right:16px}
+@media (max-height:480px){#foot{flex-direction:row;flex-wrap:wrap;justify-content:center}}

@@ -298,3 +298,25 @@ test('bots are under the same rules: gun down at a run, sights take time, the ki
   for (let n = 0; n < 60 * 240 && game.phase !== 'over'; n++) { sim.tick(); for (const f of game.fighters) if (f.alive && !f.link && !f.push && Math.hypot(f.vx, f.vz) > SIM.speed.sprint + .3) fast++; else if (f.alive && f.brain.B.kp > .002) kicked++; }
   assert.ok(shots > 50, shots + ' shots'); assert.equal(early, 0, 'no shot with the gun down'); assert.ok(kicked > shots, 'their aim carries the kick for a while: ' + kicked); assert.equal(fast, 0, 'nobody faster than a sprint');
 });
+
+test('a slide: crouch out of a sprint carries you along the floor, low, and ends by itself; crouch at a jog is just a crouch', () => {
+  const C = 64, go = (c, t, o) => walk(c, t, { weight: 0, ...o });
+  const c = createWalker(yard()); c.reset({ x: 0, z: -16 }); go(c, 2, { heldMask: W | SHIFT });
+  const z0 = c.state.z, stam = c.state.stam; go(c, 1 / 60, { heldMask: W | SHIFT | C });
+  assert.ok(c.state.sl > 0, 'it starts'); assert.ok(c.state.stam < stam, 'it costs breath'); assert.equal(c.readPose().movement, 'slide');
+  go(c, .4, { heldMask: W | SHIFT | C }); assert.ok(c.state.sl > 0 && c.state.crouch === 1 && speed(c) > SIM.speed.jog, 'still sliding, low and fast: ' + speed(c));
+  go(c, 1.2, { heldMask: W | SHIFT | C }); assert.equal(c.state.sl, 0); assert.ok(c.state.z - z0 > 3 && c.state.z - z0 < 8, 'a few metres: ' + (c.state.z - z0));
+  assert.ok(speed(c) <= SIM.speed.crouch + .05, 'then a crouch: ' + speed(c));
+  const d = createWalker(yard()); d.reset({ x: 0, z: -16 }); go(d, 2, { heldMask: W }); go(d, .1, { heldMask: W | C }); assert.equal(d.state.sl, 0);
+  const e = createWalker(yard()); e.reset({ x: 0, z: -16 }); go(e, 2, { heldMask: W | SHIFT }); go(e, .2, { heldMask: W | SHIFT | C }); go(e, 1 / 60, { heldMask: W | SHIFT | C, edges: 1 });
+  assert.ok(e.state.air === 1 && e.state.sl === 0, 'a jump out of it');
+});
+
+test('a blast you live through: close in it floors you for a moment, further out it only shoves and shakes', () => {
+  const d = live(); const { me, foe, game } = d; d.place(0, 0); d.run(.05);
+  me.shield = 70; game.grenades.push({ id: 991, f: foe, m: { position: { x: 1.5, y: .2, z: 0 } }, vx: 0, vy: 0, vz: 0, t: .02, bounces: 9 });
+  d.run(.1); assert.ok(me.alive, 'the shield takes it'); assert.ok(me.down > .8, 'floored: ' + me.down); assert.ok(me.busy, 'hands off');
+  const x0 = d.ctl.state.x; me.in.held = 1; d.run(.5); assert.ok(Math.abs(d.ctl.state.vx) + Math.abs(d.ctl.state.vz) < .5, 'no walking while down'); d.run(2.5); assert.equal(me.down, 0);
+  d.place(0, 0); d.run(.05); me.health = 70; me.shield = 0; game.grenades.push({ id: 992, f: foe, m: { position: { x: 4, y: .2, z: 0 } }, vx: 0, vy: 0, vz: 0, t: .02, bounces: 9 });
+  d.run(.1); assert.ok(me.alive && !(me.down > 0), 'a stumble only'); assert.ok(me.flinch > .2, 'shaken: ' + me.flinch);
+});

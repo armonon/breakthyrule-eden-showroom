@@ -41,7 +41,7 @@ export async function buildDiscoveryCatalog({
   }
   if (!pendants) {
     try {
-      const response = await fetcher('/pendant-collection/catalog.json?v=names-1');
+      const response = await fetcher('/pendant-collection/catalog.json?v=hung-1');
       if (!response.ok) throw new Error('Catalog HTTP ' + response.status);
       pendants = await response.json();
     } catch (error) { onWarning('Discovery necklaces unavailable', error); pendants = []; }
@@ -69,7 +69,7 @@ export async function buildDiscoveryCatalog({
     }));
   }
   for (const item of scope.BTR_CORE || []) {
-    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents, high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
+    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents + (garment === 'tee' ? 1000 : 0), high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
     // site/discovery-hero.mjs puts another FW27 graphic on the front each time one comes round.
     items.push(base(item, 'core', 'core', {
@@ -116,9 +116,9 @@ export async function buildDiscoveryCatalog({
     items.push(base({ ...item, id }, 'necklace', 'pendant', {
       name: item.name + ' Necklace', description: 'Pendant and chain included.',
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(id),
-      poster: media + item.slug + '-big-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
+      poster: media + item.slug + '-hung-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
       presentation: 'pendant', cameraElevationDegrees: 4,
-      media: { src: media + item.slug + '-full-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
+      media: { src: media + item.slug + '-hung-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
       priceIncludes: item.priceIncludes
     }));
   }

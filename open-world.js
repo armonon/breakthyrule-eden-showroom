@@ -18,6 +18,7 @@ const seed=+(Q.get('seed')||7),RADIUS=Math.max(1,Math.min(8,+(Q.get('radius')||(
 const FLY=+(Q.get('fly')||0),AUTO=Q.get('auto')==='1'||FLY>0,USE_WORKER=Q.get('worker')!=='0'&&!!G.Worker,PLAIN=Q.get('plain')==='1',DISTRICT=Q.get('district')!=='0';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,noop=()=>{};
 // The Free World is a dead city at night: the torch is the only light (open-world-dark.js), and one other thing walks in it.
+const HUNT=G.OpenWorldHunt||null;// DimintorMan (open-world-hunt.js, ?hunt=1): you and him in the city, and the land outside shut
 const DARK=!PLAIN&&Q.get('dark')!=='0'&&!!G.createOpenWorldDark;let dark=null,hollow=null,apple=null;
 load('scripts',1);
 const layout=await (await fetch('/night-layout.json?v=3')).json();G.nightLayout=layout;
@@ -193,6 +194,7 @@ const doorway=(()=>{
   x.fillStyle='#1d1914';x.fillRect(0,0,1024,128);x.fillStyle='#ffd7a0';x.font='600 74px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,512,68);
   const m=new T.MeshBasicMaterial({map:new T.CanvasTexture(c)});m.map.colorSpace=T.SRGBColorSpace;return m;};
  for(const s of [-1,1]){const m=new T.Mesh(new T.PlaneGeometry(DOOR.open+1.6,(DOOR.open+1.6)/8),sign(s<0?'THE FREE WORLD':'THE DISTRICT'));m.position.set(DOOR.x,DOOR.h+.55,DOOR.z+s*(DOOR.post/2+.16));if(s<0)m.rotation.y=Math.PI;g.add(m);}
+ if(HUNT)g.visible=false;// there is no way out of that city
  world.add(g);return g;})();
 
 /* ----------------------------------------------------------------- player */
@@ -201,21 +203,21 @@ const nearCore=(x,z,m)=>x>CORE.minX-m&&x<CORE.maxX+m&&z>CORE.minZ-m&&z<CORE.maxZ
 function collide(cx,cz){
  const near=!!garden&&nearCore(pos.x,pos.z,40);if(cx===collision.cx&&cz===collision.cz&&near===collision.near)return;collision.cx=cx;collision.cz=cz;collision.near=near;
  const walls=[];for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)walls.push(...gen.colliders(dataOf(x,z)).walls);
- if(near)walls.push(...garden.district.walls,...doorWalls);collision.walls=walls;collision.rev++;}
+ if(near)walls.push(...garden.district.walls,...(HUNT?[]:doorWalls));collision.walls=walls;collision.rev++;}
 function findStart(){
  if(Q.get('at')){const [x,z]=Q.get('at').split(',').map(Number);if(Number.isFinite(x)&&Number.isFinite(z))return [x,z];}
  // Inside the district, a few steps from the doorway and facing it (yaw 0 looks south, to +z).
- return garden?[DOOR.x,DOOR.z-14]:[gen.line(0,0),0];
+ return garden?[DOOR.x,HUNT?layout.spawn[1]:DOOR.z-14]:[gen.line(0,0),0];
 }
 const [sx,sz]=findStart(),profile=G.playerBodyProfile({height:176,shoulders:1});
 const pos=new T.Vector3(sx,groundAt(sx,sz)+1.75,sz),aim=pos.clone().add(new T.Vector3(0,0,garden&&!Q.get('at')?5:-5)),vel=new T.Vector3(),keys=new Set(),motion=G.createPlayerMotion();
-let tick=0,movement,yaw=garden&&!Q.get('at')?0:Math.PI,pitch=0;const sway={bump:noop},footsteps=DARK&&G.createFootsteps?.()||{step:noop,land:noop,slide:noop};// in a silent city your own steps are the loudest thing
+let tick=0,movement,yaw=garden&&!Q.get('at')&&!HUNT?0:Math.PI,pitch=0;const sway={bump:noop},footsteps=DARK&&G.createFootsteps?.()||{step:noop,land:noop,slide:noop};// in a silent city your own steps are the loudest thing
 const underfoot=p=>inDistrict(p?.x??pos.x,p?.z??pos.z)||motion.inspect?.().height>1.2?'stone':'grass';
 if(Q.get('yaw'))yaw=+Q.get('yaw');
 collide(Math.floor(sx/C),Math.floor(sz/C));
 const noSurfaces=[];
 // The Sky Realm (sky-realm.js): a floating island each for you and the lords. Its tops are ground to the fort's rules.
-const realmAt={x:Math.round(DOOR.x),z:Math.round(DOOR.z+230)},realm=Q.get('realm')!=='0'&&G.createSkyRealm&&G.SkyPlans?G.createSkyRealm({T,seed,phone,Q,home:{...realmAt,y:gen.surface(realmAt.x,realmAt.z)}}):null;
+const realmAt={x:Math.round(DOOR.x),z:Math.round(DOOR.z+230)},realm=!HUNT&&Q.get('realm')!=='0'&&G.createSkyRealm&&G.SkyPlans?G.createSkyRealm({T,seed,phone,Q,home:{...realmAt,y:gen.surface(realmAt.x,realmAt.z)}}):null;
 const skyGround=realm?(x,z)=>realm.top(x,z)??groundAt(x,z):groundAt,skyRule=realm?(x,z)=>realm.top(x,z)??gen.surface(x,z):gen.surface;
 let skySurfaces=null,skyWith=null;
 let fort=null;      // the fort layer (fort-layer.js), made below; it merges these boxes with fort pieces and rubble
@@ -231,13 +233,14 @@ movement=G.createPlayerMovement({momentumEnabled:()=>true,T,targetPosition:pos,t
  shiftHeight,state:{ready:true},modalOpen:()=>false,fistsEngaged:()=>false,parkour:()=>parkour,pk:()=>parkour,parkourOn:()=>true,garden:{constrain},expedition:{canMove:()=>true,constrain:noop},now:()=>tick*1000/60,playerBody:{downed:()=>false,anim:noop}});
 const held=new Set();let edges=0,travelled=0,stuck=0,taken=false,stride=0;
 function simulate(){
- if(taken||apple?.dead()){edges=0;return;}
+ if(taken||HUNT?.over||apple?.dead()){edges=0;return;}
  tick++;keys.clear();for(const k of ['w','s','a','d','shift','space'])if(held.has(k))keys.add(k);movement.crouchHeld=held.has('c');
  aim.copy(pos).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));
  const bx=pos.x,bz=pos.z;
  if(FLY){pos.x+=Math.sin(yaw)*FLY/60;pos.z+=Math.cos(yaw)*FLY/60;pos.y=groundAt(pos.x,pos.z)+38;}
  else{if(edges&2){parkour.crouchPressed();if(movement.crouchHeld)movement.startSlide();}if(edges&1)movement.jump();
   movement.move(1/60,tick);movement.updateJump(1/60);movement.updateCrouch(1/60);movement.updateAir(1/60,Math.hypot(vel.x,vel.z),motion.inspect().airborne,tick);}
+ if(HUNT&&garden&&HUNT.edge(pos,CORE,DOOR.z)){vel.x=vel.z=0;}
  edges=0;const moved=Math.hypot(pos.x-bx,pos.z-bz);travelled+=moved;
  if(DARK&&!FLY&&!motion.inspect().airborne&&moved<1){stride+=moved;const v=moved*60;if(stride>(v>4.5?1.75:1.25)){stride=0;footsteps.step(underfoot(pos),v);}}
  fort?.simulate();
@@ -480,7 +483,7 @@ function frame(now){
  scene.fog.density=fogIn+(Math.min(fogIn,FOG_OUT)-fogIn)*t*t*(3-2*t);
  if(apple){const z=pos.z,x=pos.x,inside=x>CORE.minX&&x<CORE.maxX&&z>CORE.minZ&&z<DOOR.z+(apple.on?1.2:-1.2)&&pos.y<60;if((!mode?.busy()||tour)&&!taken)apple.set(inside);apple.update(dt,now);}
  if(dark){dark.update(dt,{speed:taken?0:Math.hypot(vel.x,vel.z),airborne:motion.inspect().airborne});hollow?.update(dt,now);}
- sites.update(pos);mode?.update(now,pos.x,pos.z,yaw);
+ sites.update(pos);if(!HUNT)mode?.update(now,pos.x,pos.z,yaw);else if(!mode?.busy())HUNT.tick(dt);if(HUNT?.over&&mode&&mode.phase==='play'){held.clear();mode.phase='over';}
  if(lighting)lighting.update();atmosphere?.update(now/1000);
  if(post)post.render();else renderer.render(scene,camera);apple?.render();
  if(now-hudAt>400&&hud){hudAt=now;const s=stats(),home=Math.hypot(pos.x-layout.spawn[0],pos.z-layout.spawn[1]);
@@ -502,7 +505,7 @@ if(dark&&Q.get('hollow')!=='0'&&G.createHollowMan){
   ground:(x,z,y)=>inDistrict(x,z)?parkour.supportAt(x,z,y+.7,.2):groundAt(x,z),
   roofs(){const out=[];nearBuildings(pos.x,pos.z,b=>{if(!edits[key(Math.floor(b.x0/C),Math.floor(b.z0/C))]?.gone?.includes(b.id))out.push([b.x0,b.z0,b.z1,b.x1,b.top]);});return out;},
   safe:()=>!!mode?.busy()||pos.y-1.75>groundAt(pos.x,pos.z)+45||!!apple?.inHall()||!!apple?.dead(),pages:()=>apple?.pages()||0,
-  flashed:n=>apple?.note(n===1?'HE HAS FOUND YOU':'HE IS STILL HERE',n===1?'Run':'Once more and he takes you','GET OUT OF THIS NEIGHBOURHOOD'),lost:()=>apple?.note('YOU OUTRAN HIM','For now','HE WANTS THE PAGES'),
+  flashed:n=>apple?.note(n===1?'HE HAS FOUND YOU':'HE IS STILL HERE',n===1?'Run':'Once more and he takes you','GET OUT OF THIS NEIGHBOURHOOD'),lost:()=>!HUNT?.over&&apple?.note('YOU OUTRAN HIM','For now','HE WANTS THE PAGES'),
   hold(on){taken=on;vel.set(0,0,0);if(on)for(const k of [...held])held.delete(k);},
   face(p,dt){const dx=p.x-pos.x,dy=p.y-pos.y,dz=p.z-pos.z,k=1-Math.exp(-dt*9);let a=Math.atan2(dx,dz)-yaw;a-=Math.round(a/(2*Math.PI))*2*Math.PI;yaw+=a*k;pitch+=(Math.min(1.1,Math.atan2(dy,Math.hypot(dx,dz)))-pitch)*k;aim.copy(pos).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));},
   // Taken: before the lodge, in the pyramid, without your pages (open-world-apple.js).
@@ -525,7 +528,9 @@ fort.context.onEvent(e=>{if(e.t==='place'&&e.origin&&Math.hypot(e.origin[0]-pos.
 // The first minute (first visit to a land): a lit path from the doorway to a wooden watchtower to knock down.
 // Placed after the listener above, and far from the start, so it never counts as something you raised.
 const STARTER={x:Math.round(DOOR.x),z:Math.round(DOOR.z+46)};
-if(garden){
+HUNT?.start({note:(...a)=>apple?.note(...a),lock:()=>G.openWorld.lock(),unlock:()=>G.openWorld.unlock(),
+ async again(){held.clear();hollow?.hide();await apple?.again();G.openWorld.teleport(DOOR.x,layout.spawn[1]);yaw=Math.PI;pitch=0;mode.phase='play';}});
+if(garden&&!HUNT){
  const spots=[];for(let i=1;i<=9;i++)for(const s of [-1,1]){const x=DOOR.x+s*3.2,z=DOOR.z+i*4.4;spots.push(x,groundAt(x,z)+1.1,z);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(spots,3));const pathMat=lampMat.clone();pathMat.size=1.5;pathMat.color.setHex(0xc98a48);const path=new T.Points(g,pathMat);path.name='Path lanterns';world.add(path);
  const postMat=new T.MeshLambertMaterial({color:LAND}),posts=new T.InstancedMesh(new T.CylinderGeometry(.05,.07,1.1,6),postMat,spots.length/3),m4=new T.Matrix4();
