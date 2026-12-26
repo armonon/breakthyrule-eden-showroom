@@ -30,4 +30,16 @@ assert.equal(a.give(q.id,wild),true);for(let i=0;i<3;i++)a.beat();const made=a.s
 for(const p of made.parts){assert.ok(p.every(Number.isFinite));assert.ok(Math.abs(p[1])<=q.limit.r&&Math.abs(p[3])<=q.limit.r&&p[4]<=q.limit.r*2,'a part outside its plot');}
 assert.ok(made.parts.some(p=>p[0]===5&&p[2]<=5.01),'the floating dome was let down onto the box');
 assert.equal(G.work({parts:[]},{}),null);assert.equal(G.work(null,{}),null);
+// with a shelf of old pages (one-world-pages.js): they are read one after another, built as they say, copied, and drift
+await import(new URL('one-world-pages.js',R));const pages=globalThis.OneWorldPages,book=JSON.parse((await import('node:fs')).readFileSync(new URL('one-world-pages.json',R),'utf8'));
+assert.deepEqual(pages.map(p=>p.id),book.map(p=>p.id),'the two files tell of the same pages');
+for(const p of book){const flat=p.parts.flat(3);assert.ok(p.quote.length>20&&p.by&&p.title&&p.page&&flat.every(Number.isFinite)&&p.parts.every(q=>p.mats[q[1]]),'a page that cannot be shown: '+p.id);assert.ok(Math.hypot(p.w,p.d)/2<40,'too wide for the search round a building: '+p.id);}
+{const before=Sim.create({seed:21,names:['Tavi','Petra']});for(let i=0;i<2*Y;i++)before.beat();const sv=JSON.parse(before.save());assert.ok(!('read' in sv),'a world without the shelf knows nothing of it');
+ const v=Sim.create({saved:sv,pages}),V=v.state;for(let i=0;i<9*Y;i++)v.beat();const own=V.works.filter(k=>k.pg),B=V.b.filter(b=>b.u!=='field'),P=new Map(pages.map(p=>[p.id,p])),of=b=>P.get(byId(V.works,b.wk)?.pg||byId(V.d,b.g)?.pg);function byId(a,i){return i?a.find(q=>q.i===i):null;}
+ assert.ok(own.length>25,'pages are read: '+own.length);assert.equal(new Set(own.map(k=>k.pg)).size,own.length,'no page twice');for(const k of own)assert.ok(P.get(k.pg).needs.every(a=>V.found.some(f=>f.k===a&&f.t<=k.t)),'built before its art was found: '+k.pg);
+ let copies=0;for(const b of B){const p=of(b);if(!p)continue;copies++;assert.ok(Math.abs(b.w-p.w)<.06&&Math.abs(b.d-p.d)<.06&&b.f===1,'a page building keeps its size: '+p.id);}assert.ok(copies>own.length,'neighbours copy');assert.ok(V.d.some(d=>d.pr&&!d.pg),'and make it their own');
+ let bad=0;for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++)if(Math.abs(B[i].x-B[j].x)<90&&Math.abs(B[i].z-B[j].z)<90&&v.boxes(B[i],B[j],-.3))bad++;assert.equal(bad,0,'buildings overlap beside a page building');
+ const s2=v.save(),a=Sim.create({saved:JSON.parse(s2),pages}),b=Sim.create({saved:JSON.parse(s2),pages});for(let i=0;i<Y/2;i++){a.beat();b.beat();}assert.equal(a.save(),b.save(),'with pages too, the same beats give the same world');
+ const off=Sim.create({saved:JSON.parse(s2)});for(let i=0;i<Y;i++)off.beat();assert.ok(off.state.b.length>0,'and the shelf can be taken away again');
+ console.log('pages:',own.length,'read,',copies-own.length,'copies,',B.filter(b=>byId(V.d,b.g)?.pr).length,'houses descended from a page');}
 console.log('PASS the One World: year',w.year(),'·',w.people(),'people ·',S.cities.length,'towns ·',S.b.length,'standing ·',S.found.length,'arts · save',Math.round(sv.length/1024),'KB');

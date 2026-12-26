@@ -9,14 +9,23 @@
  <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="The One World"><meta property="og:description" content="One world that everybody watches together. It began with a single fire, and it never stops growing.">
  <title>The One World · Break Thy Rule</title>
  <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
- <link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/one-world.css?v=997217b1d80bfcd4">
+ <link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/one-world.css?v=86c71cc281211b26">
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 <script defer src="/deployment.js?v=f31bf12be5fa0e56"></script>
 <script defer src="/assets/three.min.js?v=feff5376274d2da4"></script>
+<script defer src="/asset-loader.js?v=35abccaa221f34cc"></script>
 <script defer src="/btr-film.js?v=675fdc60781ad683"></script>
+<script defer src="/character-details.js?v=9d275295405c9455"></script>
+<script defer src="/character-anim.js?v=e459e86346344196"></script>
+<script defer src="/movement-state.js?v=9caee36084b07234"></script>
+<script defer src="/character-motion.js?v=d7b1372f36bd9678"></script>
+<script defer src="/character-rocketbox.js?v=36f956dc3fdcc0dd"></script>
+<script defer src="/character-model.js?v=bd5f11b1f52b2d8c"></script>
+<script defer src="/valley-people.js?v=30d922a3d924a8fe"></script>
 <script defer src="/one-world-shape.js?v=2da3c3e143f7136b"></script>
-<script defer src="/one-world-view.js?v=8ec87b75e2626dcf"></script>
-<script defer src="/one-world.js?v=7ba61523130278ef"></script>
+<script defer src="/one-world-skins.js?v=1cd5701d9131bbfe"></script>
+<script defer src="/one-world-view.js?v=0eb633e48816f8d5"></script>
+<script defer src="/one-world.js?v=cc01c742909951ce"></script>
 </head>
 <body class="waiting">
  <canvas id="world" aria-label="The world, seen from above. Drag to move, pinch or scroll to come closer, tap a building to read about it."></canvas>
@@ -28,7 +37,7 @@
  <p id="lost" class="glass" role="status" hidden>Out of touch with the world. Trying again.</p>
  <aside id="card" class="sheet" hidden><button class="x" id="card-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="card-body"></div></aside>
  <aside id="panel" class="sheet" hidden><button class="x" id="panel-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="towns">Towns</button><button type="button" role="tab" data-tab="story">Story</button><button type="button" role="tab" data-tab="works">Landmarks</button><button type="button" role="tab" data-tab="arts">Finds</button></div><div id="panel-list"></div></aside>
+  <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="towns">Towns</button><button type="button" role="tab" data-tab="story">Story</button><button type="button" role="tab" data-tab="works">Landmarks</button><button type="button" role="tab" data-tab="pages">Pages</button><button type="button" role="tab" data-tab="arts">Finds</button></div><div id="panel-list"></div></aside>
  <footer id="foot">
   <p id="caption" aria-live="off"></p>
   <div id="ticker" role="status"></div>
