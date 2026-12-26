@@ -3,6 +3,7 @@
 // Pure and deterministic (no THREE, DOM, clock or Math.random): the server runs it too.
 //   carve(L, x, y, z, radius, kind)   cuts L.boxes in place; returns what happened, one entry a box:
 //                                     { whole, tag, mat, kind, hole: [minX, minY, minZ, maxX, maxY, maxZ], box: the same six before }
+//                                     (whole: the box went altogether: a small loose thing, or one left with nothing to hold it up)
 //   replay(L, list)                   the same cuts from such a list (a page told of them over the wire)
 //   mend(L)                           the map as it was built; true if anything had been broken
 //   rects(list)                       [minX, minZ, maxX, maxZ] of everything that changed, for nav.rebuild(rects)
@@ -11,7 +12,7 @@
 // whole. A big one gets a hole: the core, cut to the box and pushed out to any face it nearly reaches, taken out of the
 // box, which is left as up to six slabs. The outer walls (the edge of the world) only take a recess EDGE deep, and no
 // hole comes within GUARD of a barrier, so nobody leaves a bay round the side of one.
-import { BOUNDS, floorAt } from './arena.js?v=3df16067c7e1';
+import { BOUNDS, floorAt } from './arena.js?v=051ae48a2fe7';
 
 export const BREACH = { rocket: 1.3, frag: .9, small: 5, snap: .3, edge: .6, guard: 1.2, sliver: .12, max: 120 };
 const KEEP = new Set(['roofdeck', 'barrier']);
@@ -25,7 +26,7 @@ const AX = [['minX', 'maxX'], ['minY', 'maxY'], ['minZ', 'maxZ']];
 export const coreOf = (radius, kind) => kind === 'rocket' ? BREACH.rocket : kind === 'frag' ? BREACH.frag : Math.max(.5, Math.min(1.5, (radius || 5) * .18));
 
 function state(L) {
-  if (!L.breach) L.breach = { first: L.boxes.map(b => [b, six(b)]), holes: 0, log: [] };
+  if (!L.breach) L.breach = { first: L.boxes.map(b => [b, six(b)]), holes: 0, log: [], loose: new Set(hanging(L)), root: new Map() };   // root: a slab's first box
   return L.breach;
 }
 
@@ -61,7 +62,8 @@ function subtract(L, b, h) {
   if (!b.whole) b.whole = { minX: o[0], minY: o[1], minZ: o[2], maxX: o[3], maxY: o[4], maxZ: o[5] };   // what it was when the map was built (the Form look's surface table goes by it)
   const put = (t, s) => { t.minX = s[0]; t.minY = s[1]; t.minZ = s[2]; t.maxX = s[3]; t.maxY = s[4]; t.maxZ = s[5]; };
   put(b, slabs[0]); follow(L, b, false);
-  for (let i = 1; i < slabs.length; i++) { const c = { ...b, mesh: null }; put(c, slabs[i]); L.boxes.push(c); follow(L, c, true); }
+  const S = L.breach, root = S.root.get(b) || b;
+  for (let i = 1; i < slabs.length; i++) { const c = { ...b, mesh: null }; put(c, slabs[i]); L.boxes.push(c); S.root.set(c, root); follow(L, c, true); }
 }
 
 // The hole a blast cuts in one box (or null): the core cut to the box, kept clear of the barriers and the world's
@@ -104,12 +106,33 @@ function cut(L, core, S, out) {
   }
 }
 
+// What nothing holds up any more comes down: a box stays only while it stands on the ground or touches, through any
+// chain of boxes, one that does. (What hung in the air when the map was built is left alone: S.loose.)
+const touch = (a, b) => {
+  const x = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX), y = Math.min(a.maxY, b.maxY) - Math.max(a.minY || 0, b.minY || 0), z = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
+  return x > -.02 && y > -.02 && z > -.02 && (x > .02 ? 1 : 0) + (y > .02 ? 1 : 0) + (z > .02 ? 1 : 0) >= 2;
+};
+function hanging(L) {
+  const B = L.boxes, n = B.length, held = new Uint8Array(n), queue = [];
+  for (let i = 0; i < n; i++) if ((B[i].minY || 0) <= .02 || !breakable(B[i])) { held[i] = 1; queue.push(i); }
+  for (let q = 0; q < queue.length; q++) { const a = B[queue[q]]; for (let i = 0; i < n; i++) if (!held[i] && touch(a, B[i])) { held[i] = 1; queue.push(i); } }
+  const out = []; for (let i = 0; i < n; i++) if (!held[i]) out.push(B[i]);
+  return out;
+}
+function settle(L, S, out) {
+  for (const b of hanging(L)) {
+    if (S.loose.has(b.whole ? S.root.get(b) || b : b)) continue;
+    const before = six(b); drop(L, b); out.push({ whole: true, tag: b.tag || '', mat: b.mat || '', kind: b.kind, hole: before.slice(), box: before });
+  }
+}
+
 export function carve(L, x, y, z, radius, kind) {
   if (!L.breakable || L.boxes.world) return [];
   const S = state(L), r = coreOf(radius, kind), out = [];
   // A blast lying on the ground opens a hole that stands on the ground (a way through, not a slot at the ankles).
   const cy = Math.max(y, r);
   cut(L, [cm(x - r), cm(cy - r), cm(z - r), cm(x + r), cm(cy + r), cm(z + r)], S, out);
+  if (out.length) settle(L, S, out);
   for (const e of out) S.log.push(e);
   return out;
 }
@@ -121,7 +144,7 @@ export function replay(L, list) {
   for (const e of list) {
     const o = e.box, b = L.boxes.find(b => near(b.minX, o[0]) && near(b.minY || 0, o[1]) && near(b.minZ, o[2]) && near(b.maxX, o[3]) && near(b.maxY, o[4]) && near(b.maxZ, o[5]));
     if (!b) continue;
-    if (e.whole) drop(L, b); else { subtract(L, b, e.hole); S.holes++; }
+    if (e.whole || e.hole.every((v, k) => near(v, o[k]))) drop(L, b); else { subtract(L, b, e.hole); S.holes++; }
     S.log.push(e); done.push(e);
   }
   return done;
@@ -140,7 +163,7 @@ export function mend(L) {
       if (mw && changed) follow(L, b, false);
     }
   }
-  S.holes = 0; S.log.length = 0;
+  S.holes = 0; S.log.length = 0; S.root.clear();
   return broken;
 }
 

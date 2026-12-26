@@ -3,11 +3,11 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=3df16067c7e1';
-import { loadLife, buildLife } from './map-life.js?v=3df16067c7e1';
-import { makeStreet } from './map-street.js?v=3df16067c7e1';
-import { pierProud } from './pier.js?v=3df16067c7e1';
-import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=3df16067c7e1';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=051ae48a2fe7';
+import { loadLife, buildLife } from './map-life.js?v=051ae48a2fe7';
+import { makeStreet } from './map-street.js?v=051ae48a2fe7';
+import { pierProud } from './pier.js?v=051ae48a2fe7';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=051ae48a2fe7';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.
@@ -56,7 +56,7 @@ export function surfaceOf(box, p) {
   if (p && props) { const x = p.x ?? p[0], y = p.y ?? p[1], z = p.z ?? p[2], e = .04;
     for (const q of props) if (x > q.min[0] - e && x < q.max[0] + e && y > q.min[1] - e && y < q.max[1] + e && z > q.min[2] - e && z < q.max[2] + e) return { ...pick(q.surface), form: true, prop: q.kind }; }
   if (p && p.x !== undefined) for (const q of banners) if (Math.abs(p.y - q.y) < q.h && Math.abs(q.alongX ? p.x - q.x : p.z - q.z) < q.w && Math.abs(q.alongX ? p.z - q.z : p.x - q.x) < .05) return { ...pick('paper'), form: true, prop: 'banner', proud: .012 };
-  const table = got.form?.extras?.surfaces?.[boxKey(box)], top = p && Math.abs((p.y ?? p[1]) - box.maxY) < .03;
+  const table = got.form?.extras?.surfaces?.[boxKey(box.whole || box)], top = p && Math.abs((p.y ?? p[1]) - box.maxY) < .03;
   if (table) return { ...pick(top ? table.top : table.side), form: true, proud: p && !top ? pierProud(box, p.x ?? p[0], p.y ?? p[1], p.z ?? p[2], p.nx || 0, p.nz || 0) : 0 };   // form: read from the drawn Form look's own table
   const t = TAG_SURFACE[box.tag] || TAG_SURFACE[box.kind] || ['plaster', 'plaster'];
   return pick(top ? t[0] : t[1]);

@@ -163,3 +163,18 @@ test('arcade bodies: the shared controller\'s walls follow the cuts and come bac
   mend(L);
   assert.equal(w.walls.filter(v => v[2] > 0).length, 3); assert.equal(w.surfaces.length, 1);
 });
+
+test('what a blast leaves with nothing under it comes down too, and the other side gets the same boxes', () => {
+  const L = mapLayout('nuapple'), M = mapLayout('nuapple');
+  const list = carve(L, -12.1, .1, -5.5, 7, 'rocket');   // the foot of a 4 m poster screen
+  assert.ok(list.some(e => !e.whole) && list.some(e => e.whole && e.tag === 'screen'), 'the top of the screen went after its foot');
+  assert.ok(!L.boxes.some(b => b.tag === 'screen' && b.minX === -13 && b.minZ === -7 && b.minY > .1), 'nothing of it hangs in the air');
+  for (let i = 0; i < 60; i++) carve(L, -24 + (i * 37 % 48), (i % 4) * 1.4, -15 + (i * 53 % 30), 5, i % 3 ? 'frag' : 'rocket');
+  // Everything that can break stands on the ground or on something that does.
+  const B = L.boxes, held = new Set(B.filter(b => (b.minY || 0) <= .02 || !breakable(b)));
+  for (let grew = true; grew;) { grew = false; for (const b of B) if (!held.has(b) && [...held].some(a => Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > -.02 && Math.min(a.maxY, b.maxY) - Math.max(a.minY || 0, b.minY || 0) > -.02 && Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ) > -.02)) { held.add(b); grew = true; } }
+  assert.equal(held.size, B.length, 'no box is left hanging');
+  replay(M, L.breach.log);
+  const key = b => [b.minX, b.minY || 0, b.minZ, b.maxX, b.maxY, b.maxZ].map(v => v.toFixed(3)).join();
+  assert.deepEqual(M.boxes.map(key).sort(), L.boxes.map(key).sort());
+});
