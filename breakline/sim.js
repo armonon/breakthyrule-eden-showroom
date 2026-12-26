@@ -19,13 +19,13 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=79ff75d19368';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=79ff75d19368';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=79ff75d19368';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=e9317c6e00de';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=e9317c6e00de';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e9317c6e00de';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=79ff75d19368';
+import { NAMES } from './residents.js?v=e9317c6e00de';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
