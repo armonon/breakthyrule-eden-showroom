@@ -4,7 +4,7 @@
 //           128 interact, 256 click, 512 assist, bits 10-11 swap+1, bits 12-13 jump and crouch edges
 //   fighter [x*100, y*100, z*100, yaw*1000, pitch*1000, vx*10, vz*10, flags, shield*10, health*10, slot, kind0, kind1, frags,
 //           smokes, kills, deaths, damage, caps, vy*10, 0 or [vault/climb kind, style, progress*100, top x y z *100, way x z *100]]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
-import { WEAPONS } from './rules.js?v=30a67ffba0cf';
+import { WEAPONS } from './rules.js?v=10683ad11e6e';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];
@@ -36,14 +36,14 @@ export function applyInput(I, a) {
 export function fighterRow(f) {
   const w0 = f.weapons[0], w1 = f.weapons[1];
   return [q(f.x, 100), q(f.y, 100), q(f.z, 100), q(f.yaw, 1000), q(f.pitch, 1000), q(f.vx || 0, 10), q(f.vz || 0, 10),
-    (f.alive ? 1 : 0) | (f.crouch > .5 ? 2 : 0) | (f.flag ? 4 : 0) | (f.launch ? 8 : 0) | (f.sprinting ? 16 : 0) | (f.air ? 32 : 0) | (f.scoped ? 64 : 0),
+    (f.alive ? 1 : 0) | (f.crouch > .5 ? 2 : 0) | (f.flag ? 4 : 0) | (f.launch ? 8 : 0) | (f.sprinting ? 16 : 0) | (f.air ? 32 : 0) | (f.scoped ? 64 : 0) | (f.slide ? 128 : 0) | (f.down > 0 ? 256 : 0),
     q(f.shield, 10), q(f.health, 10), f.slot, w0 ? KINDS.indexOf(w0.kind) : -1, w1 ? KINDS.indexOf(w1.kind) : -1, f.frags, f.smokes | 0, f.kills, f.deaths, Math.round(f.damage), f.caps, q(f.vy || 0, 10),
     f.mk ? [f.mk, f.mv | 0, q(f.mp || 0, 100), q(f.mx || 0, 100), q(f.my || 0, 100), q(f.mz || 0, 100), q(f.mdx || 0, 100), q(f.mdz || 0, 100)] : 0];   // a vault or climb under way: kind, style, progress, the top, the way
 }
 // What the page keeps of a row between snapshots (so it can draw in between).
 export function readRow(r) {
   const fl = r[7];
-  return { x: r[0] / 100, y: r[1] / 100, z: r[2] / 100, yaw: r[3] / 1000, pitch: r[4] / 1000, vx: r[5] / 10, vz: r[6] / 10, alive: !!(fl & 1), crouch: fl & 2 ? 1 : 0, flag: !!(fl & 4), launching: !!(fl & 8), sprinting: !!(fl & 16), air: !!(fl & 32), scoped: !!(fl & 64),
+  return { x: r[0] / 100, y: r[1] / 100, z: r[2] / 100, yaw: r[3] / 1000, pitch: r[4] / 1000, vx: r[5] / 10, vz: r[6] / 10, alive: !!(fl & 1), crouch: fl & 2 ? 1 : 0, flag: !!(fl & 4), launching: !!(fl & 8), sprinting: !!(fl & 16), air: !!(fl & 32), scoped: !!(fl & 64), slide: fl & 128 ? 1 : 0, down: fl & 256 ? 1 : 0,
     shield: r[8] / 10, health: r[9] / 10, slot: r[10], k0: r[11], k1: r[12], frags: r[13], smokes: r[14], kills: r[15], deaths: r[16], damage: r[17], caps: r[18], vy: (r[19] || 0) / 10, mv: r[20] || 0 };
 }
 export const globals = g => [PHASES.indexOf(g.phase), g.round, r1(g.timer), r1(g.phaseT), g.score[0], g.score[1], g.flag.live ? 1 : 0, g.flag.carrier ? g.flag.carrier.id : -1, q(g.flag.x, 100), q(g.flag.y, 100), q(g.flag.z, 100), g.overtime ? 1 : 0, g.swapped ? 1 : 0, q(g.timeIn, 60) ];
@@ -65,8 +65,8 @@ export const EVENTS = {
   hit: [(o, by, i) => [o.id, id(by), r1(i.amount), i.head ? 1 : 0, i.precision ? 1 : 0, i.weapon || '', i.kind || '', dirOf(i), i.killed ? 1 : 0, i.popped ? 1 : 0],
     (a, g) => [g.fighters[a[0]], F(g, a[1]), { amount: a[2], head: !!a[3], precision: !!a[4], weapon: a[5], kind: a[6], dir: a[7], killed: !!a[8], popped: !!a[9] }]],
   died: [(o, by, i) => [o.id, id(by), i.head ? 1 : 0, i.weapon || '', i.kind || '', dirOf(i)], (a, g) => [g.fighters[a[0]], F(g, a[1]), { head: !!a[2], weapon: a[3], kind: a[4], dir: a[5] }]],
-  figure: [(kind, f, a, b) => kind === 'hit' ? [kind, f.id, a ? 1 : 0, dirOf(b), b.head ? 1 : 0, r1(b.amount), b.killed ? 1 : 0] : kind === 'kill' ? [kind, f.id, a, id(b.by), dirOf(b), b.head ? 1 : 0, b.weapon || '', b.kind || ''] : [kind, f.id],
-    (a, g) => { const f = g.fighters[a[1]]; if (a[0] === 'hit') return ['hit', f, !!a[2], { dir: a[3], head: !!a[4], amount: a[5], killed: !!a[6] }]; if (a[0] === 'kill') return ['kill', f, a[2], { by: F(g, a[3]), dir: a[4], head: !!a[5], weapon: a[6], kind: a[7] }]; return [a[0], f]; }],
+  figure: [(kind, f, a, b) => kind === 'hit' ? [kind, f.id, a ? 1 : 0, dirOf(b), b.head ? 1 : 0, r1(b.amount), b.killed ? 1 : 0] : kind === 'kill' ? [kind, f.id, a, id(b.by), dirOf(b), b.head ? 1 : 0, b.weapon || '', b.kind || ''] : kind === 'blast' ? [kind, f.id, r2(a), dirOf(b), r2(b.down || 0)] : [kind, f.id],
+    (a, g) => { const f = g.fighters[a[1]]; if (a[0] === 'hit') return ['hit', f, !!a[2], { dir: a[3], head: !!a[4], amount: a[5], killed: !!a[6] }]; if (a[0] === 'kill') return ['kill', f, a[2], { by: F(g, a[3]), dir: a[4], head: !!a[5], weapon: a[6], kind: a[7] }]; if (a[0] === 'blast') return ['blast', f, a[2], { dir: a[3] || [0, 1], down: a[4] || 0 }]; return [a[0], f]; }],
   hurt: [(o, by, hs, pop) => [o.id, id(by), hs ? 1 : 0, pop ? 1 : 0], (a, g) => [g.fighters[a[0]], F(g, a[1]), !!a[2], !!a[3]]],
   medal: [(f, key) => [f.id, key], (a, g) => [g.fighters[a[0]], a[1]]],
   feed: [(by, o, how, head) => [id(by), o.id, how || '', head ? 1 : 0], (a, g) => [F(g, a[0]), g.fighters[a[1]], a[2], !!a[3]]],

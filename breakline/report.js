@@ -4,7 +4,7 @@
 //   - the scoreboard (hold Tab): column heads, who is standing, what your mates hold, the rounds so far
 //   - the launch bay card: this round's guns and what lies on the pads
 //   - the end screen: your own match, awards for everyone, and a record kept between matches (breakline-record-v1)
-import { MEDALS } from './rules.js?v=30a67ffba0cf';
+import { MEDALS } from './rules.js?v=10683ad11e6e';
 const RECORD_KEY = 'breakline-record-v1';
 const HOW = { melee: 'MELEE', back: 'BACKSTAB', pound: 'SLAM', charge: 'CHARGE', frag: 'FRAG', '': 'HIT' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
