@@ -25,6 +25,8 @@ if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 // product.html carries this line already (so the name under it doesn't drop when this runs); a mask's own line replaces it.
 const origin=info.querySelector(':scope > .studio-origin'),seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):origin||h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});if(origin&&origin!==seal)origin.replaceWith(seal);else if(!seal.isConnected)info.prepend(seal);
 mountGarmentWall($('product-gallery'));
+// A piece with no Random version (the polo) does not explain Random; netlify/edge-functions/product-meta.js sends the page so.
+if(design&&!offeringFor({construction:'canvas',garment:design.garment,labMode:'random'}))$('product-process')?.querySelector('[data-mode=random]')?.remove();
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
 try{if(design||product)mountOptions();}finally{info.dataset.set='1';}// the photographs' row shows once the options stand over it (product-studio.css), so it is never seen to move
 function mountOptions(){
@@ -110,7 +112,7 @@ function mountOptions(){
   if(design){
    const sizes=garmentSizes(state),guide=garmentSizeGuide(state);
    if(state.size&&!sizes.includes(state.size))state.size=null;
-   fields.append(field('How it is made',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents+(design?secondPrintCents(design.id,state.garment,mode):0)):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
+   fields.append(field('How it is made',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].filter(mode=>mode!=='random'||offeringFor({construction:'canvas',garment:state.garment,labMode:mode})).map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents+(design?secondPrintCents(design.id,state.garment,mode):0)):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
    if(design.archiveShape&&!piece)fields.append(h('p',{className:'studio-small',textContent:'Archive silhouette shown. This design is reworked onto a '+(state.garment==='hoodie'?'hoodie':'tee')+' base in the Lab.'}));
    if(state.labMode!=='random'){
     fields.append(field('Garment color',h('div',{className:'studio-color-grid'},...['black','white','custom'].map(c=>radio('color',c,c==='custom'?'Custom +$40':COLORS[c].name,state.color===c))),...(state.color==='custom'?[h('label',{className:'studio-custom-color'},'Choose your color',h('input',{type:'color',name:'customColor',value:/^#[0-9a-f]{6}$/i.test(state.customColor)?state.customColor:'#87665c',ariaLabel:'Custom garment color'}))]:[])));

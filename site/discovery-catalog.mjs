@@ -69,7 +69,7 @@ export async function buildDiscoveryCatalog({
     }));
   }
   for (const item of scope.BTR_CORE || []) {
-    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents + (garment === 'tee' ? 1000 : 0), high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
+    const garment = item.id.replace(/^core-/, ''), low = (labCatalog?.RANDOM_OFFERINGS?.[garment] || labCatalog?.OFFERINGS?.canvas?.[garment])?.priceCents + (garment === 'tee' ? 1000 : 0), high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
     // site/discovery-hero.mjs puts another FW27 graphic on the front each time one comes round.
     items.push(base(item, 'core', 'core', {

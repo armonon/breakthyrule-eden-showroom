@@ -39,8 +39,7 @@ export const RANDOM_OFFERINGS = {
   crewneck: { name: 'Crewneck', priceCents: 4500 },
   sweatpants: { name: 'Sweatpants', priceCents: 5500 },
   longsleeve: { name: 'Long sleeve', priceCents: 4000 },
-  shorts: { name: 'Shorts', priceCents: 5500 },
-  polo: { name: 'Polo', priceCents: 4500 }
+  shorts: { name: 'Shorts', priceCents: 5500 }
 };
 // Made only as an FW27 piece: its slots and prices are here, but the Garment Lab does not list it.
 export const NOT_IN_LAB = new Set(['polo']);
@@ -49,8 +48,9 @@ export const BLANK_ADD_CENTS = 2000;
 // Keep this existing shape for catalog cards, stock slots and older clients.
 // Canvas prices are Blank totals, while Random uses RANDOM_OFFERINGS.
 export const OFFERINGS = {
-  canvas: Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
-    [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])),
+  // A polo has no Random version (owner's choice): Blank or Cut & Sew only.
+  canvas: { ...Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
+    [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])), polo: { name: 'Polo', priceCents: 6500 } },
   'cut-sew': {
     tee: { name: 'T-shirt', priceCents: 9000 },
     hoodie: { name: 'Heavyweight hoodie', priceCents: 18500 },
@@ -79,8 +79,8 @@ export function offeringFor(item) {
 }
 export function garmentPriceParts(item) {
   const offering = offeringFor(item);
-  if (!offering || !Object.hasOwn(RANDOM_OFFERINGS, item.garment)) return null;
-  const baseCents = RANDOM_OFFERINGS[item.garment].priceCents;
+  if (!offering) return null;
+  const baseCents = (RANDOM_OFFERINGS[item.garment] || OFFERINGS.canvas[item.garment]).priceCents;
   return { labMode: labModeFor(item), baseCents, constructionCents: offering.priceCents - baseCents, garmentCents: offering.priceCents };
 }
 

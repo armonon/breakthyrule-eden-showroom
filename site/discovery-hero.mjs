@@ -1,3 +1,4 @@
+import { heroWords, breakWords } from './hero-words.mjs?v=1';
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
 import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=metal-1';
@@ -89,6 +90,7 @@ function prepareDescriptor(descriptor) {
 }
 function printPlan(piece) { return { front: piece.sides.front.length ? { kind: 'refs', ids: piece.sides.front } : null, back: piece.sides.back.length ? { kind: 'big', ids: piece.sides.back } : null }; }
 const categoryNames = { garment: 'Original / Garments', core: 'FW27 / Original artwork', accessory: 'Accessories / In rotation', belt: 'Metal / Belts', necklace: 'Metal / Necklaces', mystery: 'Mystery / House-picked', generated: 'Garment Lab / Random design' };
+heroWords(section.querySelector('.discovery-words'));
 let stage, printer, scheduler, catalog, current, next, started = false, busy = false, artBusy = false;
 let paused = reduced.matches, elapsed = 0, lastArt = 0, sequence = 0, revision = 0, keyboardFocus = false, disposed = false;
 const history = []; let historyIndex = -1;
@@ -155,6 +157,7 @@ function prepareNext() {
 async function show(item, { manual = false, append = true, historyTarget = null } = {}) {
   if (busy || artBusy || disposed) return false;
   busy = true; controls(); const my = ++revision;
+  if (current) breakWords();
   if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; }
   section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'true');
   try {
