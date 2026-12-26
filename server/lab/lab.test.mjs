@@ -403,7 +403,7 @@ test('a design printed front and back is $10 more as a tee; one print, other gar
   for (const d of Object.values(PRODUCT_DESIGNS)) if (d.available !== false && !d.core) { const p = by[d.remade]; assert.equal(ONE_PRINT.has(d.id), !(p?.front && p?.back), d.id); }
   const of = (id, garment, labMode) => { const n = normalizeItem({ product: 'garment', construction: labMode === 'cut-sew' ? 'cut-sew' : 'canvas', labMode, garment, size: 'M', fit: labMode === 'cut-sew' ? 'regular' : 'blank', color: labMode === 'random' ? 'random' : 'white', artwork: 'product-design', productDesign: { id }, quantity: 1 }); assert.equal(n.ok, true, JSON.stringify(n.errors)); return priceCart([n.item]).subtotalCents; };
   assert.equal(of('core-tee', 'tee', 'random'), 4500); assert.equal(of('wanted-jesus-tee', 'tee', 'blank'), 6500);
-  assert.equal(of('cross-tee', 'tee', 'random'), 3500); assert.equal(of('wanted-jesus-tee', 'hoodie', 'random'), 5500); assert.equal(of('core-tee', 'tee', 'cut-sew'), 9000);
+  assert.equal(of('bulletproof-tee', 'tee', 'random'), 3500); assert.equal(of('wanted-jesus-tee', 'hoodie', 'random'), 5500); assert.equal(of('core-tee', 'tee', 'cut-sew'), 9000);
 });
 
 test('a belt or necklace is silver, or one solid colour for $100 more; nothing else about it can be chosen', async () => {

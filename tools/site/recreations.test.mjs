@@ -19,8 +19,8 @@ test('gallery photos lead to pieces that exist', () => {
 test('the shop wears them: every garment that names a piece has it, and only the listed ones go without', () => {
   const window = {}; new Function('window', text('garment-catalog.js'))(window); const ids = new Set(items.map(i => i.id)), without = [];
   for (const g of window.showroomCollection) { if (g.remade) assert.ok(ids.has(g.remade), `${g.slug}: ${g.remade}`); else without.push(g.slug); }
-  // Accessories and masks are not garments of ours to remake; the second GOD Loves YOU!!! tee's only photo is a damaged cut-out.
-  assert.deepEqual(without, ['sacrificial-beanie', 'apple-gloves', 'god-loves-you-v2-tee', 'lion-mask', 'jesus-rules-america-mask', 'mask-pair']);
+  // Accessories and masks are not garments of ours to remake; the second GOD Loves YOU!!! tee left the shop.
+  assert.deepEqual(without, ['sacrificial-beanie', 'apple-gloves', 'lion-mask', 'jesus-rules-america-mask', 'mask-pair']);
 });
 test('the cloth follows the colour picked in the shop', async () => {
   const { clothFor } = await import(new URL('site/recreations.mjs', root)), of = id => items.find(i => i.id === id);
@@ -38,7 +38,7 @@ test('prints can be read on every cloth: white is laid under them on dark cloth,
 });
 test('the wall shows every piece in 3D once, by its own still', () => {
   const wall = json('site/data/garment-wall.json').items, pieces = wall.map(i => i.piece).filter(Boolean);
-  assert.deepEqual([...pieces].sort(), items.map(i => i.id).sort());
+  assert.deepEqual([...pieces].sort(), items.map(i => i.id).filter(id => id !== 'cave-painting-tee').sort()); // taken off the wall at the owner's request
   for (const i of wall) if (i.piece) { const f = at(i.still.split('?')[0]); assert.ok(existsSync(f), i.still); assert.ok(statSync(f).size < 120e3, i.still); }
 });
 test('the Garment Lab wears the same pieces as the shop, on bodies that have a still to stand in', async () => {

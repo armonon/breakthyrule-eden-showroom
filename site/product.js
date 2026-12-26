@@ -2,6 +2,8 @@
 (()=>{
  const el=window.siteEl,$=id=>document.getElementById(id);
  const requestedSlug=new URLSearchParams(location.search).get('item');
+ // The Cross Tee is the back of the Jesus★ Tee (owner, 26 December 2026): its old address opens that shirt.
+ if(requestedSlug==='cross-tee'){location.replace('/product?item=jesus-star-tee');return;}
  const slug=requestedSlug==='accessory-apple-gloves-black'?'accessory-gloves-white':requestedSlug;
  if(slug==='core-thermal'){location.replace('/core.html');return;}
  if(slug?.startsWith('pendant-')){
