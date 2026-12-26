@@ -52,3 +52,10 @@
 #photo-story.discovery-hero{padding-top:20px}
 @media(max-width:700px){#photo-story.discovery-hero{padding-top:16px}#photo-story .discovery-meta{gap:8px}#photo-story #mystery{padding-bottom:20px}}
 @media(prefers-reduced-motion:reduce){#photo-story #mystery .mystery-cube{animation:none}}
+
+/* The preview beside the shelves: the stage itself, moved into a panel while a piece further down is pointed at (lookAlong in discovery-hero.mjs) */
+.discovery-dock{position:fixed;z-index:60;right:22px;bottom:22px;width:clamp(250px,23vw,340px);aspect-ratio:4/5;pointer-events:none;border:1px solid #b9975b;box-shadow:0 0 0 4px #0c0b09,0 0 0 5px #6d5a35,0 24px 60px #000b;background:radial-gradient(62% 56% at 50% 46%,#8d8a7c,#3f3f38 62%,#1a1a17);opacity:0;transform:translateY(14px) scale(.96);transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1.2)}
+.discovery-dock[hidden]{display:none}.discovery-dock.is-left{right:auto;left:22px}.discovery-dock.is-open{opacity:1;transform:none}
+.discovery-dock #discovery-stage{inset:8px 6px 38px}.discovery-dock canvas{transition:opacity .15s}.discovery-dock.is-loading #discovery-stage canvas{opacity:.3}
+.discovery-dock p{position:absolute;inset:auto 0 0;margin:0;padding:9px 10px;min-height:20px;text-align:center;font:13px/1.35 'Special Elite','Courier New',monospace;color:#f3ead6;background:#0c0b09cc}
+@media(prefers-reduced-motion:reduce){.discovery-dock{transition:none;transform:none}}

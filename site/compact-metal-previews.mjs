@@ -1,5 +1,6 @@
 // One featured canvas per metal collection shares one studio renderer. Each piece
 // makes two complete turns before advancing; the other box is a poster overview.
+// Point at a piece in that overview and it stands in the featured box at once (picture first, then the turning model); the round goes on from it.
 const TAU = Math.PI * 2;
 const TURN_SECONDS = 5;
 const SIZE = 480;
@@ -103,11 +104,11 @@ function pump() {
   }
 }
 
-function load(item) {
+function load(item, first = false) {
   const found = cache.get(item.model);
   if (found) { cache.delete(item.model); cache.set(item.model, found); return Promise.resolve(found); }
-  if (pending.has(item.model)) return pending.get(item.model);
-  const promise = new Promise(resolve => queue.push({item, resolve})); pending.set(item.model, promise); pump(); return promise;
+  if (pending.has(item.model)) { const at = first ? queue.findIndex(task => task.item.model === item.model) : -1; if (at > 0) queue.unshift(...queue.splice(at, 1)); return pending.get(item.model); }
+  const promise = new Promise(resolve => queue[first ? 'unshift' : 'push']({item, resolve})); pending.set(item.model, promise); pump(); return promise;
 }
 
 function publish(row, slot, item) {
@@ -121,18 +122,40 @@ function publish(row, slot, item) {
 
 function prepareNext(row) {
   if (row.next || !row.catalog.length || !active(row) || motion.matches) return;
-  row.next = Promise.all(compactMetalSelection(row.catalog, row.round + 1).map(load));
+  row.next = Promise.all(compactMetalSelection(row.catalog, row.round + 1).map(item => load(item)));
 }
 
 async function advance(row) {
-  if (row.changing || !active(row)) return;
-  row.changing = true;
+  if (row.changing || row.looking || !active(row)) return;
+  row.changing = true; const turn = row.turn;
   const nextItems = compactMetalSelection(row.catalog, row.round + 1);
-  const entries = await (row.next || Promise.all(nextItems.map(load)));
+  const entries = await (row.next || Promise.all(nextItems.map(item => load(item))));
   if (dead) return;
+  if (turn !== row.turn) { row.changing = false; return; } // a piece was pointed at meanwhile
   row.round++; row.angle = 0; row.items = nextItems; row.entries = entries; row.next = null; row.changing = false;
   row.slots.forEach((slot, index) => publish(row, slot, row.items[index]));
   trim(); request();
+}
+
+// The piece under the pointer in the overview takes the featured box and keeps it while it is pointed at.
+async function look(row, id) {
+  const index = row.catalog.findIndex(item => item.id === id); if (index < 0) return;
+  row.looking = id; if (row.items?.[0]?.id === id) { row.angle = Math.min(row.angle, TAU); return; }
+  const turn = ++row.turn, item = row.catalog[index];
+  row.round = index; row.angle = 0; row.items = [item]; row.entries = [null]; row.next = null; publish(row, row.slots[0], item);
+  if (!ensureRenderer()) return; // no graphics chip: the picture alone
+  const entry = await load(item, true); if (dead || turn !== row.turn) return;
+  row.started = true; row.entries = [entry]; trim(); request();
+}
+function lookAlong(row) {
+  let wait = 0; const box = row.element.querySelector('.collection-compact-overview'); if (!box) return;
+  const mark = cell => { for (const other of box.querySelectorAll('.is-looked')) if (other !== cell) other.classList.remove('is-looked'); cell?.classList.add('is-looked'); };
+  box.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse') return;
+    const cell = event.target.closest('.collection-compact-overview-item'); if (!cell) return;
+    mark(cell); clearTimeout(wait); wait = setTimeout(() => look(row, cell.dataset.product), 70); // a pointer passing over does not load everything on its way
+  });
+  box.addEventListener('pointerleave', () => { clearTimeout(wait); mark(null); row.looking = null; if (row.angle >= TAU) row.angle -= TAU; request(); });
 }
 
 function fit(row, entry) {
@@ -159,7 +182,7 @@ function draw(time) {
     if (!motion.matches && !row.changing) {
       row.angle = Math.min(TAU * 2, row.angle + dt * TAU / TURN_SECONDS);
       if (row.angle >= TAU) prepareNext(row);
-      if (row.angle >= TAU * 2) advance(row);
+      if (row.angle >= TAU * 2) { if (row.looking) row.angle -= TAU; else advance(row); }
       moving = true;
     }
     row.slots.forEach((slot, index) => {
@@ -189,7 +212,7 @@ async function mount(element) {
   if (!['belts', 'necklaces'].includes(key) || rows.has(key)) return;
   const hosts = [...element.querySelectorAll('.collection-compact-slot[data-compact-role="featured"]')].slice(0, 1);
   if (hosts.length !== 1) return;
-  const row = {key, element, visible: new Set(), expanded: element.dataset.collectionExpanded === 'true', catalog: [], round: 0, angle: 0, next: null, entries: null, changing: false};
+  const row = {key, element, visible: new Set(), expanded: element.dataset.collectionExpanded === 'true', catalog: [], round: 0, angle: 0, next: null, entries: null, changing: false, looking: null, turn: 0};
   row.slots = hosts.map(host => {
     const canvas = host.querySelector('canvas'), image = host.querySelector('[data-compact-fallback]'), name = host.querySelector('[data-compact-name]');
     canvas.width = canvas.height = SIZE; canvas.setAttribute('aria-hidden', 'true');
@@ -201,14 +224,14 @@ async function mount(element) {
     row.items = compactMetalSelection(row.catalog, 0); row.slots.forEach((slot, index) => publish(row, slot, row.items[index]));
     const begin = async () => {
       if (row.started || !active(row) || !ensureRenderer()) return;
-      row.started = true; row.entries = await Promise.all(row.items.map(load)); request();
+      row.started = true; const turn = row.turn, entries = await Promise.all(row.items.map(item => load(item))); if (turn === row.turn) row.entries = entries; request();
     };
     row.begin = begin;
     row.observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) row.visible.add(entry.target); else row.visible.delete(entry.target);
       last = 0; begin(); request();
     });
-    row.slots.forEach(slot => row.observer.observe(slot.host));
+    row.slots.forEach(slot => row.observer.observe(slot.host)); lookAlong(row);
   } catch { element.dataset.compactPreviewError = 'true'; }
 }
 

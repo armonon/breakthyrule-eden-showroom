@@ -28,3 +28,11 @@ export function normalizeGraphicLayout(raw,picks){
  return {ok:true,layout};
 }
 export const layoutSummary=(side,layer)=>`${side==='front'?'Front':'Back'} ${layer.id}: x ${Math.round(layer.x*100)}%, y ${Math.round(layer.y*100)}%, size ${Math.round(layer.scale*100)}%, rotation ${layer.rotation}°, hue ${layer.hue}°, saturation ${layer.saturation}%`;
+// The same graphic at the same place and size on the garment when its print area changes. from / to: the areas as
+// { x, y, z, w } (centre, half width, half height, in the garment's own metres); ratio: the graphic's width over its
+// height; back: the back is seen mirrored.
+export function remapGraphicLayer(layer,from,to,ratio=1,back=false){
+ const sx=back?-1:1,px=from.x+sx*(layer.x-.5)*2*from.z,py=from.y-(layer.y-.5)*2*from.w,fit=r=>Math.min(2*r.w,2*r.z/(ratio||1));
+ const lim=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v))*10000)/10000;
+ return {...layer,x:lim(.5+sx*(px-to.x)/(2*to.z),0,1),y:lim(.5-(py-to.y)/(2*to.w),0,1),scale:lim(layer.scale*fit(from)/fit(to),.08,3)};
+}

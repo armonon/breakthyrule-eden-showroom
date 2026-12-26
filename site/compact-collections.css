@@ -116,3 +116,7 @@ html body[data-page="home"] .collection-compact-row .section-head h2 { font-fami
   html body[data-page="home"] .metal-pair .collection-compact-row:not([data-collection-expanded="true"]) .collection-compact-preview { grid-template-columns:minmax(0,1fr)!important; }
   html body[data-page="home"] .metal-pair .collection-compact-row:not([data-collection-expanded="true"]) .collection-compact-overview { display:none!important; }
 }
+
+/* The piece pointed at in the small grid, which then stands in the big box (site/compact-metal-previews.mjs) */
+html body[data-page="home"] .collection-compact-overview-item { transition:scale .16s,box-shadow .16s; }
+html body[data-page="home"] .collection-compact-overview-item.is-looked { scale:1.14; z-index:2; position:relative; box-shadow:0 0 0 2px #d4141c,0 6px 14px #000a; }

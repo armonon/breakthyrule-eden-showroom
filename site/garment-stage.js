@@ -121,7 +121,8 @@
   listen('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;auto=false;drag={x:e.clientX,y:e.clientY,yaw,pitch};element.setPointerCapture(e.pointerId);});
   listen('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.009;pitch=Math.max(-.4,Math.min(.4,drag.pitch+(e.clientY-drag.y)*.006));request();});
   listen('pointerup',()=>drag=null);listen('pointercancel',()=>drag=null);
-  if(wheelZoom)listen('wheel',e=>{e.preventDefault();zoom=Math.max(.8,Math.min(2.4,zoom*(e.deltaY>0?.92:1.08)));request();},{passive:false});
+  // wheelZoom 'pinch': only a pinch (or Ctrl + wheel) zooms, so the wheel over the garment still scrolls the page.
+  if(wheelZoom)listen('wheel',e=>{if(wheelZoom==='pinch'&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom=Math.max(.8,Math.min(2.4,zoom*(e.deltaY>0?.92:1.08)));request();},{passive:false});
   listen('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();auto=false;yaw+=k*Math.PI/8;request();}});
   const ro=new ResizeObserver(resize);ro.observe(element);
   function visibility(){last=0;if(!active()){cancelAnimationFrame(frame);frame=0;}else request();}

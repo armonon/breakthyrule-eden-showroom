@@ -35,11 +35,11 @@ export const preloadArt = (ids, uploads = []) => Promise.all(ids.map(async id =>
 // reuse: the side's current texture. While a graphic is dragged or resized the print is redrawn every frame; drawing
 // into the same canvas and texture (instead of a new 1024 px canvas and texture each time) keeps that smooth.
 // aspect: the print area's width over its height (the canvas is 1024 px high).
-async function sideCanvas(plan, inkLight, aspect, uploads, reuse = null) {
-  const width = Math.max(256, Math.min(2048, Math.round(1024 * aspect)));
+async function sideCanvas(plan, inkLight, aspect, uploads, reuse = null, tall = 1024) {
+  const width = Math.max(256, Math.min(2048, Math.round(tall * aspect)));
   if (plan.kind === 'big' || plan.kind === 'refs') await preloadArt(plan.ids, uploads); // a failure throws before anything is drawn
-  const same = reuse?.image?.width === width && reuse.image.height === 1024;
-  const c = same ? reuse.image : document.createElement('canvas'); if (!same) { c.width = width; c.height = 1024; }
+  const same = reuse?.image?.width === width && reuse.image.height === tall;
+  const c = same ? reuse.image : document.createElement('canvas'); if (!same) { c.width = width; c.height = tall; }
   const x = c.getContext('2d'), W = c.width, H = c.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H);
   const ink = inkLight ? 'rgba(245,240,230,.92)' : 'rgba(20,18,16,.88)';
   const fit = (img, cx, cy, w, h) => { if (!img) return; const k = Math.min(w / img.width, h / img.height); x.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); };
@@ -127,31 +127,38 @@ export function createPrinter(viewer) {
       if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); box.union(n.geometry.boundingBox.clone().applyMatrix4(rel));
       for (const mat of [].concat(n.material)) if (isFabric(mat)) fabric.push([n, mat]); });
     const size = box.getSize(new T.Vector3()), min = box.min.clone(), max = box.max;
+    // Whole garment: everything the garment covers seen from the front or the back, sleeves, hood and legs included.
+    const whole = new T.Vector4((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, size.x / 2, size.y / 2), hasLayers = side => !!plan[side]?.layers?.length;
     // The sizes below are fractions of a blank's whole width, sleeves hanging. A body whose sleeves reach out says how wide its trunk is.
     if (m.userData.trunk) { const mid = (min.x + max.x) / 2; size.x = m.userData.trunk / (2 * (EDGE_PANEL[kind] || EDGE_PANEL.tee).half); min.x = mid - size.x / 2; }
     const zones = FRONT_ZONES[kind] || FRONT_ZONES.tee, pr = print;
     const fz = plan.small ? zones.chest : plan.front?.kind === 'expressive' ? [zones.front[0], zones.front[1] - .04, Math.min(.66, zones.front[2] * 1.4)] : zones.front;
     const panel = EDGE_PANEL[kind], edge = back => { const top = max.y - (back ? panel.backTop ?? panel.top : panel.top), bottom = min.y + panel.bottom; return new T.Vector4(min.x + size.x * .5, (top + bottom) / 2, size.x * panel.half, (top - bottom) / 2); };
     const frontEdge = !!(panel && FRONT_SIZES[frontSize]?.edge && !plan.small);
-    const front = frontEdge ? edge(false) : new T.Vector4(min.x + size.x * (.5 + fz[0] + pr.x), min.y + size.y * (fz[1] + pr.y), size.x * fz[2] * pr.scale / 2, size.x * fz[2] * pr.scale / 2);
+    const frontAll = !!(FRONT_SIZES[frontSize]?.all && hasLayers('front')), backAll = !!(BACK_SIZES[backSize]?.all && hasLayers('back'));
+    const frontStd = new T.Vector4(min.x + size.x * (.5 + fz[0] + pr.x), min.y + size.y * (fz[1] + pr.y), size.x * fz[2] * pr.scale / 2, size.x * fz[2] * pr.scale / 2);
+    const front = frontAll ? whole : frontEdge ? edge(false) : new T.Vector4(min.x + size.x * (.5 + fz[0] + pr.x), min.y + size.y * (fz[1] + pr.y), size.x * fz[2] * pr.scale / 2, size.x * fz[2] * pr.scale / 2);
     // The back: one big print, 16 × 20 in (whatever the size), centred, starting just below the collar (or the hood).
-    let back;
+    const backOf = backSize => { let back;
     if (kind === 'pants') back = new T.Vector4(min.x + size.x * .28, min.y + size.y * .62, size.x * .13, size.x * .13 / .9);
     else if (panel && BACK_SIZES[backSize]?.edge) back = edge(true);
     else {
-      const bs = BACK_SIZES[backSize]?.edge ? BACK_SIZES.full : BACK_SIZES[backSize] || BACK_SIZES.full;
+      const bs = BACK_SIZES[backSize]?.w && !BACK_SIZES[backSize].edge ? BACK_SIZES[backSize] : BACK_SIZES.full;
       let hw = bs.w / 2 * IN, hh = bs.h / 2 * IN;
       const k = Math.min(1, (size.x * .33) / hw); hw *= k; hh *= k; // stays on the body, off the sleeves
       const top = max.y - (BACK_TOP_GAP[kind] ?? .08); let cy = top - hh;
       if (cy - hh < min.y + .03) { const room = (top - min.y - .03) / 2; const s2 = room / hh; hw *= s2; hh *= s2; cy = top - hh; }
       back = new T.Vector4(min.x + size.x * .5, cy, hw, hh);
     }
-    frames={kind,top:max.y,mid:min.x+size.x*.5,root:garmentRoot,front:{rect:front,z:max.z},back:{rect:back,z:min.z}};
+    return back; };
+    const back = backAll ? whole : backOf(backSize);
+    // areas: every print area of each side, so a graphic can keep its place when the area changes (the editor).
+    frames={kind,top:max.y,mid:min.x+size.x*.5,root:garmentRoot,front:{rect:front,z:max.z,areas:{standard:frontStd,...(panel&&!plan.small?{edge:edge(false)}:{}),all:whole}},back:{rect:back,z:min.z,areas:{full:backOf('full'),medium:backOf('medium'),...(panel&&kind!=='pants'?{edge:edge(true)}:{}),all:whole}}};
     const light = (color.r * .3 + color.g * .59 + color.b * .11) < .35;
     const aspects = [front.z / front.w, back.z / back.w].map(a => +a.toFixed(3));
     const key = JSON.stringify([plan, light, pr, backSize, frontSize, color.getHex(), uploads]);
     if (key === lastKey) { viewer.redraw(); return { front: texF, back: texB }; }
-    const tk = JSON.stringify([plan, light, aspects, uploads]);
+    const tk = JSON.stringify([plan, light, aspects, uploads, frontAll, backAll]);
     let f = texF, b = texB;
     if (texKey !== tk) {
       // Dispose a successfully loaded side if its partner fails; keep the last
@@ -162,7 +169,7 @@ export function createPrinter(viewer) {
       const missing = loaded.find(result => result.status === 'rejected');
       if (missing) { if (my === token) lastKey = ''; throw missing.reason; }
       if (my !== token || viewer.model() !== m) { lastKey = ''; return null; }
-      const sides = await Promise.allSettled([plan.front ? sideCanvas(plan.front, light, aspects[0], uploads, texF) : null, plan.back ? sideCanvas(plan.back, light, aspects[1], uploads, texB) : null]);
+      const sides = await Promise.allSettled([plan.front ? sideCanvas(plan.front, light, aspects[0], uploads, texF, frontAll ? 1280 : 1024) : null, plan.back ? sideCanvas(plan.back, light, aspects[1], uploads, texB, backAll ? 1280 : 1024) : null]);
       const failure = sides.find(result => result.status === 'rejected');
       if (failure) { for (const result of sides) if (result.status === 'fulfilled' && result.value !== texF && result.value !== texB) result.value?.dispose(); if (my === token) lastKey = ''; throw failure.reason; }
       [f, b] = sides.map(result => result.value);

@@ -1,11 +1,11 @@
-/* Five open destinations. Only their floating icons grow on hover or keyboard focus. */
+/* Four open destinations. Only their floating icons grow on hover or keyboard focus. */
 .product-portals{padding:46px 0 34px;scroll-margin-top:90px}
 .product-portals .portal-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:20px}
 .product-portals .portal-heading .kicker{margin:0 0 8px;font-size:11px}
 .product-portals .portal-heading h2{margin:0;color:var(--ink,#302418);font:clamp(36px,4.1vw,58px)/1 var(--blackletter,Georgia,serif);font-weight:400}
 #portal-motion-toggle{flex:none;min-height:44px;padding:10px 14px;border:3px ridge #a18c60;background:#e0d1ae;color:#43371f;font:12px Georgia,serif;cursor:pointer;box-shadow:2px 2px 0 #493b2426}
 #portal-motion-toggle[hidden]{display:none}
-.portal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.portal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .product-portals .portal-card{--portal-glow:#8d9d46;position:relative;display:flex;flex-direction:column;min-width:0;text-decoration:none;color:#f2d99e;border:0;background:transparent;box-shadow:none;isolation:isolate;overflow:visible}
 .portal-card::before{display:none;content:none}
 .product-portals .portal-lab{--portal-glow:#c99a52}
