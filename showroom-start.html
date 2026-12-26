@@ -47,6 +47,7 @@
   .text{display:flex;flex-direction:column;gap:5px;padding:13px 16px 15px}
   .choice strong{font-size:24px;font-weight:400;letter-spacing:.02em}
   #dimintorman img{object-position:54% 50%}
+  #character img{object-position:50% 0}
   .choice span{font-size:14px;line-height:1.4;color:var(--muted)}
   .choice .warn{font-size:13px;color:#e39a8f}
   @media (prefers-reduced-motion:reduce){.choice,.door :is(img,canvas){transition:none}.choice:hover,.door:hover :is(img,canvas){transform:none}}
@@ -70,6 +71,10 @@
    <button id="portal-motion-toggle" type="button" hidden>Ⅱ</button>
   </nav>
   <div class="choices">
+   <a class="choice" id="character" href="/showroom.html?play=character">
+    <img src="/images/games/character.webp" alt="" width="720" height="450" decoding="async">
+    <div class="text"><strong>Create your character</strong><span id="character-note" role="status">Make your own person: body, face, hair and clothes.</span></div>
+   </a>
    <a class="choice" id="multi" href="/showroom.html">
     <img src="/images/games/eden.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>Eden</strong><span>Walk the garden, then fight, play basketball or run the rooftops of Nu Apple.</span></div>
@@ -107,11 +112,29 @@
  <script>
   'use strict';
   // Carry options like ?night=1 into whichever game the player picks. Each opens here, alone.
-  // Netlify's clean links turn href="/showroom.html" into "/showroom", which is this page (netlify.toml): the Eden card
-  // only reloaded the picker. A script's text is not rewritten, so the garden's real address is set here.
-  for (const a of document.querySelectorAll('#multi,[data-portal=eden]')) a.setAttribute('href', '/showroom.html');
+  // Netlify's clean links turn href="/showroom.html" into "/showroom", which is this page (netlify.toml): the cards
+  // for Eden and the games inside it only reloaded the picker. A script's text is not rewritten, so the garden's real address is set here.
+  for (const a of document.querySelectorAll('a[href]')) a.setAttribute('href', a.getAttribute('href').replace(/^\/showroom(?:\.html)?(?=$|[?#])/, '/showroom.html'));
   const q = location.search;
   if (q) for (const a of document.querySelectorAll('a.choice,[data-portal=eden]')) { const h = a.getAttribute('href'); a.href = h + (h.includes('?') ? q.replace('?', '&') : q); }
+
+  // Create your character opens right here, over the list (the creator of the garden and the Lab, saved on this device).
+  // If it cannot load, the link's own address opens it in the garden instead.
+  const maker = document.getElementById('character'), makerNote = document.getElementById('character-note');
+  let making = false;
+  const reach = () => import('/site/lab-character.mjs?v=maker-1').then(m => m.loadCharacterSystem()).catch(() => {});
+  for (const e of ['pointerenter', 'pointerdown', 'focus']) maker.addEventListener(e, reach, { once: true, passive: true });
+  maker.addEventListener('click', async e => {
+   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+   e.preventDefault(); if (making) return; making = true;
+   const was = makerNote.textContent; makerNote.textContent = 'Opening…'; maker.setAttribute('aria-busy', 'true');
+   try {
+    const { openCreator } = await import('/site/lab-character.mjs?v=maker-1');
+    const opening = openCreator({ wearLabel: 'Use this character', onSaved() { makerNote.textContent = 'Saved. Your character is ready to play.'; } });
+    await opening; if (makerNote.textContent === 'Opening…') makerNote.textContent = was;
+   } catch (error) { console.warn('The creator could not open here', error); if (!document.getElementById('character-dialog')?.open) location.href = maker.href; }
+   finally { making = false; maker.removeAttribute('aria-busy'); }
+  });
 
   // The products page's spinning icons (site/product-portals.mjs). Their still pictures are in the page; the 3D is
   // fetched once the page has settled, and not with Save-Data, reduced motion or without a real GPU.
