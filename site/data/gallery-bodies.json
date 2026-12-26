@@ -97,6 +97,7 @@
  "thermal": {
   "url": "/models/gallery/thermal.glb",
   "sewing": "/models/gallery/thermal.webp",
+  "waffle": true,
   "w": 0.555,
   "h": 0.74,
   "half": 0.778,

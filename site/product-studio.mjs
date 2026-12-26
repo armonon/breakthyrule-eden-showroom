@@ -68,7 +68,7 @@ function mountOptions(){
  // The design's name on each garment: "Archive Tank 28" is also an Archive Tee 28, Hoodie 28 and Crewneck 28.
  function versionName(item,kind){return PRODUCT_DESIGNS[item.slug]?designName(item.slug,kind):item.name;}
  async function mountVersions(){
-  const {recreations}=await import('/site/recreations.mjs?v=12'),list=await recreations().catch(()=>null);if(!list)return;
+  const {recreations}=await import('/site/recreations.mjs?v=13'),list=await recreations().catch(()=>null);if(!list)return;
   const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+'--'+(kind==='longsleeve'?'own':kind)+'.webp?v=2':null;};
   const others=window.siteGarments().filter(x=>x.remade&&x.slug!==id&&Object.hasOwn(PRODUCT_DESIGNS,x.slug)&&PRODUCT_DESIGNS[x.slug].available!==false&&list.some(i=>i.id===x.remade));
   const picture=()=>h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136});

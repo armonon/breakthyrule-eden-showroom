@@ -2,7 +2,7 @@
 // (tools/site/garment-bodies/), whose texture coordinates are the flat pattern itself, so a print measured on a photo of the
 // piece lying flat (tools/site/build-recreations.py) lies on the cloth where it is on the real one and follows its folds.
 // Used by the gallery (site/gallery-3d.mjs), the product pages (site/product.js: `remade` in garment-catalog.js), site/product-portals.mjs and Eden (collection.js).
-const V = '8', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
+const V = '9', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
 const once = make => { let p = null; return () => p ||= make().catch(e => { p = null; throw e; }); };
 export const recreations = once(() => json('/site/data/recreations.json?v=' + V).then(d => d.items));
 const bodies = once(() => json('/site/data/gallery-bodies.json?v=' + V));
@@ -17,7 +17,7 @@ const picture = (src, colour, repeat) => new Promise((ok, no) => { const T = win
 const VERT = '#include <begin_vertex>\n  vOpen = _open; vFlat = uv;';
 const HEAD = `varying float vOpen; varying vec2 vFlat;
 uniform sampler2D uWeave, uCrease, uFront, uBack; uniform vec4 uFrontBox, uBackBox; uniform vec3 uSheet, uKnit; uniform vec2 uOn; uniform float uLong; uniform vec4 uSheer; // the real piece's cloth, and how far its colour is taken out of the ink
-vec2 place; float inkOn = 0.;
+const float WAFFLE = .0066; vec2 place; float inkOn = 0., waffle = 0.;
 vec4 printAt(sampler2D art, vec4 box) { vec2 q = (place - box.xy) / box.zw; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return vec4(0.); return texture2D(art, q); }`;
 const COLOUR = `
   { bool back = vFlat.y > .5; vec2 q = vec2(vFlat.x, back ? vFlat.y * 2. - 1. : vFlat.y * 2.);
@@ -26,6 +26,7 @@ const COLOUR = `
     if (!back && uSheer.w > .5) { float through = clamp(dot(ink.rgb, uSheer.rgb) / dot(uSheer.rgb, uSheer.rgb), 0., 1.05); vec3 other = ink.rgb - uSheer.rgb * through; ink.rgb = mix(diffuse * through, ink.rgb, smoothstep(.28, .5, length(other) / (length(ink.rgb) + .03))); } // an ink of its own colour stays as it is
     float yarn = texture2D(uWeave, place * vec2(1., uLong) / .032).b;
     diffuseColor.rgb *= .80 + .32 * yarn;
+    if (uKnit.z > 0.) { vec2 w = place / WAFFLE, c = abs(fract(w) - .5) * 2.; float pit = (1. - smoothstep(.35, .95, max(c.x, c.y))) * clamp(1.5 - 2.2 * max(fwidth(w.x), fwidth(w.y)), 0., 1.); waffle = pit * uKnit.z; diffuseColor.rgb *= 1. - .17 * waffle * (1. - .5 * ink.a) + .035 * uKnit.z; } // a thermal's waffle knit: small square pits between raised ribs, fading where a cell is under two pixels
     inkOn = gl_FrontFacing ? ink.a : ink.a * .12; // the inside shows only a ghost of the print
     diffuseColor.rgb = mix(diffuseColor.rgb, ink.rgb * (.88 + .19 * yarn), inkOn);
     vec3 sewn = texture2D(normalMap, vFlat).rgb; diffuseColor.rgb *= mix(1., .55, 1. - sewn.b);
@@ -33,7 +34,9 @@ const COLOUR = `
 const RELIEF = `
   { vec3 bump = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.; bump.xy *= normalScale;
     vec2 at = place * vec2(1., uLong); vec2 knit = texture2D(uWeave, at / .032).xy * 2. - 1.; vec2 fold = texture2D(uCrease, at / .40).xy * 2. - 1.; vec2 fold2 = texture2D(uCrease, at.yx / .71 + .37).xy * 2. - 1.;
-    vec2 more = knit * uKnit.x * (1. - .45 * inkOn) + (fold + fold2 * .8) * uKnit.y; bump.xy += more * vec2(1., -1.); bump.z = max(.3, bump.z);
+    vec2 more = knit * uKnit.x * (1. - .45 * inkOn) + (fold + fold2 * .8) * uKnit.y; bump.xy += more * vec2(1., -1.);
+    if (uKnit.z > 0.) { vec2 w = place / WAFFLE, c = fract(w) - .5, wall = smoothstep(.17, .47, abs(c)) * sign(c); float keep = clamp(1.5 - 2.2 * max(fwidth(w.x), fwidth(w.y)), 0., 1.); bump.xy += wall * vec2(1., -1.) * .26 * uKnit.z * keep * (1. - .55 * inkOn); }
+    bump.z = max(.3, bump.z);
     normal = normalize(tbn * normalize(bump)); }`;
 const SHADE = `
   { float open = clamp(vOpen, 0., 1.); if (!gl_FrontFacing) open = mix(.10 + open * .34, .46, smoothstep(.0, -.08, place.y)); /* inside the body it is dim; a hood's lining lies open */  vec3 a = diffuseColor.rgb; float o = open * open * .55 + open * .45;
@@ -47,11 +50,11 @@ const SHADE = `
 function clothMaterial(body, parts) {
   const T = window.THREE, m = new T.MeshPhysicalMaterial({ roughness: .92, metalness: 0, side: T.DoubleSide, specularIntensity: .28, sheen: 1, sheenRoughness: .55, normalMap: parts.sewing, normalScale: new T.Vector2(.9, -.9) });
   const u = m.userData.u = { uWeave: { value: parts.weave }, uCrease: { value: parts.crease }, uFront: { value: null }, uBack: { value: null }, uFrontBox: { value: new T.Vector4() }, uBackBox: { value: new T.Vector4() }, uOn: { value: new T.Vector2() },
-    uSheet: { value: new T.Vector3(body.half, body.tall, body.high) }, uKnit: { value: new T.Vector3(body.ribbed ? .12 : .34, body.thick ? .11 : .14, 0) }, uLong: { value: 1 }, uSheer: { value: new T.Vector4() } };
+    uSheet: { value: new T.Vector3(body.half, body.tall, body.high) }, uKnit: { value: new T.Vector3(body.ribbed ? .12 : .34, body.thick ? .11 : .14, body.waffle ? 1 : 0) }, uLong: { value: 1 }, uSheer: { value: new T.Vector4() } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = 'attribute float _open; varying float vOpen; varying vec2 vFlat;\n' + s.vertexShader.replace('#include <begin_vertex>', VERT);
     s.fragmentShader = HEAD + '\n' + s.fragmentShader.replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <aomap_fragment>', SHADE); };
-  m.customProgramCacheKey = () => 'btr-cloth-3'; return m;
+  m.customProgramCacheKey = () => 'btr-cloth-4'; return m;
 }
 
 // The pictures a piece needs: its own prints, and those every piece on this body shares. keep() decides what is shared: a viewer keeps the common ones.

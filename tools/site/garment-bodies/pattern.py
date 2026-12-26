@@ -15,8 +15,8 @@ BODIES = {
     'tee-boxy':  dict(w=.60, h=.665, neck=.090, drop=.088, back=.018, band=.024, sh=.262, slope=.055, arm=.248, sleeve=.205, angle=24, cuff=.18, hang=44, hem=.022),
     'polo':      dict(w=.555, h=.735, neck=.084, drop=.078, back=.018, band=.010, sh=.234, slope=.05, arm=.238, sleeve=.215, angle=27, cuff=.158, hang=50, hem=.022, polo=1),
     'long':      dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.60, angle=56, cuff=.095, hang=58, tight=.90, hem=.022),
-    # the thermal: the long sleeve with a long ribbed cuff (cuffrib: a cuff's rib where it is not the waistband's) and no ribbed waistband
-    'thermal':   dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.645, angle=56, cuff=.085, hang=58, tight=.90, hem=.022, cuffrib=.115),
+    # the thermal: the long sleeve in a waffle knit (waffle: drawn by the page's cloth shader) with a long ribbed cuff (cuffrib: a cuff's rib where it is not the waistband's) and no ribbed waistband
+    'thermal':   dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.645, angle=56, cuff=.085, hang=58, tight=.90, hem=.022, cuffrib=.115, waffle=1),
     # the FW27 long sleeve: a little cropped, the sleeves wide and open at the wrist (no cuff)
     'long-open': dict(w=.585, h=.665, neck=.090, drop=.088, back=.018, band=.021, sh=.250, slope=.052, arm=.255, sleeve=.585, angle=55, cuff=.135, hang=58, hem=.022),
     'long-crop': dict(w=.60, h=.60, neck=.092, drop=.085, back=.018, band=.021, sh=.262, slope=.055, arm=.255, sleeve=.575, angle=54, cuff=.115, hang=59, hem=.022),

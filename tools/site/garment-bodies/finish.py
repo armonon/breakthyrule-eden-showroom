@@ -217,7 +217,7 @@ def finish(name, src):
     raw = src / f'{name}.raw.glb'; glb(raw, {'POSITION': P, 'NORMAL': N, 'TEXCOORD_0': U, '_OPEN': O}, I, name)
     tool = str(ROOT / 'node_modules/.bin/gltf-transform'); subprocess.run([tool, 'meshopt', str(raw), str(OUT / f'{name}.glb'), '--level', 'medium'], check=True, stdout=subprocess.DEVNULL)
     print(name, len(P), 'points', (OUT / f'{name}.glb').stat().st_size // 1024, 'KB +', (OUT / f'{name}.webp').stat().st_size // 1024, 'KB sewing', flush=True)
-    return {'url': f'/models/gallery/{name}.glb', 'sewing': f'/models/gallery/{name}.webp', 'w': b['w'], 'h': b['h'], 'half': round(s.half, 5), 'high': s.high, 'tall': round(s.tall, 5), **({'thick': True} if b.get('thick') else {}), **({'ribbed': True} if b.get('tank') else {})}
+    return {'url': f'/models/gallery/{name}.glb', 'sewing': f'/models/gallery/{name}.webp', 'w': b['w'], 'h': b['h'], 'half': round(s.half, 5), 'high': s.high, 'tall': round(s.tall, 5), **({'thick': True} if b.get('thick') else {}), **({'ribbed': True} if b.get('tank') else {}), **({'waffle': True} if b.get('waffle') else {})}
 
 if __name__ == '__main__':
     src = Path(sys.argv[1]); names = sys.argv[2:] or [n for n in BODIES if (src / f'{n}.npz').exists()]; file = ROOT / 'site/data/gallery-bodies.json'; old = json.loads(file.read_text()) if file.exists() else {}
