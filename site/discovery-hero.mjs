@@ -16,7 +16,7 @@ const mysteryPage = standalone && /^\/mystery-box(?:\.html)?\/?$/.test(location.
 const pageParams = new URLSearchParams(location.search);
 const pageGarment = ['tee', 'hoodie', 'crewneck'].includes(pageParams.get('g')) ? pageParams.get('g') : 'tee';
 const pageActive = () => window.showroomPageActive?.() ?? !document.hidden;
-let nearby = false;
+let nearby = false, heroNear = false, looked = null; // looked: the piece further down the page the pointer rests on
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const artPool = ARTWORK_POOL.map(a => a.id);
 const explicitArt = new Set(ARTWORK_POOL.filter(a => a.explicit).map(a => a.id));
@@ -224,17 +224,17 @@ function selectMode(mode, focus = false) {
   if (!mysteryOpen) { stage?.resume(); if (nearby && pageActive() && !started) void start(); }
 }
 function completeTurn() {
-  if (standalone || !current || mysteryOpen || paused || disposed || !pageActive()) return;
+  if (standalone || looked || !current || mysteryOpen || paused || disposed || !pageActive()) return;
   smoke?.puff();
   turnPending = true;
 }
 function finishTurn() {
-  if (!turnPending || switchTimer || busy || artBusy || detailsHovered || keyboardFocus || mysteryOpen || !nearby || !pageActive()) return;
+  if (!turnPending || looked || switchTimer || busy || artBusy || detailsHovered || keyboardFocus || mysteryOpen || !nearby || !pageActive()) return;
   turnPending = false;
   switchTimer = setTimeout(() => {
     switchTimer = 0;
     if (disposed || mysteryOpen) return;
-    if (!pageActive() || !nearby || detailsHovered || keyboardFocus || paused || busy || artBusy) { turnPending = true; return; }
+    if (looked || !pageActive() || !nearby || detailsHovered || keyboardFocus || paused || busy || artBusy) { turnPending = true; return; }
     void advance();
   }, 260);
 }
@@ -301,6 +301,66 @@ async function start() {
     section.querySelector('.discovery-details').setAttribute('aria-busy', 'false');
   }
 }
+// Point at a tee further down the page and the preview shows that very piece, turning (owner's request).
+// While the preview's own place is on screen it changes there; otherwise the stage slides in as a panel on the side the pointer is not on.
+// Mouse only: a finger has nothing to hover with. Chains and belts have a preview of their own beside them (site/compact-metal-previews.mjs).
+const LOOKABLE = '.gw-shirt';
+function lookAlong(wake) {
+  if (!matchMedia('(hover:hover) and (pointer:fine)').matches || saveData) return;
+  const home = mount.parentElement, dock = Object.assign(document.createElement('div'), { className: 'discovery-dock', hidden: true }), words = document.createElement('p');
+  dock.setAttribute('aria-hidden', 'true'); dock.append(words); document.body.append(dock);
+  let over = null, dwell = 0, away = 0, working = false;
+  const itemAt = card => {
+    const id = new URL(card.href || card.querySelector('a[href*="item="]')?.href || location.href, location.href).searchParams.get('item');
+    const known = id && catalog?.find(i => i.id === id || i.sourceId === id || new URL(i.href, location.href).searchParams.get('item') === id);
+    if (known) return known;
+    const piece = /\/images\/remade\/([^/.]+)\.webp/.exec(card.querySelector('img')?.src || '')?.[1]; // an archive piece, not for sale
+    return piece ? { id: 'archive-' + piece, name: '', category: 'garment', origin: 'original', renderKind: 'garment', model: 'remade:' + piece, remade: piece, priceText: '', href: '/gallery', archive: true } : null;
+  };
+  const inPlace = () => { const r = home.getBoundingClientRect(); return r.bottom > r.height * .55 && r.top < innerHeight - r.height * .45; };
+  function open(card) {
+    if (inPlace()) return close();
+    const r = card.getBoundingClientRect(); dock.classList.toggle('is-left', r.left + r.width / 2 > innerWidth / 2);
+    if (dock.hidden) { dock.prepend(mount); dock.hidden = false; void dock.offsetWidth; dock.classList.add('is-open'); stage?.resume(); }
+  }
+  function close() { if (dock.hidden) return; dock.classList.remove('is-open'); dock.hidden = true; home.prepend(mount); stage?.resume(); }
+  async function work() { // the newest piece wins; one is loaded at a time
+    if (working) return; working = true;
+    try {
+      while (looked && !disposed) {
+        if (!stage || !catalog) { wake(); await new Promise(r => setTimeout(r, 150)); if (stillOnly) break; continue; }
+        const card = over, item = card && itemAt(card); if (!item || mysteryOpen) break;
+        open(card); words.textContent = [item.name, item.priceText].filter(Boolean).join(' · ');
+        if (current?.id === item.id) break;
+        if (busy || artBusy) { await new Promise(r => setTimeout(r, 60)); continue; }
+        clearTimeout(switchTimer); switchTimer = 0; turnPending = false; smoke?.clear(); dock.classList.add('is-loading');
+        const ok = item.archive ? await showArchive(item) : await show(item);
+        dock.classList.remove('is-loading');
+        if (ok) stage.view(stage.model()?.userData.backFirst ? 'back' : 'front'); // the printed side stands still a moment, then it turns
+        if (over === card) break;
+      }
+    } finally { working = false; dock.classList.remove('is-loading'); }
+  }
+  // An archive piece has no page of its own, so it is only shown in the panel and never takes the preview's words.
+  async function showArchive(item) {
+    if (!dock.classList.contains('is-open')) return false;
+    busy = true; controls();
+    try { const ok = await stage.show(item); if (ok) current = item; return ok; } catch { return false; } finally { busy = false; controls(); }
+  }
+  function leave() {
+    clearTimeout(dwell); over = null; clearTimeout(away);
+    away = setTimeout(() => { if (over) return; looked = null; close(); nearby = heroNear; if (current?.archive && !busy) void advance(); else controls(); }, 420);
+  }
+  document.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse') return;
+    const card = event.target.closest?.(LOOKABLE); if (card === over) return;
+    if (!card) { if (over) leave(); return; }
+    over = card; clearTimeout(away); clearTimeout(dwell);
+    dwell = setTimeout(() => { if (over !== card) return; looked = card; nearby = true; void work(); }, 130);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { if (over) leave(); });
+  addEventListener('blur', () => { if (over) leave(); });
+}
 if (section && mount) {
   for (const button of document.querySelectorAll('#mystery button[data-package]')) {
     const offer = MYSTERY_PACKAGES[button.dataset.package];
@@ -331,7 +391,8 @@ if (section && mount) {
     if (!started) void start();
     else if (current && !busy && !artBusy && !next) prepareNext();
   };
-  const observer = new IntersectionObserver(entries => { nearby = entries.some(e => e.isIntersecting); maybeStart(); }, { rootMargin: '120px' }); observer.observe(section);
+  const observer = new IntersectionObserver(entries => { heroNear = entries.some(e => e.isIntersecting); nearby = heroNear || !!looked; maybeStart(); }, { rootMargin: '120px' }); observer.observe(section);
+  if (!standalone) lookAlong(maybeStart);
   document.addEventListener('btr:page-visibility', maybeStart);
   document.addEventListener('visibilitychange', maybeStart);
   section.addEventListener('focusin', event => { keyboardFocus = !!event.target.closest('.discovery-details') && event.target.matches(':focus-visible'); controls(); });
