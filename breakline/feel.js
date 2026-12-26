@@ -2,12 +2,12 @@
 // looks and sounds like, side swaps, the match's story for the end screen. The controller (pad.js), touch (touch.js),
 // death replay (replay.js), announcer (voice.js) and settings panels (settings-ui.js) sit beside it.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
-import { installPad } from './pad.js?v=10683ad11e6e';
-import { installTouch } from './touch.js?v=10683ad11e6e';
-import { installReplay } from './replay.js?v=10683ad11e6e';
-import { installVoice } from './voice.js?v=10683ad11e6e';
-import { installSettings } from './settings-ui.js?v=10683ad11e6e';
-import { installStory } from './story.js?v=10683ad11e6e';
+import { installPad } from './pad.js?v=f62f81a2cbde';
+import { installTouch } from './touch.js?v=f62f81a2cbde';
+import { installReplay } from './replay.js?v=f62f81a2cbde';
+import { installVoice } from './voice.js?v=f62f81a2cbde';
+import { installSettings } from './settings-ui.js?v=f62f81a2cbde';
+import { installStory } from './story.js?v=f62f81a2cbde';
 
 export const DEFAULTS = {
   adsSens: 1, invertY: false, aimToggle: false, keys: {}, replay: true, announcer: true,
@@ -16,7 +16,7 @@ export const DEFAULTS = {
 export const ACTIONS = [
   ['forward', 'w', 'Forward'], ['back', 's', 'Back'], ['left', 'a', 'Left'], ['right', 'd', 'Right'], ['jump', ' ', 'Jump'],
   ['crouch', 'c', 'Crouch'], ['sprint', 'shift', 'Sprint · hold breath'], ['thrust', 'q', 'Lean left (arcade: thrust)'], ['melee', 'f', 'Use · take · drop (arcade: melee)'],
-  ['grenade', 'g', 'Grenade'], ['smoke', 'x', 'Smoke grenade'], ['reload', 'r', 'Reload'], ['use', 'e', 'Lean right (arcade: use · take · drop)'], ['weapon1', '1', 'First weapon'],
+  ['grenade', 'g', 'Grenade'], ['smoke', 'x', 'Smoke grenade'], ['reload', 'r', 'Reload'], ['use', 'e', 'Pick up · lean right (arcade: use · take · drop)'], ['weapon1', '1', 'First weapon'],
   ['weapon2', '2', 'Second weapon'], ['swap', 'y', 'Switch weapon'], ['scores', 'tab', 'Scores'], ['walk', 'z', 'Walk slowly'],
 ];
 const CLICK_BUFFER = .14;
