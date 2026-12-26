@@ -103,14 +103,19 @@ html:root body#about-paper .printed-images img,html:root body#about-paper .print
 html:root body#about-paper .garment-print img{border-color:#4d5148!important}
 @media print{html:root body#about-paper .paper-sheet{background:#fff!important;color:#000!important}html #about-paper .printed-images img{filter:grayscale(1) url(#bitmap-print)!important;mix-blend-mode:multiply!important}}
 
-/* The $3 donation: a coin over its slot, in the page's one-bit ink; pointed at, it drops in. */
-#about-paper .donate{margin-top:1cqw;text-align:left}
-#about-paper .donate button{display:inline-flex;flex-direction:column;align-items:center;gap:10px;padding:8px;margin:0 0 0 -8px;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:bold 14px/1.2 'Courier Prime','Courier New',monospace;text-transform:none;letter-spacing:0}
+/* The donation: a coin over its slot, in the page's one-bit ink; pointed at, it drops in. The 3 in "Donate $3" can be typed over. */
+#about-paper .donate{margin:1cqw 0 0;width:max-content;max-width:100%;display:flex;flex-direction:column;align-items:center}
+#about-paper .donate button{border:0;border-radius:0;background:none;box-shadow:none;color:inherit;margin:0;text-transform:none;letter-spacing:0}
+#about-paper .donate-box{padding:8px 8px 4px}
 #about-paper .donate svg{display:block;width:132px;height:132px;overflow:visible}
-#about-paper .donate span{text-decoration:underline;text-underline-offset:3px}
+#about-paper .donate-line{display:flex;align-items:center;justify-content:center;font:bold 16px/1.2 'Courier Prime','Courier New',monospace}
+#about-paper .donate-line button{font:inherit;padding:12px 1ch 12px 8px;text-decoration:underline;text-underline-offset:4px}
+#about-paper .donate-line label{display:flex;align-items:center;padding:12px 8px 12px 0;cursor:text}
+#about-paper .donate-line input{width:1ch;min-width:0;min-height:0;height:auto;padding:0 0 1px;margin:0;border:0;border-bottom:1px dotted currentColor;border-radius:0;background:none;box-shadow:none;outline:0;color:inherit;font:inherit;letter-spacing:0;text-align:left}
+#about-paper .donate-line input:focus{border-bottom-style:solid}
 #about-paper .donate button:disabled{opacity:.6;cursor:default}
-#about-paper .donate p{font-size:12px;line-height:1.4;margin-top:4px}
+#about-paper .donate p{font-size:12px;line-height:1.4;text-align:center}
 #about-paper .donate p:empty{display:none}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){#about-paper .paper-sheet .donate .donate-coin{transition:transform .45s steps(6)!important}#about-paper .donate button:hover .donate-coin{transform:translate(7px,18px)}}
-@media(max-width:760px){#about-paper .donate{text-align:center;margin-top:4px}#about-paper .donate button{margin:0}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#about-paper .paper-sheet .donate .donate-coin{transition:transform .45s steps(6)!important}#about-paper .donate:has(button:hover) .donate-coin{transform:translate(7px,18px)}}
+@media(max-width:760px){#about-paper .donate{margin:4px auto 0}}
 @media print{#about-paper .donate{display:none}}

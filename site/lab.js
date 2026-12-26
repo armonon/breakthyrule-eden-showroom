@@ -256,7 +256,7 @@ async function ensure3D() {
   try {
     let shown;
     if (url === older) shown = await load();
-    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=6')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
+    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=7')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
     catch (error) { if (!older) throw error; if (three.loading === url) shown = await load(); }
     if (shown) { three.loaded = url; preloadBlanks(); }
     if (three.loading !== url) { renderThree(); return false; } // another garment was chosen meanwhile

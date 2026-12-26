@@ -71,16 +71,21 @@ export function labModeFor(item) {
   if ((mode === 'cut-sew' ? 'cut-sew' : 'canvas') !== item.construction) return null;
   return mode;
 }
+// A collection design with prices of its own (owner's choice, 26 December 2026): the FW27 long sleeve is Random $35, Blank $55,
+// Cut & Sew $120, while every other long sleeve keeps the list above. Only for that design on its own garment.
+export const DESIGN_PRICES = { 'core-longsleeve': { garment: 'longsleeve', name: 'Long sleeve', random: 3500, blank: 5500, 'cut-sew': 12000 } };
+const ownPrices = item => { const id = item?.productDesign?.id, own = typeof id === 'string' && Object.hasOwn(DESIGN_PRICES, id) ? DESIGN_PRICES[id] : null; return own && own.garment === item.garment ? own : null; };
 export function offeringFor(item) {
   const mode = labModeFor(item);
   if (!mode) return undefined;
+  const own = ownPrices(item); if (own) return { name: own.name, priceCents: own[mode] };
   const offerings = mode === 'random' ? RANDOM_OFFERINGS : OFFERINGS[item.construction];
   return Object.hasOwn(offerings, item.garment) ? offerings[item.garment] : undefined;
 }
 export function garmentPriceParts(item) {
   const offering = offeringFor(item);
   if (!offering) return null;
-  const baseCents = (RANDOM_OFFERINGS[item.garment] || OFFERINGS.canvas[item.garment]).priceCents;
+  const baseCents = ownPrices(item)?.random ?? (RANDOM_OFFERINGS[item.garment] || OFFERINGS.canvas[item.garment]).priceCents;
   return { labMode: labModeFor(item), baseCents, constructionCents: offering.priceCents - baseCents, garmentCents: offering.priceCents };
 }
 

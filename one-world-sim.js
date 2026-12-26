@@ -13,6 +13,8 @@
 //   towns    lay their own streets, each by its own habits; when one is full, some of its people walk off and found another
 //   houses   are built from designs with genes (one-world-shape.js); children differ, towns copy what they like
 //   arts     are found one after another: some thirty known ones, then ones nobody has a list of
+//   pages    with create({pages}) (one-world-pages.js) somebody now and then reads a page of an old book, and their town
+//            builds what it tells of; neighbours may copy a house they like, and its children drift like any other design
 //   people   a few in each town are known by name: they invent, lead, grow old, and leave children with half their taste
 (function(root){
  const G=root.OneWorldShape,{clamp,mix}=G,VERSION=1,DAY=144,YEAR=DAY*60,CELL=32,REGION=128;
@@ -34,7 +36,7 @@
  const A1=['Am','Bel','Cor','Da','El','Fen','Gal','Ha','Is','Jo','Ka','Lu','Mar','Na','Or','Pa','Qui','Ro','Sa','Ta','Ul','Ve','Wil','Ya','Zo','Im','Ne','Ti','Ra','Mi'],A2=['a','an','ara','el','en','eth','ia','ila','in','io','ira','is','o','ola','on','or','us','una','ya','em','ett','une','ien','os'];
  const T1=['Ash','Bright','Cold','Deep','Early','Far','Green','High','Iron','Kind','Lantern','Long','Low','Many','New','Old','Open','Quiet','Red','River','Salt','Second','Slow','Stone','Sun','Tall','Three','White','Wide','Wind'],T2=['bank','bridge','brook','court','dale','doors','ferry','field','fires','ford','gate','grove','harbour','hearth','hill','hollow','landing','market','meadow','mills','rest','ridge','roofs','steps','stones','wells','wharf','yard'];
 
- function create({seed=1,names=[],saved=null}={}){
+ function create({seed=1,names=[],saved=null,pages=null}={}){
   const S=saved&&saved.v===VERSION?JSON.parse(JSON.stringify(saved)):{v:VERSION,seed,rng:(seed*2654435761)>>>0||7,beat:0,id:1,cities:[],roads:[],b:[],d:[],people:[],works:[],arts:{},found:[],know:0,dreams:{},news:[],story:[],stats:{built:0,raised:0,lost:0,dead:0},nextWork:Math.round(YEAR*.12),wish:null};
   const L=G.land(S.seed),rnd=()=>{let a=S.rng=(S.rng+0x6D2B79F5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
   const pick=a=>a[Math.floor(rnd()*a.length)],dist=(a,b,c,d)=>Math.hypot(a-c,b-d),cap=s=>s[0].toUpperCase()+s.slice(1),year=(b=S.beat)=>Math.floor(b/YEAR)+1;
@@ -117,10 +119,11 @@
   const taste=c=>{const f=folk(c),m=byP.get(c.mayor),t={};for(const k of TASTES)t[k]=(f.reduce((s,p)=>s+p.t[k],0)/(f.length||1))*.6+(m?m.t[k]*.6:0);return t;};
   function keep(d){d.i=++S.id;S.d.push(d);byD.set(d.i,d);return d;}
   function design(c,use){const mine=(c.cat[use]||[]).map(i=>byD.get(i)).filter(Boolean),t=taste(c);let from=null,d=null,how='';
-   if(mine.length&&rnd()<.8)return wpick(mine,q=>Math.exp(suits(q,t)))||mine[0];
+   const fond=q=>Math.exp(suits(q,t))*(q.pg||q.pr?2.6:1);// what came from a page is new to them, and they try it
+   if(mine.length&&rnd()<.8)return wpick(mine,fond)||mine[0];
    if(S.cities.length>1&&rnd()<.4){// somebody saw it on the road
     const o=wpick(S.cities.filter(q=>q!==c&&!q.dead&&q.cat[use]?.length),q=>1/(200+dist(q.x,q.z,c.x,c.z)));if(o){const q=byD.get(pick(o.cat[use]));if(q&&!mine.includes(q)&&suits(q,t)>(mine[0]?suits(mine[0],t):-1)-.3){d=q;how='copied';if(rnd()<.25)tell(`${c.n} is building ${plural(use)} the way they do in ${o.n}.`,c.x,c.z,0,'copy');}}}
-   if(!d){from=mine.length?wpick(mine,q=>Math.exp(suits(q,t))):null;if(!from&&c.cat.home)from=byD.get(pick(c.cat.home));const make=()=>from?G.mutate({...from,use},rnd,S.arts):G.first(rnd,use);
+   if(!d){from=mine.length?wpick(mine,fond):null;if(!from&&c.cat.home)from=byD.get(pick(c.cat.home));const make=()=>{const k=from?G.mutate({...from,use},rnd,S.arts):G.first(rnd,use);if(k.pg){k.pr=k.pg;delete k.pg;delete k.told;}return k;};// a child of a page is the town's own, and remembers the page
     const kids=[make(),make(),make(),make()],who=wpick(folk(c).filter(p=>age(p)>15),p=>1+(p.job==='builder'||p.job==='mason'||p.job==='carpenter'?2:0)+p.made*.05),tt=who?who.t:t;d=kids.sort((a,b)=>suits(b,tt)-suits(a,tt))[0];
     d.by=who?.n||'';d.o=c.i;d.t=S.beat;d.from=from?.i||0;keep(d);if(who)who.made++;
     if(who&&rnd()<.3)tell(`${who.n} of ${c.n} has thought of a new kind of ${USES[use].name}: ${look(d)}.`,c.x,c.z,0,'design');}
@@ -140,22 +143,23 @@
    if(best==='home'&&(c.count.field||0)<Math.min(26,c.pop/9)&&rnd()<.4)best='field';return best;}
   // a crowded town pulls down what is small near the middle, and builds higher there
   function higher(c){const use='home';const old=S.b.length?near(cells,c.x+(rnd()+rnd()-1)*Math.sqrt(c.pop)*2.4,c.z+(rnd()+rnd()-1)*Math.sqrt(c.pop)*2.4,20).filter(b=>b.c===c.i&&b.st===0&&!b.wk&&b.u!=='field'&&b.u!=='garden'&&b.e<S.beat-YEAR*.7):[];
-    const b=old.sort((p,q)=>p.f-q.f)[0];if(b){const f=floors(c,b.x,b.z,b.u);if(f>b.f+1){const d=design(c,b.u);
+    const b=old.sort((p,q)=>p.f-q.f)[0];if(b){const f=floors(c,b.x,b.z,b.u);if(f>b.f+1){const d=design(c,b.u);if(d.pg)return null;// what a page tells of is built as it says, or not at all
      // a tall house wants a wide foot, and takes the plots of low ones beside it for that
      let to=null;for(const k of f>5?[2.1,1.7,1.35]:[1.25]){const o={x:b.x,z:b.z,y:b.y,u:b.u,w:Math.round(Math.min(30,b.w*k)*10)/10,d:Math.round(Math.min(28,b.d*k)*10)/10},under=room(o,.7,b,Math.floor(f/2.5));if(under&&under.length<7){for(const q of under)dropB(q);to=o;break;}}
      const F=Math.min(f,slim(to||b,d));if(F>b.f+1||to){b.o=(b.o||[]).concat([[b.g,b.f,b.b,b.w,b.d]]);if(b.o.length>3)b.o.splice(1,1);// the first is never forgotten
      c.beds-=bedsIn(b);if(to){b.w=to.w;b.d=to.d;}b.g=d.i;b.f=Math.max(1,F);b.b=S.beat;b.e=S.beat+span(b,d);b.in=0;making.add(b);b.p=builder(c);S.stats.raised++;change(b);if(b.f>S.top){S.top=b.f;tell(`${c.n} is raising the tallest ${USES[b.u].name} anyone has seen: ${b.f} floors.`,b.x,b.z,1,'high');}return b;}}}return null;}
   function build(c){const use=wants(c);
    if(c.pop>150&&rnd()<clamp(.1+c.pop/9000,0,.5)){const b=higher(c);if(b)return b;}
-   const U=USES[use],open=use==='field'||use==='garden',d=open?null:design(c,use),grow=1+clamp((floorsMost()-7)/18)*.8*rnd(),F=d&&G.footprint(d,U.size*grow),w=use==='field'?13+rnd()*7:use==='garden'?14+rnd()*10:clamp(F.w,4,34),dd=use==='field'?15+rnd()*9:use==='garden'?14+rnd()*10:clamp(F.d,4,30);
+   const U=USES[use],open=use==='field'||use==='garden',d=open?null:design(c,use),page=d&&d.pg,grow=1+clamp((floorsMost()-7)/18)*.8*rnd(),F=d&&G.footprint(d,U.size*grow),w=use==='field'?13+rnd()*7:use==='garden'?14+rnd()*10:page?d.w:clamp(F.w,4,34),dd=use==='field'?15+rnd()*9:use==='garden'?14+rnd()*10:page?d.d:clamp(F.d,4,30);
    for(let k=0;k<26&&c.lots.length;k++){
     let l=null,ls=1e9;for(let q=0;q<5;q++){const o=pick(c.lots),s=dist(o[0],o[1],c.x,c.z)*(use==='field'?-1:1)*(.7+rnd()*.6);if(s<ls){ls=s;l=o;}}
     const e=l[3],nx=-l[6]*e,nz=l[5]*e,back=2.9+dd/2,o={x:Math.round((l[0]+nx*back)*10)/10,z:Math.round((l[1]+nz*back)*10)/10,w:Math.round(w*10)/10,d:Math.round(dd*10)/10,y:Math.round(Math.atan2(-nx,-nz)*1000)/1000,u:use};
     if(dist(o.x,o.z,c.x,c.z)<5+Math.hypot(o.w,o.d)/2)continue;// the first fire keeps its place
-    const under=room(o,open?.3:.8);if(!under){if(++l[4]>(open?6:2))c.lots.splice(c.lots.indexOf(l),1);continue;}
+    const under=page&&!level(o)?null:room(o,open?.3:.8);if(!under){if(++l[4]>(open?6:2))c.lots.splice(c.lots.indexOf(l),1);continue;}
     c.lots.splice(c.lots.indexOf(l),1);
     for(const f of under)dropB(f);
-    return raise(c,o,d,open?1:Math.min(floors(c,o.x,o.z,use),slim(o,d)));}
+    if(page&&!d.told){d.told=1;tell(`${c.n} is building a second house the way page ${shelf?.get(d.pg)?.page||''} tells it: ${shelf?.get(d.pg)?.what||'a house'}.`,o.x,o.z,1,'page');}
+    return raise(c,o,d,open||page?1:Math.min(floors(c,o.x,o.z,use),slim(o,d)));}
    return null;}
   const span=(b,d)=>Math.round(clamp((14+b.w*b.d*b.f*.085*(d?.turret?1.2:1))/(S.arts.wheel?1.15:1),14,420)*(.8+rnd()*.4));
   function builder(c){const p=wpick(folk(c).filter(q=>age(q)>14),q=>q.job==='builder'?3:1);return p?p.n:'';}
@@ -174,6 +178,21 @@
    if(!mind){const how=pick(HOWS);W.name=`The ${cap(how)} ${pick(['Stair','House','Gate','Crown','Lantern','Hall','Ring','Garden','Tower','Table','Bell','Steps'])}`;W.what=w.what;W.why=w.why;}
    const o=site(c,W.r+1);if(!o)return;const k={i:++S.id,n:W.name,what:W.what||w.what,why:W.why||w.why,by:p?.n||'',c:c.i,t:S.beat,parts:W.parts,h:W.h,mind};S.works.push(k);byW.set(k.i,k);c.works++;if(p)p.made+=3;
    raise(c,o,null,1,{wk:k.i,u:'work',e:S.beat+Math.round(clamp(W.parts.length*9+W.h*5,160,1100))});tell(`${c.n} has begun ${W.name}${p?`, imagined by ${p.n}`:''}: ${k.what.replace(/[.!?]+$/,'')}.`,o.x,o.z,2,'work');}
+
+  // ---------------------------------------------------------------- pages: somebody reads how others built, and the town tries it
+  const shelf=pages?new Map(pages.map(p=>[p.id,p])):null;
+  // a page building keeps its size, so the ground must suit it: near enough flat, and dry, all the way across
+  function level(o){let lo=1e9,hi=-1e9;const n=Math.max(2,Math.ceil(Math.max(o.w,o.d)/7)),c=Math.cos(o.y),s=Math.sin(o.y);for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const a=(i/n-.5)*o.w,b=(j/n-.5)*o.d,h=L.height(o.x+a*c+b*s,o.z-a*s+b*c);lo=Math.min(lo,h);hi=Math.max(hi,h);}return lo>1&&hi-lo<1.3+Math.max(o.w,o.d)*.025;}
+  function pageSite(c,P){for(let k=0;k<260;k++){let x,z,y;const l=k<150&&c.lots.length?pick(c.lots):null;
+    if(l){const nx=-l[6]*l[3],nz=l[5]*l[3],back=3.2+P.d/2;x=l[0]+nx*back;z=l[1]+nz*back;y=Math.atan2(-nx,-nz);}else{const a=rnd()*6.283,q=16+Math.max(P.w,P.d)*.6+rnd()*(24+Math.sqrt(c.pop)*3.4+k*.35);x=c.x+Math.cos(a)*q;z=c.z+Math.sin(a)*q;y=Math.atan2(c.x-x,c.z-z);}
+    const o={x:Math.round(x*10)/10,z:Math.round(z*10)/10,y:Math.round(y*1000)/1000,w:P.w,d:P.d,u:'work'};if(dist(o.x,o.z,c.x,c.z)<6+Math.hypot(o.w,o.d)/2||!level(o))continue;const under=room(o,1);if(under){for(const f of under)dropB(f);return o;}}return null;}
+  function reading(){const R=S.read||(S.read={next:S.beat+30,done:[]});if(S.beat<R.next)return;R.next=S.beat+Math.round(YEAR*(.09+rnd()*.09));
+   for(let t=0;t<4;t++){const c=wpick(S.cities.filter(q=>!q.dead&&q.pop>=20),q=>Math.sqrt(q.pop)/(1+(q.read||0)*.5));if(!c)return;const P=wpick(pages.filter(p=>!R.done.includes(p.id)&&p.pop<=c.pop&&p.needs.every(a=>S.arts[a])),()=>1);if(!P)continue;const o=pageSite(c,P);if(!o)continue;
+    const p=wpick(folk(c).filter(q=>age(q)>11),q=>1+(q.job==='teacher'||q.job==='stargazer'?3:0));R.done.push(P.id);c.read=(c.read||0)+1;if(p)p.made++;
+    const k={i:++S.id,n:P.name,what:P.what,why:`from page ${P.page} of “${P.title}”`,by:p?.n||'',c:c.i,t:S.beat,pg:P.id,h:P.h,mind:false};S.works.push(k);byW.set(k.i,k);
+    raise(c,o,null,1,{wk:k.i,u:'work',e:S.beat+Math.round(clamp(40+o.w*o.d*.7+P.h*9,60,900))});tell(`${p?`${p.n} of ${c.n} has read`:`In ${c.n} somebody has read`} page ${P.page} of “${P.title}”, and the town is building what it tells of: ${P.what}.`,o.x,o.z,2,'page');return;}}
+  // a house from a page that is standing can be walked round, and so copied
+  function learn(k,c){const P=shelf?.get(k.pg);if(!P?.genes||!c)return;const d=keep({...JSON.parse(JSON.stringify(P.genes)),pg:P.id,by:k.by,o:c.i,t:S.beat,from:0}),a=c.cat.home||(c.cat.home=[]),t=taste(c);if(a.length>8){const w=a.map(i=>byD.get(i)).filter(Boolean).sort((p,q)=>suits(p,t)-suits(q,t))[0];if(w)a.splice(a.indexOf(w.i),1);}a.push(d.i);}
 
   // ---------------------------------------------------------------- setting out: a road over the hills to somewhere better
   function way(x0,z0,x1,z1){const q=22,key=(i,j)=>i+','+j,si=Math.round(x0/q),sj=Math.round(z0/q),ti=Math.round(x1/q),tj=Math.round(z1/q),G0=new Map([[key(si,sj),0]]),from=new Map(),done=new Set(),open=[[0,si,sj]];let n=0;
@@ -223,11 +242,12 @@
    if(rnd()<hands()/360){const c0=wpick(S.cities,q=>q.dead?0:Math.pow(q.pop+30,.6)*(1.15+q.luck)*(q.t>S.beat-YEAR*.5?1.7:1));if(c0){for(let k=0,c=c0;k<3&&c;k++,c=wpick(S.cities,q=>q.dead?0:Math.pow(q.pop+30,.6))){if(c.lots.length<16+Math.sqrt(c.pop)*1.2||rnd()<.05)extend(c);if(build(c)||extend(c)&&build(c)||higher(c)||higher(c))break;}}}
    finish();
    S.know+=.12+Math.log10(1+people())*.2*(S.arts.press?1.25:1);if(S.beat%6===0)find();
+   if(pages)reading();
    if(!S.wish&&S.beat>=S.nextWork)newWish();else if(S.wish&&(S.dreams[S.wish.i]||S.beat>S.wish.by))realise();
    if(S.beat%DAY===0)daily();}
   // houses that are done take people in
   function finish(){for(const b of making){if(b.st){making.delete(b);continue;}if(b.e>S.beat)continue;making.delete(b);b.in=1;const c=byC.get(b.c);if(c)c.beds+=bedsIn(b);
-   if(b.wk){const k=byW.get(b.wk);tell(`${k.n} is finished in ${c.n}. It was built ${k.why.replace(/[.!?]+$/,'')}.`,b.x,b.z,2,'work');}change(b);}}
+   if(b.wk){const k=byW.get(b.wk);tell(`${k.n} is finished in ${c.n}. It was built ${k.why.replace(/[.!?]+$/,'')}.`,b.x,b.z,2,'work');if(k.pg)learn(k,c);}change(b);}}
 
   if(!saved||saved.v!==VERSION){const c=town(0,0,null,'Firstfire'),list=names.map(n=>G.words(n,16)).filter(Boolean).slice(0,9);c.pop=Math.max(7,list.length);S.top=3;S.lastDead='';for(let k=0;k<c.pop;k++)person(c,{name:list[k]});c.mayor=S.people[0].i;c.chosen=0;tell(`${S.people.slice(0,3).map(p=>p.n).join(', ')} and ${c.pop-3} others stop walking, and light a fire.`,0,0,2,'town');for(let k=0;k<5;k++)extend(c);}
 
@@ -238,7 +258,7 @@
    const act=[...making].sort((a,b)=>(b.wk?1e9:0)+b.b-(a.wk?1e9:0)-a.b).slice(0,24).map(b=>[b.i,b.x,b.z,b.u,b.c,b.b,b.e,b.wk?byW.get(b.wk).n:'',b.p]);
    const reg=[];for(const [k,r] of regions)if(r.v>since&&(r.b.size||r.r.length))reg.push([k,r.v,r.b.size]);
    return {seed:S.seed,beat:S.beat,year:year(),people:people(),built:S.stats.built,standing:S.b.length,cities:c,making:act,news:S.news.slice(-40),regions:reg,arts:S.found.length,last:S.found[S.found.length-1]||null,wish:S.wish?{what:S.wish.what,why:S.wish.why,by:byP.get(S.wish.p)?.n,c:S.wish.c}:null};}
-  const story=()=>({story:S.story,arts:S.found,works:S.works.map(w=>({i:w.i,n:w.n,what:w.what,why:w.why,by:w.by,c:w.c,t:w.t,h:w.h,mind:w.mind,...(q=>q?{x:q.x,z:q.z}:{})(S.b.find(b=>b.wk===w.i))})),people:S.people.map(p=>({n:p.n,c:p.c,age:age(p),job:p.job,made:p.made,kin:p.kin,lead:byC.get(p.c)?.mayor===p.i,likes:likes(p)}))});
+  const story=()=>({story:S.story,arts:S.found,works:S.works.map(w=>({i:w.i,n:w.n,what:w.what,why:w.why,by:w.by,c:w.c,t:w.t,h:w.h,mind:w.mind,...(w.pg?{pg:w.pg}:{}),...(q=>q?{x:q.x,z:q.z}:{})(S.b.find(b=>b.wk===w.i))})),people:S.people.map(p=>({n:p.n,c:p.c,age:age(p),job:p.job,made:p.made,kin:p.kin,lead:byC.get(p.c)?.mayor===p.i,likes:likes(p)}))});
   function wish(){const w=S.wish;if(!w||S.dreams[w.i])return null;const c=byC.get(w.c),p=byP.get(w.p);if(!c||!p)return null;return {id:w.i,town:c.n,people:Math.round(c.pop),by:p.n,job:p.job,likes:likes(p),what:w.what,why:w.why,limit:w.limit,year:year(),arts:S.found.slice(-6).map(a=>a.n),style:c.cat.home?.length?look(byD.get(c.cat.home[c.cat.home.length-1])):'',others:S.works.slice(-6).map(q=>q.n)};}
   const give=(id,raw)=>{if(S.wish?.i!==id||!G.work(raw,S.wish.limit))return false;S.dreams[id]=raw;return true;};
   // Carry on from create({saved}) after saving (the worker does): then a world that is woken from this save and lives the same

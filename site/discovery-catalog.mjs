@@ -69,11 +69,11 @@ export async function buildDiscoveryCatalog({
     }));
   }
   for (const item of scope.BTR_CORE || []) {
-    const garment = item.id.replace(/^core-/, ''), low = (labCatalog?.RANDOM_OFFERINGS?.[garment] || labCatalog?.OFFERINGS?.canvas?.[garment])?.priceCents + (garment === 'tee' ? 1000 : 0), high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
+    const garment = item.id.replace(/^core-/, ''), priced = garment === 'thermal' ? 'longsleeve' : garment, own = labCatalog?.DESIGN_PRICES?.[item.id], low = own ? own.random : garment === 'thermal' ? labCatalog?.OFFERINGS?.['cut-sew']?.longsleeve?.priceCents : (labCatalog?.RANDOM_OFFERINGS?.[priced] || labCatalog?.OFFERINGS?.canvas?.[priced])?.priceCents + (garment === 'tee' ? 1000 : 0), high = own ? own['cut-sew'] : labCatalog?.OFFERINGS?.['cut-sew']?.[priced]?.priceCents, graphic = FW27_FIRST[garment];
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
     // site/discovery-hero.mjs puts another FW27 graphic on the front each time one comes round.
     items.push(base(item, 'core', 'core', {
-      name: item.title, garment, priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
+      name: item.title, garment, priceRangeCents, priceText: priceRangeCents ? low === high ? money(low) : money(low) + '–' + money(high) : 'Design preview',
       href: '/product?item=' + encodeURIComponent(item.id) + '&art=' + graphic, model: `fw27:${garment}:${graphic}`, poster: `/core-collection/posters/fw27-${garment}.webp`
     }));
   }

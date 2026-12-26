@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=f62f81a2cbde';
-import { createFigure as boxFigure } from './fighters.js?v=f62f81a2cbde';
-import { createLooks } from './looks.js?v=f62f81a2cbde';
+import { TEAM, floorAt } from './arena.js?v=3df16067c7e1';
+import { createFigure as boxFigure } from './fighters.js?v=3df16067c7e1';
+import { createLooks } from './looks.js?v=3df16067c7e1';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -540,7 +540,7 @@ export function install(ctx) {
       // The player's own body is only drawn when thrown from the bay (or dead, above): nothing to pose otherwise.
       if (f === ctx.game.me && !f.launch && !f.ownLegs && !st.double) return;
       // Events are caught every frame even when the pose is not.
-      if (f.firedAt !== st.fired) { if (f.firedAt > st.fired) st.kick = 1; st.fired = f.firedAt; }
+      if (f.firedAt !== st.fired) { if (f.firedAt > st.fired) { st.kick = 1; st.kickSide = -(st.kickSide || 1); } st.fired = f.firedAt; }
       const sw = o.swing || 0; if (sw > st.swing + .2) { if (sw > .8) st.strike = 1; else st.throwing = 1; } st.swing = sw;
       st.wait += dt;
       const yaw = root.rotation.y, every = interval();
@@ -645,6 +645,14 @@ export function install(ctx) {
       if (!mk && !st.double) { const R_ = ctx.rules?.() || {}, frac = R_.health ? Math.max(0, f.health / R_.health) : 1, want = f.alive === false ? 0 : Math.max(0, Math.min(1, (.55 - frac) / .4));
         st.wound = (st.wound || 0) + (want - (st.wound || 0)) * Math.min(1, step * 3);
         if (st.wound > .02) { const w = st.wound, br2 = Math.sin(st.t * (4.2 + 2 * w)) * .035 * w; tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, .27 * w + br2); worldTurn(joints.neck, tmp.f, .2 * w - br2 * .6); tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, Math.sin(st.t * 1.3) * .03 * w); } }
+      // ---- tilt: a lean (Q/E) takes the trunk and head out to the side over planted feet, as far as the game's own head
+      // goes; a strafe at pace banks into the way it runs. Everybody sees it, online too.
+      { const off = -((f.lx || 0) * cosY - (f.lz || 0) * sinY), wantL = mk || air || f.down > 0 ? 0 : Math.max(-1, Math.min(1, off / .3));
+        const vs = -(vx * cosY - vz * sinY), wantB = mk || air || slide || f.down > 0 ? 0 : Math.max(-1, Math.min(1, vs / 5.5)) * .32;
+        st.lean = (st.lean || 0) + (wantL - (st.lean || 0)) * Math.min(1, step * 14); st.bank = (st.bank || 0) + (wantB - (st.bank || 0)) * Math.min(1, step * 7);
+        const ln = st.lean + st.bank;
+        if (Math.abs(ln) > .01) { tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, ln * .4); if (joints.spine) worldTurn(joints.spine, tmp.f, ln * .16); worldTurn(joints.neck, tmp.f, -ln * .3);
+          if (Math.abs(st.lean) > .01) { const out = st.lean > 0 ? joints.thighR : joints.thighL, kn = st.lean > 0 ? joints.shinR : joints.shinL; tmp.f.set(cosY, 0, -sinY); worldTurn(out, tmp.f, -.16 * Math.abs(st.lean)); worldTurn(kn, tmp.f, .3 * Math.abs(st.lean)); } } }
       const planted = () => { if (plant > .01) { joints.wrL.getWorldPosition(P1).lerp(st.plantAt, plant); reach(joints.upL, joints.loL, joints.wrL, P1, P2.set(cosY * .8 - sinY * .3, .2, -sinY * .8 - cosY * .3)); } };
 
       const wrap = held();
@@ -657,6 +665,11 @@ export function install(ctx) {
       // Shooter's stance: the chest turns the left shoulder forward (and whips round with a butt strike), the head stays
       // on the target.
       const turn = (pistol ? -.08 : -.34) - strike * .75;
+      // The gun as the rules have it: up at the eye on the sights, down after a sprint or a draw, kicking by its weight.
+      const ads = Math.max(0, Math.min(1, f.ads ?? (f.scoped ? 1 : 0))), rec = Math.max(.6, Math.min(2.2, (ctx.WEAPONS?.[st.gun]?.rec || 2) / 2));
+      st.ads = (st.ads || 0) + (ads - (st.ads || 0)) * Math.min(1, step * 16);
+      if (st.kick > .02) { tmp.f.set(cosY, 0, -sinY); worldTurn(joints.spine, tmp.f, -st.kick * .045 * rec); }   // the shoulder takes it
+      if (st.ads > .02 && !pistol) { tmp.f.set(sinY, 0, cosY); worldTurn(joints.neck, tmp.f, st.ads * .11); }   // cheek to the stock
       person.root.updateMatrixWorld(true);
       tmp.qy.setFromAxisAngle(UP, turn);
       joints.spine.quaternion.premultiply(tmp.qy); joints.neck.quaternion.premultiply(tmp.q1.copy(tmp.qy).invert());
@@ -664,8 +677,9 @@ export function install(ctx) {
       // The gun: held off the right shoulder where it is now (so it comes down with a crouch), pointing where they look.
       // Offsets: in from the shoulder, down, forward; lowered and tucked at a sprint.
       const lx = cosY, lz = -sinY;                        // the character's left
-      const low = Math.min(1, Math.max(0, (speed - 5.8) / 1.2)), inward = pistol ? .14 : .08;
-      const down_ = (pistol ? -.1 : -.17) - low * .14, ahead = (pistol ? .4 : .24) - low * .05;
+      const low = Math.max(Math.min(1, Math.max(0, (speed - 5.8) / 1.2)), 1 - Math.max(0, Math.min(1, f.raise ?? 1))), up = st.ads * (1 - low), inward = (pistol ? .14 : .08) + up * .05;
+      const run = low * Math.min(1, speed / 5), ph = st.t * 10.5;
+      const down_ = (pistol ? -.1 : -.17) - low * .17 - (1 - up) * (1 - low) * .03 + up * (pistol ? .15 : .12) + Math.sin(ph) * .03 * run, ahead = (pistol ? .4 : .24) - low * .06 + up * .03;
       const fwdY = down_ * Math.cos(pitch) + ahead * Math.sin(pitch), fwdZ = ahead * Math.cos(pitch) - down_ * Math.sin(pitch);
       joints.upR.getWorldPosition(tmp.d);
       tmp.d.x += lx * inward + sinY * fwdZ; tmp.d.y += fwdY; tmp.d.z += lz * inward + cosY * fwdZ;
@@ -674,9 +688,13 @@ export function install(ctx) {
       reach(joints.upR, joints.loR, joints.wrR, tmp.d, tmp.c.copy(tmp.end));
       joints.wrR.getWorldPosition(tmp.d); wrap.position.copy(root.worldToLocal(tmp.e.copy(tmp.d)));   // where the hand really got to
       wrap.lookAt(tmp.aim); wrap.rotateY(Math.PI);
+      if (low > .01) { wrap.rotateX(-low * (pistol ? .55 : .8)); wrap.rotateY(low * (pistol ? 0 : .3)); wrap.rotateZ(Math.sin(ph * .5) * .1 * run); }   // down and across the body, rocking with the stride
+      { const bob = Math.min(1, speed / 4) * (1 - low), still = 1 - up * .7, fl = Math.min(1, f.flinch || 0);
+        wrap.rotateX(Math.sin(st.t * 1.9 + seat) * .009 * still + Math.sin(st.t * 8.4) * .014 * bob * still); wrap.rotateY(Math.sin(st.t * 1.3 + seat * 2) * .009 * still + Math.cos(st.t * 4.2) * .016 * bob * still);
+        wrap.rotateZ(-(st.lean || 0) * .22 - (st.bank || 0) * .3 + Math.sin(st.t * 33) * .05 * fl); }
       if (st.reload > .01) { wrap.rotateX(-.55 * st.reload); wrap.rotateZ(.5 * st.reload); }
       if (strike > 0) { wrap.rotateY(strike * 1.2); wrap.translateZ(-.16 * strike); }
-      wrap.translateZ(st.kick * .05); wrap.rotateX(st.kick * .07);
+      wrap.translateZ(st.kick * .05 * rec); wrap.rotateX(st.kick * .085 * rec); wrap.rotateY(st.kick * .03 * rec * (st.kickSide || 1));
       wrap.visible = true; wrap.updateMatrixWorld(true);
       // The right hand round the grip: fingers along the barrel, thumb side up.
       wrap.getWorldQuaternion(tmp.qy);
