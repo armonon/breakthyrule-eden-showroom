@@ -1,17 +1,18 @@
+/* Black and white and a fifth of its first size (owner's request). */
 /* The site's cursor: a bullseye (site/bullseye.js). The centre is the browser's own cursor drawn as a picture, so it is always exactly where
    the mouse is; the rings around it are drawn by the script and follow a moment behind. */
-html.has-bullseye,html.has-bullseye *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23fff' stroke='%23120d0a' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='12' r='3.4' fill='%23d4141c'/%3E%3C/svg%3E") 12 12,auto!important}
-html.has-bullseye :is(a[href],button,summary,select,label,[role=button],[role=tab],input:is([type=button],[type=submit],[type=checkbox],[type=radio],[type=range],[type=color],[type=file])),html.has-bullseye :is(a[href],button,summary,label,[role=button],[role=tab]) *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23d4141c' stroke='%23fff' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23fff'/%3E%3C/svg%3E") 12 12,pointer!important}
+html.has-bullseye,html.has-bullseye *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23fff' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E") 12 12,auto!important}
+html.has-bullseye :is(a[href],button,summary,select,label,[role=button],[role=tab],input:is([type=button],[type=submit],[type=checkbox],[type=radio],[type=range],[type=color],[type=file])),html.has-bullseye :is(a[href],button,summary,label,[role=button],[role=tab]) *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23000' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") 12 12,pointer!important}
 /* Where the shape of the cursor says something the bullseye can't, it stays: writing, disabled buttons, and the drawing tools. */
 html.has-bullseye :is(textarea,[contenteditable=true],input:not([type=button],[type=submit],[type=checkbox],[type=radio],[type=range],[type=color],[type=file])){cursor:text!important}
 html.has-bullseye :is(button,input,select):disabled{cursor:not-allowed!important}
 .bullseye{position:fixed;left:0;top:0;width:0;height:0;z-index:2147483646;pointer-events:none;opacity:0;transition:opacity .18s;contain:layout style}
 .bullseye.is-on{opacity:1}
-.bullseye i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;box-sizing:border-box;border-radius:50%;border:2.5px solid #d4141c;box-shadow:0 0 0 1px #fff9,inset 0 0 0 1px #fff9;transition:scale .22s cubic-bezier(.2,.9,.3,1.5),border-color .2s}
-.bullseye i+i{left:-30px;top:-30px;width:60px;height:60px;border-width:1.5px;border-color:#f4ecdc;box-shadow:0 0 0 1px #120d0a88,inset 0 0 0 1px #120d0a55;opacity:.75;scale:.7}
+.bullseye i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;box-sizing:border-box;border-radius:50%;border:1px solid #000;box-shadow:0 0 0 1px #fff;transition:scale .22s cubic-bezier(.2,.9,.3,1.5),border-color .2s}
+.bullseye i+i{left:-6px;top:-6px;width:12px;height:12px;border-width:1px;border-color:#fff;box-shadow:0 0 0 1px #000;opacity:.85;scale:.7}
 /* four marks, as on a sight, that turn in when there is something to press */
-.bullseye b{position:absolute;left:-30px;top:-30px;width:60px;height:60px;scale:.6;rotate:0deg;opacity:0;transition:scale .26s cubic-bezier(.2,.9,.3,1.5),rotate .4s,opacity .15s;background:conic-gradient(#d4141c 0 0) 50% 0/2.5px 11px no-repeat,conic-gradient(#d4141c 0 0) 50% 100%/2.5px 11px no-repeat,conic-gradient(#d4141c 0 0) 0 50%/11px 2.5px no-repeat,conic-gradient(#d4141c 0 0) 100% 50%/11px 2.5px no-repeat;filter:drop-shadow(0 0 .6px #fff)}
+.bullseye b{position:absolute;left:-7px;top:-7px;width:14px;height:14px;scale:.6;rotate:0deg;opacity:0;transition:scale .26s cubic-bezier(.2,.9,.3,1.5),rotate .4s,opacity .15s;background:conic-gradient(#000 0 0) 50% 0/1px 3px no-repeat,conic-gradient(#000 0 0) 50% 100%/1px 3px no-repeat,conic-gradient(#000 0 0) 0 50%/3px 1px no-repeat,conic-gradient(#000 0 0) 100% 50%/3px 1px no-repeat;filter:drop-shadow(0 0 .5px #fff) drop-shadow(0 0 .5px #fff)}
 .bullseye.is-hot i{scale:.72}.bullseye.is-hot i+i{scale:.92}.bullseye.is-hot b{opacity:1;scale:1;rotate:90deg}
 .bullseye.is-turn i{scale:1.15 .62}.bullseye.is-turn i+i{scale:.9}
 .bullseye.is-down i{scale:.45}.bullseye.is-down i+i{scale:.55}
-.bullseye u{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:2px solid #d4141c;opacity:0}
+.bullseye u{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:1px solid #000;box-shadow:0 0 0 1px #fff;opacity:0}

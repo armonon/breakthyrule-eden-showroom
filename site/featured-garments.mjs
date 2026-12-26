@@ -109,10 +109,13 @@ function mount() {
         if(!alive)return;
         const bounds=new T.Box3().setFromObject(material.model),size=bounds.getSize(new T.Vector3());
         const centered=new T.Group();centered.add(material.model);material.model.position.sub(bounds.getCenter(new T.Vector3()));
-        const model=new T.Group();model.add(centered);model.scale.setScalar(Math.min(2.05/size.y,1.78/Math.max(size.x,size.z)));
-        models.set(kind,{model,material});
+        const model=new T.Group();model.add(centered);
+        models.set(kind,{model,material,fit:Math.min(2.05/size.y,1.78/Math.max(size.x,size.z))});
         cards[i].to.set(first[i].color);cards[i].from.copy(cards[i].to);wear(cards[i],first[i].art);
       }
+      // One scale for all three (the widest sets it), so the tee is the same size as the hoodie and the crewneck
+      // beside it; each fitted to its own frame, the tee came out a third larger.
+      const scale=Math.min(...[...models.values()].map(entry=>entry.fit));for(const entry of models.values())entry.model.scale.setScalar(scale);
       ready=true;publish();draw(0);
       cards.forEach(card=>card.host.classList.add('core-model-ready'));
       prepareNext();request();
@@ -123,7 +126,9 @@ function mount() {
     frame=0;if(!active()||!ready){last=0;return;}
     if(last&&time-last<32){request();return;}
     const dt=Math.min((time-(last||time))/1000,.08);last=time;
-    if(!reduced.matches&&!held){
+    if(!reduced.matches){
+      // A card under the pointer (or holding the keyboard) turns 60% slower; let go, it catches the others up.
+      for(const card of cards){const slow=hovered.has(card.article)||focused.has(card.article);card.lag=slow?(card.lag||0)+dt*TAU/TURN_SECONDS*.6:Math.max(0,(card.lag||0)-dt*TAU/TURN_SECONDS*.5);}
       angle+=dt*TAU/TURN_SECONDS;blend=Math.min(1,blend+dt/TRANSITION_SECONDS);
       if(angle>=TAU){if(commitLook())angle-=TAU;else angle=TAU;}
     }
@@ -132,12 +137,12 @@ function mount() {
       const entry=models.get(card.kind);
       entry.material.setColors(card.from,card.to,reduced.matches?1:blend);
       if(!visible.has(card))continue;
-      entry.model.rotation.y=angle;
+      entry.model.rotation.y=angle-(card.lag||0);
       scene.add(entry.model);renderer.render(scene,camera);scene.remove(entry.model);
       card.ctx.clearRect(0,0,480,600);card.ctx.drawImage(renderer.domElement,0,0);
       card.host.dataset.previewState='ready';
     }
-    if(!reduced.matches&&!held&&(angle<TAU||nextLook))request();
+    if(!reduced.matches&&(angle<TAU||nextLook||cards.some(card=>card.lag)))request();
   }
   const observer=new IntersectionObserver(entries=>{
     for(const entry of entries){const card=cards.find(card=>card.host===entry.target);if(entry.isIntersecting)visible.add(card);else visible.delete(card);}
@@ -147,11 +152,11 @@ function mount() {
   const visibility=()=>{last=0;if(active()){start();request();}else{cancelAnimationFrame(frame);frame=0;}};
   document.addEventListener('visibilitychange',visibility);document.addEventListener('btr:page-visibility',visibility);
   reduced.addEventListener('change',()=>{last=0;if(!reduced.matches)prepareNext();request();});
-  // Hold the entire card, including its title link. Pointer and keyboard holds
+  // The whole card counts, its title link too (it slows that card, see draw). Pointer and keyboard holds
   // are independent, so leaving with the pointer cannot release keyboard focus.
   function syncHold(){
     const next=!!(hovered.size||focused.size);if(next===held)return;
-    held=next;last=0;if(!held)request();
+    held=next;last=0;request();
   }
   for(const {article} of cards){
     article.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hovered.add(article);syncHold();}});
@@ -165,6 +170,7 @@ function mount() {
     for(const {article} of cards)if(article.contains(document.activeElement))focused.add(article);
     syncHold();visibility();
   });
+  window.btrFeatured={angles:()=>cards.map(card=>+(angle-(card.lag||0)).toFixed(3)),held:()=>held};
   // Navigation uses the currently displayed silhouette; full product pages remain editable.
   publish();
 }
