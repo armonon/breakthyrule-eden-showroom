@@ -162,6 +162,8 @@ async function boot() {
   }
   // A dodge: a roll the way you are going (back, standing still) that nothing can hit you in the middle of.
   let dodgeAt = -1e9;
+  // Cows walk free or the night is won: he shows it, if he is standing still with nobody on him. Any step lets go of it.
+  function rejoice() { if (mode === 'foot' && foot.state.speed < .6 && !foot.state.busy && !foot.state.airborne && !foot.state.climbing && !fight.near()) moves.idle(foot.ninja?.person.motion, 'cheer', { fade: .2, speed: 1.1 }); }
   function dodge() {
     const now = gameNow(), p = foot.state, D = TUNE.dodge; if (phase !== 'play' || paused || mode !== 'foot' || boxed || dragging || p.busy || p.climbing || p.airborne || now - dodgeAt < D.wait * 1000) return false;
     const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0), fwd = f || r ? f : -1, l = Math.hypot(fwd, r) || 1, dx = (Math.sin(camYaw) * fwd - Math.cos(camYaw) * r) / l, dz = (Math.cos(camYaw) * fwd + Math.sin(camYaw) * r) / l;
@@ -213,7 +215,7 @@ async function boot() {
   // The herd reports what happens to it: cows freed, blows on a gate, a gate that gives or holds, cows made safe.
   let cine = null, lastSaveAt = 0, commandAt = -1e9;
   function onHerd(e) {
-    if (e.type === 'released') { narrator.say('free'); audio.moo(.3, actor().x, actor().z); say(`${roll(e.names)} ${e.count === 1 ? 'IS' : 'ARE'} FREE · ${herd.freeCount} IN THE HERD`, 4); }
+    if (e.type === 'released') { narrator.say('free'); rejoice(); audio.moo(.3, actor().x, actor().z); say(`${roll(e.names)} ${e.count === 1 ? 'IS' : 'ARE'} FREE · ${herd.freeCount} IN THE HERD`, 4); }
     else if (e.type === 'charge') { audio.moo(.3); say(e.led ? `CHARGE · ${e.cows} ${e.cows === 1 ? 'COW' : 'COWS'} WITH YOU` : 'CHARGE', 1.6); }
     else if (e.type === 'thud') { fx.puff(e.gate.x, .6, e.gate.z, 4); if (e.power > 6) fx.sparks(e.gate.x, 1, e.gate.z, 0, 0, 6); audio.hit(e.gate.kind === 'main' ? 'metal' : 'wood', e.gate.x, e.gate.z, Math.min(1.4, .5 + e.power / 14)); shake = Math.max(shake, Math.min(.5, e.sum / e.need * .45)); }
     else if (e.type === 'break') {
@@ -480,7 +482,7 @@ async function boot() {
         farmers.knock(f, (f.p.x - p.x) / d * 2.4, (f.p.z - p.z) / d * 2.4, 'takedown');
       }
     }
-    else if (o.kind === 'latch') { rig.closeUntil = gameNow() + 1400; const g = o.gate, p = foot.state; foot.face?.(Math.atan2(g.lever.x - p.x, g.lever.z - p.z), .55); foot.play('push', { fade: .08, speed: 1.35, mask: 'full' }); { const t = gameNow(), crank = alarm ? TUNE.locks.crank * 1000 : 0; if (!pulling) { pulling = { gate: g.id, at: t + (crank || 330), from: t, crank, clank: t + 600, lever: g.lever }; if (crank) say('LOCKED DOWN · STAY ON THE LEVER', 1.8); } } audio.hit(o.gate.kind === 'main' ? 'metal' : 'wood', o.gate.x, o.gate.z, .8); }
+    else if (o.kind === 'latch') { rig.closeUntil = gameNow() + 1400; const g = o.gate, p = foot.state; foot.face?.(Math.atan2(g.lever.x - p.x, g.lever.z - p.z), .55); if (alarm || !(moves.ready && moves.play(foot.ninja?.person.motion, 'pull', { fade: .08, speed: 2.2, start: .35 }))) foot.play('push', { fade: .08, speed: 1.35, mask: 'full' }); { const t = gameNow(), crank = alarm ? TUNE.locks.crank * 1000 : 0; if (!pulling) { pulling = { gate: g.id, at: t + (crank || 330), from: t, crank, clank: t + 600, lever: g.lever }; if (crank) say('LOCKED DOWN · STAY ON THE LEVER', 1.8); } } audio.hit(o.gate.kind === 'main' ? 'metal' : 'wood', o.gate.x, o.gate.z, .8); }
   }
   // The whistle: on foot it brings the cow to you. Anyone close enough hears it too.
   function whistle() {
@@ -492,7 +494,7 @@ async function boot() {
 
   function end(won) {
     foot.cancelAction();
-    phase = won ? 'won' : 'lost'; narrator.say(!won ? 'lose' : herd.saved === herd.count ? 'full' : 'win'); stats.time = (gameNow() - stats.start) / 1000; document.exitPointerLock?.();
+    phase = won ? 'won' : 'lost'; if (won) rejoice(); narrator.say(!won ? 'lose' : herd.saved === herd.count ? 'full' : 'win'); stats.time = (gameNow() - stats.start) / 1000; document.exitPointerLock?.();
     const down = stats.knockouts + stats.herdKnockouts + takedowns, ghost = won && !stats.heard, who = s => herd.cows.filter(c => c.state === s).map(c => c.name), names = who('saved');
     if (won && mode === 'ride') names.push(cow.who.name);
     // Ratings: earned this run, and whether each beats your best (kept in this browser).

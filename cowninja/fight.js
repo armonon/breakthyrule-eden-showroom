@@ -19,7 +19,7 @@ export function createFight({ foot, farmers, moves = null, hooks = {} }) {
   const now = () => gameSeconds();
   const guard = M.guard(), feel = { hitStop: ms => hooks.hitStop?.(ms), shake: a => hooks.shake?.(a) };
   const F = TUNE.fists, K = TUNE.tackle;
-  let swing = null, left = true, next = null, tackling = null, tackleAt = -9;
+  let swing = null, left = true, next = null, tackling = null, tackleAt = -9, row = 0, rowAt = -9;   // row: presses one after another; every third is a kick, an elbow, a knee
   const able = () => foot.state.active && !foot.state.busy && !foot.state.climbing && !foot.state.airborne && !foot.state.hidden;
   const standing = () => Math.abs(foot.state.y || 0) > 1.6 ? [] : farmers.farmers.filter(f => !f.ragdoll && !f.takedown);   // nobody up on the roof with you
   const open = f => !hooks.blocked?.(foot.state.x, foot.state.z, f.p.x, f.p.z);
@@ -32,8 +32,8 @@ export function createFight({ foot, farmers, moves = null, hooks = {} }) {
       const s = d - (dx * fx + dz * fz) / d * .9 - (f.state === 'chase' ? .5 : 0) - (f.stun > 0 ? .4 : 0); if (s < score && open(f)) { score = s; best = f; } }
     return best;
   }
-  function punch(id) {
-    if (tackling) return; if (swing && now() < swing.until) { next = { id, at: now() }; return; }   // too early: kept, and thrown next
+  function punch(id, show) {   // show: the kind of movement, when it is not the blow's own
+    if (tackling) return; if (swing && now() < swing.until) { next = { id, show, at: now() }; return; }   // too early: kept, and thrown next
     if (!able()) return;
     const move = M.move(id), p = foot.state, yaw = hooks.yaw?.() ?? p.yaw, best = target(yaw), heavy = id === 'haymaker';
     let aim = { x: Math.sin(yaw), z: Math.cos(yaw) }, windup = move.windup;
@@ -43,11 +43,11 @@ export function createFight({ foot, farmers, moves = null, hooks = {} }) {
     }
     const total = windup + move.recover * F.pace;
     foot.face?.(Math.atan2(aim.x, aim.z), total + .15); if (best) foot.plant?.(total);
-    if (!moves?.play(foot.ninja?.person.motion, heavy ? 'heavy' : id, { at: windup, mask: moves.ready ? 'full' : 'upper', fade: .05 })) foot.play(heavy ? 'hook' : id, { fade: .04, speed: heavy ? 1.25 : 1.7, mask: 'upper', arms: true });
+    if (!moves?.play(foot.ninja?.person.motion, heavy ? 'heavy' : show || id, { at: windup, mask: moves.ready ? 'full' : 'upper', fade: .05 })) foot.play(heavy ? 'hook' : id, { fade: .04, speed: heavy ? 1.25 : 1.7, mask: 'upper', arms: true });
     M.sound(heavy ? 'swoosh' : 'whoosh');
     swing = { id, move, aim, at: best, landAt: now() + windup, until: now() + total, done: false };
   }
-  const input = M.charge({ light: () => { punch(left ? 'jab' : 'cross'); left = !left; }, heavy: () => punch('haymaker') });
+  const input = M.charge({ light: () => { const t = now(); row = t - rowAt < 1.4 ? row + 1 : 1; rowAt = t; punch(left ? 'jab' : 'cross', row % 3 ? null : 'heavy'); left = !left; }, heavy: () => punch('haymaker') });
 
   function land() {
     const { move, id, at } = swing, p = foot.state; let { aim } = swing; swing.done = true;
@@ -102,7 +102,7 @@ export function createFight({ foot, farmers, moves = null, hooks = {} }) {
     if (guard.raised && !able()) guard.lower();
     foot.setGuard?.(guard.raised ? 1 : 0); if (guard.raised) foot.plant?.(.08);   // a raised guard also stops you
     if (swing && !swing.done && now() >= swing.landAt) land();
-    if (next && (!swing || now() >= swing.until)) { const n = next; next = null; if (now() - n.at < F.buffer) punch(n.id); }
+    if (next && (!swing || now() >= swing.until)) { const n = next; next = null; if (now() - n.at < F.buffer) punch(n.id, n.show); }
     tackle(); if (tackling) { if (!tackling.done && now() >= tackling.landAt) landTackle(); if (now() >= tackling.until) tackling = null; }
   }
   return {

@@ -31,7 +31,7 @@
     "A fighter throws an overhand right punch.",
     "A martial artist strikes forward with the right elbow.",
     "A ninja in a low stance thrusts the right fist forward.",
-    "A person throws a right chop with the edge of the hand to the neck.",
+    "A boxer throws a fast right hook to the body.",
     "A fighter throws a right backfist to the face."
    ]
   },
@@ -70,19 +70,19 @@
   },
   "tackle": {
    "seconds": 1.8,
-   "takes": 2,
+   "takes": 3,
    "strike": "run",
    "lines": [
     "A person sprints forward and dives into a football tackle, arms wrapping around the opponent.",
     "A football player runs and launches forward into a tackle, then rolls over the shoulder and stands up.",
     "A person runs and dives forward with both arms stretched out, tackling someone to the ground.",
-    "A rugby player runs, drops the shoulder low and drives through an opponent.",
-    "A wrestler runs and shoots in for a double leg takedown.",
-    "A person runs and leaps forward, spearing someone with the shoulder.",
-    "A person sprints and jumps with both feet forward in a flying dropkick.",
-    "A person runs and leaps forward with a flying knee.",
-    "A person runs and slides feet first on the ground, sweeping the legs.",
-    "A person runs and jumps, tackling with the body sideways.",
+    "A person dives forward with both arms reaching out and lands on the stomach.",
+    "A wrestler drops low and shoots forward to grab the opponent around the legs.",
+    "A person leaps forward headfirst with both arms stretched out.",
+    "A person jumps and kicks forward with both feet in the air, then falls on the back.",
+    "A martial artist jumps forward and strikes with the right knee in the air.",
+    "A baseball player slides feet first on the ground.",
+    "A person lunges low, grabs someone around the waist and throws them down.",
     "A person runs forward and throws a flying clothesline with the right arm.",
     "A person runs and dives forward into a shoulder roll and gets up running."
    ]
@@ -90,13 +90,13 @@
   "shoulder": {
    "seconds": 1.5,
    "takes": 2,
-   "strike": "run",
+   "strike": "any",
    "lines": [
-    "A person runs forward and slams the right shoulder into a door.",
-    "A person runs and barges forward with the left shoulder.",
-    "A person charges forward and shoves with both hands.",
-    "A hockey player charges and body checks with the shoulder.",
-    "A person runs and pushes someone hard with both arms."
+    "A person rams the right shoulder forward, throwing the whole body into it.",
+    "A person lunges and slams the left shoulder into something in front.",
+    "A person steps forward and shoves hard with both hands.",
+    "A martial artist thrusts both palms forward with a big step.",
+    "A person lunges forward and swings the right elbow across."
    ]
   },
   "hurtLight": {
@@ -136,17 +136,17 @@
    ]
   },
   "dodge": {
-   "seconds": 1.3,
+   "seconds": 2.2,
    "takes": 2,
    "lines": [
     "A person does a quick forward shoulder roll and stands up.",
     "A person dives forward into a roll.",
-    "A person ducks low under a swing and steps forward.",
+    "A person sidesteps quickly to the left, leaning the upper body away.",
     "A person does a fast combat roll and rises into a crouch.",
     "A ninja does a forward somersault on the ground and lands crouched.",
     "A person leaps forward into a dive roll.",
     "A gymnast performs a cartwheel.",
-    "A person spins around while stepping forward to evade an attack."
+    "A boxer ducks low under a punch and comes back up."
    ]
   },
   "stop": {
@@ -156,34 +156,34 @@
     "A person running fast stops suddenly, leaning back and sliding the feet.",
     "A person sprints and brakes hard, one foot forward, arms out for balance.",
     "A person running stops abruptly and drops into a low crouch.",
-    "A person running skids to a stop sideways with a hand near the ground.",
+    "A person sprinting slides to a stop sideways, knees bent, one hand down.",
     "A person running stops with several short quick steps.",
     "A ninja running stops and freezes in a low fighting stance.",
     "A person jogging stops and stands looking around.",
-    "A person running stops, wobbling on the toes at the edge of a cliff."
+    "A person running stops short, arms swinging forward for balance."
    ]
   },
   "land": {
-   "seconds": 1.2,
-   "takes": 1,
+   "seconds": 2.0,
+   "takes": 2,
    "lines": [
     "A person lands from a jump, bending the knees deeply and standing up.",
     "A person drops down and lands in a low crouch with one hand on the ground.",
     "A superhero lands on one knee with a fist on the ground, then rises.",
     "A ninja lands softly from a jump and crouches.",
     "A person lands from a jump and stumbles forward a step.",
-    "A person lands from a high jump and rolls forward."
+    "A person drops from a height, lands with bent knees and arms out for balance, and straightens up."
    ]
   },
   "flip": {
-   "seconds": 1.4,
-   "takes": 2,
+   "seconds": 2.2,
+   "takes": 3,
    "lines": [
-    "A person jumps and performs a front flip.",
-    "A person jumps and performs a backflip.",
-    "A person jumps and spins around fully in the air.",
+    "A person does a front flip in the air and lands on the feet.",
+    "A person does a backflip and lands on the feet.",
+    "A person jumps with a full spin and lands.",
     "A gymnast performs a twisting somersault.",
-    "A person performs a side flip.",
+    "A person does an aerial cartwheel without hands.",
     "A freerunner leaps and performs a big front somersault."
    ]
   },
@@ -243,16 +243,16 @@
   },
   "startled": {
    "seconds": 1.6,
-   "takes": 1,
+   "takes": 2,
    "lines": [
     "A person is startled, jumps back and raises the hands.",
-    "A person hears a noise and quickly turns the head to look.",
+    "A person is surprised and throws both hands up, stepping back.",
     "A person flinches and ducks, covering the head.",
     "A person sees something shocking and steps back.",
     "A person points forward and shouts angrily.",
-    "A person waves an arm over the head and shouts for help.",
+    "A person spins the head round and points ahead in alarm.",
     "A frightened person freezes and trembles.",
-    "A person leans forward and peers into the dark."
+    "A person flinches, crouches a little and raises the arms."
    ]
   },
   "call": {

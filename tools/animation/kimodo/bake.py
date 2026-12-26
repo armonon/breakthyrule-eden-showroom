@@ -51,14 +51,19 @@ def study(group, z):   # -> dict(a, b, hit, turn, score)
         v = speed(head) + .6 * speed(p[:, at('Chest')]); h = int(np.argmax(v[2:int(n * .75)])) + 2; s = h
         while s > 0 and v[s] > v[h] * .3: s -= 1
         r |= dict(a=max(0, s), b=min(n, s + {'hurtLight': 20, 'hurtHeavy': 34, 'startled': 40}[group]), score=v[h])
-    elif group == 'dodge':
-        s = int(np.argmax(hips[:, 1] < hips[0, 1] - .08)) or 3; r |= dict(a=max(0, s - 3), b=min(n, s + 25), score=run.mean() + (hips[0, 1] - hips[:, 1].min()))
+    elif group == 'dodge':   # from the dip to standing (or crouching) again
+        s = int(np.argmax(hips[:, 1] < hips[0, 1] - .08)) or 3; low = s + int(np.argmin(hips[s:, 1])); up = z['rot'][:, 0, 1, 1]
+        e = next((f for f in range(low, n) if up[f] > .75 and hips[f, 1] > hips[0, 1] * .72), None); r |= dict(a=max(0, s - 3), b=min(n, (e or n - 1) + 4), score=(up.min() < 0) * 2 + (e is not None) * 3 + run.mean() * .3)
     elif group == 'stop':
         top = run[2:].max(); s = 2 + int(np.argmax(run[2:])); e = next((f for f in range(s, n) if run[f] < top * .75), s); r |= dict(a=max(0, e - 2), b=min(n, e + 22), score=top - run[-6:].mean() * 2)
     elif group == 'land':
-        h = int(np.argmin(hips[:, 1])); r |= dict(a=max(0, h - 5), b=min(n, h + 20), score=1)
-    elif group == 'flip':
-        h = int(np.argmax(hips[:, 1])); turn = 1 - z['rot'][:, 0, 1, 1].min(); r |= dict(a=max(0, h - 11), b=min(n, h + 13), score=turn + hips[h, 1] * .3)
+        h = int(np.argmin(hips[:, 1])); r |= dict(a=max(0, h - 5), b=min(n, h + 22), score=float(hips[-1, 1] - hips[h, 1]) + (n - h > 15))
+    elif group == 'flip':   # the turn itself: upside down somewhere, upright at both ends, hands off the ground
+        up = z['rot'][:, 0, 1, 1]; m = int(np.argmin(up)) if up.min() < 0 else int(np.argmax(hips[:, 1])); s = m; e = m
+        while s > 0 and up[s] < .85: s -= 1
+        while e < n - 1 and up[e] < .85: e += 1
+        if e - s < 10: s, e = max(0, m - 9), min(n - 1, m + 9)
+        lift = p[m, [at('LeftHand'), at('RightHand')], 1].min(); r |= dict(a=max(0, s - 3), b=min(n, e + 3), score=(1 - up.min()) + (up[e] > .8) * 1.5 + min(.8, max(0, lift)) + hips[m, 1])
     else: r |= dict(a=0, b=n, score=float(speed(p[:, at('RightHand')]).max()))
     return r
 
