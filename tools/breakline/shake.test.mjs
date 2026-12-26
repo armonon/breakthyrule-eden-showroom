@@ -30,6 +30,7 @@ test('nothing falls down by itself', () => {
 test('every pickup, landing and hold can be stood on; every storey can be reached by foot', () => {
   const { L, nav, holds } = match();
   for (const p of L.pickups) assert.ok(nav.free(p.x, p.z, p.y), `${p.kind} ${p.x},${p.y},${p.z}`);
+  for (const p of L.shields) assert.ok(nav.free(p.x, p.z, p.y), `shield ${p.x},${p.y},${p.z}`);
   for (const l of L.landings.flat()) assert.ok(nav.stand(l.x, l.z, l.y), `landing ${JSON.stringify(l)}`);
   for (const h of holds) for (const y of L.floors) assert.ok(h.filter(q => q[2] === y).length >= 4, 'holds on storey ' + y);
   const from = L.landings[0][0];
@@ -103,7 +104,7 @@ test('sixteen play it, everybody for themselves: the match ends, all four storey
    
     for (let i = 0; i < 60 * 1500 && m.game.phase !== 'over'; i++) {
       m.sim.tick();
-      if (i % 30 === 0 && m.game.phase === 'live') for (const f of m.game.fighters) if (f.alive) { assert.equal(f.shield, 0); assert.ok(Number.isFinite(f.x + f.y + f.z)); const s = Math.max(0, Math.min(3, (f.y + 1) / 6 | 0)); on[s]++; if (last.has(f.id) && last.get(f.id) !== s) changes++; last.set(f.id, s); }
+      if (i % 30 === 0 && m.game.phase === 'live') for (const f of m.game.fighters) if (f.alive) { assert.ok(f.shield >= 0 && f.shield <= 50); assert.ok(Number.isFinite(f.x + f.y + f.z)); const s = Math.max(0, Math.min(3, (f.y + 1) / 6 | 0)); on[s]++; if (last.has(f.id) && last.get(f.id) !== s) changes++; last.set(f.id, s); }
     }
     assert.equal(m.game.phase, 'over', 'seed ' + seed + ' ends'); const top = m.game.ranking(); assert.ok(top[0].kills >= top[1].kills && top[0].kills > 5); assert.ok(m.game.pickups.length < 60, 'guns on the floor ' + m.game.pickups.length);
   }
@@ -139,3 +140,12 @@ test('what holds the building up is kept right as it breaks', () => {
 });
 
 test('online rooms never pick it', () => { assert.equal(MAPS.shake.solo, true); });
+
+test('nobody starts with a shield; the pickup comes onto the map and gives one', () => {
+  const { sim, game, L } = match(); sim.newMatch({ size: 4, humans: [] });
+  assert.ok(game.fighters.every(f => f.shield === 0));
+  for (let i = 0; i < 60 * 30 && !game.pickups.some(p => p.kind === 'shield' && p.ready); i++) sim.tick();
+  assert.equal(game.pickups.filter(p => p.kind === 'shield' && p.ready).length > 0, true); assert.equal(L.shields.length, 4);
+  for (let i = 0; i < 60 * 90 && !game.fighters.some(f => f.shield > 0); i++) sim.tick();
+  assert.ok(game.fighters.some(f => f.shield > 0 && f.shield <= 50), 'somebody picked one up');
+});

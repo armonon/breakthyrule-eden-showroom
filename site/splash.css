@@ -23,7 +23,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash:focus{outline:none}
  margin:0;padding:0;border:0;cursor:pointer;color:#f6efe2;background:radial-gradient(closest-side,#0b080cb8,#0b080c66 55%,transparent);opacity:0;transition:opacity 1s ease .9s}
 #btr-splash .splash-enter{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);border:0;padding:0;margin:0}
-#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,960px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
+#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,780px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
  opacity:0;transition:opacity 1.2s ease .6s}
 #btr-splash.is-ready .splash-doors{opacity:1}
 #btr-splash .splash-door{display:flex;flex-direction:column;align-items:center;color:#f6efe2;text-decoration:none;-webkit-user-drag:none}
@@ -44,7 +44,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
  #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);padding:0}
  #btr-splash{--door:clamp(84px,28vw,126px);--name:28px}
  #btr-splash .splash-mark{bottom:calc(var(--doors) + var(--door) + 8px)}
- #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.95fr) minmax(0,1fr)}
+ #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:repeat(4,minmax(0,1fr))}
  #btr-splash .splash-door [data-portal-stage]{width:20vw;flex:none}
  #btr-splash .splash-door strong{font-size:clamp(11px,3.3vw,17px);padding:0 2px}
 }
