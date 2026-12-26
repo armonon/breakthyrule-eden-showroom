@@ -19,6 +19,7 @@ for attempt in 1 2 3 4;do
  # Product names and pictures for the /product edge function (netlify/edge-functions/product-meta.js).
  node tools/site/build-product-pages.mjs >/dev/null
  node tools/site/build-garment-wall.mjs >/dev/null
+ node tools/site/build-size-guide.mjs >/dev/null
  # The Library's reading room: book text for archive.html (from knowledge/books) and one cache version for its modules.
  node tools/site/build-reading-room.mjs >/dev/null
  node tools/site/version-reading-room.mjs >/dev/null
@@ -31,7 +32,7 @@ for attempt in 1 2 3 4;do
  # Every local file the pages reference must exist in the repo (nothing may live only on Netlify).
  for f in $(grep -ohE '(src|href)="/[^"?#]+\.(js|mjs|css|png|webp|jpg|svg|json)' index.html showroom.html expedition.html valley.html product.html breakline.html|sed -E 's#^(src|href)="/##'|sort -u);do [[ -e "$f" ]]||{ echo "referenced but not in repo: $f" >&2;bad=1; };done
  ((bad))&&{ echo "Fix the problems above before shipping." >&2;exit 1; }
- if [[ -n "$(git status --porcelain --untracked-files=no)" ]];then git add -u showroom.html expedition.html valley.html breakline.html open-world.html breakline expedition-build.js assets/lucide-eden.js netlify/edge-lib site/data/garment-wall.json site/data/reading archive.html site/reader.mjs site/book-pages.mjs site/book-view.mjs site/reading-room.mjs site/reading-room.css site/reading-ui.mjs site/reading-data.mjs site/reading-store.mjs site/reading-notes.mjs site/quote-card.mjs site/reading-sync.mjs site/collection.mjs site/old-pictures.mjs site/bookcase.mjs site/bookcase-art.mjs site/bookcase-still.mjs site/reading-speech.mjs site/reading-voice.mjs site/voice/worker.mjs;git commit -q -m "Refresh cache versions";fi
+ if [[ -n "$(git status --porcelain --untracked-files=no)" ]];then git add -u showroom.html expedition.html valley.html breakline.html open-world.html breakline expedition-build.js assets/lucide-eden.js netlify/edge-lib site/data/garment-wall.json site/data/reading archive.html site/reader.mjs site/book-pages.mjs site/book-view.mjs site/reading-room.mjs site/reading-room.css site/reading-ui.mjs site/reading-data.mjs site/reading-store.mjs site/reading-notes.mjs site/quote-card.mjs site/reading-sync.mjs site/collection.mjs site/old-pictures.mjs site/bookcase.mjs site/bookcase-art.mjs site/bookcase-still.mjs site/reading-speech.mjs site/reading-voice.mjs site/voice/worker.mjs site/reading-pictures.mjs site/reading-places.mjs;git commit -q -m "Refresh cache versions";fi
  $dry&&{ echo "Dry run: ready to push $(git rev-parse --short HEAD) to main.";exit 0; }
  if git push -q origin HEAD:main;then echo "Shipped $(git rev-parse --short HEAD) to main; Netlify publishes it in about a minute.";exit 0;fi
  echo "main moved while shipping; syncing again ($attempt)…" >&2;sleep $((attempt*2))

@@ -26,7 +26,7 @@
  const track=document.createElement('div');track.className='strip-track';
  for(let k=0;k<2;k++)for(const g of pick){
   const a=document.createElement('a');a.href='/lab';a.tabIndex=-1;
-  const img=document.createElement('img');img.src=g.thumb;img.alt='';img.loading='lazy';img.decoding='async';
+  const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.src=g.thumb;
   img.style.setProperty('--r',(Math.random()*20-10).toFixed(0)+'deg');a.append(img);track.append(a);
  }
  strip.append(track);

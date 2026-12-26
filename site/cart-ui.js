@@ -1,9 +1,13 @@
+import { FW27_GRAPHICS, FW27_TURN } from '/labkit/fw27.mjs';
 import { PRODUCT_DESIGNS, STUDIO_PRODUCTS } from '/labkit/product-options.mjs';
 // The cart: a header button and a drawer on every page of the site. Edits configurations, quantities,
 // removes lines, and starts a secure checkout (prices are recomputed on the server).
 import { cart, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { itemSketch } from '/site/garment-sketch.mjs';
 import { MAX_QUANTITY, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
+import { usShippingCents } from '/labkit/shipping.mjs';
+import { applyMaskDeal, otherMask } from '/labkit/mask-deal.mjs';
+let shippingPolicy = null; // the shop's shipping rates, once the status has answered
 
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null) n.append(k); return n; };
 
@@ -39,8 +43,9 @@ drawer.append(
     paymentNote,
     shippingField,
     h('label', { className: 'cart-note' }, h('span', { textContent: 'Note' }), note),
-    h('div', { className: 'cart-upsell', id: 'cart-upsell', hidden: true }),
-    status, checkout,
+    h('div', { className: 'cart-upsell', id: 'cart-upsell', hidden: true })),
+  // Its own foot, so on a short screen it can stay at the bottom while the lines and the options above scroll.
+  h('div', { className: 'cart-foot cart-pay' }, status, checkout,
     h('a', { className: 'cart-continue', href: '/lab', textContent: 'Keep building in the Lab ↗' }))
 );
 document.body.append(drawer);
@@ -56,13 +61,14 @@ note.addEventListener('input', () => sessionWrite('btr-cart-note', note.value));
 let checkingOut = false;
 
 function render(view = cart.view()) {
+  if (shippingPolicy) configureShipping();
   button.querySelector('.cart-count').textContent = view.count;
   button.classList.toggle('has-items', view.count > 0);
   subtotal.textContent = money(view.subtotalCents);
   checkout.disabled = checkingOut || !view.lines.length;
   if (!view.lines.length) { list.replaceChildren(h('li', { className: 'cart-empty' }, h('p', { textContent: 'Your cart is empty.' }), h('a', { href: '/lab', className: 'ghost', textContent: 'Build a garment' }))); return; }
   list.replaceChildren(...view.lines.map(l => {
-    const art = h('div', { className: 'cart-art' }); if(l.item.product==='studio-product'||l.item.productDesign){const p=l.item.product==='studio-product'?STUDIO_PRODUCTS[l.item.productId]:PRODUCT_DESIGNS[l.item.productDesign.id];art.append(h('img',{src:p.poster,alt:l.describe.title,loading:'lazy',style:'width:100%;height:100%;object-fit:contain'}));}else art.innerHTML = itemSketch(l.item, l.describe, 'cart-' + l.id);
+    const art = h('div', { className: 'cart-art' }); if(l.item.product==='studio-product'||l.item.productDesign){const p=l.item.product==='studio-product'?STUDIO_PRODUCTS[l.item.productId]:PRODUCT_DESIGNS[l.item.productDesign.id],front=p.core&&FW27_GRAPHICS.includes(l.item.productDesign.graphic)&&l.item.productDesign.graphic;art.append(h('img',{src:front?'/images/breakthyrule/graphics/thumb/'+front+'.webp':p.poster,alt:l.describe.title,loading:'lazy',style:'width:100%;height:100%;object-fit:contain'+(front?';background:#cfc9b8'+(FW27_TURN[front]?';transform:rotate('+FW27_TURN[front]+'deg)':''):'')}));}else art.innerHTML = itemSketch(l.item, l.describe, 'cart-' + l.id);
     const single = (l.item.product === 'garment' && l.item.construction === 'cut-sew') || l.item.product === 'made';
     const pack = l.item.product === 'studio-product' && STUDIO_PRODUCTS[l.item.productId]?.packSize;
     const minus = h('button', { type: 'button', textContent: '−', disabled: single || l.item.quantity <= 1 }); minus.setAttribute('aria-label', pack ? 'One fewer pack' : 'One fewer');
@@ -92,9 +98,22 @@ function renderUpsell(view = cart.view()) {
   const show = packagesOnSale && view.lines.length > 0 && !view.lines.some(l => l.item.product === 'mystery-pack');
   box.hidden = !show; if (!show) return;
   const startingPrice = Math.min(...Object.values(MYSTERY_PACKAGES).map(p => p.priceCents));
-  box.replaceChildren(h('span', {}, h('strong', { textContent: 'Leave room for surprise.' }), ` Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
+  box.replaceChildren(h('span', {}, `Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
 }
-cart.subscribe(render); cart.subscribe(renderUpsell); render(); renderUpsell();
+// Masks: one of each in the cart becomes Both Masks ($55 in place of $90), and the cart says so.
+const deal = h('p', { className: 'cart-status cart-deal', role: 'status', hidden: true, style: 'margin:0;padding:12px 22px 0' });
+list.before(deal);
+let dealing = false, dealMade = false;
+function maskDeal() {
+  if (dealing) return;
+  dealing = true; try { if (applyMaskDeal(cart)) dealMade = true; } finally { dealing = false; }
+  const lines = cart.view().lines, pair = lines.some(l => l.item.productId === 'mask-pair'), other = otherMask(cart);
+  if (!pair) dealMade = false;
+  deal.replaceChildren(...(dealMade ? ['Deal added: both masks together are $55, not $90. Your two masks are now one line, Both Masks.']
+    : other ? ['Both masks together are $55. ', h('a', { className: 'link', href: '/product?item=' + other, textContent: 'Add ' + STUDIO_PRODUCTS[other].name })] : []));
+  deal.hidden = !deal.childNodes.length;
+}
+cart.subscribe(render); cart.subscribe(renderUpsell); cart.subscribe(maskDeal); maskDeal(); render(); renderUpsell();
 
 function openCart() { if (!drawer.open) drawer.showModal(); status.textContent = ''; }
 button.onclick = openCart;
@@ -145,10 +164,11 @@ checkout.onclick = async () => {
 // Coming back from the payment page (Back, or a page the browser kept in memory): checkout works again. The same cart
 // reuses its key, so this never opens a second checkout.
 addEventListener('pageshow', e => { if (!e.persisted) return; checkingOut = false; status.textContent = ''; cart.reload(); render(); });
-function configureShipping(shipping) {
+function configureShipping(shipping = shippingPolicy) {
+  shippingPolicy = shipping;
   shippingField.hidden = shipping?.mode !== 'regional';
   if (shippingField.hidden) return;
-  shippingSelect.querySelector('[value="us"]').textContent = `United States — ${money(shipping.usCents)}`;
+  shippingSelect.querySelector('[value="us"]').textContent = `United States — ${money(usShippingCents(shipping, cart.items()))}`;
   shippingSelect.querySelector('[value="international"]').textContent = `International — ${money(shipping.internationalCents)}`;
 }
 labStatus().then(st => {

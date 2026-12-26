@@ -6,7 +6,7 @@ export const TOUCH_LAYOUT = [
   ['NADE · SMOKE', 'Frag and smoke grenades'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
 ];
 // The letter each action has on a controller (pad.js); drawn by /pad-buttons.css.
-const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'X', reload: 'X', thrust: 'LB', scores: 'back', pause: 'start' };
+const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'grey', reload: 'X', thrust: 'LB', scores: 'back', pause: 'start' };
 const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['scores', 'SCORES'], ['pause', 'II']];
 
 export function installTouch(ctx) {
@@ -47,7 +47,8 @@ export function installTouch(ctx) {
   // Stick.
   const held = new Set(); let ox = 0, oy = 0, pushing = 0;
   const keys = (x, y, sprint) => {
-    const want = [x < -.35 && 'a', x > .35 && 'd', y < -.35 && 'w', y > .35 && 's', sprint && y < -.5 && 'shift'].filter(Boolean);
+    const m = Math.hypot(x, y), walk = m > .35 && m < .68 && ctx.rules().sim;   // realistic: a short push walks quietly
+    const want = [x < -.35 && 'a', x > .35 && 'd', y < -.35 && 'w', y > .35 && 's', sprint && y < -.5 && 'shift', walk && 'z'].filter(Boolean);
     for (const k of held) if (!want.includes(k)) { P.keys.delete(k); held.delete(k); }
     for (const k of want) { P.keys.add(k); held.add(k); }
   };
@@ -77,6 +78,7 @@ export function installTouch(ctx) {
   btn('use', { down: () => { P.interactHeld = 1; }, up: () => { P.interactHeld = 0; } });
   btn('reload', { down: () => { P.reloadPressed = true; } });
   btn('thrust', { down: () => { P.thrustPressed = true; } });
+  // Realistic rules: no lean or hold-your-air buttons on phones (owner's request); a stick pushed part of the way walks.
   btn('scores', { down: () => P.keys.add('tab'), up: () => P.keys.delete('tab') });
   btn('pause', { down: () => { for (const r of [...releases]) r(); ctx.pause(true); } });
 

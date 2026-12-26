@@ -13,6 +13,9 @@
  const OLD=!!document.body?.classList.contains('expedition-entry');
  const GREEN='vec3(.16,1.,.42)';
  const time={value:0},strength={value:0},kit={value:null},program={value:null},scanA={value:null},scanB={value:null},detail={value:null};
+ // The lamp of the furnished room you are in or beside (eden-look-rooms.js): x y z and strength, and the room it lights
+ // (middle and half size on the ground), so the building's own floor and walls take the light its furniture takes.
+ const roomLamp={value:null},roomBox={value:null};
  // The scans, one layer each of two texture arrays (a lit material here is at the GPU's 16 samplers, so no surface may
  // cost more than it did): A rgb albedo + a height, B rg normal + b roughness. SCALE is tiles per metre of each scan.
  // 'planks' (weathered boards) dresses the landmarks' timber; its -m file carries a third band, one random tone per board
@@ -133,13 +136,15 @@
  // door, asphalt beyond it), 'form' (forming only). Everything scanned is read in world space.
  const ZONES=`float mxPlaza=max(1.-smoothstep(8.2,9.8,length(vMx.xz-vec2(12.,-62.))+mxBroad*2.-1.),(1.-smoothstep(1.8,3.4,abs(vMx.z+63.5)+mxFine*1.6-.8))*(1.-smoothstep(26.,32.,abs(vMx.x-12.)))),mxRoad=1.-smoothstep(2.6,4.4,abs(vMx.x-11.7)+mxFine*2.-1.);`;
  function patch(T,material,kind='form',wash=false){
-  if(!material?.isMeshStandardMaterial)return null;const had=patched.get(material);if(had)return had;build(T);
+  if(!material?.isMeshStandardMaterial)return null;// (a view made by static-freeze.js splitKinds is its base, already patched)
+  for(let m=material;m?.isMeshStandardMaterial;m=Object.getPrototypeOf(m)){const had=patched.get(m);if(had)return had;}build(T);
   // garden.js hands the road over as a 'model': it is the one material painted and embossed from canvases.
   if(kind==='model'&&material.map?.isCanvasTexture&&material.bumpMap?.isCanvasTexture&&!material.normalMap)kind='road';
-  const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'){
+  const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'&&(kind!=='concrete'||OLD)&&(kind!=='interior'||OLD)){
    // Phones keep each building's own textures; its wall scans are laid at twice the density, closer to their real size.
    if((kind==='facade'&&material.userData.mxLayer!=='own'||kind==='planks')&&!OLD)for(const t of [material.map,material.normalMap,material.roughnessMap,material.metalnessMap])t?.repeat.set(2,2);
-   kind='form';}
+   // Everything else still gets the grime, damp and moonlit fill that computers get, from the one small noise picture.
+   if(kind!=='water'&&kind!=='door'&&kind!=='cloth')kind=OLD||kind==='form'||kind==='metal'?'form':'plain';}
   // facade: a landmark's wall. Layer 'own' (material.userData.mxLayer) keeps the building's own scan but lays it in world
   // space, 2.5 m to a tile, so it neither stretches nor seams from face to face; any other layer (plaster, brick, concrete)
   // replaces a texture that reads as fake however it is laid (the observatory's trowelled rings) with that world-space
@@ -150,17 +155,33 @@
   const layer=kind==='planks'?'planks':LAYERS.includes(material.userData.mxLayer)?material.userData.mxLayer:'plaster',layerIndex=LAYERS.indexOf(layer);
   if(facade){const img=material.map?.image;if(img){try{const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let r=0,gg=0,b=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i]+d[i+1]+d[i+2]<6)continue;r+=d[i];gg+=d[i+1];b+=d[i+2];n++;}if(n)material.color.multiply(new T.Color().setRGB(r/n/255,gg/n/255,b/n/255,T.SRGBColorSpace));}catch{}}
    material.map=material.normalMap=material.roughnessMap=material.metalnessMap=material.aoMap=null;material.metalness=0;material.roughness=1;}
+  if(kind==='water'){material.metalness=0;material.roughness=.16;}
   if(interior){material.color.setRGB(.02,.022,.025);material.roughness=.08;material.metalness=0;}
+  // Masonry: blocks in courses with a joint, a tone each and a worn edge, on a base course of longer, darker stone with a
+  // weathered top. Drawn from the place on the wall, so it meets at corners and costs no picture; phones have it too.
+  const mason=!OLD&&(ownMap||kind==='plain'||kind==='facade')?material.userData.mxMason:null,num=v=>Number(v).toFixed(3);
+  const MASONRY=!mason?'':`
+    {float mzV=1.-smoothstep(.4,.7,abs(mxWn.y)),mzY=vMx.y,mzBase=${num(mason[3])},mzPx=max(fwidth(mzY),max(fwidth(mxUv.x),.0015)),mzNear=1.-smoothstep(.05,.16,mzPx);
+     float mzL=dot(diffuseColor.rgb,vec3(.3,.6,.1));vec3 mzMean=diffuseColor.rgb/max(mzL,.02);vec3 mzCol=mix(vec3(.30,.27,.225),mzMean*.27,.45);diffuseColor.rgb=mix(diffuseColor.rgb,mzCol*(.72+1.05*mzL),${num(mason[2])}*mzV);
+     float mzLow=1.-step(mzBase,mzY),mzH=mix(${num(mason[0]||9)},mzBase*.5,mzLow),mzW=mix(${num(mason[1]||9)},1.62,mzLow),mzY0=mix(mzY-mzBase,mzY,mzLow),mzR=floor(mzY0/mzH);
+     vec2 mzC=vec2(mxUv.x/mzW+.5*mod(mzR,2.)+mxHash(vec2(mzR,3.))*.18,mzY0/mzH),mzI=floor(mzC),mzF=fract(mzC);
+     float mzOn=max(mzLow,${mason[0]?'1.':'0.'})*mzV,mzJ=min(min(mzF.x,1.-mzF.x)*mzW,min(mzF.y,1.-mzF.y)*mzH),mzJw=mix(.008,.016,mzLow),mzId=mxHash(mzI+mzLow*31.);
+     diffuseColor.rgb*=mix(1.,.84+.30*mzId,mzOn*mix(.7,1.,mzLow));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.98,.88),mzOn*step(.72,fract(mzId*7.3))*.8);
+     float mzJoint=(1.-smoothstep(mzJw,mzJw+mzPx*1.2,mzJ))*min(1.,2.4*mzJw/mzPx),mzTop=(1.-smoothstep(.0,.035,abs((1.-mzF.y)*mzH-mzJw-.02)))*mzNear;
+     diffuseColor.rgb*=1.+.22*mzTop*mzOn;diffuseColor.rgb*=1.-.62*mzJoint*mzOn;
+     diffuseColor.rgb*=mix(1.,.74,mzLow*mzV);float mzE=mzY-mzBase;diffuseColor.rgb*=1.+mzV*(.42*(1.-smoothstep(.0,.03,abs(mzE+.03)))*mzNear-.5*(1.-smoothstep(0.,.045,abs(mzE-.012)))*mzNear);}`;
   const form={value:new T.Vector4(1,0,1,0)},own=material.onBeforeCompile,key=material.customProgramCacheKey.bind(material);
   patched.set(material,form);
-  const ground=kind==='ground',road=kind==='road',wall=kind==='stone'||kind==='concrete'||facade,metal=kind==='metal',model=kind==='model';
+  const ground=kind==='ground',road=kind==='road',wall=kind==='stone'||kind==='concrete'||facade,metal=kind==='metal',model=kind==='model',plain=kind==='plain',water=kind==='water',door=kind==='door',cloth=kind==='cloth',paned=interior||door,lit=!OLD&&(model||wall||metal||plain||door||cloth||kind==='own');
+  const flags=kind==='concrete'&&material.userData.mxLayer==='paving';  // the same, laid with the paving scan
   const lean=model&&!!(material.aoMap||material.lightMap||material.emissiveMap),useA=ground||road||wall||metal,useB=!lite&&useA,useD=(model&&!lean)||road&&!lite;scans(T,useA,useB);
   // A model keeps its own textures; close to, the stone grain is laid over its normals (the same one Eden and the expedition have always had).
   if(useD&&!detail.value){const t=detail.value=new T.TextureLoader().load('/assets/castle/wall-nor.webp?v=1');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}
   material.onBeforeCompile=(sh,r)=>{own.call(material,sh,r);
    Object.assign(sh.uniforms,{mxForm:form,mxTime:time,mxOn:strength,mxKit:kit});
+   if(lit){roomLamp.value??=new T.Vector4();roomBox.value??=new T.Vector4();sh.uniforms.mxRoomLamp=roomLamp;sh.uniforms.mxRoomBox=roomBox;}
    if(useA)sh.uniforms.mxScanA=scanA;if(useB)sh.uniforms.mxScanB=scanB;if(useD)sh.uniforms.mxNorA=detail;
-   sh.vertexShader='varying vec3 vMx;uniform vec4 mxForm;\n'+(weathered?'attribute vec2 _weather;varying vec2 vMxW;\n':'')+sh.vertexShader.replace('#include <project_vertex>',`${weathered?'vMxW=_weather;':''}
+   sh.vertexShader='varying vec3 vMx;uniform vec4 mxForm;\n'+(weathered?'attribute vec2 _weather;varying vec2 vMxW;\n':'')+(paned?'attribute vec3 aPane;attribute vec2 aPaneSize;varying vec3 vPane;varying vec2 vPaneS;\n':'')+sh.vertexShader.replace('#include <project_vertex>',`${weathered?'vMxW=_weather;':''}${paned?'vPane=(modelMatrix*vec4(aPane,1.)).xyz;vPaneS=aPaneSize;':''}
     if(mxForm.x<1.){float mxS=max(length(modelMatrix[0].xyz),.0001)*mix(9.,2.2,(1.-mxForm.x)*(1.-mxForm.x)),mxK=(1.-mxForm.x)*(1.-mxForm.x);transformed=mix(transformed,floor(transformed*mxS+.5)/mxS,mxK);}
     #include <project_vertex>
     {vec4 mxW=vec4(transformed,1.);
@@ -171,11 +192,11 @@
      mxW=instanceMatrix*mxW;
     #endif
     vMx=(modelMatrix*mxW).xyz;}`);
-   let head=`${weathered?'varying vec2 vMxW;':''}varying vec3 vMx;uniform vec4 mxForm;uniform float mxTime,mxOn;uniform highp sampler2D mxKit;float mxGlow=0.;\nfloat mxBit(float n){int i=int(mod(n,1024.));return texelFetch(mxKit,ivec2(i%512,i/512),0).a;}\n`;
+   let head=`${weathered?'varying vec2 vMxW;':''}${paned?'varying vec3 vPane;varying vec2 vPaneS;':''}varying vec3 vMx;uniform vec4 mxForm;uniform float mxTime,mxOn;uniform highp sampler2D mxKit;float mxGlow=0.;\nfloat mxBit(float n){int i=int(mod(n,1024.));return texelFetch(mxKit,ivec2(i%512,i/512),0).a;}\n`;
    // One read of a scan: p in metres, l the layer, s its tiles per metre. Explicit gradients, so a change of layer or
    // of projection from one pixel to the next does not pick the wrong mip.
    if(kind!=='form')head+=`${useA?'uniform highp sampler2DArray mxScanA;vec4 mxA4(vec2 p,float l,float s){return textureGrad(mxScanA,vec3(p*s,l),dFdx(p)*s,dFdy(p)*s);}':''}${useB?'uniform highp sampler2DArray mxScanB;vec4 mxB4(vec2 p,float l,float s){return textureGrad(mxScanB,vec3(p*s,l),dFdx(p)*s,dFdy(p)*s);}':''}${useD?'uniform sampler2D mxNorA;':''}
-    vec3 mxWn=vec3(0.,1.,0.),mxN0=vec3(0.);vec2 mxUv=vec2(0.),mxBump=vec2(0.);float mxFine2=.5,mxDamp=0.,mxNear=0.,mxPave=0.,mxRough=-1.,mxWet=0.,mxIn=1.,mxLit=0.;\n`;
+    vec3 mxWn=vec3(0.,1.,0.),mxN0=vec3(0.);vec2 mxUv=vec2(0.),mxBump=vec2(0.);float mxFine2=.5,mxDamp=0.,mxNear=0.,mxPave=0.,mxRough=-1.,mxWet=0.,mxIn=1.,mxLit=0.;${water||door||cloth?'vec3 mxSheen=vec3(0.);':''}\n`;
    // What a street collects: hairline cracks where the surface has moved, dirt in the gutters, two worn wheel tracks, fallen
    // leaves. Drawn in world space, faded out before it can shimmer.
    const street=!(ground||road)?'':`vec3 mxStreet(vec3 c,vec2 p,float edge,float wheels,float litter,inout float wet,inout float dirt){
@@ -214,11 +235,48 @@
      float mxRun=vMxW.x*smoothstep(.42,.8,texture2D(mxKit,vec2(mxUv.x*1.1,vMx.y*.045+mxUv.x*.031)).b*.55+texture2D(mxKit,vec2(mxUv.x*3.7,vMx.y*.09)).b*.55);
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.47,.42),clamp(mxRun,0.,1.)*.75*mxIn2);mxDamp=max(mxDamp,mxRun*.45);
      diffuseColor.rgb*=1.-.6*vMxW.y*mxIn2;`:''}}`;
+   // Phones load no normal scans: the relief is worked out from the height they do have (its slope from pixel to pixel),
+   // the scan's own light and dark is drawn a little stronger, and the grass gets a grain. One more read of the small kit.
+   const RELIEF=(at,how)=>OLD?'':`float mxH=mxT.a-mxMid,mxGr=texture2D(mxKit,${at}*1.7).b;vec2 mxPx=dFdx(${at}),mxPy=dFdy(${at});float mxDet=mxPx.x*mxPy.y-mxPx.y*mxPy.x,mxHx=dFdx(mxT.a),mxHy=dFdy(mxT.a);
+    if(abs(mxDet)>1e-9)mxBump=clamp(-vec2(mxHx*mxPy.y-mxHy*mxPx.y,mxHy*mxPx.x-mxHx*mxPy.x)/mxDet*.05,-.55,.55)*(${how})*mxNear;
+    diffuseColor.rgb*=mix(1.,mix(.5+mxGr,clamp(1.+mxH*2.4,.55,1.5)*(.8+.4*mxGr),${how}),mxNear);`;
    // Standing water: in the broad damp patches, where the scan's height says the surface is low.
    // MID is each ground scan's mean height: cracks and joints lie well below it, so they fill first and read darker.
    const WET=`smoothstep(0.,.1,(mxBroad-${OLD?'.6':'.55'})+(mxMid-mxT.a)*.9+(mxFine-.5)*.08)`,MID=`float mxMid=mxL>1.5?.545:(mxL>.5?.51:.40);`,CREVICE=`(1.-.5*smoothstep(.04,.25,mxMid-mxT.a))`;
    f=f.replace('#include <map_fragment>',`#include <map_fragment>
-    diffuseColor.rgb*=1.-mxGlow*.9;`+(kind==='form'||interior?'':`
+    diffuseColor.rgb*=1.-mxGlow*.9;`+(kind==='form'||interior?'':water?`
+    { // Still water over a tiled floor: two sheets of noise drift across each other for the ripples, the floor's tiles are
+      // seen bent through them with the light's net playing over it, and the sky and the lit walls lie on top.
+     vec3 mxV=normalize(vMx-cameraPosition);vec2 mxP=vMx.xz;float mxFar=1.-smoothstep(8.,30.,length(vMx-cameraPosition));
+     vec2 mxR=vec2(texture2D(mxKit,mxP*.31+vec2(mxTime*.013,mxTime*.006)).b,texture2D(mxKit,mxP*.37-vec2(mxTime*.009,mxTime*.012)+.4).b)-.5;
+     vec2 mxF=mxP+mxV.xz/max(-mxV.y,.22)*.5+mxR*.10*mxFar;vec2 mxC=mxF*3.2,mxE=abs(fract(mxC)-.5),mxW=fwidth(mxC);
+     float mxJ=smoothstep(.5-.045-max(mxW.x,mxW.y),.5-.03,max(mxE.x,mxE.y))*mxFar,mxTn=mxHash(floor(mxC));
+     float mxN1=texture2D(mxKit,mxF*.19+mxTime*.011).b,mxN2=texture2D(mxKit,mxF*.23-mxTime*.009+.3).b,mxNet=pow(clamp(1.-abs(mxN1-mxN2)*9.,0.,1.),3.)*smoothstep(.45,.62,texture2D(mxKit,mxF*.05).g)*mxFar;
+     vec3 mxFl=mix(vec3(.020,.078,.082),vec3(.038,.112,.108),mix(.5,mxTn,mxFar));if(mxHash(floor(mxC)+9.)>.93)mxFl=mix(mxFl,vec3(.075,.085,.050),mxFar);
+     diffuseColor.rgb=mxFl*(1.-.45*mxJ)*(1.+.7*mxNet);
+     vec3 mxNw=normalize(vec3(mxR.x*.32*mxFar,1.,mxR.y*.32*mxFar)),mxRf=reflect(mxV,mxNw);float mxUp=max(mxRf.y,0.),mxFz=.03+.97*pow(1.-clamp(-dot(mxV,mxNw),0.,1.),4.);
+     float mxCl=smoothstep(.4,.7,texture2D(mxKit,mxRf.xz/(mxUp+.3)*.085).g);
+     vec3 mxSk=mix(vec3(.066,.064,.056),mix(vec3(.050,.064,.090),vec3(.115,.130,.155),mxCl),smoothstep(.04,.7,mxUp));
+     mxSk+=vec3(.9,.95,1.)*(pow(max(dot(mxRf,normalize(vec3(-.38,.62,-.64))),0.),420.)*.9+pow(max(dot(mxRf,normalize(vec3(-.38,.62,-.64))),0.),24.)*.05);
+     mxSheen=(mxSk*mxFz+mxFl*(.05+.13*mxNet))*mxOn;diffuseColor.rgb*=1.-mxFz;}`:door?`
+    { // A pair of closed doors in the opening: two leaves of dark boards behind bronze straps, studs and ring handles.
+      // Higher up these are only the dark behind an opening, and stay dark.
+     vec3 mxN=normalize(cross(dFdx(vMx),dFdy(vMx)));vec2 mxQ=vec2(abs(mxN.x)>abs(mxN.z)?vMx.z-vPane.z:vMx.x-vPane.x,vMx.y-vPane.y+vPaneS.y);
+     if(vPane.y-vPaneS.y<.4&&vPaneS.y>1.){float mxW=vPaneS.x,mxLx=abs(mxQ.x),mxAa=fwidth(mxQ.x)+.002;vec2 mxL2=vec2(mxLx/mxW,mxQ.y/(vPaneS.y*2.));
+      float mxB=mxQ.x*5.,mxId=floor(mxB),mxGap=smoothstep(.5-.05-mxAa*5.,.5,abs(fract(mxB)-.5)),mxG=texture2D(mxKit,vec2(mxQ.x*1.9+mxId*.37,mxQ.y*.11)).b;
+      vec3 mxC=vec3(.070,.036,.017)*(.62+.8*mxG)*(.8+.4*mxHash(vec2(mxId,3.)))*(1.-.75*mxGap);
+      float mxM=0.,mxY=mxQ.y;for(int i=0;i<3;i++){float c=vPaneS.y*(i==0?.28:(i==1?1.:1.72));mxM=max(mxM,1.-smoothstep(.075,.075+mxAa,abs(mxY-c)));}
+      mxM=max(mxM,1.-smoothstep(.07,.07+mxAa,mxW-mxLx));mxM=max(mxM,1.-smoothstep(.05,.05+mxAa,mxLx));
+      vec2 mxSt=vec2(fract(mxLx*4.)-.5,0.);float mxDot=0.;for(int i=0;i<3;i++){float c=vPaneS.y*(i==0?.28:(i==1?1.:1.72));mxDot=max(mxDot,1.-smoothstep(.022,.032,length(vec2(mxSt.x*.25,mxY-c))));}
+      float mxRing=1.-smoothstep(.014,.02,abs(length(vec2(mxLx-.2,mxY-1.12))-.085));
+      mxC=mix(mxC,vec3(.125,.078,.030)*(.6+.8*mxG),mxM);mxC*=1.+.9*mxDot;mxC=mix(mxC,vec3(.42,.29,.12),mxRing);
+      mxC*=1.-.75*(1.-smoothstep(.004,.012,mxLx));mxC*=(.45+.55*smoothstep(0.,.5,mxY))*(.55+.45*smoothstep(0.,.5,vPaneS.y*2.-mxY))*(.6+.4*smoothstep(0.,.25,mxW-mxLx));
+      diffuseColor.rgb=mxC;mxSheen=mxC*.10*mxOn;}}`:cloth?`
+    { // Hung cloth: folds down whatever hangs, a nap that catches the light, no scan of a wall.
+     vec3 mxN=normalize(cross(dFdx(vMx),dFdy(vMx)));float mxU=abs(mxN.x)>abs(mxN.z)?vMx.z:vMx.x,mxHang=1.-smoothstep(.5,.8,abs(mxN.y));
+     float mxNap=texture2D(mxKit,vMx.xz*1.3+vMx.y*.9).b,mxFo=.5+.5*sin(mxU*17.+2.2*sin(mxU*3.1)+.35*sin(vMx.y*1.3));
+     float mxK=1.-smoothstep(.3,1.,fwidth(mxU)*17.);diffuseColor.rgb*=(.72+.5*mxNap)*mix(1.,mix(.34,1.28,mxFo*mxFo),mxHang*mxK);
+     mxSheen=diffuseColor.rgb*(.05+.10*pow(mxFo,3.)*mxHang)*mxOn;}`:`
     {vec3 mxD=vMx-cameraPosition;mxNear=1.-smoothstep(14.,42.,length(mxD));mxWn=normalize(cross(dFdx(vMx),dFdy(vMx)));vec3 mxA=abs(mxWn);
     mxUv=mxA.y>max(mxA.x,mxA.z)?vMx.xz:(mxA.x>mxA.z?vMx.zy:vMx.xy);
     float mxBroad=texture2D(mxKit,mxUv*.023).g,mxFine=texture2D(mxKit,mxUv*.19).b;mxFine2=mxFine;`+(ground?`
@@ -235,32 +293,32 @@
     mxDamp=smoothstep(.45,.62,mxBroad)*(.45+.55*max(mxPave,mxCover*mxIn))*${lite?'mxIn':'1.'};mxWet=${WET}*mxCover*mxIn;
     if(${OLD?'false':'true'}){float mxDirt=0.,mxDry=mxWet;vec3 mxS2=mxStreet(diffuseColor.rgb,vMx.xz,.35*(1.-mxCover),0.,.38*mxIn,mxDry,mxDirt);diffuseColor.rgb=mix(diffuseColor.rgb,mxS2,mxIn);mxWet=mix(mxWet,mxDry,mxIn);mxLit=mxDirt*mxIn;}
     diffuseColor.rgb*=(1.-.45*mxDamp)*(1.-.35*mxWet);mxPave=max(mxPave,mix(mxEarth,mxCover,mxIn)*.8);
-    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=(mxN.xy*2.-1.)*mxCover;if(mxIn<1.){vec2 mxOld=mxPave<.5?mxB4(vMx.xz,6.,.36).xy:mxB4(vMx.xz,6.,.27).zw;mxBump=mix(mxOld*2.-1.,mxBump,mxIn);}mxRough=mix(1.,mxN.b,mxCover*mxIn);`:''}`:road?`
+    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=(mxN.xy*2.-1.)*mxCover;if(mxIn<1.){vec2 mxOld=mxPave<.5?mxB4(vMx.xz,6.,.36).xy:mxB4(vMx.xz,6.,.27).zw;mxBump=mix(mxOld*2.-1.,mxBump,mxIn);}mxRough=mix(1.,mxN.b,mxCover*mxIn);`:RELIEF('vMx.xz','mxCover*mxIn')}`:road?`
     ${lite?'':`diffuseColor.rgb*=mix(1.,.55+.95*texture2D(mxKit,mxUv*1.7).b,.6*mxNear);${GRIME}`}
     mxIn=1.-smoothstep(-24.,-20.,vMx.z);${ZONES}
     float mxL=mxPlaza>.5?2.:0.,mxS=mxL>1.5?${SCALE[2]}:${SCALE[0]};vec4 mxT=mxA4(vMx.xz,mxL,mxS);${MID}mxWet=${WET}*mxIn;mxPave=mxL*.5;
     diffuseColor.rgb=mix(diffuseColor.rgb,mxT.rgb*(mxL>1.5?vec3(.39,.39,.38):vec3(.48))*(.8+.4*mxBroad)*${CREVICE}*(1.-.45*smoothstep(.45,.62,mxBroad))*(1.-.35*mxWet),mxIn);
     if(${OLD?'false':'true'}){float mxX=abs(vMx.x-11.7),mxDirt=0.,mxDry=mxWet;vec3 mxS2=mxStreet(diffuseColor.rgb,vMx.xz,smoothstep(1.25,2.,mxX+mxFine*.5-.2),(1.-smoothstep(.1,.34,abs(mxX-.78)))*(1.-mxPave),mix(.10,.42,smoothstep(.7,1.9,mxX)),mxDry,mxDirt);diffuseColor.rgb=mix(diffuseColor.rgb,mxS2,mxIn);mxWet=mix(mxWet,mxDry,mxIn);mxLit=mxDirt*mxIn;}
-    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:''}`:wall?`
-    ${kind==='concrete'?`float mxL=1.,mxS=${SCALE[1]},mxBr=-1.;`:facade&&layer!=='plaster'?`float mxBr=-1.,mxL=mxA.y>.82&&${layer!=='planks'}?1.:${layerIndex}.,mxS=mxL<1.5?${SCALE[1]}:${SCALE[layerIndex]};`:facade?`
+    ${useB?`vec4 mxN=mxB4(vMx.xz,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:RELIEF('vMx.xz','mxIn')}`:wall?`
+    ${kind==='concrete'?`float mxL=${flags?2:1}.,mxS=${SCALE[flags?2:1]},mxBr=-1.;`:facade&&layer!=='plaster'?`float mxBr=-1.,mxL=mxA.y>.82&&${layer!=='planks'}?1.:${layerIndex}.,mxS=mxL<1.5?${SCALE[1]}:${SCALE[layerIndex]};`:facade?`
     // a plastered landmark wall: the brick shows through in patches, more of them near the ground
     float mxBr=mxBroad*.6+mxFine*.4+.22*exp(-max(vMx.y,0.)*.45)-.80;
     float mxL=mxA.y>.82?1.:(mxBr>0.?4.:3.),mxS=mxL>3.5?${SCALE[4]}:(mxL>2.5?${SCALE[3]}:${SCALE[1]});`:`
     // Warm-coloured walls are brick under their plaster; any wall shows brick in patches, more of it near the ground.
     float mxRed=(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.05),mxBr=mxBroad*.6+mxFine*.4+.4*smoothstep(.3,.6,mxRed)+.2*exp(-max(vMx.y,0.)*.45)-.64;
     float mxL=mxA.y>.82?1.:(mxA.y>.3?2.:(mxBr>0.?4.:3.)),mxS=mxL>3.5?${SCALE[4]}:(mxL>1.5?${SCALE[3]}:${SCALE[1]});`}
-    vec4 mxT=mxA4(mxUv,mxL,mxS);if(mxL>3.5&&mxL<4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3333))),.65);
+    vec4 mxT=mxA4(mxUv,mxL,mxS);${useB?'':`float mxMid=${flags?'.545':'.51'};`}if(mxL>3.5&&mxL<4.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3333))),.65);
     ${facade?`// the scan's grain and light, mostly in the building's own colour; one tone per block or board
     if(mxL>2.5&&mxL<4.5){float mxG2=dot(mxT.rgb,vec3(.3333));mxT.rgb=mix(vec3(.36),mix(vec3(mxG2),mxT.rgb,.5),.62);}  // softer: a wall, not a sample swatch
     if(mxL>6.5){mxT.rgb=mix(vec3(dot(mxT.rgb,vec3(.3333))),mxT.rgb,.35)*1.08;${useB?`diffuseColor.rgb*=.8+.4*mxB4(mxUv,mxL,mxS).a;`:''}}`:''}
     diffuseColor.rgb=diffuseColor.rgb*mix(.55,1.1,mxBroad)*mxT.rgb*(mxL>3.5?2.1:(mxL>1.5?2.:2.25))${facade?'*1.2':''};
     if(mxL>2.5)diffuseColor.rgb*=1.-.4*(1.-smoothstep(0.,.03,abs(mxBr)));${GRIME}${WEATHER}
-    ${useB?`vec4 mxN=mxB4(mxUv,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:''}`:metal?`
+    ${useB?`vec4 mxN=mxB4(mxUv,mxL,mxS);mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:RELIEF('mxUv','1.')}`:metal?`
     // Paint where it has held, rust where it has not (mxPave carries how far through the rust is).
     vec4 mxT=mxA4(mxUv,5.,${SCALE[5]});mxPave=smoothstep(.07,.24,mxT.r-mxT.b);
     diffuseColor.rgb=mix(diffuseColor.rgb*(.62+.5*mxBroad),mxT.rgb*vec3(.8,.6,.48),mxPave*.85);${GRIME}
     ${useB?`vec4 mxN=mxB4(mxUv,5.,${SCALE[5]});mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:''}`:`
-    diffuseColor.rgb*=mix(1.,.55+.95*texture2D(mxKit,mxUv*1.7).b,.6*mxNear);${GRIME}${model||ownMap?WEATHER:''}`)+`}`));
+    diffuseColor.rgb*=mix(1.,.55+.95*texture2D(mxKit,mxUv*1.7).b,.6*mxNear);${MASONRY}${GRIME}${model||ownMap?WEATHER:''}`)+`}`));
    if(kind!=='form'){
     // The scan's own roughness, then damp (duller, darker) and standing water (a mirror for the lamps).
     f=f.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -270,8 +328,8 @@
     metalnessFactor*=1.-.85*mxPave;`);
     // Detail normals in world space on the dominant plane. The road loses Eden's embossed bricks where it turns to asphalt.
     const NORMAL='#include <normal_fragment_maps>';
-    if(useB||useD)f=f.replace(NORMAL,`${NORMAL}
-    {vec3 mxA=abs(mxWn);vec2 mxB=${model?`(texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear`:ground?`mxBump*mix(1.,.9,mxIn)*mix(.25,1.,mxPave)*(1.-.6*mxDamp)*(1.-mxWet)`:road?lite?'mxBump':`mix((texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear,mxBump*.9*(1.-mxWet),mxIn)`:`mxBump*.9`};
+    if(useB||useD||lite&&useA&&!OLD)f=f.replace(NORMAL,`${NORMAL}
+    {vec3 mxA=abs(mxWn);vec2 mxB=${model?`(texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear`:ground?`mxBump*mix(1.,.9,mxIn)*mix(.25,1.,mxPave)*(1.-.6*mxDamp)*(1.-mxWet)`:road?lite?'mxBump*.9*(1.-mxWet)':`mix((texture2D(mxNorA,mxUv*.9).xy*2.-1.)*.35*mxNear,mxBump*.9*(1.-mxWet),mxIn)`:`mxBump*.9`};
      vec3 mxT=mxA.y>max(mxA.x,mxA.z)?vec3(mxB.x,0.,mxB.y):(mxA.x>mxA.z?vec3(0.,mxB.y,mxB.x):vec3(mxB.x,mxB.y,0.));normal=normalize(normal+(viewMatrix*vec4(mxT,0.)).xyz);}`);
     if(road)f=f.replace(NORMAL,`mxN0=normal;
     ${NORMAL}
@@ -281,20 +339,34 @@
     if(mxGlow>0.){vec3 mxFn=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));vec2 mxP=(mxFn.x>mxFn.z?vMx.zy:vMx.xy)*7.;if(mxFn.y>.7)mxP=vMx.xz*7.;vec2 mxCell=floor(mxP),mxF=clamp(fract(mxP),.08,.92);float mxId=floor(mxHash(mxCell+floor(mxTime*9.))*64.);
      float mxG=texture2D(mxKit,(vec2(mod(mxId,8.),floor(mxId/8.))+vec2(mxF.x,1.-mxF.y))/8.).r;vec2 mxEdge=abs(fract(mxP*.5)-.5);
      totalEmissiveRadiance+=${GREEN}*mxGlow*(mxG*.62+.018+smoothstep(.44,.5,max(mxEdge.x,mxEdge.y))*.16+pow(mxGlow,8.)*.25);}`+(interior?`
-    { // A room behind the glass (interior mapping): the view ray, from the pane into a grid of rooms 3.4 x 3.1 x 4.2 m, meets
-      // a back wall, a side wall, the floor or the ceiling. Some rooms have a lamp on, some curtains, most are dark.
+    { // A room behind the glass (interior mapping): the view ray goes into a room of its own behind each window (aPane is
+      // the middle of the window, aPaneSize half its width and height, from night-district.js) and meets a back wall, a
+      // side wall, the floor or the ceiling. Some rooms have a lamp on, some curtains, most are dark.
      vec3 mxV=normalize(vMx-cameraPosition),mxN=normalize(cross(dFdx(vMx),dFdy(vMx)));if(dot(mxN,mxV)>0.)mxN=-mxN;
      vec3 mxTg=cross(vec3(0.,1.,0.),mxN);mxTg=length(mxTg)<.2?vec3(1.,0.,0.):normalize(mxTg);
-     vec3 mxD=vec3(dot(mxV,mxTg),mxV.y,max(dot(mxV,-mxN),.05)),mxO=vec3(dot(vMx,mxTg),vMx.y,0.),mxCs=vec3(3.4,3.1,4.2);
-     vec3 mxC=floor(mxO/mxCs);mxC.z=0.;vec3 mxB=(mxC+step(0.,mxD))*mxCs;mxB.z=mxCs.z;
-     vec3 mxT3=(mxB-mxO)/mxD;float mxTm=min(mxT3.x,min(mxT3.y,mxT3.z));vec3 mxHp=mxO+mxD*mxTm,mxFr=(mxHp-mxC*mxCs)/mxCs;
-     vec2 mxRid=mxC.xy+vec2(floor(dot(vMx,mxN)*1.7)*7.13,mxN.x*3.1);float mxOn2=step(.62,mxHash(mxRid)),mxTone=mxHash(mxRid+7.);
-     vec3 mxSurf=mxTm==mxT3.z?mix(vec3(.50,.42,.33),vec3(.36,.40,.36),step(.5,mxTone))*(.86+.14*step(.5,fract(mxFr.x*7.))):(mxTm==mxT3.y?(mxD.y<0.?vec3(.22,.15,.10):vec3(.62,.58,.52)):vec3(.44,.38,.31));
-     vec3 mxLamp=(vec3(.5,.86,.45)-mxFr)*vec3(mxCs.x,mxCs.y,mxCs.z);float mxFall=1./(1.+dot(mxLamp,mxLamp)*.35);
-     vec3 mxRoom=mxSurf*mix(vec3(.010,.012,.016),vec3(1.,.70,.42)*(.55+.5*mxTone)*mxFall*1.6,mxOn2);
-     float mxCur=step(.72,mxHash(mxRid+13.))*(1.-smoothstep(.18,.24,min(fract(mxO.x/mxCs.x),1.-fract(mxO.x/mxCs.x))));
-     mxRoom=mix(mxRoom,vec3(.30,.12,.09)*(.75+.25*sin(mxO.x*40.))*mix(.02,.55,mxOn2),mxCur);
-     totalEmissiveRadiance=mxRoom*mxOn*(1.-mxGlow);}`:'')+(model||ownMap||wall||metal?`
+     vec3 mxD=vec3(dot(mxV,mxTg),mxV.y,max(dot(mxV,-mxN),.05)),mxCs=vec3(max(3.6,vPaneS.x*2.+1.4),vPaneS.y*2.+1.5,4.2);
+     vec3 mxO=vec3(dot(vMx-vPane,mxTg)+mxCs.x*.5,vMx.y-vPane.y+vPaneS.y+.9,0.);
+     vec3 mxT3=(vec3(step(0.,mxD.xy)*mxCs.xy,mxCs.z)-mxO)/mxD;mxT3.xy=mix(vec2(1e4),mxT3.xy,step(1e-4,abs(mxD.xy)));
+     float mxTm=min(mxT3.x,min(mxT3.y,mxT3.z));vec3 mxHp=mxO+mxD*mxTm,mxFr=clamp(mxHp/mxCs,0.,1.);
+     vec2 mxRid=floor(vPane.xz*1.3+.5)+vec2(floor(vPane.y+.5)*7.13,floor(mxN.x*8.+.5)*.3875);float mxOn2=step(.56,mxHash(mxRid)),mxTone=mxHash(mxRid+7.);
+     vec3 mxSurf=mxTm==mxT3.z?mix(vec3(.46,.33,.22),vec3(.27,.35,.29),step(.5,mxTone))*(.88+.12*step(.5,fract(mxFr.x*9.))):(mxTm==mxT3.y?(mxD.y<0.?vec3(.20,.12,.07):vec3(.50,.44,.36)):vec3(.38,.29,.21));
+     vec3 mxLamp=(vec3(.5,.80,.48)-mxFr)*mxCs;float mxFall=1./(1.+dot(mxLamp,mxLamp)*.5);
+     if(mxTm==mxT3.z){ // the back wall: framed pictures at eye height, a darker dado below its rail
+      float mxUp=mxFr.y*mxCs.y;vec2 mxQ=vec2((fract(mxFr.x*2.)-.5)*mxCs.x*.5,mxUp-1.75-.2*mxTone),mxPa=abs(mxQ)-vec2(.36+.16*mxTone,.42);float mxFrm=max(mxPa.x,mxPa.y);
+      mxSurf*=mix(.42,1.,smoothstep(.98,1.,mxUp))*(1.+.6*smoothstep(.05,.0,abs(mxUp-1.03)));
+      mxSurf=mix(mxSurf,mxFrm>-.06?vec3(.34,.22,.08):vec3(.07,.09,.08)+.13*mxHash(floor(mxQ*9.)+mxRid),step(mxFrm,0.));}
+     vec3 mxRoom=mxSurf*mix(vec3(.010,.012,.016),vec3(1.,.62,.32)*(.7+.4*mxTone)*mxFall*.95,mxOn2);
+     // the lamp: a shade hanging in the middle of the room, in front of whatever the ray meets behind it
+     float mxDrop=mxCs.y*.80;vec2 mxLa=(mxO+mxD*(2./mxD.z)).xy-vec2(mxCs.x*.5,mxDrop);
+     float mxSh=smoothstep(.02,-.02,max(abs(mxLa.y)-.13,abs(mxLa.x)-(.27-mxLa.y*.9)))+step(abs(mxLa.x),.014)*step(.13,mxLa.y)*.15;
+     mxRoom=mix(mxRoom,vec3(1.15,.70,.30)*(.8-mxLa.y*1.8),clamp(mxSh,0.,1.)*mxOn2*step(2.,mxTm));
+     // curtains drawn back to either side of the pane, in folds
+     float mxAx=abs(dot(vMx-vPane,mxTg))/max(vPaneS.x,.2),mxCur=step(.5,mxHash(mxRid+13.))*smoothstep(.58,.62,mxAx+.10*sin((vMx.y-vPane.y)/max(vPaneS.y,.2)*1.6));
+     mxRoom=mix(mxRoom,mix(vec3(.30,.09,.06),vec3(.12,.20,.15),step(.5,mxTone))*(.7+.3*sin(dot(vMx,mxTg)*46.))*mix(.02,.5,mxOn2),mxCur);
+     totalEmissiveRadiance=mxRoom*mxOn*(1.-mxGlow);}`:'')+(water||door||cloth?`
+    totalEmissiveRadiance+=mxSheen;`:model||ownMap||wall||metal||plain?`${OLD?'':`
+    // light thrown back up by a lit floor, so roofs and the undersides of galleries are not a black hole
+    totalEmissiveRadiance+=diffuseColor.rgb*mxOn*vec3(.070,.064,.056)*max(-mxWn.y-.1,0.);`}
     ${wash?`{ // Architectural uplights: pools of warm light climbing the walls between the piers, cool moonlight on what faces up.
 ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRadiance+=diffuseColor.rgb*mxOn*(vec3(1.,.62,.30)*(1.-abs(mxWn.y))*mxPool*(exp(-max(vMx.y,0.)*.42)*.5+exp(-max(vMx.y,0.)*.16)*.13)+vec3(.16,.30,.27)*max(mxWn.y,0.)*.16+vec3(.03,.06,.048));`:`     float mxPool=.08+.92*pow(.5+.5*cos(mxUv.x*1.05),5.);totalEmissiveRadiance+=diffuseColor.rgb*mxOn*(vec3(1.,.66,.36)*(1.-abs(mxWn.y))*mxPool*(exp(-max(vMx.y,0.)*.55)*.34+exp(-max(vMx.y,0.)*.22)*.06)+vec3(.20,.25,.32)*max(mxWn.y,0.)*.16+vec3(.028,.034,.042));`}}`:fill?`
     // the unwashed landmark walls keep the wash's cool part only: the moonlit sky on what faces up, a faint fill elsewhere
@@ -303,13 +375,19 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      // A column here and there down a wall still shows the program running.
      if(mxCh>.972){float mxLen=26.,mxDrop=mod(mxCell.y+mxTime*(2.+mxCh*3.)*1.6+mxCh*997.,90.),mxTail=mxDrop<mxLen?exp(-mxDrop*.15):0.;
       if(mxTail>.01){float mxId=step(.5,mxBit(-mxCell.y+mxCell.x*64.));vec2 mxF=clamp(fract(mxP),.08,.92);float mxG=texture2D(mxKit,(vec2(mxId,0.)+vec2(mxF.x,1.-mxF.y))/8.).r;totalEmissiveRadiance+=${GREEN}*mxG*mxTail*.5*mxOn;}}}}`:''}`:''));
+   if(lit){f='uniform vec4 mxRoomLamp,mxRoomBox;\n'+f.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    // (after the district's baked light, which would otherwise shade the lamp away as if it hung outdoors)
+    if(mxRoomLamp.w>0.){vec2 mxIn=mxRoomBox.zw-abs(vMx.xz-mxRoomBox.xy);float mxInd=smoothstep(-.6,-.3,min(mxIn.x,mxIn.y));
+     if(mxInd>0.){vec3 mxTo=mxRoomLamp.xyz-vMx;float mxDi=max(length(mxTo),.6),mxDt=dot(normal,normalize((viewMatrix*vec4(mxTo,0.)).xyz));
+      // straight light, and what the pale walls hand round into the corners the lamp does not see
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-metalnessFactor*.7)*RECIPROCAL_PI*vec3(1.,.565,.254)*mxRoomLamp.w*mxInd*(max(mxDt,0.)*pow(mxDi,-1.6)*pow2(saturate(1.-pow4(mxDi/16.)))+.03+.03*max(mxDt,0.));}}`);}
    if(ownMap){ // the building's own maps, read at world-space coordinates (normal maps follow: three derives their frame from the uv)
     f=f.replace(/#include <(map_fragment|normal_fragment_begin|normal_fragment_maps|roughnessmap_fragment|metalnessmap_fragment|aomap_fragment|emissivemap_fragment)>/g,(m,n)=>T.ShaderChunk[n]); // the uv names live inside these chunks
     const at=f.indexOf('void main()');f=f.slice(0,at)+'vec2 mxWuv=vec2(0.);\n'+f.slice(at).replace(/\bv(Map|NormalMap|RoughnessMap|MetalnessMap|AoMap|EmissiveMap)Uv\b/g,'mxWuv')
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx11'+kind+lean+wash+lite+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx20'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(mason?'m1:'+mason.join():'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){
@@ -320,23 +398,31 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
  }
 
  // ---- forming: models crystallise out of a cloud of glyphs
- const forming=[],up=[],leaving=[];let pointMaterial=null;
+ // Glyph materials are kept and used again: throwing the last one away threw its shader away too, and the next thing to form
+ // had to compile it afresh in the middle of play.
+ const forming=[],up=[],leaving=[],spare=[];let pointMaterial=null;
+ const retire=p=>{p.removeFromParent();p.geometry.dispose();spare.push(p.material);up.splice(up.indexOf(p),1);};
  function points(T,object,parent){
   pointMaterial??=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,uniforms:{kit,time,k:{value:0},px:{value:1}},
    vertexShader:`attribute vec3 rnd;uniform float time,k,px;varying float vA,vId;void main(){float t=clamp((k*1.5-rnd.x*.5),0.,1.),e=1.-pow(1.-t,3.);vec3 away=vec3(cos(rnd.y*6.283),1.2+rnd.z*2.2,sin(rnd.y*6.283))*(1.-e)*(.5+rnd.z*1.6);vec3 p=position+away;
     vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(px*(46.+40.*rnd.x)/max(-mv.z,.4),2.,30.);vA=smoothstep(0.,.12,t)*(1.-smoothstep(.72,1.,k));vId=floor(mod(rnd.y*64.+floor(time*(5.+rnd.x*9.)),64.));}`,
    fragmentShader:`uniform sampler2D kit;varying float vA,vId;void main(){float g=texture2D(kit,(vec2(mod(vId,8.),floor(vId/8.))+clamp(gl_PointCoord,.06,.94))/8.).r;if(g*vA<.02)discard;gl_FragColor=vec4(mix(${GREEN},vec3(.8,1.,.88),.25)*g*vA*1.6,1.);}`});
   const meshes=[];object.updateWorldMatrix(true,true);object.traverse(o=>{if(o.isMesh&&o.visible&&o.geometry?.attributes.position&&!o.isInstancedMesh&&!o.isBatchedMesh)meshes.push(o);});if(!meshes.length)return null;
-  const box=new T.Box3();for(const m of meshes)box.expandByObject(m);if(box.isEmpty())return null;const size=box.getSize(new T.Vector3()),n=Math.min(phone()?160:1400,Math.max(70,Math.round((size.x+size.y+size.z)*(phone()?14:46))));
+  const person=meshes.some(m=>m.isSkinnedMesh);if(person)object.updateMatrixWorld(true);// a skinned mesh only learns that it moved from this
+  const box=person?bodyBox(T,object):new T.Box3();if(!person)for(const m of meshes)box.expandByObject(m);if(box.isEmpty())return null;const size=box.getSize(new T.Vector3()),n=Math.min(phone()?160:1400,Math.max(70,Math.round((size.x+size.y+size.z)*(phone()?14:46))));
   const pos=new Float32Array(n*3),rnd=new Float32Array(n*3),v=new T.Vector3();
-  for(let i=0;i<n;i++){const m=meshes[i%meshes.length],a=m.geometry.attributes.position;v.fromBufferAttribute(a,Math.floor(Math.random()*a.count));m.localToWorld(v);pos.set([v.x,v.y,v.z],i*3);rnd.set([Math.random(),Math.random(),Math.random()],i*3);}
+  for(let i=0;i<n;i++){const m=meshes[i%meshes.length],a=m.geometry.attributes.position;const at=Math.floor(Math.random()*a.count);if(m.isSkinnedMesh)m.getVertexPosition(at,v);else v.fromBufferAttribute(a,at);m.localToWorld(v);pos.set([v.x,v.y,v.z],i*3);rnd.set([Math.random(),Math.random(),Math.random()],i*3);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('rnd',new T.BufferAttribute(rnd,3));box.expandByScalar(3);g.boundingSphere=box.getBoundingSphere(new T.Sphere());
-  const mat=pointMaterial.clone();Object.assign(mat.uniforms,{kit,time,k:{value:0},px:{value:(root.breakThyRuleShowroom?.renderer?.()?.getPixelRatio?.()||1)*(phone()?1.4:2.6)}});
+  const mat=spare.pop()||pointMaterial.clone();Object.assign(mat.uniforms,{kit,time,k:{value:0},px:{value:(root.breakThyRuleShowroom?.renderer?.()?.getPixelRatio?.()||1)*(phone()?1.4:2.6)}});
   const p=new T.Points(g,mat);p.name='Forming glyphs';p.renderOrder=6;p.raycast=()=>{};p.userData.noHit=true;parent.add(p);return p;
  }
+ // A fighter's box is where it stands and how tall people are. Measuring it went through every vertex of the body, and through
+ // bones that had not followed it to its new place yet: a cloud meant for one person was scattered over forty metres.
+ const bodyBox=(T,o)=>{const p=o.getWorldPosition(new T.Vector3());return new T.Box3(new T.Vector3(p.x-.5,p.y,p.z-.5),new T.Vector3(p.x+.5,p.y+1.9,p.z+.5));};
+ const hasBody=o=>{let is=false;o.traverse(n=>{if(n.isSkinnedMesh&&n.visible)is=true;});return is;};
  function form(T,object,{delay=0,duration=1.9,cloud=true,scene=root.edenScene}={}){
   if(!object||!scene)return;if(forming.some(f=>f.object===object))return;build(T);
-  const box=new T.Box3().setFromObject(object),states=new Set();if(box.isEmpty())return;
+  const box=hasBody(object)?bodyBox(T,object):new T.Box3().setFromObject(object),states=new Set();if(box.isEmpty())return;
   object.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[])){const s=patched.get(m);if(s)states.add(s);}});
   // Reduced motion: the models simply appear.
   if(still())return;
@@ -354,13 +440,13 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
  function tick(){
   const now=performance.now();
   for(let i=leaving.length-1;i>=0;i--){const l=leaving[i],e=Math.min(1,(now-l.start)/l.duration);l.p.material.uniforms.k.value=.7*(1-e);
-   if(e>=1){l.p.removeFromParent();l.p.geometry.dispose();l.p.material.dispose();up.splice(up.indexOf(l.p),1);leaving.splice(i,1);l.done();}}
+   if(e>=1){retire(l.p);leaving.splice(i,1);l.done();}}
   if(!forming.length)return;
   for(let i=forming.length-1;i>=0;i--){const f=forming[i],k=(now-f.start)/f.duration;if(k<0)continue;
    if(f.cloud&&!f.points&&k<.8&&up.length<14){f.points=points(f.T,f.object,f.scene);if(f.points)up.push(f.points);f.cloud=false;}
    const e=Math.min(1,Math.max(0,k));for(const s of f.states)s.value.x=e>=1?1:e;
    if(f.points)f.points.material.uniforms.k.value=e;
-   if(k>=1||!f.object.parent){for(const s of f.states)s.value.x=1;if(f.points){f.points.removeFromParent();f.points.geometry.dispose();f.points.material.dispose();up.splice(up.indexOf(f.points),1);}forming.splice(i,1);}}
+   if(k>=1||!f.object.parent){for(const s of f.states)s.value.x=1;if(f.points)retire(f.points);forming.splice(i,1);}}
  }
  // Everything listed forms outward from the viewer, nearest first (on entering Beyond Eden).
  function wave(T,objects,from,speed=26){for(const o of objects){if(!o?.parent)continue;const box=new T.Box3().setFromObject(o);if(box.isEmpty())continue;form(T,o,{delay:.25+Math.min(3.4,box.distanceToPoint(from)/speed),duration:2.4});}}
@@ -433,5 +519,6 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
   const edge=onRoad&&!OLD?smooth(1.25,2,Math.abs(x-11.7)+fine*.5-.2):0,dirt=edge*smooth(.3,.62,noise(x*.61,z*.61,2)+.45*edge);
   return {type,wet:type!=='earth'&&puddle&&dirt<.6,damp:type==='earth'?damp*.45:damp};
  }
- root.edenMatrix={sky,update,patch,surface,form,unform,wave,altar,build,ground,groundType:(x,z)=>ground(x,z).type,layers:LAYERS,strength,time,verses:VERSES,lines:LINES,inspect:()=>({strength:strength.value,forming:forming.length,leaving:leaving.length,clouds:up.length})};
+ root.edenMatrix={sky,update,patch,surface,form,unform,wave,altar,build,ground,groundType:(x,z)=>ground(x,z).type,layers:LAYERS,strength,time,verses:VERSES,lines:LINES,
+  lamp:(x,y,z,k,cx=x,cz=z,hw=8,hd=8)=>{roomLamp.value?.set(x,y,z,Math.max(0,k));roomBox.value?.set(cx,cz,hw,hd);},inspect:()=>({strength:strength.value,forming:forming.length,leaving:leaving.length,clouds:up.length})};
 })(window);

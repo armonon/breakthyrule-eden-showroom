@@ -1,5 +1,6 @@
+import { FW27_GRAPHICS, FW27_FIRST, EYE_BACKS } from './fw27.mjs';
 import { normalizeGraphicLayout, layoutSummary } from './graphic-layout.mjs';
-import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
+import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, GRAPHIC_COLORS, secondPrintCents, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
 // Validation and pricing for Garment Lab items. Pure functions, shared by browser and server.
 // The browser uses them to show prices; the server re-runs them on every checkout and ignores any
 // price a browser sends.
@@ -65,7 +66,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     if (artwork === 'product-design') {
       const ref = Object.hasOwn(PRODUCT_DESIGNS,raw.productDesign?.id) ? PRODUCT_DESIGNS[raw.productDesign.id] : null;
       if (!ref || ref.available === false) errors.push('Choose an available collection design.');
-      else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : 'Red' };
+      else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[ref.garment] : 'Red' };
     }
     const maxQ = construction === 'cut-sew' ? 1 : MAX_QUANTITY;
     const quantity = raw.quantity == null ? 1 : qty(raw.quantity, maxQ);
@@ -91,8 +92,10 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     const print = normalizePrint(raw.print);
     // Edge to edge only where the garment has a panel for it (tops); anything else falls back to the usual area.
     const edgeOk = EDGE_SILHOUETTES.has(GARMENT_TYPES[garment]?.silhouette);
-    const backSize = BACK_SIZES[raw.backSize] && (edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
-    const frontSize = edgeOk && FRONT_SIZES[raw.frontSize]?.edge ? raw.frontSize : null; // only kept when not the standard area
+    // Whole garment: only with placed graphics (a layout), whose positions are then fractions of the whole side.
+    const whole = side => !!graphicLayout?.layout?.[side]?.length;
+    const backSize = Object.hasOwn(BACK_SIZES, raw.backSize ?? '') && (BACK_SIZES[raw.backSize].all ? whole('back') : edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
+    const frontSize = Object.hasOwn(FRONT_SIZES, raw.frontSize ?? '') && (FRONT_SIZES[raw.frontSize].all ? whole('front') : edgeOk && FRONT_SIZES[raw.frontSize].edge) ? raw.frontSize : null; // only kept when not the standard area
     return { ok: true, item: { product, construction, labMode, garment, size, fit, color, customColor, artwork, chaos, seed: art ? seed : null, art, picks, print, backSize, ...(frontSize ? { frontSize } : {}), quantity, ...(sourceDesign ? { sourceDesign } : {}), ...(graphicLayout ? { graphicLayout: graphicLayout.layout } : {}), ...(productDesign ? { productDesign } : {}), ...(selectedUploads.length ? { uploads: selectedUploads } : {}) } };
   }
 
@@ -149,6 +152,8 @@ export function priceItem(item) {
     const c = COLORS[item.color];
     lines.push({ kind: 'color', label: item.color === 'custom' ? `Custom color: ${item.customColor}` : `${c.name}`, cents: c.addCents });
     lines.push({ kind: 'artwork', label: `Artwork: ${ARTWORK[item.artwork].name}`, cents: ARTWORK[item.artwork].addCents });
+    const second = item.productDesign ? secondPrintCents(item.productDesign.id, item.garment, parts.labMode) : 0;
+    if (second) lines.push({ kind: 'print', label: 'Printed front and back', cents: second });
   } else if (item.product === 'mystery-pack') {
     const p = MYSTERY_PACKAGES[item.package];
     lines.push({ label: p.name, cents: p.priceCents });
@@ -181,7 +186,7 @@ export function describeItem(item) {
   if (item.product === 'garment') {
     const o = offeringFor(item);
     const spec = [
-      ...(item.productDesign ? [`Design: ${PRODUCT_DESIGNS[item.productDesign.id].name}`, ...(PRODUCT_DESIGNS[item.productDesign.id].core ? [`Graphic color: ${item.productDesign.graphic}`, 'Complete logo chest embroidery · Eye back print 16 × 19 in'] : [])] : []),
+      ...(item.productDesign ? [`Design: ${PRODUCT_DESIGNS[item.productDesign.id].name}`, ...(PRODUCT_DESIGNS[item.productDesign.id].core ? GRAPHIC_COLORS.includes(item.productDesign.graphic) ? [`Graphic color: ${item.productDesign.graphic}`, 'Complete logo chest embroidery · Eye back print 16 × 19 in'] : [`Front: ${graphicName(item.productDesign.graphic)}`, 'Back: Eye sun in red'] : EYE_BACKS.has(item.productDesign.id) ? ['Back: Eye sun, in the hue of the piece'] : [])] : []),
       `Construction: ${item.labMode === 'random' ? 'Random base — studio selected' : CONSTRUCTIONS[item.construction].name}`,
       ...(CONSTRUCTIONS[item.construction].material ? [`Material: ${CONSTRUCTIONS[item.construction].material}`] : []),
       `Size: ${item.size}` + (FITS[item.construction].length > 1 ? ` · Fit: ${FITS[item.construction].find(f => f.id === item.fit)?.name}` : ''),
@@ -190,9 +195,9 @@ export function describeItem(item) {
     ];
     if (item.art) spec.push(`Direction: ${item.art.category} / ${item.art.secondary} · ${item.art.placement} · ${item.art.technique} (seed ${item.seed})`);
     const sides = sidesFor(item);
-    if (sides.front.length) spec.push('Front: ' + sides.front.map(id => graphicName(id, item.uploads)).join(', ') + (FRONT_SIZES[item.frontSize]?.edge ? ' — edge to edge, the whole front panel (side seam to side seam, neckline to hem)' : ''));
+    if (sides.front.length) spec.push('Front: ' + sides.front.map(id => graphicName(id, item.uploads)).join(', ') + (FRONT_SIZES[item.frontSize]?.all ? ' — whole garment: placed anywhere on the front, sleeves, hood and legs included; positions below are fractions of the whole front' : FRONT_SIZES[item.frontSize]?.edge ? ' — edge to edge, the whole front panel (side seam to side seam, neckline to hem)' : ''));
     const bs = BACK_SIZES[item.backSize] || BACK_SIZES.full;
-    if (sides.back.length) spec.push(`Back: ${sides.back.map(id => graphicName(id, item.uploads)).join(', ')} — ` + (bs.edge ? 'edge to edge, the whole back panel (side seam to side seam, collar to hem)' : `${bs.name.toLowerCase()}, ${bs.w} × ${bs.h} in on every size`));
+    if (sides.back.length) spec.push(`Back: ${sides.back.map(id => graphicName(id, item.uploads)).join(', ')} — ` + (bs.all ? 'whole garment: placed anywhere on the back, sleeves, hood and legs included; positions below are fractions of the whole back' : bs.edge ? 'edge to edge, the whole back panel (side seam to side seam, collar to hem)' : `${bs.name.toLowerCase()}, ${bs.w} × ${bs.h} in on every size`));
     if (item.graphicLayout) for (const side of ['front','back']) for (const layer of item.graphicLayout[side]) spec.push(layoutSummary(side, layer));
     if (item.chaos) spec.push('Drawn by Total Chaos');
     if (!isDefaultPrint(item.print)) {

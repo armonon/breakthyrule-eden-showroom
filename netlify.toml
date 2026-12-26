@@ -69,6 +69,20 @@ to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/api/nu-apple/:splat"
 status = 200
 force = true
 
+# Thy Valley's raids on other villages, the Road and the War Table (valley-neighbours.js; server/valley-raids.mjs).
+[[redirects]]
+from = "/api/valley/raids"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/api/valley/raids"
+status = 200
+force = true
+
+# The One World, the same way (one-world.js tries the game host first).
+[[redirects]]
+from = "/api/one-world/*"
+to = "https://lillypads-macbook-air.tail4736c7.ts.net:10000/api/one-world/:splat"
+status = 200
+force = true
+
 [[redirects]]
 from = "/play"
 to = "/showroom.html"
@@ -78,6 +92,12 @@ force = true
 [[redirects]]
 from = "/play/"
 to = "/showroom.html"
+status = 302
+force = true
+
+[[redirects]]
+from = "/dimintorman"
+to = "/open-world.html?hunt=1"
 status = 302
 force = true
 

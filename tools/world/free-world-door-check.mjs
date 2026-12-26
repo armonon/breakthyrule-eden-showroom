@@ -30,6 +30,7 @@ try {
   report.title = await p.evaluate(`openWorld.mode?.phase`);
   assert.equal(report.title, 'title', 'the title card is up');
   await p.evaluate(`document.getElementById('fw-start').click()`);
+  for(let i=0;i<400&&(await p.evaluate(`openWorld.mode.phase`))!=='play';i++)await new Promise(r=>setTimeout(r,100)); // START waits until the city behind the title is finished
   await sleep(2500);
   report.spawn = await ev(p, `const q=openWorld.pos;return {x:+q.x.toFixed(1),z:+q.z.toFixed(1),door:!!openWorld.scene.getObjectByName('Doorway to the free world')}`);
   assert.ok(report.spawn.door, 'the doorway is in the scene');

@@ -39,6 +39,17 @@ test('signing in many times is not mistaken for guessing', async () => {
   for (let i = 0; i < 12; i++) assert.equal((await http('admin/login', { email: 'owner@example.test', password: 'correct horse battery' })).status, 200);
 });
 
+test('one connection cannot try account after account, and an unknown email costs the same check as a real one', async () => {
+  const { http, lab } = setup();
+  let last; for (let i = 0; i < 61; i++) last = await http('admin/login', { email: `guess${i}@example.test`, password: 'x' }, '198.51.100.20');
+  assert.equal(last.status, 429);
+  assert.equal((await http('admin/login', { email: 'owner@example.test', password: 'correct horse battery' }, '203.0.113.9')).status, 200);
+  const timed = async email => { const t = process.hrtime.bigint(); await lab.login(email, 'wrong password here').catch(() => {}); return Number(process.hrtime.bigint() - t) / 1e6; };
+  await timed('nobody@example.test'); // makes the throwaway hash
+  const known = await timed('owner@example.test'), unknown = await timed('nobody@example.test');
+  assert.ok(unknown > known / 4, `unknown ${unknown} ms, known ${known} ms`);
+});
+
 test('changing a password ends the sign-ins made with the old one', async () => {
   const { http, store } = setup();
   const { token } = (await http('admin/login', { email: 'owner@example.test', password: 'correct horse battery' })).body, auth = { authorization: 'Bearer ' + token };
@@ -72,6 +83,24 @@ test('a pattern is priced by its cloth: resized, curved, crossed or hidden in fa
   assert.ok(madeFacts(project({ pieces: [{ id: 'f', points: bow }] })).areaM2 >= 2);
   const bulge = { id: 'f', points: sq(500, 500), curves: [{ edgeIndex: 0, c1: { x: 0, y: -2000 }, c2: { x: 500, y: -2000 } }] };
   assert.ok(madeFacts(project({ pieces: [bulge] })).areaM2 > .8);
+});
+
+test('an outline that touches itself cannot cancel its own cloth out of the price', () => {
+  const area = points => madeFacts(project({ kind: 'custom', pieces: [{ id: 'f', points }] })).areaM2, S = 1500;
+  // Two big triangles drawn in opposite directions through one shared point: 4.5 m² of cloth, not 0.03.
+  const pinched = [{ x: -S, y: -S }, { x: -S, y: S }, { x: 0, y: 0 }, { x: S, y: -S - 40 }, { x: S, y: S }, { x: 0, y: 0 }];
+  assert.ok(area(pinched) > 4.4 && area(pinched) < 4.7);
+  assert.equal(pricedAs('custom', area(pinched)), 'hoodie');
+  // The same when the second pass only touches an edge of the first, without a point of its own there.
+  const onEdge = [{ x: -S, y: -S }, { x: -S, y: S }, { x: 300, y: -300 }, { x: S, y: -S - 40 }, { x: S, y: S }, { x: 0, y: 0 }];
+  assert.ok(area(onEdge) > 3);
+  // A cut-out joined to the edge by a slit is charged as the cloth around it at most.
+  const ring = [{ x: 0, y: 0 }, { x: 1500, y: 0 }, { x: 1500, y: 1500 }, { x: 0, y: 1500 }, { x: 0, y: 0 }, { x: 20, y: 20 }, { x: 20, y: 1480 }, { x: 1480, y: 1480 }, { x: 1480, y: 20 }, { x: 20, y: 20 }];
+  assert.ok(area(ring) >= 2.2 && area(ring) <= 2.25);
+  // Ordinary outlines are priced exactly as before: a square, a doubled point, a slit cut into the cloth and back.
+  assert.equal(area([{ x: 0, y: 0 }, { x: 500, y: 0 }, { x: 500, y: 500 }, { x: 0, y: 500 }]), .25);
+  assert.equal(area([{ x: 0, y: 0 }, { x: 500, y: 0 }, { x: 500, y: 0 }, { x: 500, y: 500 }, { x: 0, y: 500 }]), .25);
+  assert.equal(area([{ x: 0, y: 0 }, { x: 250, y: 0 }, { x: 250, y: 200 }, { x: 250, y: 0 }, { x: 500, y: 0 }, { x: 500, y: 500 }, { x: 0, y: 500 }]), .25);
 });
 
 test('prices with dollar signs reach the link preview unchanged', () => {

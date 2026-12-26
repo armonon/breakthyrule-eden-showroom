@@ -144,6 +144,10 @@ export function mountCommunityFeed(mount, { starters = globalThis.location?.host
   const toolbar = node('div', { className: 'forum-toolbar' }, node('div', {}, node('p', { className: 'forum-eyebrow', textContent: 'THE CONVERSATIONS' }), heading), node('div', { className: 'forum-toolbar-actions' }, refresh, start));
   const ideas = node('section', { className: 'forum-starters', hidden: true, ariaLabel: 'Pages to talk about today' });
   feedView.append(toolbar, composer.form, ideas, feedStatus, listHeading, feedList, more);
+  // The list under today's pages is kept out of sight until they are in (or two seconds have gone), so it does not
+  // show first and then drop down the page.
+  const settle = () => feedView.classList.remove('is-waiting');
+  if (starters) { feedView.classList.add('is-waiting'); globalThis.setTimeout?.(settle, 2000); }
   starters?.().then(pages => {
     if (!pages.length) return;
     ideas.append(node('div', { className: 'forum-starters-head' }, node('h3', { textContent: 'Three pages to talk about today' }), node('p', { textContent: 'From the books on our shelf. Pick one and say what you make of it.' })), node('ul', {}, pages.map(page => {
@@ -153,7 +157,7 @@ export function mountCommunityFeed(mount, { starters = globalThis.location?.host
       return node('li', {}, node('strong', { textContent: page.title }), node('p', { textContent: page.text }), node('span', { className: 'forum-starter-book', textContent: page.book }), node('div', { className: 'forum-starter-actions' }, talk, node('a', { href: page.link, textContent: 'Read the page' })));
     })));
     showIdeas();
-  }).catch(() => {});
+  }).catch(() => {}).finally(settle);
   function showIdeas() { ideas.hidden = !ideas.childElementCount || !['all', 'reading'].includes(category); }
   const main = node('div', { className: 'forum-main' }, feedView, threadView);
   for (const item of COMMUNITY_CATEGORIES) {

@@ -45,7 +45,7 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-headband-black",
     "href": "/product?item=accessory-headband-black",
-    "tagline": "The centaur in front. BreakThyRule in back.",
+    "tagline": "",
     "description": "One fabric headband with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
     "embroiderySource": "centaur_.png",
     "embroideryColor": "#d7192b",
@@ -54,7 +54,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 82336,
     "qualityRevision": 3,
-    "price": "$60"
+    "price": "$65"
   },
   {
     "slug": "headband-white",
@@ -74,7 +74,7 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-headband-white",
     "href": "/product?item=accessory-headband-white",
-    "tagline": "The centaur in front. BreakThyRule in back.",
+    "tagline": "",
     "description": "One fabric headband with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
     "embroiderySource": "centaur_.png",
     "embroideryColor": "#d7192b",
@@ -83,7 +83,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 82336,
     "qualityRevision": 3,
-    "price": "$60"
+    "price": "$65"
   },
   {
     "slug": "gloves-white",
@@ -105,11 +105,11 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-gloves-white",
     "href": "/product?item=apple-gloves&glove=white",
-    "tagline": "The original apples. White cotton.",
+    "tagline": "",
     "description": "White cotton gloves with the original red and blue Apple Gloves artwork.",
     "triangles": 235786,
     "qualityRevision": 3,
-    "price": "$35"
+    "price": "$60"
   },
   {
     "slug": "skully-black",
@@ -129,7 +129,7 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-skully-black",
     "href": "/product?item=accessory-skully-black",
-    "tagline": "The centaur in front. BreakThyRule in back.",
+    "tagline": "",
     "description": "One ribbed skully with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
     "embroiderySource": "centaur_.png",
     "embroideryColor": "#d7192b",
@@ -138,7 +138,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 215024,
     "qualityRevision": 3,
-    "price": "$50"
+    "price": "$55"
   },
   {
     "slug": "skully-white",
@@ -158,7 +158,7 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-skully-white",
     "href": "/product?item=accessory-skully-white",
-    "tagline": "The centaur in front. BreakThyRule in back.",
+    "tagline": "",
     "description": "One ribbed skully with red centaur embroidery on the front and cursive BreakThyRule lettering on the back. Choose black or white, with thin or heavy fabric.",
     "embroiderySource": "centaur_.png",
     "embroideryColor": "#d7192b",
@@ -167,7 +167,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 215024,
     "qualityRevision": 3,
-    "price": "$50"
+    "price": "$55"
   },
   {
     "slug": "trucker-cherry",
@@ -189,15 +189,15 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-trucker-cherry",
     "href": "/product?item=accessory-trucker-cherry",
-    "tagline": "Your colors. Your graphics.",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "tagline": "",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$60"
   },
   {
     "slug": "trucker-pink",
@@ -219,15 +219,15 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-trucker-pink",
     "href": "/product?item=accessory-trucker-pink",
-    "tagline": "Your colors. Your graphics.",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "tagline": "",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$60"
   },
   {
     "slug": "trucker-lime",
@@ -249,15 +249,15 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-trucker-lime",
     "href": "/product?item=accessory-trucker-lime",
-    "tagline": "Your colors. Your graphics.",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "tagline": "",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$60"
   },
   {
     "slug": "trucker-sunset",
@@ -279,15 +279,15 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-trucker-sunset",
     "href": "/product?item=accessory-trucker-sunset",
-    "tagline": "Your colors. Your graphics.",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "tagline": "",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$60"
   },
   {
     "slug": "trucker-lilac",
@@ -309,15 +309,15 @@ window.BTR_ACCESSORIES = [
     "webMaterialFinish": "matte fabric",
     "id": "accessory-trucker-lilac",
     "href": "/product?item=accessory-trucker-lilac",
-    "tagline": "Your colors. Your graphics.",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "tagline": "",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$60"
   },
   {
     "slug": "daily-apple-3-pack",
@@ -328,9 +328,9 @@ window.BTR_ACCESSORIES = [
     "poster": "/accessory-collection/posters/daily-apple-3-pack.webp?v=retail-bag-3",
     "id": "daily-apple-3-pack",
     "href": "/product?item=daily-apple-3-pack",
-    "price": "$45",
+    "price": "$50",
     "packSize": 3,
-    "tagline": "An apple a day. Three tees in a bag.",
+    "tagline": "",
     "description": "Three white Hanes tees with a red bitmap apple on the chest, packed together in a bag. Choose one size for all three tees.",
     "sizes": [
       "S",

@@ -1067,7 +1067,8 @@
   const pickKey=keys=>{const have=keys.filter(k=>recorded?.has(k));return have.length?have[Math.random()*have.length|0]:null;};
   window.btrSfx=(key,opts={})=>{const c=sfx.init();if(!c||!recorded?.has(key))return false;if(c.state==='suspended'){c.resume().catch(()=>{});return true;}return recorded.play(key,opts);};
   const playerVoice=()=>window.btrPlayerVoice?.()||'m';
-  window.btrSfx.warm=keys=>recorded?.warm(keys);
+  // Building the sound rig takes a tenth of a second on a phone: done here, as a game opens, not at the first cheer.
+   window.btrSfx.warm=keys=>{if(navigator.userActivation?.hasBeenActive!==false)sfx.init();return recorded?.warm(keys);};
 
   /* ------------------------------------------------------------ HUD */
   function buildHUD(){
@@ -1094,7 +1095,7 @@
 
    q('.ch-lock').onclick=e=>{e.stopPropagation();requestLock();};
    q('.ch-putaway').onclick=e=>{e.stopPropagation();holster();};
-   let toastTimer=0,hitTimer=0,trueTimer=0;const cache=new Map();
+   let toastTimer=0,hitTimer=0,trueTimer=0,beat=false,hints=null;const cache=new Map();
    const set=(node,key,val,fn)=>{if(cache.get(key)===val)return;cache.set(key,val);fn(node,val);};
    const text=(sel,val)=>set(q(sel),sel,val,(n,v)=>{n.textContent=v;});
    const cls=(name,on)=>set(el,'c:'+name,on,(n,v)=>n.classList.toggle(name,v));
@@ -1107,13 +1108,17 @@
     hurt(a,angle){const f=q('.ch-hurt');f.style.setProperty('--a',angle.toFixed(2)+'rad');f.style.transition='none';f.style.opacity=Math.min(1,a);requestAnimationFrame(()=>{f.style.transition='opacity .7s ease-out';f.style.opacity=0;});},
     flash(a){const f=q('.ch-flash');f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>{f.style.transition='opacity .9s ease-out';f.style.opacity=0;});},
     update(){
+     if(touchMode&&(beat=!beat))return;// a phone redraws the weapon's numbers and crosshair every other frame
      cls('locked',locked||touchMode);
      {const n=q('.ch-nade');if(n){const c=arsenal?arsenal.reserve.frag||0:-1;n.hidden=c<0;if(c>=0)n.textContent=(touchMode?'':'G · ')+'GRENADE ×'+c;n.classList.toggle('none',c===0);}}
      if(!current)return;
      const w=current,s=state[w.id];
      text('.ch-name',w.name+' / '+w.kind);
-     const ids=slotIds(),slotHints=ids.map((id,i)=>controlHint('weapon'+(i+1),String(i+1))),holsterHint=controlHint('holster','X / 0');
-     text('.ch-keys',controlHint('fire','Left mouse')+' FIRE · '+controlHint('aim','Right mouse')+' AIM / MELEE · '+controlHint('bash','B')+' BASH (HOLD: SLAM) · '+controlHint('guard','Z')+' BLOCK · '+controlHint('reload','R')+' RELOAD · '+controlHint('swap','Q')+' SWAP · WHEEL OR PINCH ZOOM · '+controlHint('detonate','G')+' DETONATE · '+holsterHint+' PUT AWAY');
+     const ids=slotIds();
+     // Which key does what is looked up a few times a second, not every frame.
+     if(!hints||hints.n!==ids.length||lastTime-hints.at>.4||lastTime<hints.at){hints={n:ids.length,at:lastTime,slots:ids.map((id,i)=>controlHint('weapon'+(i+1),String(i+1))),holster:controlHint('holster','X / 0')};
+     text('.ch-keys',controlHint('fire','Left mouse')+' FIRE · '+controlHint('aim','Right mouse')+' AIM / MELEE · '+controlHint('bash','B')+' BASH (HOLD: SLAM) · '+controlHint('guard','Z')+' BLOCK · '+controlHint('reload','R')+' RELOAD · '+controlHint('swap','Q')+' SWAP · WHEEL OR PINCH ZOOM · '+controlHint('detonate','G')+' DETONATE · '+hints.holster+' PUT AWAY');}
+     const slotHints=hints.slots,holsterHint=hints.holster;
      text('.ch-lock span','MOUSE TO AIM · ESC TO RELEASE · '+holsterHint+' TO PUT AWAY');text('.ch-putaway b',holsterHint);
      set(el,'slots',ids.map(id=>id+':'+WEAPONS.find(x=>x.id===id).name).join(',')+'|'+slotHints.join(',')+'|'+holsterHint,()=>{const box=q('.ch-slots');
       // Empty hands first, then every weapon carried, each with its key and what is left in it.
@@ -1127,7 +1132,7 @@
      text('.ch-state',s.action?.name==='reload'?'RELOADING':(w.id!=='axe'&&w.id!=='fists'&&w.id!=='c4'&&s.ammo===0?'EMPTY · '+controlHint('reload','R'):''));
      text('.ch-score',stats.shots?`RANGE · ${stats.hits} HITS · ${stats.trueShots} TRUE`:'');
      // Crosshair gap from spread, ring from focus
-     const spreadPx=Math.max(4,currentSpread()*stage.clientHeight/(2*Math.tan(camera.fov*Math.PI/360))*1);
+     const spreadPx=Math.max(4,currentSpread()*stageSize.h/(2*Math.tan(camera.fov*Math.PI/360))*1);
      set(el,'gap',Math.min(70,spreadPx).toFixed(0),(n,v)=>n.style.setProperty('--gap',v+'px'));
      const f=s.focus||0,ring=q('.ch-ring-live');
      const r=lerp(46,9,f)+(s.breath>0?Math.sin(lastTime*24)*s.breath*3:0);
@@ -2094,14 +2099,14 @@
    for(const [data,k] of kept)delete data[k];try{return model.clone(true);}finally{for(const [data,k,part] of kept)data[k]=part;}
   }
   return {
-   equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,update,render,preRender,syncAim,freeAimOn:()=>free.on,
+   equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,slot:()=>current?.slot||0,update,render,preRender,syncAim,freeAimOn:()=>free.on,
    // Free aim as it stands: on, the muzzle's angle off the look (radians), where it sits on screen (-1..1) and the dead zone.
    freeAim:()=>({on:free.on,x:+free.x.toFixed(4),y:+free.y.toFixed(4),screen:{x:+free.screen.x.toFixed(3),y:+free.screen.y.toFixed(3)},zone:{x:FREE_ZONE.x*freeZone(),y:FREE_ZONE.y*freeZone()},look:{yaw:+yaw.toFixed(4),pitch:+pitch.toFixed(4)}}),aimDirection:v=>aimForward(v),remoteShot,hurt,arsenal:arsenalApi,weapons:WEAPONS,variants:VARIANTS,
    // Loot label for a class and variant (vid null: the class's own gun), independent of what the player carries.
    gunLabel:(id,vid)=>{const v=variantOfSpec(id,vid),b=BASE_STATS[id]||{};return v?v.name+' · '+v.kind:b.name+' · '+b.kind;},
    worldHits:(o2,d,f)=>{build();return worldHits(o2,d,f);},groundAt:(x,z,y)=>{build();return groundAt(x,z,y);},
    // Touch screens (touch-controls.js): no pointer lock; look, fire, melee and zoom come from on-screen controls.
-   setTouch(on){touchMode=!!on;configureAssist();hud?.update();},
+   setTouch(on){if(touchMode===!!on)return;touchMode=!!on;configureAssist();hud?.update();},
    touchLook(dx,dy){if(!armed||!o.canAct())return;
     // A swipe away from the assisted target hands control back to the thumb (see the pull above).
     awayFrom(dx);

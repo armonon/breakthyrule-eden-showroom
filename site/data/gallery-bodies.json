@@ -1,0 +1,97 @@
+{
+ "tee": {
+  "url": "/models/gallery/tee.glb",
+  "sewing": "/models/gallery/tee.webp",
+  "w": 0.545,
+  "h": 0.745,
+  "half": 0.783,
+  "high": 0.02,
+  "tall": 0.783
+ },
+ "tee-boxy": {
+  "url": "/models/gallery/tee-boxy.glb",
+  "sewing": "/models/gallery/tee-boxy.webp",
+  "w": 0.6,
+  "h": 0.665,
+  "half": 0.703,
+  "high": 0.02,
+  "tall": 0.703
+ },
+ "long": {
+  "url": "/models/gallery/long.glb",
+  "sewing": "/models/gallery/long.webp",
+  "w": 0.555,
+  "h": 0.74,
+  "half": 0.778,
+  "high": 0.02,
+  "tall": 0.778
+ },
+ "long-crop": {
+  "url": "/models/gallery/long-crop.glb",
+  "sewing": "/models/gallery/long-crop.webp",
+  "w": 0.6,
+  "h": 0.6,
+  "half": 0.638,
+  "high": 0.02,
+  "tall": 0.638
+ },
+ "crew": {
+  "url": "/models/gallery/crew.glb",
+  "sewing": "/models/gallery/crew.webp",
+  "w": 0.6,
+  "h": 0.7,
+  "half": 0.738,
+  "high": 0.02,
+  "tall": 0.738,
+  "thick": true
+ },
+ "hood": {
+  "url": "/models/gallery/hood.glb",
+  "sewing": "/models/gallery/hood.webp",
+  "w": 0.61,
+  "h": 0.72,
+  "half": 1.095,
+  "high": 0.357,
+  "tall": 1.095,
+  "thick": true
+ },
+ "hood-up": {
+  "url": "/models/gallery/hood-up.glb",
+  "sewing": "/models/gallery/hood-up.webp",
+  "w": 0.61,
+  "h": 0.72,
+  "half": 1.095,
+  "high": 0.357,
+  "tall": 1.095,
+  "thick": true
+ },
+ "tank": {
+  "url": "/models/gallery/tank.glb",
+  "sewing": "/models/gallery/tank.webp",
+  "w": 0.47,
+  "h": 0.76,
+  "half": 0.798,
+  "high": 0.02,
+  "tall": 0.798,
+  "ribbed": true
+ },
+ "tank-long": {
+  "url": "/models/gallery/tank-long.glb",
+  "sewing": "/models/gallery/tank-long.webp",
+  "w": 0.4,
+  "h": 1.12,
+  "half": 1.158,
+  "high": 0.02,
+  "tall": 1.158,
+  "ribbed": true
+ },
+ "polo": {
+  "url": "/models/gallery/polo.glb",
+  "sewing": "/models/gallery/polo.webp",
+  "w": 0.555,
+  "h": 0.735,
+  "half": 0.773,
+  "high": 0.02,
+  "tall": 0.773
+ }
+}

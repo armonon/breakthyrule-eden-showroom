@@ -14,7 +14,7 @@ export const CONSTRUCTIONS = {
   },
   'cut-sew': {
     id: 'cut-sew', name: 'Cut & Sew',
-    blurb: 'An original garment cut, sewn and printed from scratch. Always 100% cotton. A handcrafted, brand-new piece.',
+    blurb: 'A new garment, cut, sewn and printed by us. 100% cotton.',
     material: '100% cotton',
     madeTo: 'commission'
   }
@@ -27,33 +27,38 @@ export const GARMENT_TYPES = {
   sweatpants: { id: 'sweatpants', noun: 'sweatpants', silhouette: 'pants' },
   crewneck: { id: 'crewneck', noun: 'crewneck', silhouette: 'crewneck' },
   shorts: { id: 'shorts', noun: 'shorts', silhouette: 'shorts' },
-  longsleeve: { id: 'longsleeve', noun: 'long sleeve', silhouette: 'longsleeve' }
+  longsleeve: { id: 'longsleeve', noun: 'long sleeve', silhouette: 'longsleeve' },
+  polo: { id: 'polo', noun: 'polo', silhouette: 'tee' }
 };
 
 // A Random base is the starting price. Blank adds $20; Cut & Sew has an
 // absolute garment price, represented as a surcharge above the same base.
 export const RANDOM_OFFERINGS = {
-  tee: { name: 'T-shirt', priceCents: 3000 },
-  hoodie: { name: 'Hoodie', priceCents: 5000 },
-  crewneck: { name: 'Crewneck', priceCents: 4000 },
-  sweatpants: { name: 'Sweatpants', priceCents: 5000 },
-  longsleeve: { name: 'Long sleeve', priceCents: 3500 },
-  shorts: { name: 'Shorts', priceCents: 5000 }
+  tee: { name: 'T-shirt', priceCents: 3500 },
+  hoodie: { name: 'Hoodie', priceCents: 5500 },
+  crewneck: { name: 'Crewneck', priceCents: 4500 },
+  sweatpants: { name: 'Sweatpants', priceCents: 5500 },
+  longsleeve: { name: 'Long sleeve', priceCents: 4000 },
+  shorts: { name: 'Shorts', priceCents: 5500 }
 };
+// Made only as an FW27 piece: its slots and prices are here, but the Garment Lab does not list it.
+export const NOT_IN_LAB = new Set(['polo']);
 export const BLANK_ADD_CENTS = 2000;
 
 // Keep this existing shape for catalog cards, stock slots and older clients.
 // Canvas prices are Blank totals, while Random uses RANDOM_OFFERINGS.
 export const OFFERINGS = {
-  canvas: Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
-    [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])),
+  // A polo has no Random version (owner's choice): Blank or Cut & Sew only.
+  canvas: { ...Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
+    [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])), polo: { name: 'Polo', priceCents: 6500 } },
   'cut-sew': {
-    tee: { name: 'T-shirt', priceCents: 8500 },
-    hoodie: { name: 'Heavyweight hoodie', priceCents: 18000 },
-    sweatpants: { name: 'Sweatpants', priceCents: 18000 },
-    crewneck: { name: 'Crewneck', priceCents: 15000 },
-    longsleeve: { name: 'Lightweight long sleeve / thermal', priceCents: 12000 },
-    shorts: { name: 'Shorts', priceCents: 15000 }
+    tee: { name: 'T-shirt', priceCents: 9000 },
+    hoodie: { name: 'Heavyweight hoodie', priceCents: 18500 },
+    sweatpants: { name: 'Sweatpants', priceCents: 18500 },
+    crewneck: { name: 'Crewneck', priceCents: 15500 },
+    longsleeve: { name: 'Lightweight long sleeve / thermal', priceCents: 12500 },
+    shorts: { name: 'Shorts', priceCents: 15500 },
+    polo: { name: 'Polo', priceCents: 15500 }
   }
 };
 
@@ -74,8 +79,8 @@ export function offeringFor(item) {
 }
 export function garmentPriceParts(item) {
   const offering = offeringFor(item);
-  if (!offering || !Object.hasOwn(RANDOM_OFFERINGS, item.garment)) return null;
-  const baseCents = RANDOM_OFFERINGS[item.garment].priceCents;
+  if (!offering) return null;
+  const baseCents = (RANDOM_OFFERINGS[item.garment] || OFFERINGS.canvas[item.garment]).priceCents;
   return { labMode: labModeFor(item), baseCents, constructionCents: offering.priceCents - baseCents, garmentCents: offering.priceCents };
 }
 
@@ -90,10 +95,10 @@ export const CUSTOM_COLOR_MAX = 40;
 // Artwork directions never carry a charge.
 export const ARTWORK = {
   'product-design': { id: 'product-design', name: 'This product design', addCents: 0, blurb: 'Keep the selected collection design.' },
-  'artists-choice': { id: 'artists-choice', name: "Artist's choice", addCents: 0, blurb: 'The artist decides. You trust the hand.' },
-  'random-experimental': { id: 'random-experimental', name: 'Random experimental', addCents: 0, blurb: 'Drawn at the Altar of Chance from a stored seed.' },
-  minimal: { id: 'minimal', name: 'Minimal', addCents: 0, blurb: 'A single mark, quiet placement.' },
-  expressive: { id: 'expressive', name: 'Expressive', addCents: 0, blurb: 'Loud, layered, edge to edge.' },
+  'artists-choice': { id: 'artists-choice', name: "Artist's choice", addCents: 0, blurb: 'The artist chooses the artwork.' },
+  'random-experimental': { id: 'random-experimental', name: 'Random experimental', addCents: 0, blurb: 'Random artwork.' },
+  minimal: { id: 'minimal', name: 'Minimal', addCents: 0, blurb: 'One small graphic.' },
+  expressive: { id: 'expressive', name: 'Expressive', addCents: 0, blurb: 'Large, layered artwork.' },
   pick: { id: 'pick', name: 'Pick your graphics', addCents: 0, blurb: 'Choose from the archive: up to three on the front, one big print on the back.' }
 };
 // Graphics a customer may pick per side, and the back print size (inches, width × height) — the same on every garment size.
@@ -103,13 +108,17 @@ export const BACK_SIZES = {
   full: { id: 'full', name: 'Full back', w: 16, h: 20 },
   medium: { id: 'medium', name: 'Medium', w: 12, h: 13 },
   // The whole back panel, seam to seam and collar to hem (tops only); w × h is the canvas's shape, not a fixed size.
-  edge: { id: 'edge', name: 'Edge to edge', w: 20, h: 26, edge: true }
+  edge: { id: 'edge', name: 'Edge to edge', w: 20, h: 26, edge: true },
+  // The whole back of the garment, sleeves, hood and legs included: graphics are placed anywhere on it.
+  all: { id: 'all', name: 'Whole garment', all: true }
 };
 // The front print area: the usual chest area, or the whole front panel, side seam to side seam and neckline to hem
 // (tops only).
 export const FRONT_SIZES = {
   standard: { id: 'standard', name: 'Standard' },
-  edge: { id: 'edge', name: 'Edge to edge', edge: true }
+  edge: { id: 'edge', name: 'Edge to edge', edge: true },
+  // The whole front of the garment, sleeves, hood and legs included: graphics are placed anywhere on it.
+  all: { id: 'all', name: 'Whole garment', all: true }
 };
 // Garment silhouettes with an edge-to-edge panel.
 export const EDGE_SILHOUETTES = new Set(['tee', 'hoodie', 'crewneck', 'longsleeve']);
@@ -140,15 +149,15 @@ export const MYSTERY_FITS = [
 export const MYSTERY_PREFERENCES_MAX = 280;
 export const MYSTERY_PACKAGES = {
   'one-tee': {
-    id: 'one-tee', name: 'One Tee', priceCents: 3000, units: 1, countLabel: '1 tee',
+    id: 'one-tee', name: 'One Tee', priceCents: 3500, units: 1, countLabel: '1 tee',
     blurb: '1 tee, chosen by us.'
   },
   outerwear: {
-    id: 'outerwear', name: 'Outerwear', priceCents: 4000, units: 1, countLabel: '1 piece',
+    id: 'outerwear', name: 'Outerwear', priceCents: 4500, units: 1, countLabel: '1 piece',
     blurb: '1 outerwear piece, chosen by us.'
   },
   'light-pack': {
-    id: 'light-pack', name: 'Light Pack', priceCents: 8000, units: 3, countLabel: '3 pieces',
+    id: 'light-pack', name: 'Light Pack', priceCents: 8500, units: 3, countLabel: '3 pieces',
     blurb: '3 pieces, chosen by us.'
   },
   'heavy-pack': {
@@ -165,17 +174,17 @@ export const MYSTERY_PACKAGES = {
 // Legacy configurations remain valid for saved carts and existing orders.
 export const RELIC_BOX = {
   id: 'relic-box', name: 'The Relic Box', priceCents: 12000,
-  blurb: 'A curated assortment of new and repurposed garments — it may include tops, bottoms, tees and accessories.',
+  blurb: 'New and repurposed garments. May include tops, bottoms, tees and accessories.',
   exclusions: ['tops', 'bottoms', 'tees', 'accessories', 'outerwear'],
   fits: [{ id: 'regular', name: 'Regular' }, { id: 'relaxed', name: 'Relaxed' }, { id: 'oversized', name: 'Oversized' }],
   preferencesMax: 280
 };
 export const TRINITY = {
-  id: 'trinity', name: 'The Trinity', priceCents: 6000, units: 3,
-  blurb: 'Three tees, one bundle, sixty dollars.',
+  id: 'trinity', name: 'The Trinity', priceCents: 6500, units: 3,
+  blurb: 'Three tees for $65.',
   variants: [
     { id: 'curated', name: 'Curated', note: 'Three designs picked by the house.' },
-    { id: 'surprise', name: 'Surprise', note: 'Three designs drawn blind.' }
+    { id: 'surprise', name: 'Surprise', note: 'Three random designs.' }
   ]
 };
 

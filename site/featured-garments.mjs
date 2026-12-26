@@ -1,18 +1,18 @@
-import {prepareFeaturedGarment, loadFeaturedTexture} from './featured-garment-materials.mjs?v=2';
+import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=6';
+import {FW27_GRAPHICS as GRAPHICS} from '/labkit/fw27.mjs';
 
-// A single clock, graphic and renderer for the three collection previews.
-const GRAPHICS = ['illuminti','house-of-horus','diamond-body','nu-cross','divide','war','god-loves-u'];
-const NAMES = {'illuminti':'Illuminati','house-of-horus':'House of Horus','diamond-body':'Diamond Body','nu-cross':'Nu Cross','divide':'Divide','war':'WAR','god-loves-u':'God Loves You'};
-const KINDS = ['tee','hoodie','crewneck'];
-const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck'};
-const PRICES = {tee:'$30–$85',hoodie:'$50–$180',crewneck:'$40–$150'};
-const COLORS = ['#f2efe7','#17191d','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
+// The four FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
+// be read on; the back is always the eye sun. The graphics are listed in labkit/fw27.mjs.
+const KINDS = ['tee','hoodie','crewneck','polo'];
+const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck',polo:'FW27 Polo'};
+const PRICES = {tee:'$45–$90',hoodie:'$55–$185',crewneck:'$45–$155',polo:'$65–$155'};
+const COLORS = ['#f2efe7','#35353b','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
 const TURN_SECONDS = 4.8, TRANSITION_SECONDS = 1.2, TAU = Math.PI * 2;
 const sample = list => list[Math.floor(Math.random()*list.length)];
 
 function mount() {
-  const hosts = [...document.querySelectorAll('[data-featured-garment]')].slice(0,3);
-  if (hosts.length !== 3 || !window.THREE) return;
+  const hosts = [...document.querySelectorAll('[data-featured-garment]')].slice(0,KINDS.length);
+  if (hosts.length !== KINDS.length || !window.THREE) return;
   const T=window.THREE, reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const cards=hosts.map((host,i)=>{
     const canvas=document.createElement('canvas'); canvas.width=480; canvas.height=600;
@@ -21,25 +21,34 @@ function mount() {
   });
   const visible=new Set(), models=new Map();
   let renderer,scene,camera,frame=0,last=0,started=false,ready=false,failed=false,angle=0,pass=0,blend=1;
-  let graphic=GRAPHICS[0], nextLook=null, pendingNext=false, alive=true, held=false, pageSleeping=false;
+  let nextLook=null, pendingNext=false, alive=true, held=false, pageSleeping=false;
   const hovered=new Set(),focused=new Set();
   const settled=new Promise(resolve=>{const idle=()=>window.requestIdleCallback?requestIdleCallback(()=>resolve(),{timeout:1500}):setTimeout(resolve,300);if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true});});
   const active=()=>alive && !pageSleeping && (window.showroomPageActive?.() ?? !document.hidden) && visible.size>0;
-  let bag=GRAPHICS.slice(1);
+  // Every graphic comes up once before any comes back.
+  let bag=[];
   function nextGraphic(){
-    if(!bag.length) bag=GRAPHICS.filter(id=>id!==graphic);
-    const index=Math.floor(Math.random()*bag.length);
-    return bag.splice(index,1)[0];
+    if(!bag.length) bag=GRAPHICS.filter(id=>!cards.some(card=>card.graphic?.id===id));
+    return bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+  }
+  // One look for each card. A picture that cannot be fetched is passed over for the next one.
+  async function look(card){
+    for(let i=0;;i++) try{
+      const art=await loadGraphic(nextGraphic()),was='#'+card.to.getHexString(),fit=COLORS.map(color=>[color,reads(art.ink,color)]).sort((a,b)=>b[1]-a[1]);
+      const good=fit.filter(([color,share])=>share>.72&&color!==was);
+      return {art,color:good.length?sample(good)[0]:fit[0][0]};
+    }catch(error){if(i>3)throw error;}
   }
   function publish(){
     for(const card of cards){
       const label=LABELS[card.kind],url='/product?item=core-'+card.kind;
-      card.host.href=url;
-      card.host.setAttribute('aria-label',`${label}, ${NAMES[graphic]} artwork. Explore this garment.`);
-      Object.assign(card.host.dataset,{featuredKind:card.kind,featuredGraphic:graphic,featuredTurn:String(pass),featuredColor:card.to.getHexString()});
+      const link=card.graphic?url+'&art='+card.graphic.id:url; // the page opens on the graphic the card is showing
+      card.host.href=link;
+      card.host.setAttribute('aria-label',`${label}. Explore this garment.`);
+      Object.assign(card.host.dataset,{featuredKind:card.kind,featuredGraphic:card.graphic?.id||'',featuredTurn:String(pass),featuredColor:card.to.getHexString()});
       const title=card.article.querySelector('h3 a'),price=card.article.querySelector('.core-card-price');
-      if(title){title.textContent=label; title.href=url;}
-      if(price){price.textContent=PRICES[card.kind];price.setAttribute('aria-label',`${PRICES[card.kind]}, Random to Cut and Sew`);}
+      if(title){title.textContent=label; title.href=link;}
+      if(price){price.textContent=PRICES[card.kind];price.setAttribute('aria-label',`${PRICES[card.kind]}, ${card.kind==='polo'?'Blank':'Random'} to Cut and Sew`);}
       const fallback=card.host.querySelector('img');
       if(fallback) fallback.alt=label+' garment preview';
     }
@@ -48,21 +57,22 @@ function mount() {
     if(pendingNext||nextLook||!alive||reduced.matches)return;
     pendingNext=true;
     try{
-      const next=nextGraphic(), texture=await loadFeaturedTexture(next);
-      if(!alive)return;
-      // Keep tee, hoodie and crewneck in place while their artwork and colors change.
-      nextLook={graphic:next,texture,colors:cards.map(card=>new T.Color(sample(COLORS.filter(color=>color.slice(1)!==card.to.getHexString()))))};
+      const looks=await Promise.all(cards.map(look));
+      if(alive)nextLook=looks;
     }catch{
-      // Keep the current complete design if an image is temporarily unavailable.
-      nextLook={graphic,texture:null,colors:cards.map(card=>card.to.clone())};
+      // Keep the current complete design if the archive is out of reach for a moment.
+      nextLook=cards.map(card=>({art:card.graphic,color:'#'+card.to.getHexString()}));
     }finally{pendingNext=false;request();}
+  }
+  function wear(card,art){
+    if(card.graphic===art)return;
+    const old=card.graphic;card.graphic=art;models.get(card.kind).material.setGraphic(art);old?.texture.dispose();
   }
   function commitLook(){
     if(!nextLook)return false;
-    graphic=nextLook.graphic; pass++; blend=0;
+    pass++; blend=0;
     for(let i=0;i<cards.length;i++){
-      const card=cards[i];card.from.copy(card.to);card.to.copy(nextLook.colors[i]);
-      if(nextLook.texture)models.get(card.kind).material.setGraphic(nextLook.texture);
+      const card=cards[i];card.from.copy(card.to);card.to.set(nextLook[i].color);wear(card,nextLook[i].art);
     }
     nextLook=null;publish();prepareNext();return true;
   }
@@ -76,22 +86,24 @@ function mount() {
     try{
       renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
       window.showroomEnableKTX2?.(renderer);
-      renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+      renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.26; // as the remade shirts are shown (LOOK in recreations.mjs)
       renderer.setPixelRatio(1);renderer.setSize(480,600,false);
-      scene=new T.Scene();window.showroomProductLights?.(scene);
-      if(!scene.children.length){scene.add(new T.HemisphereLight(0xffffff,0x8d8583,2.5));const light=new T.DirectionalLight(0xffffff,3);light.position.set(-3,5,6);scene.add(light);}
+      scene=new T.Scene();
+      const studio=window.btrStudioLight(scene,renderer);studio.pool.visible=false;studio.key.shadow.mapSize.set(1024,1024);
       camera=new T.PerspectiveCamera(30,.8,.05,40);camera.position.set(0,.05,4.4);camera.lookAt(0,0,0);
-      const texture=await loadFeaturedTexture(graphic);
-      for(const kind of KINDS){
-        const gltf=await window.showroomAssets.model(`/core-collection/models/core-${kind}-black.glb`,{priority:'low'});
+      const first=await Promise.all(cards.map(look));
+      for(const [i,kind] of KINDS.entries()){
+        const material=await prepareFeaturedGarment(kind);
         if(!alive)return;
-        const material=await prepareFeaturedGarment(gltf,kind);
-        material.setGraphic(texture);
         const bounds=new T.Box3().setFromObject(material.model),size=bounds.getSize(new T.Vector3());
         const centered=new T.Group();centered.add(material.model);material.model.position.sub(bounds.getCenter(new T.Vector3()));
-        const model=new T.Group();model.add(centered);model.scale.setScalar(Math.min(1.9/size.y,1.55/Math.max(size.x,size.z)));
-        models.set(kind,{model,material});
+        const model=new T.Group();model.add(centered);
+        models.set(kind,{model,material,fit:Math.min(2.05/size.y,1.78/Math.max(size.x,size.z))});
+        cards[i].to.set(first[i].color);cards[i].from.copy(cards[i].to);wear(cards[i],first[i].art);
       }
+      // One scale for all of them (the widest sets it), so the tee is the same size as the hoodie and the crewneck
+      // beside it; each fitted to its own frame, the tee came out a third larger.
+      const scale=Math.min(...[...models.values()].map(entry=>entry.fit));for(const entry of models.values())entry.model.scale.setScalar(scale);
       ready=true;publish();draw(0);
       cards.forEach(card=>card.host.classList.add('core-model-ready'));
       prepareNext();request();
@@ -102,21 +114,23 @@ function mount() {
     frame=0;if(!active()||!ready){last=0;return;}
     if(last&&time-last<32){request();return;}
     const dt=Math.min((time-(last||time))/1000,.08);last=time;
-    if(!reduced.matches&&!held){
+    if(!reduced.matches){
+      // A card under the pointer (or holding the keyboard) turns 60% slower; let go, it catches the others up.
+      for(const card of cards){const slow=hovered.has(card.article)||focused.has(card.article);card.lag=slow?(card.lag||0)+dt*TAU/TURN_SECONDS*.6:Math.max(0,(card.lag||0)-dt*TAU/TURN_SECONDS*.5);}
       angle+=dt*TAU/TURN_SECONDS;blend=Math.min(1,blend+dt/TRANSITION_SECONDS);
       if(angle>=TAU){if(commitLook())angle-=TAU;else angle=TAU;}
     }
     for(const card of cards){
-      // All three state changes happen before any visible card is painted.
+      // All the state changes happen before any visible card is painted.
       const entry=models.get(card.kind);
       entry.material.setColors(card.from,card.to,reduced.matches?1:blend);
       if(!visible.has(card))continue;
-      entry.model.rotation.y=angle;
+      entry.model.rotation.y=angle-(card.lag||0);
       scene.add(entry.model);renderer.render(scene,camera);scene.remove(entry.model);
       card.ctx.clearRect(0,0,480,600);card.ctx.drawImage(renderer.domElement,0,0);
       card.host.dataset.previewState='ready';
     }
-    if(!reduced.matches&&!held&&(angle<TAU||nextLook))request();
+    if(!reduced.matches&&(angle<TAU||nextLook||cards.some(card=>card.lag)))request();
   }
   const observer=new IntersectionObserver(entries=>{
     for(const entry of entries){const card=cards.find(card=>card.host===entry.target);if(entry.isIntersecting)visible.add(card);else visible.delete(card);}
@@ -126,11 +140,11 @@ function mount() {
   const visibility=()=>{last=0;if(active()){start();request();}else{cancelAnimationFrame(frame);frame=0;}};
   document.addEventListener('visibilitychange',visibility);document.addEventListener('btr:page-visibility',visibility);
   reduced.addEventListener('change',()=>{last=0;if(!reduced.matches)prepareNext();request();});
-  // Hold the entire card, including its title link. Pointer and keyboard holds
+  // The whole card counts, its title link too (it slows that card, see draw). Pointer and keyboard holds
   // are independent, so leaving with the pointer cannot release keyboard focus.
   function syncHold(){
     const next=!!(hovered.size||focused.size);if(next===held)return;
-    held=next;last=0;if(!held)request();
+    held=next;last=0;request();
   }
   for(const {article} of cards){
     article.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch'){hovered.add(article);syncHold();}});
@@ -144,6 +158,7 @@ function mount() {
     for(const {article} of cards)if(article.contains(document.activeElement))focused.add(article);
     syncHold();visibility();
   });
+  window.btrFeatured={angles:()=>cards.map(card=>+(angle-(card.lag||0)).toFixed(3)),held:()=>held};
   // Navigation uses the currently displayed silhouette; full product pages remain editable.
   publish();
 }

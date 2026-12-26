@@ -95,7 +95,7 @@
  }
  function pop(text,tone='hit'){
   if(!text||typeof document==='undefined')return;const el=popElement();
-  el.textContent=text;el.className='show '+tone;clearTimeout(popTimer);void el.offsetWidth;popTimer=setTimeout(()=>{el.className='';},700);
+  el.textContent=text;el.className='show '+tone;clearTimeout(popTimer);popTimer=setTimeout(()=>{el.className='';},700);
  }
 
  // ---------- Combo: one counter for every fighter ----------

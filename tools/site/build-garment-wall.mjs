@@ -5,30 +5,41 @@
 // them out as a colour wheel; that needs python3 with Pillow, and without it the wall keeps catalogue order.
 //   node tools/site/build-garment-wall.mjs
 // tools/ship.sh runs it.
-import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';import crypto from 'node:crypto';import path from 'node:path';import vm from 'node:vm';import {execFileSync} from 'node:child_process';
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const window={};vm.runInNewContext(read('garment-catalog.js'),{window,console});
 const key=url=>{const m=/\/([^/?]+)\.(?:png|jpe?g|webp)(\?.*)?$/i.exec(url||'');return m?m[1].toLowerCase():null;};
 const thumbOf=k=>k&&fs.existsSync(path.join(root,'products/thumb',k+'.webp'))?'/products/thumb/'+k+'.webp':null;
+// A garment remade in 3D shows its new picture (images/remade/, tools/site/build-remade-stills.cjs) and turns in 3D under the pointer (`piece`).
+const still=id=>id&&fs.existsSync(path.join(root,'images/remade',id+'.webp'))?{piece:id,still:'/images/remade/'+id+'.webp?v='+crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'images/remade',id+'.webp'))).digest('hex').slice(0,8)}:{};
+const remade=JSON.parse(read('site/data/recreations.json')).items,shown=new Set();
 const items=[],seenThumb=new Set(),seenName=new Set(),byKey=new Map();
 const usd=n=>typeof n==='number'?'$'+n:(n&&/^\$/.test(n)?n:'');
 for(const g of window.showroomCollection||[]){
  if(g.available===false)continue;
  for(const img of g.images||[])byKey.set(key(img),g);
- const thumb=thumbOf(key(g.images?.[0]));if(!thumb||seenThumb.has(thumb))continue;
+ const thumb=thumbOf(key(g.images?.[0]))||still(g.remade).still;if(!thumb||seenThumb.has(thumb))continue;
  seenThumb.add(thumb);seenName.add(g.name.toLowerCase());
- items.push({thumb,src:thumb.replace('/thumb/','/web/'),name:g.name,price:usd(g.price),href:'/product?item='+encodeURIComponent(g.slug),alt:g.imageAlt||g.name});
+ items.push({thumb,src:thumb.replace('/thumb/','/web/'),name:g.name,price:usd(g.price),href:'/product?item='+encodeURIComponent(g.slug),alt:g.imageAlt||g.name,...still(g.remade)});if(g.remade)shown.add(g.remade);
 }
+// Taken off the wall at the owner's request (26 December 2026); still in the gallery.
+const OFF=new Set(['cave-painting-tee']);
 const gallery=JSON.parse(read('site/data/product-gallery.json')).items||[];
 for(const it of gallery){
  if(it.category!=='garments'||!it.thumb?.startsWith('/products/thumb/')||seenThumb.has(it.thumb))continue;
+ const piece=remade.find(r=>r.photos.includes(it.id));if(piece&&shown.has(piece.id))continue;if(piece&&OFF.has(piece.id))continue;
  const g=byKey.get(key(it.src));if(g)continue; // the other side of a store garment already on the wall
+ if(key(it.thumb)==='083-img_5474')continue; // the Bulletproof Tee again, black on black: it is already on the wall
  const named=/^(.*?) original product photograph$/.exec(it.alt||'')?.[1]||'';
  if(named&&seenName.has(named.toLowerCase()))continue;
  seenThumb.add(it.thumb);if(named)seenName.add(named.toLowerCase());
- items.push({thumb:it.thumb,src:it.src,name:named,price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive'});
+ items.push({thumb:it.thumb,src:it.src,name:named,price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive',...still(piece?.id)});if(piece)shown.add(piece.id);
 }
+// The gallery's other remade garments, which have no cut-out of their own.
+for(const r of remade)if(!shown.has(r.id)&&!OFF.has(r.id)){const s=still(r.id);if(s.still)items.push({thumb:s.still,src:s.still,name:'',price:'',href:'',alt:'A Break Thy Rule garment from the archive',...s});}
+// Shop garments first, then the archive's; within each, what has a 3D version before what has only a photo.
+const place=it=>(it.href?0:2)+(it.piece?0:1);items.sort((a,b)=>place(a)-place(b));
 // Pieces photographed lying on their side (the neck to the left) are turned upright on the wall: the same photos
 // site/gallery-wall.js keeps in clockwisePhotos.
 const SIDEWAYS=new Set(['100-img_6652','101-img_6653','war-tee-back']);
@@ -49,7 +60,7 @@ for f in json.load(sys.stdin):
     out.append([round((math.atan2(y,x)/6.2832)%1,3),round(sum(h[1] for h in hs)/max(1,len(hs)),3),1,chroma])
   else:out.append([0,round(sum(h[1] for h in hs)/max(1,len(hs)),3),0,chroma])
 print(json.dumps(out))`;
- const tones=JSON.parse(execFileSync('python3',['-W','ignore','-c',py],{input:JSON.stringify(items.map(i=>path.join(root,i.thumb))),encoding:'utf8'}));
+ const tones=JSON.parse(execFileSync('python3',['-W','ignore','-c',py],{input:JSON.stringify(items.map(i=>path.join(root,(i.still||i.thumb).split('?')[0]))),encoding:'utf8'}));
  items.forEach((it,n)=>{it.hue=tones[n][0];it.light=tones[n][1];it.colour=tones[n][2];it.chroma=tones[n][3];});
 }catch(e){ // keep the colours worked out last time for pieces already on the wall
  console.warn('no new colours (python3 with Pillow needed):',e.message.split('\n')[0]);

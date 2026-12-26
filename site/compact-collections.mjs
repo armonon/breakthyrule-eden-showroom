@@ -1,3 +1,4 @@
+import { metalOf, paint } from './metal-color.mjs?v=1';
 import { preserveCollectionReturn } from './collection-return.mjs?v=1';
 
 const home = document.body.dataset.page === 'home';
@@ -20,7 +21,7 @@ function completeBeltGrid(section, grid) {
   for (const item of window.BTR_BELTS || []) {
     if (existing.has(item.id)) continue;
     const href = '/product?item=' + encodeURIComponent(item.id);
-    const image = element('img', {src: '/btr-belts/' + item.poster, alt: item.name + ', sculptural buckle and black strap', width: 800, height: 500, loading: 'lazy', decoding: 'async'});
+    const image = element('img', {src: '/btr-belts/' + item.poster, alt: item.name + ', buckle and black strap', width: 800, height: 500, loading: 'lazy', decoding: 'async'});
     const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency, maximumFractionDigits: 0}).format(item.price);
     grid.append(element('article', {className: 'belt-card'},
       element('a', {href, className: 'belt-card-image'}, image),
@@ -39,7 +40,7 @@ function overviewItems(definition, grid) {
     const link = card.matches('a') ? card : card.querySelector('h3 a');
     const id = link && new URL(link.href).searchParams.get('item');
     const player = card.querySelector('transparent-spin');
-    const src = player ? player.getAttribute('poster')?.replace('-detail-poster.webp','-full-poster.webp') : card.querySelector('img')?.getAttribute('src');
+    const src = player ? player.getAttribute('poster')?.replace('-close-poster.webp','-hung-poster.webp') : card.querySelector('img')?.getAttribute('src');
     return {id,name:card.querySelector('h3')?.textContent || definition.title,src};
   }).filter(item => item.id && item.src);
 }
@@ -53,10 +54,10 @@ function mountOverview(slot, definition, grid) {
   mosaic.style.setProperty('--overview-rows',String(Math.max(1,Math.ceil(items.length/columns))));
   for (const item of items) {
     const image = element('img', {alt:'',width:128,height:128,loading:'lazy',decoding:'async'});
-    image.dataset.overviewSrc = '/site/collection-overviews/'+definition.id+'/'+encodeURIComponent(item.id)+'.webp';
+    image.dataset.overviewSrc = '/site/collection-overviews/'+(definition.id==='necklaces'?'chains':definition.id)+'/'+encodeURIComponent(item.id)+'.webp';
     image.addEventListener('error', () => { if (!image.dataset.overviewFallback) { image.dataset.overviewFallback='true'; image.src=item.src; } });
     const cell = element('span', {className:'collection-compact-overview-item',title:item.name}, image);
-    cell.dataset.product = item.id; mosaic.append(cell);
+    cell.dataset.product = item.id; if (definition.id === 'necklaces') paint(image, metalOf(item.id)); mosaic.append(cell);
   }
   slot.classList.add('collection-compact-overview');
   slot.dataset.overviewCount = String(items.length);

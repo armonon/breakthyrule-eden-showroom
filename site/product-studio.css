@@ -23,7 +23,7 @@ html body.silkroad-product .studio-config-title > span { font:10px/1.4 'Courier 
 html body.silkroad-product .studio-config-fields { display:grid;gap:18px; }
 html body.silkroad-product .studio-config fieldset { border:0;padding:0;margin:0;min-width:0; }
 html body.silkroad-product .studio-config legend { font:700 10px/1.5 'Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;color:#4c5b3e!important; }
-html body.silkroad-product .studio-mode-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
+html body.silkroad-product .studio-mode-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(30%,120px),1fr));gap:5px; }
 html body.silkroad-product .studio-color-grid,html body.silkroad-product .studio-art-grid { display:flex;flex-wrap:wrap;gap:6px; }
 html body.silkroad-product .studio-choice { position:relative;display:block;cursor:pointer;min-width:0;flex:1; }
 html body.silkroad-product .studio-choice input { position:absolute;width:1px;height:1px;opacity:0; }
@@ -184,7 +184,7 @@ html body.silkroad-product .studio-postcard-stack[hidden] { display:none!importa
 /* The product is filled in by script; hold about its final height (the shortest product is 739 px side by side,
    1229 px stacked) so the gallery, portals and footer below don't jump up into view and back down. */
 html body.silkroad-product .product-page{min-height:720px}
-@media(max-width:900px){html body.silkroad-product .product-page{min-height:1200px}}
+@media(max-width:900px){html body.silkroad-product .product-page{min-height:1200px;align-content:start}}/* stacked, the kept height goes under the words, not between picture and words */
 /* How we operate sits at the top of a garment's page (owner's choice), between the breadcrumb and the garment. */
 html body.silkroad-product .studio-postcard-stack.studio-process-top { width:calc(100% - 64px);max-width:1376px;margin:6px auto 22px;transform:none; }
 @media(max-width:560px){html body.silkroad-product .studio-postcard-stack.studio-process-top{width:calc(100% - 32px)}}
@@ -201,3 +201,68 @@ html body.silkroad-product .studio-buybar { display:none; }
  html body.silkroad-product .studio-buybar.is-away,html body.silkroad-product.graphics-editing .studio-buybar { transform:translateY(110%);visibility:hidden; }
 }
 @media(prefers-reduced-motion:reduce){html body.silkroad-product .studio-buybar{transition:none}}
+
+/* A piece that opens on its photographs (the masks) stands on the products page's dark stickerboard (site/sticker-board.js). */
+html body #viewer#viewer.on-stickerboard{background:#0b0b0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' fill-opacity='.028' d='M0 0h1v1H0zM4 2h1v1H4zM2 5h1v1H2zM6 7h1v1H6z'/%3E%3C/svg%3E")!important}
+#viewer.on-stickerboard :is(.halo,.pedestal){display:none!important}
+#viewer.on-stickerboard .sticker-board-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;image-rendering:pixelated;background:center/100% 100% no-repeat}
+#viewer.on-stickerboard .viewer-status{color:#d8d2c0}
+body:has(#viewer.on-stickerboard) #thumbs button{background:#0b0b0b!important;border-color:#3a3a3a!important}
+
+/* The line over a product's name is in product.html and wears its type before the page's script has run. */
+.product-info > .studio-origin{font:700 10px/1.5 'Courier New',monospace;letter-spacing:.15em;margin:0 0 12px}
+@media(max-width:560px){.product-info > .studio-origin[data-two]{min-height:3em}}/* two lines only on a phone */
+/* A belt or accessory swaps in a taller viewer of its own: there the words wait under the kept height as before. */
+@media(max-width:900px){html body.silkroad-product .product-page:has(> #viewer[data-own]){align-content:normal}}
+/* A design's garments (tee, hoodie, crewneck) as picture boxes, and the other designs behind the arrow (mountVersions in product-studio.mjs). */
+html body.silkroad-product .studio-versions { margin:0 0 14px;padding:0;border:0;min-width:0; }
+html body.silkroad-product .sv-row { position:relative; }
+html body.silkroad-product .sv-track { display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px;align-items:stretch; }
+html body.silkroad-product .sv-track::-webkit-scrollbar { display:none; }
+html body.silkroad-product .sv-box { position:relative;flex:0 0 calc((100% - 62px)/4);min-width:92px;scroll-snap-align:start;cursor:pointer;text-decoration:none;display:block; }
+html body.silkroad-product .sv-box input { position:absolute;width:1px;height:1px;opacity:0; }
+html body.silkroad-product .sv-face { display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;box-sizing:border-box;border:1px solid #566344;background:#1e2b19;color:#d7ddc7;padding:6px 5px 8px;font:12px/1.25 'DM Sans',sans-serif;text-align:center; }
+html body.silkroad-product .sv-face img { width:100%;height:auto;aspect-ratio:15/17;object-fit:contain;display:block; }
+html body.silkroad-product .sv-face strong { font-weight:600; }
+html body.silkroad-product .sv-price { color:#b9c878; }
+html body.silkroad-product .sv-box input:checked + .sv-face { border-color:#b9c878;background:#27391e;color:#f0efd9;box-shadow:inset 0 -3px 0 #b9c878; }
+html body.silkroad-product .sv-box input:focus-visible + .sv-face,html body.silkroad-product a.sv-box:focus-visible .sv-face { outline:2px solid #d9e27a;outline-offset:1px; }
+html body.silkroad-product a.sv-box:hover .sv-face { border-color:#b9c878; }
+html body.silkroad-product .sv-more { flex:0 0 auto;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:0 4px;color:#a9b48c;font:12px/1 'Courier New',monospace;letter-spacing:.12em;text-transform:uppercase; }
+html body.silkroad-product .sv-arrow { position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border:1px solid #b9c878;border-radius:50%;background:#d9e27a;color:#1b2414;font:20px/1 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45); }
+html body.silkroad-product .sv-arrow[hidden] { display:none; }
+html body.silkroad-product .sv-next { right:-6px; }
+html body.silkroad-product .sv-prev { left:-6px; }
+@media (max-width:560px){ html body.silkroad-product .sv-box { flex-basis:calc((100% - 50px)/3.3); } }
+/* The options are put in above the photographs' row after the page has drawn: the row waits unseen until then (at most
+   five seconds, should the script never come). */
+.product-info:not([data-set]) > #thumbs{visibility:hidden;animation:thumbs-late 0s 5s forwards}
+@keyframes thumbs-late{to{visibility:visible}}
+/* One thing scrolls: the page. Over the garment a finger moving up or down scrolls the page and one moving sideways
+   turns the piece (the wheel scrolls too; a pinch zooms). While a print is being placed the finger belongs to it. */
+html body.silkroad-product #viewer,html body.silkroad-product #viewer .stage-3d{touch-action:pan-y}
+html body.silkroad-product #viewer.ge-is-editing[data-graphics-mode=place]{touch-action:none}
+
+/* FW27: which garment (links in the boxes above) and which graphic on the front */
+html body.silkroad-product a.sv-box[aria-current] .sv-face { border-color:#b9c878;background:#27391e;color:#f0efd9;box-shadow:inset 0 -3px 0 #b9c878; }
+html body.silkroad-product .fw-front[hidden] { display:none; }
+html body.silkroad-product .fw-name { color:#f0efd9;text-transform:none; }
+html body.silkroad-product .fw-graphics { display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;padding:3px; }
+html body.silkroad-product .fw-graphics:not(.is-open) { grid-template-rows:auto auto;grid-auto-rows:0;row-gap:0;overflow:hidden;clip-path:inset(0 0 5px);margin-bottom:-5px; }
+html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic { margin-bottom:6px;overflow:hidden; }
+html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic:has(input:checked) { order:-1; }
+html body.silkroad-product .fw-all { min-height:44px;width:100%;margin-top:6px;border:1px solid #566344;background:transparent;color:#d7ddc7;font:600 13px/1 'DM Sans',sans-serif;cursor:pointer; }
+html body.silkroad-product .fw-all:hover { border-color:#d9e27a; }
+html body.silkroad-product .fw-graphic { position:relative;display:block;aspect-ratio:1;cursor:pointer;background:#cfc9b8;border:1px solid #566344; }
+html body.silkroad-product .fw-graphic input { position:absolute;width:1px;height:1px;opacity:0; }
+html body.silkroad-product .fw-graphic img { position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain; }
+html body.silkroad-product .fw-graphic:hover { border-color:#d9e27a; }
+html body.silkroad-product .fw-graphic:has(input:checked) { outline:3px solid #d9e27a;outline-offset:-1px;z-index:1; }
+html body.silkroad-product .fw-graphic:has(input:focus-visible) { outline:3px solid #fff;outline-offset:1px;z-index:2; }
+html body.silkroad-product .product-info .fw-front { margin-top:16px; }
+/* Belts and necklaces: silver or one solid colour. */
+html body.silkroad-product .studio-metal-grid .studio-choice-face { min-height:0;padding:9px 8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap; }
+html body.silkroad-product .studio-metal-dot { width:16px;height:16px;border-radius:50%;border:1px solid #ffffff55;flex:none; }
+/* A hat's colourways show their two colours (the page's button rule painted them all dark). */
+html body.silkroad-product #product-config .hat-customizer button.hat-colorway { background:linear-gradient(var(--front) 0 60%,var(--brim) 60%) !important;min-height:0;padding:0; }
+html body.silkroad-product #viewer transparent-spin { filter:var(--metal-filter,none); }

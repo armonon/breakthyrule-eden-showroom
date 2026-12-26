@@ -50,9 +50,13 @@ const HANDLING = {
 for (const k in HANDLING) Object.assign(WEAPONS[k], HANDLING[k]);
 // The realistic body (sim-walk.js) and what its state does to a shot (sim.js). Speeds in m/s, stamina 0..100.
 export const SIM = {
-  speed: { aim: 1.6, walk: 2.6, jog: 4, sprint: 6.2, crouch: 1.7, tired: 5.2 }, strafe: .82, back: .66, flag: .85, weight: .1,
-  accel: 13, build: 3.4, brake: 15, air: 2, gravity: 12, jump: .5, jumpGap: .45, jumpCost: 12, minJump: 12,
-  vault: 1.1, mantle: 1.8, vaultTime: .62, mantleTime: 1.25, vaultCost: 7, mantleCost: 15,
+  speed: { aim: 2.1, walk: 2.8, jog: 4.7, sprint: 7, crouch: 2.2, tired: 5.8 }, strafe: .88, back: .72, flag: .85, weight: .1,
+  accel: 24, build: 4, brake: 30, turn: 38, air: 3,
+  // momentum: earned by keeping a sprint going and by clean vaults, spent by stopping, turning hard and running into things
+  momentum: { speed: 1.3, jog: .5, fill: 3.2, keep: .35, drop: 1.6, vault: .22, wall: .5 }, gravity: 15, jump: .95, jumpRun: .2, jumpGap: .3, jumpCost: 8, minJump: 8, catch: 2.35,   // jumpRun: how much higher with full momentum; catch: the highest ledge Space held in the air takes hold of
+  slide: { time: .95, least: .3, push: 1.06, drag: 4.4, end: 2.6, steer: .9, cost: 6 },   // a slide out of a sprint: longest, shortest, the push into it, what the floor takes (m/s2), the speed it ends at, steering (rad/s), stamina
+  blast: { floor: .38, down: 1.1, more: .9 },   // a blast you live through: closer than this share of its reach (1 at the centre) floors you, for this long plus this much more at the centre
+  vault: 1.1, mantle: 1.8, vaultTime: .58, vaultFast: .34, mantleTime: 1.05, vaultCost: 4, mantleCost: 12, vaultReach: 2.4,
   stamina: { sprint: 10.5, rest: 14, jog: 7, wait: .9, back: 25, breath: 15 },
   lean: { reach: .3, roll: .13, drop: .04, rate: 5.5 }, crouchTime: .22, eye: 1.62, eyeCrouch: 1.15,
   // recoil: how much of a kick comes back by itself, after how long, how fast; what stance does to it
@@ -67,8 +71,10 @@ export const SIM = {
 export const PRESET = {
   sim: true,                        // the realistic rules: sim-walk.js for the body, handling, recoil and stamina in sim.js
   grounded: false,
-  shield: 70, health: 30,           // lower health than a standard match: every bullet counts
-  recharge: false,                  // the round's defining rule: shields do not come back
+  // Nobody starts with a shield (owner's choice, December 2026): it is a pickup on the map (L.shields), worth `shield`, and it
+  // does not come back once shot away. Health does: `heal.delay` seconds after the last hit, full again in `heal.time`.
+  shield: 70, spawnShield: 0, health: 70, heal: { delay: 5, time: 5 }, shieldFirst: 10, shieldBack: 30,
+  recharge: false,
   rechargeDelay: 4, rechargeTime: 2.5,
   melee: 70, meleeRange: 2.1, meleeRate: .9, backKill: true,
   charge: 95, pound: 120, poundRadius: 4,
@@ -101,7 +107,7 @@ export function damageAt(w, dist) {
 
 export function makeFighter({ id, name, team, bot, rules }) {
   return {
-    id, name, team, bot, alive: true, shield: rules.shield, health: rules.health, clock: 0, lastHurt: -99,
+    id, name, team, bot, alive: true, shield: Math.min(rules.shield, rules.spawnShield ?? rules.shield), health: rules.health, clock: 0, lastHurt: -99,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, crouch: 0, flag: false,
     weapons: [], slot: 0, frags: rules.frag.count, kills: 0, deaths: 0, roundKills: 0, caps: 0, damage: 0,
   };

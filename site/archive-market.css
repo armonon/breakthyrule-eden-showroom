@@ -290,7 +290,7 @@ html[data-archive-theme=night] #archive-market .topic-group summary{color:#bed4a
 #archive-market .library-apple img{display:block;width:100%;height:100%;object-fit:contain;filter:grayscale(1) brightness(.6) contrast(6)}
 @media(max-width:800px){#archive-market .library-apple{width:64px;height:64px}#archive-market .library-intro{gap:12px}}
 @media(max-width:400px){#archive-market .library-apple{width:52px;height:52px}#archive-market .library-intro{align-items:flex-start;gap:8px}}
-@media(max-width:700px){#archive-market #panel-library>.reading-sidebar{margin-top:22px}}
+@media(max-width:700px){#archive-market :is(#panel-library,#panel-read)>.reading-sidebar{margin-top:22px}}
 
 /* Make the complete subject directory easy to discover in every reading-room tab. */
 #archive-market .topic-expand-all{display:block;width:100%;min-height:38px;margin-top:9px;padding:8px;border:1px solid #b6bfad;border-radius:0;background:transparent;color:var(--green);font:12px/1.4 Arial,sans-serif;text-align:left;cursor:pointer}
@@ -302,7 +302,8 @@ html[data-archive-theme=night] #archive-market .topic-expand-all:hover{backgroun
 @media(max-width:700px){#archive-market .topic-expand-all{min-height:44px}}
 /* Library front: the book search fills a whole row above the columns, and a box for each category stands where the archive picks were. */
 #archive-market .library-discovery-row{margin:0 0 24px}
-#archive-main:has(#panel-library[hidden])>.library-discovery-row{display:none}
+#archive-main:has(#panel-library[hidden]):has(#panel-read[hidden])>.library-discovery-row{display:none}
+#archive-market:not([data-reading-view=read]) #library-random-page,#archive-market[data-reading-view=read] #library-random{display:none}
 #archive-market #panel-library[data-mode=featured] :is(.market-result-bar,#library-status,#library-results,#library-pagination-top,#library-pagination-bottom,#library-total){display:none}
 #archive-market #panel-library:not([data-mode=featured]) .library-categories{display:none}
 #archive-market .library-categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:14px 0 22px}
@@ -459,4 +460,9 @@ html:is([data-btr-theme=cave],[data-archive-theme=night]) #archive-market #sideb
 /* The subjects and the category boxes are filled in by site/archive.js: keep their place until then, so nothing under them jumps. */
 #archive-market #library-topics:empty{min-height:70vh}
 #archive-market #library-categories:empty{min-height:130vh}
-@media(max-width:700px){#archive-market .reading-layout[data-view=library]>.reading-sidebar{order:2}}
+@media(max-width:700px){#archive-market .reading-layout:is([data-view=library],[data-view=read])>.reading-sidebar{order:2}}
+/* While a tab's contents are still arriving, keep its column a screen tall, so what stands under it (the Knowledge
+   Tree link, the footer, the notes under the Forum's list) waits below the screen instead of jumping down it. */
+#archive-market .reading-layout{min-height:100vh;min-height:100svh}
+#archive-market #circle-feed,#archive-market #shelf:empty{min-height:100vh;min-height:100svh}
+#archive-market .forum-feed-view.is-waiting .forum-starters~*{visibility:hidden}

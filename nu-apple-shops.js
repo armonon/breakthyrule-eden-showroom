@@ -118,7 +118,7 @@ window.nuAppleShopArt=function(T,SHOPS,{cols=6,cell=384,shut=SHOPS.length-1}={})
    g.fillStyle=dark;g.fillRect(0,0,256,256);
    // cornice, sign band, letters lit from inside
    box(g,128,8,256,8,paint);g.fillStyle=shade(bg,.8);g.fillRect(6,10,244,48);g.strokeStyle='rgba(255,220,160,.25)';g.lineWidth=1;g.strokeRect(9.5,13.5,237,41);
-   g.save();g.font='bold 34px "Arial Narrow", Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=neon;g.shadowBlur=14*cell/256;g.fillStyle=neon;g.fillText(name,128,36,224);g.shadowBlur=0;g.globalAlpha=.55;g.fillStyle='#fff';g.fillText(name,128,36,224);g.restore();
+   g.save();g.font='bold 34px "Arial Narrow", Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=neon;g.shadowBlur=9*cell/256;g.globalAlpha=.7;g.fillStyle=neon;g.fillText(name,128,36,224);g.shadowBlur=0;g.globalAlpha=1;g.fillText(name,128,36,224);g.globalAlpha=.35;g.fillStyle='#fff';g.fillText(name,128,36,224);g.restore();
    // clear glass: the window with its transom, and the door's pane
    const panes=t?[[14,90,80,122],[98,90,80,122],[198,98,38,84]]:[];
    for(const p of panes)g.clearRect(...p);

@@ -12,19 +12,15 @@
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'
  };
  const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
- // Free World and COWNinja are their own pages; Free World is shared when this page is served by the game host.
- const leave=path=>()=>{location.href=path+location.search;};
+ // One button for each game in the All games list, with the first sentence of its text (or a shorter line of our own).
+ const SHORT={dimintorman:'You, him, one torch and eight pages in a dead city',cowninja:'Free the cows and lead the herd out',hoops:'Pickup basketball in the garden, 2v2 or 3v3',expedition:'Eight lost pages at night, alone, with three flares','free-world':'Build forts and knock things down in an endless land',valley:'Be the god of a small valley'};
+ const games=()=>(window.edenGames?.()||[]).map(g=>['@game-'+g.id,g.title,g.ok?SHORT[g.id]||g.text.split(/(?<=\.)\s/)[0].replace(/\.$/,''):g.note||g.text,g.run,!g.ok]);
  const GROUPS=[
   ['Play',[
    // MULTIPLAYER (play-online.js): the same button in every game; Eden opens alone and goes online only from here.
    ['@multiplayer','Multiplayer',()=>window.btrMultiplayer?.note('eden')||'Play in the shared garden with everyone who\'s in',()=>window.btrMultiplayer?.go('eden')],
-   ['play-launch','All games','Nu Apple, basketball, the Jester, the range, the hunt'],
-   ['battle-launch','Nu Apple','The open match: pistols, bots and rooftop parkour in the night city'],
-   ['@hoops','The Orchard Court','Pickup basketball in the garden, 2v2 or 3v3',()=>window.breakThyRuleShowroom?.hoops?.()?.open?.()],
-   ['@free','Free World','Build forts and knock things down in an endless land',leave('/open-world.html')],
-   ['@breakline','BREAKLINE','Four against four with bots, one life a round',leave('/breakline.html')],
-   ['@cow','COWNinja','Free the cows and lead the herd out',leave('/cowninja.html')],
-   ['@valley','Thy Valley','Be the god of a small valley',leave('/valley.html')]
+   ['play-launch','All games','Every game, with its controls']
+   // Every game follows from the All games list itself (window.edenGames, play-menu.js): see games().
   ]],
   ['Discover',[
    ['@discover','Discover','What Nu Apple is saying, its charts, and videos (U)',()=>window.btrDiscoverOpen?.()]
@@ -88,12 +84,12 @@
    bar.insertBefore(b,menuButton);
   }
  }
- function entry([id,label,note,run]){
+ function entry([id,label,note,run,off]){
   if(id==='@multiplayer'&&!window.btrMultiplayer)return null; // solo only (play-online.js)
   const original=id.startsWith('@')?null:$(id);
   if(!id.startsWith('@')&&(!original||original.hidden))return null;
   const b=document.createElement('button');b.type='button';b.dataset.command=id;
-  b.disabled=!!original?.disabled;
+  b.disabled=!!original?.disabled||!!off;
   if(typeof note==='function')note=note();
   if(id==='@multiplayer'&&window.btrMultiplayer){label=window.btrMultiplayer.label();b.classList.add('eden-menu-online');}
   const t=document.createElement('strong');t.textContent=label;b.append(t);
@@ -107,7 +103,7 @@
   adopt();
   const body=sheet.querySelector('.eden-menu-body');body.replaceChildren();
   for(const [title,items] of GROUPS){
-   const buttons=items.map(entry).filter(Boolean);if(!buttons.length)continue;
+   const buttons=(title==='Play'?[...items,...games()]:items).map(entry).filter(Boolean);if(!buttons.length)continue;
    const sec=document.createElement('section');const h=document.createElement('h3');h.textContent=title;
    const grid=document.createElement('div');grid.className='eden-menu-grid';grid.append(...buttons);
    sec.append(h,grid);body.append(sec);

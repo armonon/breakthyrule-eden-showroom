@@ -20,6 +20,9 @@ const ICON = '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favi
 export function brand(html) {
   let out = html.replace(OWN_HOST, 'https://breakthyrule.com');
   if (!/<link[^>]+rel=["']?(?:shortcut )?icon/i.test(out)) out = out.replace(/<head(\s[^>]*)?>/i, m => m + ICON);
+  // The splash snippet puts a "Surprise me" button under a page's heading a few seconds in. Its tag is at the foot of
+  // the page, so <html> is marked here and site/site.css keeps the button's row from the first paint.
+  if (out.includes('/splash-ads.js') && !out.includes('data-btr-surprise')) out = out.replace(/<html(?=[\s>])/i, '<html data-btr-surprise');
   return out;
 }
 

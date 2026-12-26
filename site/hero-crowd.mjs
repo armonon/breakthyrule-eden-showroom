@@ -61,9 +61,9 @@ async function start() {
 
   // Stage: a see-through canvas between the photos and the title.
   const layer = document.createElement('div'); layer.className = 'hero-crowd'; layer.setAttribute('aria-hidden', 'true');
-  const tag = document.createElement('div'); tag.className = 'hero-crowd-tag'; layer.append(tag);
+  const tag = document.createElement('div'); tag.className = 'hero-crowd-tag';
   HERO.querySelector('.wearer-shade')?.after(layer) ?? HERO.append(layer);
-  const talkLayer = document.createElement('div'); talkLayer.className = 'hero-crowd-talk'; talkLayer.setAttribute('aria-live', 'off'); HERO.append(talkLayer);
+  const talkLayer = document.createElement('div'); talkLayer.className = 'hero-crowd-talk'; talkLayer.setAttribute('aria-live', 'off'); talkLayer.append(tag); HERO.append(talkLayer); // the card stays solid while the people themselves are see-through (people-looks.mjs)
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: !phone, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 1.55;
@@ -186,14 +186,25 @@ async function start() {
     n.onBeforeCompile = (sh, r) => { base?.call(n, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + ZTINT); };
     n.customProgramCacheKey = () => (key ? key() : '') + '|crowd-zombie'; n.userData.crowdDone = true; return n;
   }
+  //  - nothing may write a colour brighter than its alpha: the canvas is blended into the film (people-looks.mjs), and
+  //    a browser's blend modes turn such dots (alpha-tested hair) into neon specks.
+  function sealAlpha(m) {
+    if (m.userData.crowdSealed) return; m.userData.crowdSealed = true;
+    const base = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m), soft = m.alphaToCoverage,
+      end = m.transparent ? 'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(gl_FragColor.a));' : soft ? 'gl_FragColor.rgb*=gl_FragColor.a;' : 'gl_FragColor.a=1.;';
+    if (m.blending === T.CustomBlending) { m.blendSrcAlpha = T.OneFactor; m.blendDstAlpha = T.ZeroFactor; } // short hair (character-look.js) keeps the canvas's alpha, which is empty here
+    m.onBeforeCompile = function (sh, r) { base?.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, end + '\n}'); };
+    m.customProgramCacheKey = () => (key ? key() : '') + '|crowd-seal' + (m.transparent ? 1 : soft ? 2 : 0); m.needsUpdate = true;
+  }
   function dressBody(a) {
     a.root.traverse(o => {
-      if (!o.isMesh || o === a.hit || o.userData.crowdDone) return; o.userData.crowdDone = true;
+      if (!o.isMesh || o === a.hit || o === a.blob || o.userData.crowdDone === o.material) return;
       const list = [].concat(o.material || []).map(m => {
         if (m.transparent && !m.premultipliedAlpha) { m.premultipliedAlpha = true; m.needsUpdate = true; }
-        return a.zombie && !m.userData.crowdDone ? zombieMaterial(m) : m;
+        const own = a.zombie && !m.userData.crowdDone ? zombieMaterial(m) : m; sealAlpha(own); return own;
       });
       if (a.zombie) o.material = Array.isArray(o.material) ? list : list[0];
+      o.userData.crowdDone = o.material;
     });
   }
   const idle = (z = false) => pool.filter(a => !onStage.has(a) && a.zombie === z);
@@ -365,10 +376,12 @@ async function start() {
       head.set(a.x, top, a.z).project(camera);
       // iMessage style: someone on the left half gets a grey bubble with its tail at the bottom left, someone on the
       // right a blue one with its tail at the bottom right; the side is fixed for the whole line. The tail sits over the head.
-      const px = (head.x + 1) / 2 * w, py = Math.max(110, (1 - head.y) / 2 * h), bw = a.bubble.offsetWidth;
+      const px = (head.x + 1) / 2 * w, bw = a.bubble.offsetWidth, py = Math.max(110, w * .13 + 80 + a.bubble.offsetHeight, (1 - head.y) / 2 * h);
       if (!a.bubble.dataset.side) a.bubble.dataset.side = px > w / 2 ? 'me' : 'them';
       const x = a.bubble.dataset.side === 'me' ? Math.max(8, Math.min(w - bw - 8, px - bw + 22)) : Math.max(8, Math.min(w - bw - 8, px - 22));
       a.bubble.style.transform = `translate(${x}px,${py}px) translate(0,-100%)`;
+      // The turning piece has the middle to itself: nobody's words show behind it, and on a phone it fills the width.
+      a.bubble.style.visibility = w < 720 || x + bw > w * .35 && x < w * .65 ? 'hidden' : '';
     }
   }
   function face(a, target) { a.want = target === 'camera' ? 0 : typeof target === 'number' ? target : Math.atan2(target.x - a.x, target.z - a.z); }
@@ -611,12 +624,8 @@ async function start() {
 if (allowed()) {
   // As soon as the page is read, not after every photo: the body builder is what takes time.
   const run = () => (window.requestIdleCallback || setTimeout)(() => start().catch(e => console.warn('Hero crowd:', e.message)), { timeout: 700 });
-  // The hero ends the Products page now: build the crowd (several MB of bodies and clips) only once the hero is
-  // about a screen away, so the first load never pays for it.
-  const go = () => {
-    if (!HERO || !('IntersectionObserver' in window)) { run(); return; }
-    const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { io.disconnect(); run(); } }, { rootMargin: '150% 0px' });
-    io.observe(HERO);
-  };
+  // They stand at the top of the products page, behind the turning piece: several MB of bodies and clips, so they are
+  // fetched only once the page has loaded and the piece has had a moment to itself.
+  const go = () => { if (document.readyState === 'complete') setTimeout(run, 1800); else addEventListener('load', () => setTimeout(run, 1800), { once: true }); };
   if (document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go, { once: true });
 }

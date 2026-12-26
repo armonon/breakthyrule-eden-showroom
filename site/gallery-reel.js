@@ -1,5 +1,6 @@
 'use strict';
-// The opening gallery is a living scrapbook with native, manually scrollable lanes.
+// The gallery strip at the very top of the products page: photos hung straight, no tape, a thin border (owner's choice,
+// December 2026), in native, manually scrollable lanes.
 (() => {
  const host = document.getElementById('gallery-reel');
  if (!host) return;
@@ -17,19 +18,14 @@
 .gallery-reel #reel-motion{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 13px;border:1px solid #564838;border-radius:0;background:#f4eddf;color:#33261b;box-shadow:2px 2px 0 #ae9a79;font:12px/1.2 Georgia,serif;cursor:pointer;white-space:nowrap}
 .gallery-reel #reel-motion::before{content:'Ⅱ';font-size:14px;font-style:normal}.gallery-reel #reel-motion[aria-pressed=false]::before{content:'▷'}
 .gallery-reel #reel-motion:hover{background:#fff8e9;box-shadow:3px 3px 0 #ae9a79}.gallery-reel :focus-visible{outline:3px solid #a3322a;outline-offset:4px}
-.reel-lane{position:relative;overflow-x:auto;overflow-y:hidden;padding:18px 20px 22px;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:thin;scrollbar-color:#a3322a transparent;cursor:grab;contain:layout paint}
-.reel-lane:nth-of-type(2){margin-top:-12px}
+.reel-lane{position:relative;overflow-x:auto;overflow-y:hidden;padding:12px 20px 16px;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:thin;scrollbar-color:#a3322a transparent;cursor:grab;contain:layout paint}
 .reel-lane[data-gallery-dragging=true],.reel-lane[data-gallery-dragging=true] *{cursor:grabbing!important;user-select:none}
 .gallery-reel .reel-track{display:flex;width:max-content;gap:0}
 .reel-group{display:flex;align-items:center;gap:20px;padding-right:20px;flex:0 0 auto}
-.gallery-reel .reel-track a{position:relative;display:block;flex:0 0 auto;height:198px;min-width:126px;max-width:310px;width:auto;padding:7px;background:#f6f0e5;border:1px solid #b3a18a;border-radius:0;box-shadow:3px 7px 9px #51361c28;transform:rotate(var(--r));transition:transform .25s ease,box-shadow .25s ease;overflow:visible}
+.gallery-reel .reel-track a{position:relative;display:block;flex:0 0 auto;height:198px;min-width:126px;max-width:310px;width:auto;padding:4px;background:#f6f0e5;border:1px solid #b3a18a;border-radius:0;box-shadow:3px 7px 9px #51361c28;transition:transform .25s ease,box-shadow .25s ease;overflow:visible}
 .gallery-reel .reel-lane:nth-of-type(2) .reel-track a{height:154px;max-width:260px}
-.gallery-reel .reel-track a:nth-child(4n+2){padding:5px;background:#242017;border-color:#242017;box-shadow:4px 7px 0 #8d725032}
-.gallery-reel .reel-track a:nth-child(5n+3){outline:1px solid #a6423355;outline-offset:4px}
-.gallery-reel .reel-track a::before{content:'';position:absolute;z-index:1;left:34%;top:-10px;width:35%;height:20px;background:#c2a76e91;box-shadow:inset 0 0 0 1px #907a4b20;transform:rotate(-6deg);pointer-events:none}
-.gallery-reel .reel-track a:nth-child(even)::before{background:#b95a4c64;transform:rotate(8deg);left:44%}
-.gallery-reel .reel-track a:nth-child(4n+2)::before{display:none}
-.gallery-reel .reel-track a:hover,.gallery-reel .reel-track a:focus-visible{transform:rotate(0) translateY(-5px) scale(1.035);z-index:2;box-shadow:5px 12px 15px #51361c40}
+.gallery-reel .reel-track a:nth-child(4n+2){padding:3px;background:#242017;border-color:#242017;box-shadow:4px 7px 0 #8d725032}
+.gallery-reel .reel-track a:hover,.gallery-reel .reel-track a:focus-visible{transform:translateY(-4px);z-index:2;box-shadow:5px 12px 15px #51361c40}
 .gallery-reel .reel-track img{display:block;height:100%;width:100%;object-fit:cover;background:#d1c4ad}
 .reel-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:3px clamp(20px,4vw,60px) 0;font:italic 17px/1.3 var(--serif,Georgia,serif);color:#776047}
 .reel-live{font:11px/1.3 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:#8f2a22;display:flex;align-items:center;gap:8px}
@@ -38,8 +34,8 @@
 .reel-foot em{font:italic 23px/1 var(--serif,Georgia,serif);color:#8f2a22;transform:rotate(-3deg)}
 .gallery-reel[data-reel-static=true]::before,.gallery-reel[data-reel-static=true]::after{display:none}
 @keyframes reel-heartbeat{50%{opacity:.35}}
-@media(max-width:700px){.gallery-reel{padding-top:22px;padding-bottom:16px}.gallery-reel .reel-head{flex-wrap:wrap;gap:15px;padding-bottom:8px}.gallery-reel .reel-head>span{gap:7px;font-size:16px;flex:1 1 100%}.gallery-reel .reel-tools{width:100%;justify-content:space-between}.gallery-reel .reel-head b{font-size:32px}.gallery-reel .reel-track a{height:156px;min-width:102px;max-width:230px;padding:5px}.gallery-reel .reel-lane:nth-of-type(2) .reel-track a{height:124px;max-width:190px}.reel-group{gap:14px;padding-right:14px}.reel-lane{padding-block:17px 19px}.reel-foot{font-size:15px;padding-top:5px}.reel-foot em{font-size:20px}.reel-live{font-size:9px;letter-spacing:.08em}}
-@media(prefers-reduced-motion:reduce){.gallery-reel .reel-track a{transition:none}.gallery-reel .reel-track a:hover,.gallery-reel .reel-track a:focus-visible{transform:rotate(0)}.gallery-reel .reel-live::before{animation:none!important}}
+@media(max-width:700px){.gallery-reel{padding-top:22px;padding-bottom:16px}.gallery-reel .reel-head{flex-wrap:wrap;gap:15px;padding-bottom:8px}.gallery-reel .reel-head>span{gap:7px;font-size:16px;flex:1 1 100%}.gallery-reel .reel-tools{width:100%;justify-content:space-between}.gallery-reel .reel-head b{font-size:32px}.gallery-reel .reel-track a{height:156px;min-width:102px;max-width:230px;padding:3px}.gallery-reel .reel-lane:nth-of-type(2) .reel-track a{height:124px;max-width:190px}.reel-group{gap:14px;padding-right:14px}.reel-lane{padding-block:9px 13px}.reel-foot{font-size:15px;padding-top:5px}.reel-foot em{font-size:20px}.reel-live{font-size:9px;letter-spacing:.08em}}
+@media(prefers-reduced-motion:reduce){.gallery-reel .reel-track a{transition:none}.gallery-reel .reel-track a:hover,.gallery-reel .reel-track a:focus-visible{transform:none}.gallery-reel .reel-live::before{animation:none!important}}
 `;
  document.head.append(css);
 
@@ -81,11 +77,12 @@
     const a = document.createElement('a');
     a.href = '/gallery' + (photo.category ? '?filter=' + encodeURIComponent(photo.category) : '');
     a.style.aspectRatio = String(photo.ratio || 1);
-    a.style.setProperty('--r', ((index % 2 ? 1 : -1) * (1.5 + index % 4)).toFixed(1) + 'deg');
     a.setAttribute('aria-label', (photo.alt || 'Break Thy Rule photograph') + ' — open the gallery');
     const img = document.createElement('img');
     // Product photographs have 480 px copies in /products/thumb/ for this ~200 px strip.
-    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/'); img.alt = ''; img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.draggable = false;
+    img.loading = index < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; img.alt = ''; img.draggable = false;
+    // loading is set before src: an address given first starts the download at once, whatever comes after.
+    img.src = photo.thumb || (photo.src || '').replace(/^\/products\/web\//, '/products/thumb/');
     img.addEventListener('error', () => { if (photo.src && img.getAttribute('src') !== photo.src) img.src = photo.src; }, {once:true});
     a.append(img); group.append(a);
    }
@@ -93,9 +90,8 @@
    scrollers.push({lane, track, position:0, direction:row ? -1 : 1, speed:row ? 16 : 20, limit:0, edgeUntil:0, initialized:false});
   });
   const foot = document.createElement('div'); foot.className = 'reel-foot';
-  const live = document.createElement('span'); live.className = 'reel-live'; live.textContent = 'The living archive';
-  const note = document.createElement('em'); note.textContent = 'Wear it. Make a scene.';
-  foot.append(live, note); host.replaceChildren(head, lanes, foot);
+  const live = document.createElement('span'); live.className = 'reel-live'; live.textContent = 'Gallery';
+  foot.append(live); host.replaceChildren(head, lanes, foot);
 
   let requested = !reduced.matches, onscreen = false, hovering = false, focusing = false;
   let frame = 0, last = 0, manualUntil = 0, resumeTimer = 0;
@@ -108,7 +104,7 @@
     if (state.limit <= 1 || now < state.edgeUntil) continue;
     state.position = Math.max(0, Math.min(state.limit, state.position + state.direction * state.speed * elapsed / 1000));
     // Whole pixels only, written when they change: a fractional scrollLeft every frame made each lane
-    // scroll, fire its listeners and repaint its tilted photos sixty times a second for a 20 px/s drift.
+    // scroll, fire its listeners and repaint its photos sixty times a second for a 20 px/s drift.
     const px = Math.round(state.position);
     if (px !== state.shown) { state.shown = px; state.lane.scrollLeft = px; }
     if ((state.direction > 0 && state.position >= state.limit) || (state.direction < 0 && state.position <= 0)) {
@@ -156,8 +152,7 @@
   update();
  }).catch(() => { host.hidden = true; });
  }
- // This section sits below the heavy 3D hero. Avoid allocating its entire
- // photo strip or requesting images until the visitor approaches it.
+ // Built as soon as it is near the screen: at once on an ordinary visit, later when a link opens further down the page.
  if ('IntersectionObserver' in window) {
   const loader = new IntersectionObserver(entries => {
    if (!entries.some(entry => entry.isIntersecting)) return;

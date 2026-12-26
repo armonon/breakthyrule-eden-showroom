@@ -12,7 +12,8 @@ import { gameSeconds } from '/cowninja/clock.js';
 const SEE = 24, SEE_COS = Math.cos(1.05), HEAR = 13, RAM_SPEED = 5.5;
 const LOOKS = ['harbor', 'boulevard', 'coast', 'midnight', 'boulevard', 'harbor'];
 
-export function createFarmers({ scene, physics, world, cow, blood, onEvent, target = null }) {
+const PHONE = matchMedia?.('(pointer: coarse)').matches;   // phones work out far poses less often
+export function createFarmers({ scene, physics, world, cow, blood, moves = null, onEvent, target = null }) {
   const cube = new THREE.BoxGeometry(1, 1, 1), C = window.GardenCharacter;
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .4, metalness: .8 }), shaftWood = new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: .8 });
   const prodMat = new THREE.MeshStandardMaterial({ color: 0xd8b020, roughness: .5 });
@@ -53,6 +54,8 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
   // A drover with a key goes through the pens' gates.
   function keyWalk(p, dx, dz) { const r = .35; if (!world.blockedButGates(p.x + dx, p.z + dz, r)) { p.x += dx; p.z += dz; return true; } if (!world.blockedButGates(p.x + dx, p.z, r)) { p.x += dx; return true; } if (!world.blockedButGates(p.x, p.z + dz, r)) { p.z += dz; return true; } return false; }
   // Things people say, shown over their heads (awareness.js) for a couple of seconds.
+  // Staff who stand about have something to do with their hands: a yawn, a stretch, a look at the watch.
+  function fidget(f, time) { f.boredAt ??= time + 2 + farmers.indexOf(f) * 1.7 % 9; if (time < f.boredAt) return; f.boredAt = time + 8 + farmers.indexOf(f) * 2.3 % 7; moves?.idle(f.person?.motion, 'bored', { fade: .35 }); }
   function callout(f, text, time) { if (f.ragdoll) return; f.say = text; f.sayUntil = time + 2.6; }
   // Routines at a post: a clip on loop while nothing is wrong (talking, smoking, leaning), dropped at the first alarm.
   const ACTS = { talk: ['idleTalk', 'talk'], smoke: ['leanRail'], watch: ['foldArms'], lean: ['leanRail'], phone: ['idleTalk'] };
@@ -75,13 +78,13 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
   // Knock a farmer out: his own skeleton goes to the physics engine, thrown with the hitter's velocity plus lift.
   function knock(f, vx, vz, by = 'cow', { settled = false } = {}) {
     if (f.ragdoll) return;
-    const speed = Math.hypot(vx, vz), lift = settled ? 0 : 2.5 + speed * .28;
+    const speed = Math.hypot(vx, vz), tackled = by === 'tackle', lift = settled ? 0 : tackled ? 1.3 : 2.5 + speed * .28, tip = tackled ? 2.2 / (speed || 1) : 0;   // a tackle carries him backwards, off his feet, not into the air
     f.state = 'out'; f.down = 0; f.fork.visible = false; f.ragdoll = true;
     if (f.person?.skeleton) {
       try {
         f.person.motion.update(settled ? 0 : 1 / 60, { velocity: still });
         const rig = createRagdoll(physics.world, THREE, f.person);
-        rig.start({ velocity: { x: vx * 1.1, y: lift, z: vz * 1.1 }, impulse: settled ? () => new THREE.Vector3() : y => new THREE.Vector3((Math.random() - .5) * 2.5, y * (1.2 + Math.random()), (Math.random() - .5) * 2.5) });
+        rig.start({ velocity: { x: vx * 1.1, y: lift, z: vz * 1.1 }, impulse: settled ? () => new THREE.Vector3() : y => new THREE.Vector3((Math.random() - .5) * 2.5 + vx * tip * (y - .9), tackled ? .4 : y * (1.2 + Math.random()), (Math.random() - .5) * 2.5 + vz * tip * (y - .9)) });
         f.ragdoll = rig;   // still culled: bound() follows the hips wherever the body is thrown
       } catch (error) { console.warn('[cowninja] ragdoll', error); f.person.motion.knockdown?.(new THREE.Vector3(vx, 0, vz), 2.2, { stay: true }); }
     } else f.person?.motion.knockdown?.(new THREE.Vector3(vx, 0, vz), 2.2, { stay: true });
@@ -189,6 +192,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
         stopAct(f); callout(f, unarmed(f) ? 'INTRUDER!' : f.role === 'police' || f.role === 'heavy' ? 'POLICE! DON\'T MOVE!' : 'HEY! YOU!', time);
         if (unarmed(f)) { f.state = 'flee'; f.report = S.reportPoints.reduce((a, r) => Math.hypot(r[0] - f.p.x, r[1] - f.p.z) < Math.hypot(a[0] - f.p.x, a[1] - f.p.z) ? r : a, S.reportPoints[0]); f.fleeFor = 0; }
         else f.state = 'chase';
+        if (dist < 40 && moves?.idle(f.person?.motion, 'startled', { fade: .08, speed: 1.4, mask: 'upper' })) f.jumpUntil = time + .8;
         onEvent?.({ type: 'spotted', farmer: f });
       }
       if (f.state === 'chase' && f.alert <= 0) f.state = 'patrol';
@@ -213,11 +217,14 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       else { f.at %= f.route.length; const w = f.route[f.at]; tx = w[0]; tz = w[1]; pace = f.alert > .3 ? 0 : 1.25; step = homeward(f, tx, tz, time); if (Math.hypot(tx - f.p.x, tz - f.p.z) < .5) {
           // A worker stops at each point of his round and works there for a while before moving on.
           if (f.role === 'worker' && f.route.length > 1) { f.work = (f.work || 0) + dt; pace = 0; if (f.work > .2 && !f.working) { f.working = true; f.person?.motion.play?.('interact', { fade: .2, speed: .8, mask: 'upper' }); } if (f.work > 5.5) { f.work = 0; f.working = false; f.at = (f.at + 1) % f.route.length; } else if (f.working && f.work % 1.8 < dt) f.person?.motion.play?.('interact', { fade: .2, speed: .8, mask: 'upper' }); }
-          else f.at = (f.at + 1) % f.route.length; } }
+          // Anybody else stands a moment at every other point: a yawn, a stretch, a look at his watch (and a chance for you).
+          else if (moves?.ready && f.at % 2 && f.route.length > 1 && f.alert < .1 && (f.rest = (f.rest || 0) + dt) < 3.4) { pace = 0; if (!f.resting) { f.resting = true; moves.idle(f.person?.motion, 'bored', { fade: .35 }); } }
+          else { f.rest = 0; f.resting = false; f.at = (f.at + 1) % f.route.length; } } }
       const routed = step && (step.x || step.z), mx = routed ? step.x : tx - f.p.x, mz = routed ? step.z : tz - f.p.z, md = Math.hypot(mx, mz) || 1;
       if (f.state === 'patrol' && f.route.length === 1 && !f.job && md < .6) pace = 0;   // holding a post
       const atPost = f.state === 'patrol' && f.route.length === 1 && !f.job && md < .6; f.atPost = atPost;
       if (atPost && f.act && f.alert < .3) startAct(f); else if (f.actLayer && !atPost) stopAct(f);
+      if (atPost && f.alert < .12 && dist < 45) fidget(f, time); else if (f.person?.motion.cnSoft && (pace || f.alert > .3) && !(f.jumpUntil > time)) moves?.settle(f.person.motion);
       const want = f.state === 'flee' || f.job && f.state === 'patrol' || f.state === 'search' && pace ? Math.atan2(mx, -mz) : atPost && f.alert < .3 ? f.postYaw ?? f.yaw : f.state === 'chase' || f.alert > .3 ? Math.atan2(dx, -dz) : Math.atan2(mx, -mz);
       let turn = want - f.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); f.yaw += turn * Math.min(1, dt * 6);
       let moving = false;
@@ -253,7 +260,7 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
       if (f.person) { if (f.shadowed !== f.person.skeleton && f.person.skeleton) { f.shadowed = f.person.skeleton; f.person.root.traverse(o => { if (o.isSkinnedMesh) o.castShadow = true; }); }
         // Something caught his attention: the head goes there first, before the feet do (the place he last saw or heard you).
         if (f.person.motion.lookAt) { const h = f.heard, on = f.alert > .12 && h && time - h.at < 3; f.person.motion.lookAt(on ? (f.lookPoint ??= new THREE.Vector3()).set(h.x, 1.45, h.z) : null); }
-        f.lodDt = (f.lodDt || 0) + dt; f.lodN = (f.lodN || 0) + 1; if (dist < 45 || f.lodN % 3 === 0) { f.person.motion.update(f.lodDt); f.lodDt = 0; } }
+        f.lodDt = (f.lodDt || 0) + dt; f.lodN = (f.lodN || 0) + 1; if (f.lodN % (dist < (PHONE ? 14 : 45) ? 1 : PHONE && dist < 30 ? 2 : PHONE ? 4 : 3) === 0) { f.person.motion.update(f.lodDt); f.lodDt = 0; } }
       f.fork.rotation.x = f.state === 'chase' ? -.1 : .9; f.fork.position.z = -.2 - (f.strike > 1 ? (f.strike - 1) * 2.2 : 0);
     }
   }
@@ -264,9 +271,10 @@ export function createFarmers({ scene, physics, world, cow, blood, onEvent, targ
     f.hp = (f.hp ?? 40) - damage;
     if (f.state !== 'chase') { f.state = 'chase'; f.alert = 1; f.seenAt = gameSeconds(); }
     if (f.hp <= 0 || finisher) { knock(f, dx * (finisher ? 6.5 : 3.2), dz * (finisher ? 6.5 : 3.2), 'fists'); return { ko: true }; }
-    f.stun = tier === 'heavy' ? .8 : .38; f.windup = 0; f.strike = Math.max(f.strike, .6);
+    f.stun = (tier === 'heavy' ? .8 : .38) * TUNE.fists.stun; f.windup = 0; f.strike = Math.max(f.strike, .6);
     world.walk(f.p, dx * (tier === 'heavy' ? .7 : .25), dz * (tier === 'heavy' ? .7 : .25), .35);
-    try { f.person?.motion.hit?.(blowDir.set(dx, 0, dz), tier === 'heavy' ? 1.5 : .9, { fall: false }); } catch { /* pose only */ }
+    try { f.person?.motion.hit?.(blowDir.set(dx, 0, dz), (tier === 'heavy' ? 1.5 : .9) * (moves?.ready ? .5 : 1), { fall: false }); } catch { /* pose only */ }
+    moves?.play(f.person?.motion, tier === 'heavy' ? 'hurtHeavy' : 'hurtLight', { fade: .05, speed: 1.25 });
     blood?.burst(f.p.x, 1.5, f.p.z, dx * 2, dz * 2, tier === 'heavy' ? 5 : 2);
     return { ko: false };
   }

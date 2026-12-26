@@ -1,11 +1,12 @@
 // The discovery hero reads the same catalog and price sources as the product pages.
 // Existing products keep their artwork. Unpriced concepts stay unpriced.
+import { FW27_FIRST } from '../labkit/fw27.mjs';
 export { DISCOVERY_GRAPHICS, curatedDiscoveryPicks } from '../labkit/showcase-artwork.mjs';
 
 const MONEY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const BLANKS = { tee: '/models/blanks/tee.glb', hoodie: '/models/blanks/hoodie.glb', crewneck: '/models/blanks/crewneck.glb' };
-export const DISCOVERY_WEIGHTS = Object.freeze({ garments: 9, mystery: 4, accessories: 4, metals: 3 });
-const CORE_NAMES = { 'core-tee': 'FW27 Crew Tee', 'core-hoodie': 'FW27 Crew Hoodie', 'core-crewneck': 'FW27 Crewneck' };
+// Garments lead; chains, pendants and belts come round often (owner's choice, December 2026).
+export const DISCOVERY_WEIGHTS = Object.freeze({ garments: 10, mystery: 2, accessories: 3, metals: 5 });
 const currency = 'USD';
 const money = cents => Number.isFinite(cents) ? MONEY.format(cents / 100) : 'Design preview';
 const cents = price => typeof price === 'number' && Number.isFinite(price) ? Math.round(price * 100) : typeof price === 'string' && /^\$\d+(?:\.\d{1,2})?$/.test(price.trim()) ? Math.round(Number(price.trim().slice(1)) * 100) : null;
@@ -13,7 +14,7 @@ const absolute = (path, base) => !path || /^(?:\/|https?:)/.test(path) ? path ||
 const publishedColor = (name, value) => ({ kind: 'published', name, ...(value ? { value } : {}) });
 const base = (item, category, renderKind, extra = {}) => ({
   id: item.id || item.slug, sourceId: item.id || item.slug, origin: 'catalog', category, renderKind,
-  name: item.name, description: item.description || item.tagline || '', currency,
+  name: item.name, description: item.description || '', currency,
   priceCents: null, priceText: 'Design preview', href: '/product?item=' + encodeURIComponent(item.id || item.slug),
   model: item.model || null, poster: item.poster || null, sourceItem: item,
   colorway: { kind: 'original', name: 'Original artwork' }, ink: null,
@@ -28,7 +29,7 @@ export async function buildDiscoveryCatalog({
 } = {}) {
   const sources = [
     ['showroomCollection', '/garment-catalog.js'], ['BTR_CORE', '/core-collection/catalog.js'],
-    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-1']
+    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=belts-19']
   ];
   await Promise.all(sources.map(async ([key, url]) => {
     if (Array.isArray(scope[key])) return;
@@ -40,7 +41,7 @@ export async function buildDiscoveryCatalog({
   }
   if (!pendants) {
     try {
-      const response = await fetcher('/pendant-collection/catalog.json?v=names-1');
+      const response = await fetcher('/pendant-collection/catalog.json?v=hung-1');
       if (!response.ok) throw new Error('Catalog HTTP ' + response.status);
       pendants = await response.json();
     } catch (error) { onWarning('Discovery necklaces unavailable', error); pendants = []; }
@@ -54,27 +55,26 @@ export async function buildDiscoveryCatalog({
     if (/beanie/i.test(item.slug || item.id) && accessories.some(accessory => accessory.family === 'skully')) continue;
     // The white gloves below link to this same published product and its price.
     if (item === gloves && accessories.some(accessory => accessory.family === 'gloves')) continue;
-    const accessory = /beanie|gloves/i.test(item.slug || item.id);
+    const accessory = /beanie|gloves|mask/i.test(item.slug || item.id);
+    // Garments are shown as the pieces remade in 3D (site/recreations.mjs); one without such a piece stays out of the rotation.
+    if (!accessory && !item.remade) continue;
     const priceCents = cents(item.price), photo = item.images?.[0];
     items.push(base(item, accessory ? 'accessory' : 'garment', accessory ? 'accessory' : 'garment', {
       id: item.slug || item.id, sourceId: item.slug || item.id,
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(item.slug || item.id),
       poster: scope.showroomAssets?.web?.(photo) || photo || null,
-      description: item.tagline || item.description, chapter: item.chapter,
+      description: item.description || '', chapter: item.chapter,
+      ...(accessory ? {} : { model: 'remade:' + item.remade, remade: item.remade }),
       cameraElevationDegrees: accessory ? 15 : 0
     }));
   }
-  for (const item of scope.BTR_CORE || []) for (const fabric of item.colors || Object.keys(item.models || {})) {
-    if (!item.models?.[fabric]) continue;
-    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents, high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents;
+  for (const item of scope.BTR_CORE || []) {
+    const garment = item.id.replace(/^core-/, ''), low = (labCatalog?.RANDOM_OFFERINGS?.[garment] || labCatalog?.OFFERINGS?.canvas?.[garment])?.priceCents + (garment === 'tee' ? 1000 : 0), high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
+    // site/discovery-hero.mjs puts another FW27 graphic on the front each time one comes round.
     items.push(base(item, 'core', 'core', {
-      id: item.id + ':' + fabric, name: (CORE_NAMES[item.id] || item.name) + ' · ' + fabric,
-      description: 'Complete logo chest embroidery · eye artwork across the back.',
-      priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
-      href: '/product?item=' + encodeURIComponent(item.id) + '&color=' + encodeURIComponent(fabric),
-      model: item.models[fabric], poster: item.posters?.[fabric]?.front || null,
-      colorway: { ...publishedColor(fabric === 'black' ? 'Black' : 'White', fabric === 'black' ? '#141414' : '#f4f1ea'), fabric, graphicIndex: item.colorOffset || 0 }
+      name: item.title, garment, priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
+      href: '/product?item=' + encodeURIComponent(item.id) + '&art=' + graphic, model: `fw27:${garment}:${graphic}`, poster: `/core-collection/posters/fw27-${garment}.webp`
     }));
   }
   for (const item of accessories) {
@@ -105,7 +105,7 @@ export async function buildDiscoveryCatalog({
     const priceCents = cents(item.price);
     items.push(base(item, 'belt', 'belt', {
       model: absolute(item.model, '/btr-belts/'), poster: absolute(item.poster, '/btr-belts/'),
-      description: 'Sculptural buckle and black strap · both included.', priceCents, priceText: money(priceCents),
+      description: 'Buckle and strap included.', priceCents, priceText: money(priceCents),
       presentation: 'belt', cameraElevationDegrees: item.cameraElevationDegrees || 18,
       colorway: publishedColor('Black strap', item.defaultStrapColor), priceIncludes: item.priceIncludes
     }));
@@ -114,24 +114,24 @@ export async function buildDiscoveryCatalog({
     const priceCents = cents(item.price), media = item.media || '/pendant-collection/media/' + item.slug + '/';
     const id = 'pendant-' + item.slug;
     items.push(base({ ...item, id }, 'necklace', 'pendant', {
-      name: item.name + ' Necklace', description: 'Sculptural pendant and chain · both included.',
+      name: item.name + ' Necklace', description: 'Pendant and chain included.',
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(id),
-      poster: media + item.slug + '-full-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
+      poster: media + item.slug + '-hung-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
       presentation: 'pendant', cameraElevationDegrees: 4,
-      media: { src: media + item.slug + '-full-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
+      media: { src: media + item.slug + '-hung-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
       priceIncludes: item.priceIncludes
     }));
   }
   for (const offer of Object.values(labCatalog?.MYSTERY_PACKAGES || {})) {
     const garmentType = offer.id === 'one-tee' ? 'tee' : offer.id === 'outerwear' ? 'hoodie' : null;
-    const visualization = garmentType ? 'garment' : 'box';
+    const visualization = 'box'; // always the box with the bow (site/discovery-stage.mjs mysteryBox)
     items.push(base({ ...offer, id: 'mystery-' + offer.id }, 'mystery', 'mystery', {
       sourceId: offer.id, name: offer.id === 'one-tee' ? 'Mystery Tee' : 'Mystery ' + offer.name,
       description: offer.blurb, priceCents: offer.priceCents, priceText: money(offer.priceCents),
-      href: '/mystery-box?package=' + encodeURIComponent(offer.id), ctaText: 'View mystery package',
-      model: garmentType ? BLANKS[garmentType] : null,
+      href: '/mystery-box?package=' + encodeURIComponent(offer.id), ctaText: 'View mystery package', cameraElevationDegrees: 22,
+      model: null,
       colorway: { kind: 'random', name: 'Selected by the house' },
-      mystery: { packageId: offer.id, units: offer.units, countLabel: offer.countLabel, visualization, garmentType, questionMarks: true, offerOnly: true }
+      mystery: { packageId: offer.id, units: offer.units, countLabel: offer.countLabel, visualization, garmentType, questionMarks: false, offerOnly: true }
     }));
   }
   return [...new Map(items.map(item => [item.id, item])).values()];
@@ -144,13 +144,11 @@ function shuffled(values, random) {
 }
 const groupOf = item => item.category === 'mystery' ? 'mystery' : item.category === 'belt' || item.category === 'necklace' ? 'metals' : item.category === 'accessory' ? 'accessories' : 'garments';
 
-/** Nine real catalog offers and one generated Lab design in every shuffled ten-slot batch.
- * Category and item shuffle bags prevent starvation, while weighted mystery bags favor the $30 tee.
- * makeGenerated is synchronous and should return the renderer's seeded Lab descriptor.
+/** Real catalog offers only (the generated Lab designs left the rotation at the owner's request, December 2026).
+ * Category and item shuffle bags prevent starvation, while weighted mystery bags favor the $35 tee.
  */
 export function createDiscoveryScheduler(items, { random = Math.random, makeGenerated } = {}) {
   if (!Array.isArray(items) || !items.length) throw new Error('Discovery needs at least one catalog item');
-  if (typeof makeGenerated !== 'function') throw new Error('Discovery needs a generated-design factory');
   const groups = new Map(), itemBags = new Map(), lastByGroup = new Map();
   for (const item of items) { const group = groupOf(item); if (!groups.has(group)) groups.set(group, []); groups.get(group).push(item); }
   let slots = [], categories = [], lastId = null, generated = 0, catalog = 0, batch = 0;
@@ -199,15 +197,14 @@ export function createDiscoveryScheduler(items, { random = Math.random, makeGene
     let item = bag.pop(); lastByGroup.set(group, item.id); catalog++; seen.add(item.id); groupCounts[group] = (groupCounts[group] || 0) + 1;
     if (item.mystery) {
       const mystery = { ...item.mystery }, isTee = mystery.packageId === 'one-tee';
-      mystery.visualization = mystery.garmentType && random() < (isTee ? .75 : .65) ? 'garment' : 'box';
-      item = { ...item, mystery, model: mystery.visualization === 'garment' ? BLANKS[mystery.garmentType] : null };
+      item = { ...item, mystery, model: null };
       packageCounts[mystery.packageId] = (packageCounts[mystery.packageId] || 0) + 1;
     }
     return item;
   }
   return {
     next() {
-      if (!slots.length) { slots = shuffled([...Array(9).fill('catalog'), 'generated'], random); batch++; }
+      if (!slots.length) { slots = Array(10).fill('catalog'); batch++; }
       const kind = slots.pop();
       const item = kind === 'generated' ? makeGenerated({ sequence: generated + 1, random }) : catalogItem();
       if (!item || typeof item.then === 'function') throw new Error('Generated-design factory must return a descriptor synchronously');

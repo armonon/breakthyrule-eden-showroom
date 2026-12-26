@@ -58,7 +58,9 @@ export function layout() {
     { kind: 'lancer', x: -12.5, z: 0, y: 2.6 }, { kind: 'lancer', x: 12.5, z: 0, y: 2.6 },
     { kind: 'frag', x: -9.5, z: 9.6, y: 0 }, { kind: 'frag', x: 9.5, z: -9.6, y: 0 },
   ];
-  return { boxes, barriers, spawns, landings, pickups };
+  // The shield pickups (sim.js stepShields): on the centre line, as far from one team as from the other.
+  const shields = [{ x: 0, y: 0, z: 11 }, { x: 0, y: 0, z: -11 }];
+  return { boxes, barriers, spawns, landings, pickups, shields };
 }
 
 // Kinds that can be stood on: cover, the steps of a stair and a raised deck. 'post' and 'roof' cannot.

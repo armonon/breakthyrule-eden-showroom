@@ -1,6 +1,8 @@
 // Touch controls for COWNinja: a stick on the left for W/A/S/D, buttons on the right, and dragging anywhere else to
 // look. They write into the same key set the keyboard uses, so the game cannot tell the difference.
-export function createTouch({ root, keys, onAct, onWhistle, onLook, onAttack, onGuard, onThrow, onCrouch, onDodge }) {
+import { TUNE } from '/cowninja/config.js';
+
+export function createTouch({ root, keys, onAct, onWhistle, onLook, onHold, onAttack, onGuard, onThrow, onCrouch, onDodge }) {
   const coarse = matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
   if (!coarse || !root) return { active: false };
   root.hidden = false; document.getElementById('cn-app')?.classList.add('cn-touching');
@@ -23,11 +25,15 @@ export function createTouch({ root, keys, onAct, onWhistle, onLook, onAttack, on
     const up = () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); if (key) keys.delete(key); else if (hold) held(false); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   }
-  // Look: a drag that starts on the scene itself.
+  // Look: a drag that starts on the scene itself. A finger that comes down and rests there instead stops him dead for
+  // as long as it stays, even with the stick still pushed; from then on small movements look round, and a real drag
+  // (or letting go) sets him off again.
   const scene = document.getElementById('scene');
-  scene.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; });
-  scene.addEventListener('pointermove', e => { if (e.pointerId !== lookId) return; onLook?.((e.clientX - lx) * 2.2, (e.clientY - ly) * 2.2); lx = e.clientX; ly = e.clientY; });
-  const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+  scene.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || lookId !== null) return; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; restX = lx; restY = ly; restAt = performance.now(); resting = true; });
+  let resting = false, restAt = 0, restX = 0, restY = 0;
+  const holding = () => resting && lookId !== null && performance.now() - restAt > TUNE.stop.hold * 1000;
+  scene.addEventListener('pointermove', e => { if (e.pointerId !== lookId) return; if (resting && Math.hypot(e.clientX - restX, e.clientY - restY) > (holding() ? 48 : TUNE.stop.still)) resting = false; onLook?.((e.clientX - lx) * 2.2, (e.clientY - ly) * 2.2); lx = e.clientX; ly = e.clientY; });
+  const endLook = e => { if (e.pointerId === lookId) { lookId = null; resting = false; } };
   scene.addEventListener('pointerup', endLook); scene.addEventListener('pointercancel', endLook);
   // Only the buttons that do something now: HIT and BLOCK when somebody is on you, LOW and JUMP on foot; USE lights up.
   let shown = '';
@@ -36,5 +42,5 @@ export function createTouch({ root, keys, onAct, onWhistle, onLook, onAttack, on
     const foot = mode === 'foot', rule = { act: true, whistle: true, crouch: foot && !fight, dodge: foot && fight, throw: foot && !fight, attack: foot && fight, guard: foot && fight };
     for (const b of root.querySelectorAll('.cn-pad button')) { const name = b.dataset.tap || b.dataset.hold; if (name) { const on = rule[name] !== false; if (!on && b.classList.contains('on')) b.dispatchEvent(new PointerEvent('pointercancel')); b.hidden = !on; } if (name === 'act') b.classList.toggle('ready', use); }
   }
-  return { active: true, context };
+  return { active: true, context, holding, update() { if (holding()) onHold?.(); } };
 }

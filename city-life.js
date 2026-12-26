@@ -97,12 +97,20 @@ window.createCityLife=function(T,parent,o={}){
  for(let x=NORTH.x0+20;x<NORTH.x1-12;x+=22){if(x>WEST.x-5&&x<EAST.x0+8)continue;for(const z of [NORTH.z-HALF-.9,NORTH.z+HALF+.9]){if(!blocked(x,z,.6)&&Math.hypot(x-PLAZA.x,z-PLAZA.z)>6){lampSpots.push([x,z,z<NORTH.z?1:-1]);break;}}}
  for(let z=NORTH.z-HALF-14;z>-112;z-=22)for(const x of [WEST.x+HALF+.9,WEST.x-HALF-.9]){if(!blocked(x,z,.6)){lampSpots.push([x,z,x>WEST.x?-2:2]);break;}}
  for(const z of [-36,-48])for(const x of [SIDE.x+HALF+.9,SIDE.x-HALF-.9])if(!blocked(x,z,.6)){lampSpots.push([x,z,x>SIDE.x?-2:2]);break;}
- {const pole=new T.CylinderGeometry(.07,.1,6,8);pole.translate(0,3,0);const arm=new T.BoxGeometry(.08,.08,1.4);arm.translate(0,6,.6);const head=new T.BoxGeometry(.34,.14,.5);head.translate(0,5.95,1.2);
-  const metal=new T.MeshStandardMaterial({color:0x2b2f33,metalness:.6,roughness:.5}),bulb=new T.MeshBasicMaterial({color:0xffdcaa,toneMapped:false});
-  const P=new T.InstancedMesh(pole,metal,lampSpots.length),A=new T.InstancedMesh(arm,metal,lampSpots.length),H=new T.InstancedMesh(head,bulb,lampSpots.length),G=new T.InstancedMesh(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),poolMat,lampSpots.length),d=new T.Object3D();
-  lampSpots.forEach(([x,z,facing],i)=>{const yaw=facing===1?0:facing===-1?Math.PI:facing===2?Math.PI/2:-Math.PI/2;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(1,1,1);d.updateMatrix();P.setMatrixAt(i,d.matrix);A.setMatrixAt(i,d.matrix);H.setMatrixAt(i,d.matrix);
+ // Joins shapes into one, so a cast piece of street furniture is a single draw.
+ function cast(list){const parts=list.map(g=>g.index?g.toNonIndexed():g),out=new T.BufferGeometry();for(const [k,n] of [['position',3],['normal',3],['uv',2]]){const all=new Float32Array(parts.reduce((a,g)=>a+g.attributes[k].array.length,0));let at=0;for(const g of parts){all.set(g.attributes[k].array,at);at+=g.attributes[k].array.length;}out.setAttribute(k,new T.BufferAttribute(all,n));}parts.forEach(g=>g.dispose());return out;}
+ // One iron casting: a stepped foot and turned post, a swan neck with a scroll under it, and a bell shade over the glass.
+ {const turned=(pts,n)=>new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),n),tube=(pts,r,n)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([y,z])=>new T.Vector3(0,y,z))),n,r,6,false);
+  const parts=[turned([[.25,0],[.25,.12],[.21,.16],[.2,.5],[.13,.62],[.12,.95],[.155,1],[.155,1.08],[.085,1.16],[.07,3.2],[.1,3.24],[.1,3.32],[.066,3.38],[.055,5.5],[.095,5.54],[.095,5.62],[.05,5.68],[.04,5.95],[.0,6.02]],12),
+   tube([[5.6,0],[6.1,.08],[6.45,.4],[6.5,.8],[6.32,1.12],[6.16,1.2]],.036,20),tube([[5.2,.05],[5.45,.34],[5.8,.42],[5.98,.27],[5.86,.14],[5.74,.22]],.02,18),
+   turned([[.05,6.2],[.07,6.12],[.1,6.08],[.16,6.05],[.26,5.98],[.31,5.88],[.3,5.875],[.14,6.03],[0,6.04]],14).translate(0,0,1.2)];
+  const pole=cast(parts);
+  const head=new T.SphereGeometry(.17,12,8);head.scale(1,.8,1);head.translate(0,5.9,1.2);
+  const metal=new T.MeshStandardMaterial({color:0x2b2f33,metalness:.6,roughness:.5,side:T.DoubleSide}),bulb=new T.MeshBasicMaterial({color:0xffdcaa,toneMapped:false});
+  const P=new T.InstancedMesh(pole,metal,lampSpots.length),H=new T.InstancedMesh(head,bulb,lampSpots.length),G=new T.InstancedMesh(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),poolMat,lampSpots.length),d=new T.Object3D();
+  lampSpots.forEach(([x,z,facing],i)=>{const yaw=facing===1?0:facing===-1?Math.PI:facing===2?Math.PI/2:-Math.PI/2;d.position.set(x,0,z);d.rotation.set(0,yaw,0);d.scale.set(1,1,1);d.updateMatrix();P.setMatrixAt(i,d.matrix);H.setMatrixAt(i,d.matrix);
    d.position.set(x+Math.sin(yaw)*1.6,.05,z+Math.cos(yaw)*1.6);d.rotation.set(0,0,0);d.updateMatrix();G.setMatrixAt(i,d.matrix);solids.push([x,z,.15,.15]);});
-  for(const m of [P,A,H,G]){m.computeBoundingSphere();root.add(m);}G.userData.noHit=true;G.raycast=()=>{};
+  for(const m of [P,H,G]){m.computeBoundingSphere();root.add(m);}G.userData.noHit=true;G.raycast=()=>{};
  }
  // The club front: a pink NOW OPEN sign over the plaza on the old cathedral's north face, and its glow on the paving.
  {const tex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#120610';g.fillRect(0,0,w,h);g.strokeStyle='#ff4fb8';g.lineWidth=6;g.shadowColor='#ff3fae';g.shadowBlur=18;g.strokeRect(10,10,w-20,h-20);
@@ -214,62 +222,31 @@ window.createCityLife=function(T,parent,o={}){
  function setLamps(c,on){if(c.kit)c.paint.userData.u.uLamp.value=on?1:0;else if(c.lamps)c.lamps.visible=on;}
  function removeCar(c){unseat(c);phys?.remove(c);root.remove(c.g);c.paint.dispose();const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);junction.delete(c);const k=solids.indexOf(c.solid);if(k>=0){solids.splice(k,1);if(gridReady)markSolid(...c.solid,false);}}
 
- /* ------------------------------------------------------------ cars: the Kenney Car Kit (CC0, assets/city/cars) */
- // Real models replace the extruded stand-ins once they load (cars already on the road are re-dressed in place). The kit is
- // toy-proportioned, so it is stretched long and low (wheels counter-scaled to stay round). One shared texture: the paint is
- // the kit's second row of colour cells, so a small shader patch repaints that row per car and darkens the lot as it is shot.
+ /* ------------------------------------------------------------ cars: the models (nu-apple-cars.js) */
+ // Every car but the tram wears one of nu-apple-cars.js's bodies: real metres, one body and four wheels on one material whose
+ // uniforms repaint it, darken it as it is shot and switch its lamps. The plain stand-ins above stay only if that file is missing.
  const KIT_FILES={sedan:['sedan','sedan','suv','hatchback-sports'],muscle:['hatchback-sports','sedan-sports'],vette:['sedan-sports'],coupe:['sedan-sports','hatchback-sports'],van:['van','delivery','van','van','ambulance'],taxi:['taxi'],cop:['police']};
- const KIT_TINT={sedan:1,suv:1,'hatchback-sports':1,'sedan-sports':1,van:1,delivery:1};
- const KX=1.25,KY=1.38,KZ=1.55;
- const kit={},kitInfo={};let kitReady=false;
- (async()=>{try{const Loader=window.ShowroomGLTFLoader||T.GLTFLoader;if(!Loader)return;const loader=new Loader();
-   const names=[...new Set(Object.values(KIT_FILES).flat()),'debris-door','debris-bumper','debris-tire'];
-   await Promise.all(names.map(async n=>{kit[n]=(await loader.loadAsync('/assets/city/cars/'+n+'.glb?v=1')).scene;}));
-   kitReady=true;for(const c of cars.slice())if(!c.kit&&!c.wreck){dressKit(c);c.g.traverse(m=>{if(m.isMesh)m.userData.cityCar=c;});}
-  }catch(e){console.warn('[city] car kit did not load; keeping the simple cars',e);}})();
- let kitMap=null;
- function kitMaterial(tint){
-  const m=new T.MeshStandardMaterial({map:kitMap,roughness:.38,metalness:.3});
-  const u=m.userData.u={uTint:{value:new T.Color(tint??0xffffff)},uOn:{value:tint==null?0:1},uDirt:{value:0},uLamp:{value:1},uFlash:{value:new T.Vector2(1,1)}};
-  // cells of the kit's colour map: row 1 paint, row 3 col 1 glass, col 3 head lamps, col 5 tail lamps (and the red bar), col 7 the blue bar
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vCarZ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCarZ=position.z;');
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uOn,uDirt,uLamp;uniform vec2 uFlash;float kGlass=0.;varying float vCarZ;')
-    .replace('#include <map_fragment>',`#include <map_fragment>
-    float cu=floor(vMapUv.x*16.),cv=floor(vMapUv.y*4.);
-    if(uOn>.5&&cv==1.){float l=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=uTint*(.42+1.3*l);}
-    if(cv==3.&&cu==1.){kGlass=1.;diffuseColor.rgb=vec3(.012,.016,.022);if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;}
-    if(cv==3.&&cu==3.){if(vCarZ<0.){diffuseColor.rgb=vec3(.5,.03,.02);totalEmissiveRadiance+=vec3(1.,.05,.03)*1.2*uLamp;}else totalEmissiveRadiance+=vec3(1.,.9,.7)*1.6*uLamp;}
-    if(cv==3.&&cu==5.)totalEmissiveRadiance+=vec3(1.,.06,.03)*1.3*uLamp*uFlash.x;
-    if(cv==3.&&cu==7.)totalEmissiveRadiance+=vec3(.1,.3,1.)*2.*uLamp*uFlash.y;
-    if(uOn>1.5&&cv==2.&&cu==7.)diffuseColor.rgb*=.16;
-    diffuseColor.rgb*=1.-uDirt;`).replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(kGlass>.5){roughnessFactor=.06;metalnessFactor=.2;}');};
-  m.customProgramCacheKey=()=>'cityKitPaint';return m;}
- function kitMeasure(name){if(kitInfo[name])return kitInfo[name];
-  const v=kit[name].clone(true);v.scale.set(KX,KY,KZ);v.updateMatrixWorld(true);
-  let body=null;v.traverse(o=>{if(o.isMesh&&!kitMap)kitMap=o.material.map;if(o.name==='body')body=o;});
-  const bb=new T.Box3().setFromObject(body||v),all=new T.Box3().setFromObject(v);let fz=0;
-  v.traverse(o=>{if(/^wheel-front/.test(o.name))fz=Math.abs(o.position.z);});
-  const W=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y,zf=all.max.z,zb=all.min.z;
-  return kitInfo[name]={L:zf-zb,W,H,zc:(zf+zb)/2,yb:bb.min.y,wb:fz*KZ,r:.3*KZ,van:/van|delivery|ambulance/.test(name)};}
+ const KIT_TINT={sedan:1,suv:1,'hatchback-sports':1,'sedan-sports':1,van:1,delivery:1},KIT_PAINT={taxi:0xf2b91b,police:0x0d0e12,ambulance:0xe4e2da};
+ const carArt=window.nuAppleCarModels?.(T)||null,kit=carArt?.kit||{},kitReady=!!carArt;
+ const kitMaterial=(tint,name)=>carArt.material(tint,{two:name==='police',stripe:name==='ambulance'});
  function dressKit(c){
   if(c.type==='tram')return;// no kit tram: it keeps its own box body
   const name=c.kitName||(c.kitName=c.hero?'sedan-sports':pick(KIT_FILES[c.type]||KIT_FILES.sedan));if(!kit[name])return;
-  const info=kitMeasure(name),old=c.t;
+  const info=kit[name].userData.own,old=c.t;
   for(const m of [...c.g.children])if(m!==c.beam&&m.name!=='Nu Apple driver')c.g.remove(m);
-  const tint=c.hero?0x08080a:KIT_TINT[name]?c.paint.color.getHex():null;
-  c.paint.dispose();const mat=c.paint=kitMaterial(tint);if(c.hero){mat.roughness=.16;mat.metalness=.6;mat.userData.u.uOn.value=2;}
-  const v=kit[name].clone(true);v.scale.set(KX,KY,KZ);v.position.z=-info.zc;v.name='Car model ('+name+')';
+  const tint=c.hero?0x08080a:KIT_TINT[name]?c.paint.color.getHex():KIT_PAINT[name];
+  c.paint.dispose();const mat=c.paint=kitMaterial(tint,name);
+  const v=kit[name].userData.build().clone(true);v.name='Car model ('+name+')';
   const front=[],wheels=[];let body=null;
   v.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=false;o.receiveShadow=true;}
    if(o.name==='body')body=o;
    if(/^wheel-(front|back)-(left|right)$/.test(o.name))wheels.push(o);});
-  // each wheel in a pivot that carries the counter-scale (so it is round in the stretched car) and the steering; the wheel only spins
-  for(const o of wheels){const pv=new T.Group();pv.name=o.name+' pivot';pv.position.set(o.position.x,.3*KZ/KY,o.position.z);pv.scale.set(1,KZ/KY,1);o.parent.add(pv);pv.add(o);o.position.set(0,0,0);o.userData.pivot=pv;if(o.name.startsWith('wheel-front'))front.push(pv);}
-  if(c.hero)for(const o of wheels){const hub=new T.Mesh(hubGeo,hubMat);const left=o.userData.pivot.position.x>0;hub.position.set(left?.31:-.31,0,0);hub.rotation.y=left?Math.PI/2:-Math.PI/2;o.add(hub);}
+  // each wheel in a pivot that carries the steering; the wheel only spins
+  for(const o of wheels){const pv=new T.Group();pv.name=o.name+' pivot';pv.position.copy(o.position);o.parent.add(pv);pv.add(o);o.position.set(0,0,0);o.userData.pivot=pv;if(o.name.startsWith('wheel-front'))front.push(pv);}
+  if(c.hero)for(const o of wheels){const hub=new T.Mesh(hubGeo,hubMat);const left=o.userData.pivot.position.x>0;hub.position.set(left?.126:-.126,0,0);hub.rotation.y=left?Math.PI/2:-Math.PI/2;o.add(hub);}
   c.g.add(v);
   c.t={...old,L:info.L,W:info.W,wb:info.wb,r:info.r};c.body=body||v;c.glass=new T.Object3D();c.wheels=wheels;c.front=front;c.axles=[];c.kit=v;
-  c.seat=info.van?[info.W*.22,info.yb+.5,info.L*.18]:[info.W*.21,info.yb+.02,-info.L*.08];
+  c.seat=info.seat;
   for(const m of c.g.children)if(m.name==='Nu Apple driver')m.position.set(...c.seat);
   if(c.solid){// parked before the kit arrived: its footprint follows the new size
    const k=solids.indexOf(c.solid);if(gridReady)markSolid(...c.solid,false);const y=c.yaw,ns=[c.x,c.z,Math.abs(Math.sin(y))*c.t.L/2+Math.abs(Math.cos(y))*c.t.W/2,Math.abs(Math.cos(y))*c.t.L/2+Math.abs(Math.sin(y))*c.t.W/2];
@@ -279,14 +256,14 @@ window.createCityLife=function(T,parent,o={}){
   c.beam.position.z=(info.L-TYPES[c.type].L)/2;
  }
  // our logo rims for the hero car: a disc on the outside of each wheel
- const hubGeo=new T.CircleGeometry(.235,24);
+ const hubGeo=new T.CircleGeometry(.222,24);
  const hubMat=new T.MeshStandardMaterial({map:canvasTex(128,128,(g)=>{const draw=()=>{g.clearRect(0,0,128,128);g.beginPath();g.arc(64,64,63,0,TAU);g.fillStyle='#c8ccd1';g.fill();g.beginPath();g.arc(64,64,57,0,TAU);g.fillStyle='#0c0c0c';g.fill();
    if(logo.complete&&logo.naturalWidth)g.drawImage(logo,64-54,64-54,108,108);g.beginPath();g.arc(64,64,8,0,TAU);g.fillStyle='#d6dadf';g.fill();};draw();if(!logo.complete)onLogo.push(()=>{draw();hubMat.map.needsUpdate=true;});}),roughness:.4,metalness:.5,transparent:true,alphaTest:.5});
  // bits that come off a shot-up car
  const debris=[];let debrisMat=null;
  function shed(c,at){if(!c.kit||debris.length>14)return;
   const kind=c.wheels.some(w=>w.visible)&&Math.random()<.3?'tire':pick(['door','bumper','door']);const src=kit['debris-'+kind];if(!src)return;
-  const d=src.clone(true);d.traverse(o=>{if(o.isMesh){o.material=(debrisMat??=kitMaterial(null));o.raycast=()=>{};}});d.scale.set(KX,KY,KZ);
+  const d=src.clone(true);d.traverse(o=>{if(o.isMesh){o.material=(debrisMat??=kitMaterial(null));o.raycast=()=>{};}});
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),side=Math.random()<.5?-1:1;
   let ox=Math.cos(c.yaw)*side*c.t.W*.55,oz=-Math.sin(c.yaw)*side*c.t.W*.55;
   if(kind==='bumper'){const e=Math.random()<.5?1:-1;ox=fx*e*c.t.L*.5;oz=fz*e*c.t.L*.5;}
@@ -338,14 +315,22 @@ window.createCityLife=function(T,parent,o={}){
  function lightOf(ctl,group){const [g,col]=PHASES[ctl.phase];return g===group?col:'red';}
  function mayGo(L,left,v){const sg=L.signal;if(!sg)return true;const col=lightOf(sg.ctl,sg.group);if(col==='green')return true;if(col==='amber')return v*v/(2*6)>left-1;return false;}
  signal('Observatory corner',SX,N,[W1,E2a],[SUp]);
- {const pole=new T.CylinderGeometry(.06,.08,3.2,8);pole.translate(0,1.6,0);const box=new T.BoxGeometry(.34,.95,.26);box.translate(0,3.05,0);const visor=new T.BoxGeometry(.3,.04,.18);
-  const lens=new T.CircleGeometry(.105,14);const metal=new T.MeshStandardMaterial({color:0x1d2023,metalness:.5,roughness:.55});
+ // The pole, the soft-edged housing on its white-rimmed backing plate, three hoods and the crossing button: one iron
+ // casting and one rim; only the lenses are apart, as they change.
+ {const plate=(w,h,d,r,bevel)=>{const q=new T.Shape(),a=w/2,b=h/2;q.moveTo(-a+r,-b);q.lineTo(a-r,-b);q.quadraticCurveTo(a,-b,a,-b+r);q.lineTo(a,b-r);q.quadraticCurveTo(a,b,a-r,b);q.lineTo(-a+r,b);q.quadraticCurveTo(-a,b,-a,b-r);q.lineTo(-a,-b+r);q.quadraticCurveTo(-a,-b,-a+r,-b);return new T.ExtrudeGeometry(q,{depth:d,bevelEnabled:!!bevel,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:5});};
+  const LY=i=>3.33-i*.29,ring=(y,z)=>new T.TorusGeometry(.118,.012,6,20).translate(0,y,z);
+  const body=cast([new T.LatheGeometry([[.17,0],[.17,.05],[.12,.09],[.105,.42],[.075,.5],[.06,.56],[.052,2.5],[.085,2.53],[.085,2.58],[.05,2.6],[.05,3.5],[.075,3.52],[.05,3.58],[0,3.63]].map(([r,y])=>new T.Vector2(r,y)),14).translate(0,0,-.13),
+   plate(.3,.92,.14,.07,.018).translate(0,3.04,-.03),plate(.5,1.16,.012,.1,0).translate(0,3.04,-.06),new T.BoxGeometry(.1,.05,.1).translate(0,2.72,-.08),new T.BoxGeometry(.1,.05,.1).translate(0,3.36,-.08),
+   plate(.12,.19,.06,.02,.006).translate(0,1.02,-.08),
+   ...[0,1,2].flatMap(i=>[ring(LY(i),.133),new T.CylinderGeometry(.122,.128,.19,18,1,true,Math.PI*.5+.15,Math.PI-.3).rotateX(Math.PI/2).translate(0,LY(i),.22)])]);
+  const edge=plate(.52,1.18,.006,.11,0).translate(0,3.04,-.064),lens=new T.SphereGeometry(.22,18,5,0,TAU,0,.5).rotateX(Math.PI/2).translate(0,0,-.193);
+  const metal=new T.MeshStandardMaterial({color:0x24282a,metalness:.45,roughness:.55,side:T.DoubleSide}),rim=new T.MeshStandardMaterial({color:0xc9c4b2,roughness:.7});
   const COL={red:0xff2a1a,amber:0xffa21a,green:0x2dff7a};
   for(const ctl of signals){ctl.mats=[0,1].map(()=>({red:new T.MeshBasicMaterial({color:COL.red,toneMapped:false}),amber:new T.MeshBasicMaterial({color:COL.amber,toneMapped:false}),green:new T.MeshBasicMaterial({color:COL.green,toneMapped:false})}));
    for(const [group,list] of [[0,ctl.through],[1,ctl.side]])for(const L of list){const P=L.pts[L.pts.length-1],Q=L.pts[L.pts.length-2],dl=Math.hypot(P.x-Q.x,P.z-Q.z),dx=(P.x-Q.x)/dl,dz=(P.z-Q.z)/dl,ox=-dz,oz=dx;
     const g=new T.Group();g.name='Traffic light ('+ctl.id+')';const off=HALF-LANE+.75;g.position.set(P.x+ox*off-dx*.4,groundAt(P.x,P.z),P.z+oz*off-dz*.4);g.rotation.y=Math.atan2(-dx,-dz);
-    g.add(new T.Mesh(pole,metal),new T.Mesh(box,metal));
-    ['red','amber','green'].forEach((col,i)=>{const l=new T.Mesh(lens,ctl.mats[group][col]);l.position.set(0,3.33-i*.29,.135);l.raycast=()=>{};const v=new T.Mesh(visor,metal);v.position.set(0,3.33-i*.29+.12,.2);g.add(l,v);});
+    g.add(new T.Mesh(body,metal),new T.Mesh(edge,rim));
+    ['red','amber','green'].forEach((col,i)=>{const l=new T.Mesh(lens,ctl.mats[group][col]);l.position.set(0,LY(i),.128);l.raycast=()=>{};g.add(l);});
     root.add(g);solids.push([g.position.x,g.position.z,.12,.12]);}}}
  function updateSignals(dt){for(const ctl of signals){ctl.t+=dt;while(ctl.t>PHASES[ctl.phase][2]){ctl.t-=PHASES[ctl.phase][2];ctl.phase=(ctl.phase+1)%PHASES.length;}
   for(const g of [0,1]){const on=lightOf(ctl,g),m=ctl.mats[g];for(const k of ['red','amber','green'])m[k].color.setHex(k===on?(k==='red'?0xff2a1a:k==='amber'?0xffa21a:0x2dff7a):(k==='red'?0x2a0806:k==='amber'?0x2a1a05:0x062a12));}}}
@@ -472,10 +457,23 @@ window.createCityLife=function(T,parent,o={}){
  function freePerson(p){if(p.hand){p.hand=null;window.nuAppleLife?.handover?.release(p.ped||p.res,{dead:!p.alive});}if(p.flyH){phys?.release?.(p.flyH);p.flyH=null;}nav?.drop(p);dropBody(p);hide(p);slots.push(p.slot);if(p.sign>=0)SIGNS[p.sign].free.push(p.signSlot);const i=people.indexOf(p);if(i>=0)people.splice(i,1);}
  const ZERO=new T.Matrix4().makeScale(0,0,0);
  let partList=null;
+ // A batch with everyone in it put away (they all have full bodies, or nobody carries a sign) is neither sent nor drawn.
+ function sendBatch(m){const a=m.instanceMatrix.array;let any=false;for(let i=0;i<a.length&&!any;i+=16)any=!!(a[i]||a[i+1]||a[i+2]||a[i+5]);if(any||m.visible)m.instanceMatrix.needsUpdate=true;m.visible=any;}
  function hide(p){for(const [k,[,n]] of (partList??=Object.entries(PART)))for(let s=0;s<n;s++)meshes[k].setMatrixAt(p.slot*n+s,ZERO);if(p.sign>=0)SIGNS[p.sign].mesh.setMatrixAt(p.signSlot,ZERO);}
  const pathQueue=[];
  function goBack(p){p.mode='return';p.calm=0;const g=cellOf(p.spot.x,p.spot.z);if(Math.hypot(p.spot.x-p.x,p.spot.z-p.z)<4||g<0||!walkable(g)){p.path=[{x:p.spot.x,z:p.spot.z}];p.pi=0;}else wantPath(p,g);}
  function wantPath(p,goal){if(nav?.ready&&nav.want(p,goal,p.mode==='return'?p.spot:null)){if(p.pending){p.pending=false;const i=pathQueue.indexOf(p);if(i>=0)pathQueue.splice(i,1);}return;}if(p.pending){p.goal=goal;return;}p.pending=true;p.goal=goal;pathQueue.push(p);}
+ // Whoever is about lends a hand where something is being built again (nu-apple-ruin.js): crew(id, [{x,z,yaw}...]) sends
+ // the nearest calm walkers to stand and work at those places, crew(id, null) lets them go. Frightened ones run, and are
+ // replaced once it is quiet; where nobody is about, builders come walking in from out of sight.
+ const crews=new Map();let crewT=0;
+ function crew(id,spots){for(const s of crews.get(id)||[])s.off=true;crews.delete(id);if(spots)crews.set(id,spots.filter(s=>walkable(cellOf(s.x,s.z))).map(s=>({...s,by:null,since:now})));}
+ function sendCrews(){if(!crews.size||now<crewT)return;crewT=now+1.2;for(const spots of crews.values())for(const s of spots){if(s.by&&s.by.crew===s&&s.by.alive&&people.includes(s.by))continue;if(s.by){s.by=null;s.since=now;}let best=null,bd=45;
+   for(const p of people){if(p.crew||p.spot||p.bound||p.role!=='walker'||!p.alive||p.fly||p.calm>2||!['idle','walk','res'].includes(p.mode))continue;const d=Math.hypot(p.x-s.x,p.z-s.z);if(d<bd){bd=d;best=p;}}
+   if(best){s.by=best;best.crew=s;best.mode='crew';best.path=null;best.asked=0;best.crewClip=null;break;}
+   if(now-s.since>5&&Math.hypot(s.x-viewer.x,s.z-viewer.z)<70&&slots.length>1&&people.filter(p=>p.hired&&p.crew).length<(mobile?2:4)){const p=hire(s);if(p){s.by=p;break;}}}}
+ function hire(s){for(let k=0;k<30;k++){const i=pick(goals.walk);if(i==null)return null;const x=cx(i),z=cz(i),d=Math.hypot(x-s.x,z-s.z);if(d<12||d>48||Math.hypot(x-viewer.x,z-viewer.z)<(seen(x,1,z,1.2)?45:9))continue;
+   const seed=1+Math.floor(Math.random()*9000),female=Math.random()<.35,p=spawnPerson('walker',x,z,{seed,female,nu:farCrowd()?.lookFor(seed,female)});if(p){p.hired=true;p.crew=s;p.mode='crew';p.asked=0;}return p;}return null;}
  function randomGoal(p){const r=Math.random(),list=r<.45?goals.side:r<.7?goals.court:r<.85&&goals.door.length?goals.door:goals.walk;
   for(let k=0;k<6;k++){const i=pick(list);if(i==null)break;const d=Math.hypot(cx(i)-p.x,cz(i)-p.z);if(d>8&&d<70)return i;}return pick(goals.walk);}
  function fleeGoal(p,ox,oz){let best=null,bs=-1e9;const away=Math.atan2(p.x-ox,p.z-oz);
@@ -656,6 +654,9 @@ window.createCityLife=function(T,parent,o={}){
    if(D.t<=0){p.dodge=null;if(p.mode!=='arrest'&&!D.calm){p.flee={x:you.x,z:you.z};p.mode='flee';p.calm=15;const g=fleeGoal(p,you.x,you.z);if(g!=null)wantPath(p,g);}}return;}
   if(p.mode==='arrest'&&arrest(p,dt))return;
   if(p.mode==='cower'){p.t-=dt;if(p.flee)p.yaw+=angleTo(p.yaw,Math.atan2(p.flee.x-p.x,p.flee.z-p.z))*Math.min(1,dt*4);if(p.t<=0){p.mode='flee';const g=fleeGoal(p,p.flee?.x??p.x,p.flee?.z??p.z);if(g!=null)wantPath(p,g);}p.v=0;return;}
+  if(p.mode==='crew'){const s=p.crew;if(!s||s.off){p.crew=null;p.mode='idle';p.t=rand(.3,1.5);return;}const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<.7){p.path=null;p.v=Math.max(0,p.v-dt*5);p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*4);return;}
+   if(!p.path||!p.path[p.pi]){p.path=[{x:s.x,z:s.z}];p.pi=0;if(!p.asked||now-p.asked>4){p.asked=now;const g=cellOf(s.x,s.z);if(walkable(g))wantPath(p,g);}}}
+  else if(p.crew){p.crew.by=null;p.crew=null;}// frightened off the job
   if(p.res!=null&&!p.bound&&(p.mode==='idle'||p.mode==='walk'||p.mode==='res')&&resStep(p,dt))return;
   if(p.mode==='protest'){p.v=0;const s=p.spot,d=Math.hypot(s.x-p.x,s.z-p.z);if(d>.6){goBack(p);}else p.yaw+=angleTo(p.yaw,s.yaw)*Math.min(1,dt*3);return;}
   if(p.mode==='idle'){p.v=Math.max(0,p.v-dt*4);p.t-=dt;if(p.spot&&p.calm<=0&&p.t<=0){goBack(p);return;}if(p.t<=0&&gridReady){p.mode='walk';const g=randomGoal(p);if(g!=null)wantPath(p,g);else p.t=2;}return;}
@@ -665,7 +666,7 @@ window.createCityLife=function(T,parent,o={}){
   const w=p.path[p.pi];if(!w){p.path=null;if(p.mode==='arrest')return;
    if(p.mode==='flee'){p.mode='idle';p.t=p.spot?Math.max(p.calm,rand(3,6)):rand(3,6);}
    else if(p.mode==='return'){p.mode='protest';p.x=p.spot.x;p.z=p.spot.z;if(p.sign>=0)p.dropSign=false;}
-   else{p.mode='idle';p.t=rand(1.5,6);}return;}
+   else if(p.mode!=='crew'){p.mode='idle';p.t=rand(1.5,6);}return;}
   if(nav?.ready&&nav.drive(p,w,dt,speed,run))return;// the crowd steers (city-nav.js); below, the grid's straight-line step
   const dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz);
   if(d<.45){p.pi++;return;}
@@ -748,7 +749,7 @@ window.createCityLife=function(T,parent,o={}){
   const full=R.city(),preaching=full?.preacher!=null&&R.at(full.preacher)?.act==='preach',skip=new Set(preaching?[full.preacher]:[]);
   for(const p of protest)if(p.preach){if(preaching){p.res=full.preacher;p.bound=true;}else if(p.bound){p.res=null;p.bound=false;}}
   const want=R.nearest(viewer.x,viewer.z,RES_NEAR,PED_MAX,skip),wanted=new Set(want);resOf.clear();
-  for(const p of [...people]){if(p.bound||p.spot)continue;
+  for(const p of [...people]){if(p.bound||p.spot||p.crew&&p.res==null)continue;
    if(p.res==null){if(p.role==='walker'&&p.alive&&!p.fly&&p.mode!=='arrest'&&(!seen(p.x,1,p.z,1.2)||Math.hypot(p.x-viewer.x,p.z-viewer.z)>30))freePerson(p);continue;}// the random walkers make way
    resOf.set(p.res,p);hand(p);// (a resident made before the far crowd stood is handed over now, so it never draws them twice)
    if(!p.alive||p.fly)continue;
@@ -765,7 +766,7 @@ window.createCityLife=function(T,parent,o={}){
  // their look, carrying on with what they were doing; out of reach again they fade back to the far crowd where they stand.
  function adoptFar(F){
   let n=0;
-  for(const p of [...people]){if(p.spot||p.bound||p.res!=null)continue;
+  for(const p of [...people]){if(p.spot||p.bound||p.res!=null||p.crew&&!p.ped)continue;
    if(!p.ped){if(p.role==='walker'&&p.alive&&!p.fly&&p.mode!=='arrest'&&(!seen(p.x,1,p.z,1.2)||Math.hypot(p.x-viewer.x,p.z-viewer.z)>30))freePerson(p);continue;}// this layer's own random walkers make way
    n++;if(!p.alive||p.fly||p.mode==='arrest')continue;
    const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);if(d>RES_NEAR+6)p.leaving=true;else if(d<RES_NEAR)p.leaving=false;}
@@ -1051,7 +1052,7 @@ window.createCityLife=function(T,parent,o={}){
   if(s!==shownStars){shownStars=s;hudEl.style.display=s?'block':'none';hudEl.textContent='★'.repeat(s)+'☆'.repeat(5-s);hudEl.setAttribute('aria-label',s+' wanted stars');}
   const near=!car&&root.visible?nearestCar(you.x,you.z):null,touch=!!host().touch?.();
   const text=car?(touch?'Get out':'E  Get out'):near?(touch?'Get in':'E  '+(near.lane?'Take the car':'Get in')):'';
-  const show=!!text&&(touch||!car||Math.abs(car.v)<1);promptEl.style.bottom=touch?'34%':'22%';// above the touch buttons
+  const show=!!text&&(touch||!car||Math.abs(car.v)<1);promptEl.style.bottom=touch?'34%':document.getElementById('btr-caption')?.classList.contains('on')?'calc(17% + 78px)':'22%';// above the touch buttons, and clear of a spoken line
   if(text!==shownPrompt||promptEl.style.display!==(show?'block':'none')){shownPrompt=text;promptEl.textContent=text;promptEl.style.display=show?'block':'none';}
  }
 
@@ -1062,7 +1063,7 @@ window.createCityLife=function(T,parent,o={}){
  // Until a body is ready the person is simply not drawn; bodies far away or behind you animate less often. The simulation underneath
  // (paths, panic, hits) does not change: a body only shows what its person is doing, with the shared animation clips.
  const GC=()=>window.GardenCharacter,SCHEMA=()=>window.GardenCharacterSchema;
- const BODY_MAX=MAXP,BODY_NEAR=200,BODY_FAR=BODY_NEAR,bodies=new Map();let bodyT=0;
+ const BODY_MAX=MAXP,BODY_NEAR=mobile?44:200,BODY_FAR=mobile?52:BODY_NEAR,bodies=new Map();let bodyT=0;
  // ---- the far crowd's look on a near body (p.nu, from nuAppleLife.handover): the coat, trousers and hood in the shader
  // (character-rocketbox.js look nuCoat), the hat as one instanced draw for everybody, and the cross-dissolve (b.a).
  const FADE=2.5;// per second: 0.4 s from one layer to the other
@@ -1092,16 +1093,28 @@ window.createCityLife=function(T,parent,o={}){
   for(let i=0;i<BODY_MAX*2;i++)m.setColorAt(i,new T.Color(1,1,1));root.add(m);return {m,nuHat,n:0};
  }
  const hatM=new T.Matrix4(),hatS=new T.Matrix4();
+ // The coats, hats and skirts have shaders of their own, seven of them, and the first person near enough to wear one had them all
+ // compiled in that frame (over 100 ms on a phone). They are made ready off to the side; until then nobody hands over to a body
+ // and the far crowd goes on drawing them.
+ let coats=null;
+ function readyCoats(b){
+  if(coats)return;const S=window.breakThyRuleShowroom,r=S?.renderer?.(),sc=S?.scene?.(),cam=cameraOf(),F=farCrowd();coats={ready:!r?.compileAsync||!sc||!cam};if(coats.ready)return;
+  const done=()=>{coats.ready=true;};
+  try{const list=[b.g];if(F){hats??=makeHats(F);list.push(hats.m);}
+   Promise.all(list.map(o=>r.compileAsync(o,cam,sc))).then(done,done);setTimeout(done,5000);}catch{done();}
+ }
  function dress(b){// the coat and trousers ride on the body's own geometry, which is new whenever the body is (re)built
   const p=b.p,m=b.model.root.children.find(c=>c.isSkinnedMesh);if(!p.nu||!m||b.dressed===m.geometry)return;
   const c=new T.Color(p.nu.coat),l=new T.Color(p.nu.legs);
   b.coatA=new T.InstancedBufferAttribute(new Float32Array([c.r,c.g,c.b,(p.nu.long?1:0)+(p.nu.hood?2:0)+(p.nu.hat?(farCrowd()?.heads?.[p.nu.id]?.line||0)/10:0)]),4);b.legsA=new T.InstancedBufferAttribute(new Float32Array([l.r,l.g,l.b,b.a]),4);
-  m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;}
+  m.geometry.setAttribute('nuCoat',b.coatA);m.geometry.setAttribute('nuLegs',b.legsA);b.dressed=m.geometry;
+  const S=window.breakThyRuleShowroom,sc=S?.scene?.();if(sc)m.onBeforeRender(S.renderer?.(),sc);// straight into its night materials: a body starts in the day ones, with shaders of their own, and changes over once drawn
+  readyCoats(b);}
  // one hand-over step for a person shared with the far crowd: fade the body in (or out when leaving), tell the far crowd
  // where they are and how whole the body is, put the hat on; true when they have gone back to the far crowd
  function nuStep(p,b,dt){
   if(p.leaving&&!p.alive)p.leaving=false;
-  if(b){b.a=clamp((b.a??0)+(p.leaving?-dt:dt)*FADE,0,1);if(b.legsA&&b.legsA.array[3]!==b.a){b.legsA.array[3]=b.a;b.legsA.needsUpdate=true;}}
+  if(b){const wait=!!b.dressed&&!coats?.ready;b.g.visible=!wait;if(wait)dt=0;b.a=clamp((b.a??0)+(p.leaving?-dt:dt)*FADE,0,1);if(b.legsA&&b.legsA.array[3]!==b.a){b.legsA.array[3]=b.a;b.legsA.needsUpdate=true;}}
   const a=b?b.a:0;if(p.leaving&&a<=0){freePerson(p);return true;}
   const h=p.hand;h.x=p.x;h.z=p.z;h.yaw=p.yaw;h.v=p.alive&&!p.fly?p.v:0;h.run=p.mode==='flee'||p.mode==='arrest';h.a=a;
   return false;}
@@ -1155,14 +1168,14 @@ window.createCityLife=function(T,parent,o={}){
   let model=null;try{model=GC().create(T,p.cLook??=seeded(p.seed,()=>citizenLook(p)));}catch{return null;}
   const g=new T.Group();g.name='Nu Apple citizen';g.add(model.root);root.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
-  const b={p,g,model,clip:null,tick:Math.random()*4|0,a:p.nu?0:1};bodies.set(p,b);hide(p);dress(b);return b;
+  const b={p,g,model,clip:null,tick:Math.random()*4|0,a:p.nu&&(p.ped||p.res!=null)?0:1};bodies.set(p,b);hide(p);dress(b);return b;
  }
  function dropBody(p){const b=bodies.get(p);if(!b)return;bodies.delete(p);try{GC().dispose(b.model);}catch{}root.remove(b.g);}
  function assignBodies(dt){
   bodyT-=dt;if(bodyT>0||!GC()?.create)return;bodyT=mobile?.25:.12;
   // nearest first, but people in view count as half as far, so the slots go to who you can see
   const list=people.map(p=>{const d=Math.hypot(p.x-viewer.x,p.z-viewer.z);return [p,d,d*(seen(p.x,1,p.z,1)?1:2.2)+(p.alive?0:12)];}).sort((a,b)=>a[2]-b[2]);
-  const want=new Set();for(const [p,d] of list){if(want.size>=BODY_MAX)break;if(d<(bodies.has(p)?BODY_FAR:BODY_NEAR))want.add(p);}
+  const want=new Set();for(const [p,d] of list){if(want.size>=BODY_MAX)break;if(d<(bodies.has(p)?BODY_FAR:BODY_NEAR)-(mobile?6*(window.edenShed||0):0))want.add(p);}
   for(const p of [...bodies.keys()])if(!want.has(p))dropBody(p);
   let made=0;for(const p of want)if(!bodies.has(p)&&made<(mobile?1:2)){if(addBody(p))made++;}
  }
@@ -1178,6 +1191,7 @@ window.createCityLife=function(T,parent,o={}){
    if(p.sign>=0&&!p.dropSign)return {id:'cheer'};
    if(p.watch)return {id:p.watchClip??=pick(['foldArms','lookAround','clap'])};
    return {id:'idleTalk'};}
+  if(p.mode==='crew'&&p.v<.15)return {id:p.crewClip??=pick(['interact','interact','lookAround'])};
   if(p.mode==='res'&&p.v<.15&&RES_CLIP[p.rpose])return {id:RES_CLIP[p.rpose]};
   return null;
  }
@@ -1192,7 +1206,7 @@ window.createCityLife=function(T,parent,o={}){
    if(id){const A=window.GardenAnim,dur=A?.duration?.(id)||1;const L=mo.play(id,{fade:.2,mask:want.mask||'full',arms:!!want.mask,hold:!!want.hold,loop:!want.hold,start:!p.alive&&p.lie?dur*.97:0});if(!L&&!A?.ready?.())return;}
    b.clip=id;}
   // the match's rule: nearer bodies animate every frame, far ones and those behind you less often
-  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
+  const behind=(p.x-viewer.x)*camFwd.x+(p.z-viewer.z)*camFwd.z<-2&&d>4,every=mobile?(behind?8:(d>30?5:d>16?3:2)+(window.edenShed||0)):behind?(d>30?6:4):d>45?5:d>26?3:d>10||p.mode==='protest'?2:1;// the crowd at the plaza only chants and waves: every other frame is plenty
   if(++b.tick%every===0)b.model.animate?.(now,id?0:clamp(p.v/4.2,0,1));
   // The scene's matrix pass (static-freeze) stops updating whatever stood still and sees a step only later in the frame, and
   // updateWorldMatrix does not carry a parent's move down to a frozen child: hats, skirts, signs and pistols placed below
@@ -1211,17 +1225,21 @@ window.createCityLife=function(T,parent,o={}){
  // Drivers: the nearest moving cars get someone at the wheel (a seated character, rolled like everyone else; yours
  // wears your own character). Parked and wrecked cars are empty.
  const DRIVER_MAX=mobile?2:6,DRIVER_NEAR=mobile?22:38,SEAT={sedan:[.4,.08,-.42],taxi:[.4,.08,-.42],cop:[.4,.08,-.42],vette:[.42,.02,-.6],muscle:[.42,.06,-.5],van:[.45,.5,1.1]};
- let driverT=0;
+ let driverT=0;const bench=[];
  function wantsDriver(c){return !c.wreck&&c.mode!=='parked'&&c.mode!=='loose'&&!(c.cop&&c.deployed);}
  function seatDriver(c){
   let look=c===car?host().appearance?.():null;
-  if(!look)look=c.dLook??=citizenLook({look:{female:Math.random()<.4,scale:1},role:c.cop?'cop':'walker'});
+  const kind=look?'you':c.cop?'cop':'walker',st=c.seat||SEAT[c.type]||SEAT.sedan;
+  // Someone who has just left a wheel takes the next one: making a new person costs a phone about 25 ms in one frame.
+  const at=kind==='you'?-1:bench.findIndex(d=>d.kind===kind);
+  if(at>=0){const d=bench.splice(at,1)[0];d.g.position.set(st[0],st[1],st[2]);c.g.add(d.g);c.driver=d;return;}
+  if(!look)look=c.dLook??=citizenLook({look:{female:Math.random()<.4,scale:1},role:kind});
   let model=null;try{model=GC().create(T,look);}catch{return;}
-  const g=new T.Group();g.name='Nu Apple driver';g.add(model.root);const st=c.seat||SEAT[c.type]||SEAT.sedan;g.position.set(st[0],st[1],st[2]);g.scale.setScalar(.92*175/(look.height||175));c.g.add(g);
+  const g=new T.Group();g.name='Nu Apple driver';g.add(model.root);g.position.set(st[0],st[1],st[2]);g.scale.setScalar(.92*175/(look.height||175));c.g.add(g);
   model.root.traverse(n=>{n.userData.noHit=true;n.castShadow=false;if(n.isMesh)n.raycast=()=>{};});
-  c.driver={g,model,live:null,you:c===car,tick:0};
+  c.driver={g,model,kind,live:null,you:c===car,tick:0};
  }
- function unseat(c){const d=c.driver;if(!d)return;c.driver=null;try{GC().dispose(d.model);}catch{}d.g.removeFromParent();}
+ function unseat(c){const d=c.driver;if(!d)return;c.driver=null;if(d.kind!=='you'&&bench.length<DRIVER_MAX){d.g.removeFromParent();bench.push(d);return;}try{GC().dispose(d.model);}catch{}d.g.removeFromParent();}
  function updateDrivers(dt){
   driverT-=dt;if(driverT<=0&&GC()?.create){driverT=.5;
    const list=cars.filter(wantsDriver).map(c=>[c,Math.hypot(c.x-viewer.x,c.z-viewer.z)]).filter(([c,d])=>d<DRIVER_NEAR||c===car).sort((a,b)=>(a[0]===car?-1:0)-(b[0]===car?-1:0)||a[1]-b[1]).slice(0,DRIVER_MAX).map(x=>x[0]);
@@ -1328,6 +1346,9 @@ window.createCityLife=function(T,parent,o={}){
  }
 
  /* ------------------------------------------------------------ frame */
+ // A car body takes a phone about 35 ms to shape. They are made ahead, one a frame while the city lays itself out behind the
+ // curtain, not when the first van or taxi turns up in the street.
+ const unbuilt=Object.values(kit).filter(g=>g?.userData?.build);let buildT=0;
  let built=false,last=null,spawnT=0,crowdT=6,lastGun=-9,resT=0,gunToldAt=-99;
  function update(time,camera){
   if(!enabled()){if(car)exitCar();root.visible=false;last=time;hudOff();return;}root.visible=true;
@@ -1337,7 +1358,8 @@ window.createCityLife=function(T,parent,o={}){
   if(car){you.x=car.x;you.z=car.z;}else{const pl=host().player?.();you.x=pl?pl.x:viewer.x;you.z=pl?pl.z:viewer.z;}
   carSolids.clear();for(const c of cars)if(c.solid)carSolids.add(c.solid);
   if(gridReady)nav?.step();
-  resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
+  sendCrews();resT-=dt;if(resT<=0&&gridReady){resT=.4;const R=residents(),F=!R&&farCrowd();if(F)adoptFar(F);if(R){syncResidents(R);const Y=R.you();if(Y&&Y.wanted>=1&&stars()<Math.min(5,Math.round(Y.wanted)))heat=Math.max(heat,.95+(Math.min(5,Math.round(Y.wanted))-1)*1.6);}}
+  if(unbuilt.length&&(!gridReady||(buildT-=dt)<=0)){buildT=.5;unbuilt.pop().userData.build();}
   if(!gridReady){gridStep(mobile?6:window.edenLoadingHidden?.()?40:12);if(gridReady&&!built){built=true;stageProtest();stageParking();if(!residents()&&!farCrowd())for(let k=0;k<PED_MAX*.7;k++)spawnWalker(false);for(let k=0;k<CAR_MAX*3&&cars.filter(c=>c.lane&&!c.wreck).length<CAR_MAX;k++)spawnCar(true);}}
   // one or two paths a frame
   for(let k=0;k<2&&pathQueue.length;k++){const p=pathQueue.shift();p.pending=false;if(!people.includes(p)||!p.alive)continue;const a=cellOf(p.x,p.z);let start=a;if(!walkable(start)){for(let r=1;r<4&&!walkable(start);r++)for(const [ox,oz] of [[r,0],[-r,0],[0,r],[0,-r]]){const j=cellOf(p.x+ox,p.z+oz);if(walkable(j)){start=j;break;}}}
@@ -1361,7 +1383,7 @@ window.createCityLife=function(T,parent,o={}){
   for(const p of [...people]){if(!p.alive&&p.dead>45&&!seen(p.x,.5,p.z,1.2)){freePerson(p);continue;}if(!p.spot&&p.alive&&Math.hypot(p.x-viewer.x,p.z-viewer.z)>110&&!seen(p.x,1,p.z,1)){freePerson(p);continue;}
    const dd=Math.hypot(p.x-viewer.x,p.z-viewer.z),bd=bodies.get(p);if(p.hand&&nuStep(p,bd,dt))continue;if(bd){poseBody(bd,dd);if(p.nu)nuHat(p,bd);continue;}hide(p);}// no body yet: not drawn at all (the far crowd still draws them)
   if(hats){hats.m.count=hats.n;hats.n=0;hats.m.instanceMatrix.needsUpdate=true;hats.nuHat.needsUpdate=true;if(hats.m.instanceColor)hats.m.instanceColor.needsUpdate=true;}
-  for(const k in meshes)meshes[k].instanceMatrix.needsUpdate=true;for(const S of SIGNS)S.mesh.instanceMatrix.needsUpdate=true;
+  for(const k in meshes)sendBatch(meshes[k]);for(const S of SIGNS)sendBatch(S.mesh);
   // the two crowds at the plaza answer each other
   crowdT-=dt;if(crowdT<=0){crowdT=rand(5,9);const d=Math.hypot(PLAZA.x-viewer.x,PLAZA.z-viewer.z);const calm=protest.filter(p=>p.alive&&p.mode==='protest').length;
    if(d<45&&calm>4){const side=Math.random()<.5;sfx(side?pick(['crowd-cheer','cheer-f']):pick(['crowd-boo','crowd-roar']),new T.Vector3(side?PLAZA.x-5:PLAZA.x+9,1.6,PLAZA.z),.35);}}
@@ -1405,7 +1427,7 @@ window.createCityLife=function(T,parent,o={}){
   blast(p.x,p.z,radius,null);
  }
 
- return {root,update,shotHook,onImpact,onExplosion,panic,
+ return {root,update,shotHook,onImpact,onExplosion,panic,crew,crews:()=>[...crews].map(([id,s])=>({id,spots:s.length,sent:s.filter(q=>q.by).length,there:s.filter(q=>q.by&&Math.hypot(q.by.x-q.x,q.by.z-q.z)<1).length})),
   _people:()=>people,// for checks (tools/movement)
   driving:()=>!!car&&root.visible,
   toggleDrive(at){if(!root.visible||!enabled())return null;if(car)return exitCar();const c=nearestCar(at.x,at.z);if(!c)return null;enterCar(c);return {enter:true};},

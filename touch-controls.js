@@ -1,7 +1,7 @@
 'use strict';
 // One owner per finger; every held action has a matching release, including interruption.
 (function(root){
- root.createTouchControls=function({host=null,look,combat,third,visible,armed,expedition=()=>false,arena=()=>false,leave=null,settings=null,actions=()=>({}),move,jump,jumpUp=null,crouch,onReset}){
+ root.createTouchControls=function({host=null,look,combat,third,visible,armed,expedition=()=>false,arena=()=>false,rack=()=>null,leave=null,settings=null,actions=()=>({}),move,jump,jumpUp=null,crouch,onReset}){
   const media=matchMedia('(pointer:coarse), (any-pointer:coarse)');
   if(!media.matches&&!('ontouchstart'in root))return null;
   const abort=new AbortController(),listen=(node,type,fn,options={})=>node.addEventListener(type,fn,{...options,signal:abort.signal});
@@ -79,7 +79,7 @@
   hold('.tc-third',()=>{third();});
   hold('.tc-leave',()=>{reset();leave?.();});
   hold('.tc-settings',()=>{reset();settings?.();});
-  hold('.tc-swap',()=>{const c=combat();if(c?.cycle&&c.arsenal?.inspect?.()){c.cycle();return;}const ids=c?.arsenal?.inspect?.()?.owned||['axe','pistol'],guns=ids.length?ids:['pistol'];slot=(slot+1)%(guns.length+1);if(slot===guns.length){if(c?.armed())heldKey('x')();}else heldKey(String(slot+1))();});
+  hold('.tc-swap',()=>{const c=combat();if(c?.cycle&&c.arsenal?.inspect?.()){c.cycle();return;}const all=rack();if(all){heldKey(String(all[(all.indexOf(c?.slot?.())+1)%all.length]))();return;}/* the range: every gun in turn, never empty hands */const ids=c?.arsenal?.inspect?.()?.owned||['axe','pistol'],guns=ids.length?ids:['pistol'];slot=(slot+1)%(guns.length+1);if(slot===guns.length){if(c?.armed())heldKey('x')();}else heldKey(String(slot+1))();});
   function sync(){if(disposed)return;const on=!!canInput(),isExpedition=!!expedition(),mode=isExpedition?'expedition':armed()?'armed':'unarmed';
    // Holstering or drawing changes the buttons, not the fingers: release button holds only,
    // so the move thumb and the look thumb keep working through SWAP.
@@ -90,7 +90,7 @@
    hide('.tc-leave',!arena()||!leave);hide('.tc-settings',!settings);
    for(const selector of ['.tc-aim','.tc-melee'])hide(selector,mode!=='armed');hide('.tc-swap',isExpedition);
    const available=actions();hide('.tc-fire',isExpedition&&available.fire===false);hide('.tc-reload',mode==='unarmed'||isExpedition&&available.reload===false);{const n=combat()?.arsenal?.grenades?.();hide('.tc-nade',isExpedition||n==null||!combat()?.arsenal?.inspect?.());const b=q('.tc-nade');if(b&&n!=null){const t='NADE '+n;if(b.textContent!==t)b.textContent=t;b.classList.toggle('empty',n===0);}}
-   q('.tc-fire').textContent=isExpedition?'FLARE':mode==='armed'?'FIRE':'PUNCH';q('.tc-fire').setAttribute('aria-label',isExpedition?'Fire nonlethal flare':mode==='armed'?'Fire':'Punch');
+   {const f=q('.tc-fire'),t=isExpedition?'FLARE':mode==='armed'?'FIRE':'PUNCH';if(f.textContent!==t)f.textContent=t;}q('.tc-fire').setAttribute('aria-label',isExpedition?'Fire nonlethal flare':mode==='armed'?'Fire':'Punch');
    combat()?.setTouch?.(on&&!isExpedition);
   }
   const timer=setInterval(sync,180),observer=new MutationObserver(()=>{if(blocked()&&shown){reset();sync();}});

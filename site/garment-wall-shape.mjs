@@ -63,48 +63,77 @@ const ONLY='grid';
 // The gallery page's layout (site/gallery-wall.js groupRecord): rows of 4,3,4,3 wide, 3,4 medium, pairs on phones;
 // a row's summed aspect ratio gives every picture in it the same height.
 function mountGrid(host,items,opts={}){
- // No title (owner's choice). Every garment on a Polaroid that tilts like a card in 3D; the section shows one row
- // until it is pressed, then all of them (owner's choice, 2026-12).
- if(!document.getElementById('gw-type-font'))document.head.append(h('link',{id:'gw-type-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Special+Elite&display=swap'}));
- const grid=h('div',{className:'gw-polgrid'});
+ // No title, no boxes (owner's choice, December 2026): the shirts themselves, in their 3D versions (item.still, item.piece). Under the
+ // pointer a shirt comes alive and turns; on a touch screen the archive's pieces, which have no page, turn when pressed.
+ // The products page shows every one (opts.full); a product page one row until it is pressed.
+ const grid=h('div',{className:'gw-shirts'});
  const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
  const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
- host.classList.add('gw-gridded','gw-pols','gw-game');host.append(grid,more,foot);
+ host.classList.add('gw-gridded','gw-bare');host.append(grid,more,foot);
  const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
- const cards=items.map((it,i)=>{
-  const pic=h('img',{src:it.thumb,alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:480,height:480});
-  if(it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:680px) 46vw, 26vw';}
-  if(it.turn)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
-  const face=h('span',{className:'gw-pol-card'},
-   h('span',{className:'gw-pol-photo'},pic),
-   h('span',{className:'gw-pol-chin'},h('b',{textContent:it.name||'Archive piece'}),it.price?h('i',{textContent:it.price}):null),
-   h('span',{className:'gw-pol-gloss',ariaHidden:'true'}));
-  const card=it.href?h('a',{className:'gw-pol',href:it.href},face):h('div',{className:'gw-pol'},face);
-  // A hand-placed look: each Polaroid sits at its own small angle (fixed, so it never jumps between visits).
-  card.style.setProperty('--tilt',(((i*47)%9)-4)*.55+'deg');
-  card.addEventListener('pointermove',e=>{if(!fine.matches||still.matches)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-   card.style.setProperty('--ry',(x*16).toFixed(2)+'deg');card.style.setProperty('--rx',(-y*12).toFixed(2)+'deg');card.style.setProperty('--gx',(50+x*90).toFixed(1)+'%');});
-  card.addEventListener('pointerleave',()=>{card.style.removeProperty('--rx');card.style.removeProperty('--ry');card.style.removeProperty('--gx');});
-  return card;
+ const cards=items.map(it=>{
+  const pic=h('img',{alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:600,height:680,src:it.still||it.thumb});
+  if(!it.still&&it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:640px) 30vw, 17vw';}
+  if(it.turn&&!it.still)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
+  const kids=[h('span',{className:'gw-shirt-pic'+(it.light<.16?' is-dark':'')},pic),it.name?h('span',{className:'gw-shirt-name'},h('b',{textContent:it.name}),it.price?h('i',{textContent:it.price}):null):null];
+  return it.href?h('a',{className:'gw-shirt',href:it.href},...kids):h('div',{className:'gw-shirt'},...kids);
  });
  grid.append(...cards);
- let cols=0,open=!!opts.full;if(opts.full){more.hidden=true;host.classList.add('gw-full');}
+ // Every shirt on screen turns where it hangs (owner's request, December 2026; before, one live viewer came up over the
+ // shirt under the pointer); the one under the pointer turns 60% slower. One renderer draws them in turn into a small
+ // canvas on each card, a few a frame; a shirt's 3D is fetched when it nears the screen and given back when far gone.
+ const W=360,H=408,TURN=9,SLOW=.4,coarse=matchMedia('(pointer:coarse)').matches,KEEP=coarse?18:36;
+ const live=new Map(),near=new Set(),loading=new Set();let engine=null,frame=0,turn=0,hover=null,lastDraw=0,share=coarse?2:6,late=0,dead=false;
+ const can=()=>!dead&&!still.matches&&!window.btrSoftwareGL?.()&&!navigator.connection?.saveData&&!!window.THREE&&!!window.btrStudioLight;
+ const make=async()=>{const T=window.THREE,m=await import('/site/recreations.mjs?v=11'),renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=m.LOOK.exposure;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
+  const scene=new T.Scene(),light=window.btrStudioLight(scene,renderer);light.pool.visible=false;renderer.shadowMap.enabled=false;
+  const D=6,camera=new T.PerspectiveCamera(30,W/H,.5,20);camera.position.set(0,0,D);camera.lookAt(0,0,0);
+  renderer.domElement.addEventListener('webglcontextlost',()=>{dead=true;for(const card of [...live.keys()])drop(card);});
+  return {T,m,renderer,scene,camera,tall:2*D*Math.tan(Math.PI/12)};};
+ function drop(card){const e=live.get(card);if(!e)return;live.delete(card);card.classList.remove('is-live');e.canvas.remove();e.spin.traverse(o=>o.material?.dispose());for(const t of e.maps.slice(0,e.own))t.dispose?.();}
+ async function load(i){const card=cards[i],it=items[i];if(live.has(card)||loading.has(card)||!can())return;loading.add(card);
+  try{const E=await(engine||=make().catch(e=>{engine=null;dead=true;throw e;})),T=E.T,root=await E.m.hanging(it.piece,coarse?384:512);
+   // As large as its still (tools/site/build-remade-stills.cjs): 97% of the frame, whichever way it meets first.
+   const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),held=new T.Group(),spin=new T.Group();root.position.sub(box.getCenter(new T.Vector3()));held.add(root);spin.add(held);
+   spin.scale.setScalar(Math.min(E.tall*.94/size.y,E.tall*W/H*.94/size.x));
+   const canvas=h('canvas',{className:'gw-turning',width:W,height:H,ariaHidden:'true'});
+   if(!near.has(card)||dead){spin.traverse(o=>o.material?.dispose());return;}
+   const maps=root.userData.maps||[];live.set(card,{spin,canvas,ctx:canvas.getContext('2d'),angle:root.userData.backFirst?Math.PI:0,drawn:false,seen:performance.now(),maps,own:Math.max(0,maps.length-3)}); // own: its prints; the last three pictures (weave, crease, sewing) are shared between pieces
+   card.firstChild.append(canvas);go();
+   if(live.size>KEEP){const far=[...live.keys()].filter(c=>!near.has(c)).sort((a,b)=>live.get(a).seen-live.get(b).seen);for(const c of far.slice(0,live.size-KEEP))drop(c);}
+  }catch{}finally{loading.delete(card);}}
+ function go(){if(!frame&&near.size&&!document.hidden&&can())frame=requestAnimationFrame(draw);}
+ function draw(now){frame=0;if(document.hidden||!engine||!can())return;
+  const list=[...near].filter(card=>live.has(card));if(!list.length)return;
+  const gap=lastDraw?now-lastDraw:16;lastDraw=now;late=gap>40?late+1:Math.max(0,late-.25);if(late>20&&share>1){share--;late=0;}
+  engine.then(E=>{for(let k=0;k<Math.min(share,list.length);k++){const card=list[(turn+k)%list.length],e=live.get(card);if(!e)continue;
+    const dt=Math.min(.25,(now-e.seen)/1000);e.seen=now;e.angle+=dt*Math.PI*2/TURN*(card===hover?SLOW:1);e.spin.rotation.y=e.angle;
+    E.scene.add(e.spin);E.renderer.render(E.scene,E.camera);E.scene.remove(e.spin);e.ctx.clearRect(0,0,W,H);e.ctx.drawImage(E.renderer.domElement,0,0);
+    if(!e.drawn){e.drawn=true;card.classList.add('is-live');}}
+   turn=(turn+share)%Math.max(1,list.length);}).catch(()=>{});
+  frame=requestAnimationFrame(draw);}
+ const watch=new IntersectionObserver(entries=>{for(const entry of entries){const card=entry.target,i=cards.indexOf(card);if(entry.isIntersecting){near.add(card);const e=live.get(card);if(e)e.seen=performance.now();else load(i);}else near.delete(card);}lastDraw=0;go();},{rootMargin:'120px'});
+ const begin=()=>{if(!can())return;cards.forEach((card,i)=>{if(items[i].piece)watch.observe(card);});};
+ if(document.readyState==='complete')(window.requestIdleCallback||setTimeout)(begin);else addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(begin),{once:true});
+ document.addEventListener('visibilitychange',()=>{lastDraw=0;for(const e of live.values())e.seen=performance.now();go();});
+ cards.forEach(card=>{
+  card.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hover=card;});
+  card.addEventListener('pointerleave',()=>{if(hover===card)hover=null;});
+ });
+ const rest=()=>{},wake=()=>{};
+ let cols=0,open=!!opts.full;if(open){more.hidden=true;host.classList.add('gw-full');}
  function show(){
   cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
   host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
-  more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;
-  foot.querySelector('.gw-hint').textContent=open?'Open a piece to buy it or see it worn.':`Press to see every one of the ${items.length}.`;
+  more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;foot.querySelector('.gw-hint').textContent=`${items.length} garments`;
  }
- function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?2:w<=980?3:w<=1320?4:5;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
- function expand(){if(open)return;open=true;show();
-  cards.forEach((c,i)=>{if(i<cols||still.matches)return;c.classList.remove('gw-in');void c.offsetWidth;c.style.setProperty('--d',Math.min(i-cols,24)*35+'ms');c.classList.add('gw-in');});}
- function collapse(){open=false;show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
- // While it is shut, a press anywhere on the section (a Polaroid included) opens it; once open, a Polaroid opens its piece.
- host.addEventListener('click',e=>{if(open){if(e.target===more)collapse();return;}
-  if(foot.contains(e.target))return;if(e.target.closest('a'))e.preventDefault();expand();});
- host.addEventListener('keydown',e=>{if(!open&&(e.key==='Enter'||e.key===' ')&&e.target.closest('.gw-pol')){e.preventDefault();expand();}});
+ function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?3:w<=900?4:w<=1040?5:6;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
+ function expand(){if(open)return;open=true;show();if(!still.matches)cards.forEach((c,i)=>{if(i>=cols){c.style.setProperty('--d',Math.min(i-cols,24)*25+'ms');c.classList.add('gw-in');}});}
+ function collapse(){open=false;rest();show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
+ more.addEventListener('click',()=>open?collapse():expand());
  lay();new ResizeObserver(lay).observe(host);
- window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,state:()=>({view:'polaroids',pieces:items.length,cols,open,shown:cards.filter(c=>!c.hidden).length})};
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,wake,state:()=>({view:'shirts',pieces:items.length,in3d:items.filter(i=>i.piece).length,cols,open,live:live.size,turning:[...near].filter(c=>live.has(c)).length,share,hover:hover?cards.indexOf(hover):-1,angle:i=>live.get(cards[i])?.angle,shown:cards.filter(c=>!c.hidden).length})};
 }
 
 export async function mountGarmentWall(host,opts={}){
@@ -176,7 +205,7 @@ export async function mountGarmentWall(host,opts={}){
 
  // Each piece: where it is (x,y in px), where it is going, how much it swells, its own float.
  const pieces=items.map((it,i)=>{
-  const img=h('img',{src:it.thumb,alt:'',decoding:'async',loading:'lazy',draggable:false,width:480,height:480});
+  const img=h('img',{alt:'',decoding:'async',loading:'lazy',draggable:false,width:480,height:480,src:it.thumb});
   const label=[it.name||'Archive piece',it.price].filter(Boolean).join(', ');
   const el=it.href?h('a',{className:'gw-item',href:it.href,ariaLabel:label},img):h('button',{type:'button',className:'gw-item',ariaLabel:label+', open photograph'},img);
   if(!it.href)el.onclick=()=>{big.src=it.src;big.alt=it.alt;dialog.showModal();};

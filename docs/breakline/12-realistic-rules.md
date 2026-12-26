@@ -68,3 +68,23 @@ use key lean right, the melee key use). Phones and controllers have no lean yet.
 
 - `node --test tools/breakline/realistic.test.mjs`: the rules in Node, and whole bot matches under both.
 - `node tools/breakline/realistic-check.mjs [out]`: the real page (body, stamina bar, lean, kick, keys, the menu's choice).
+
+
+## 26 December 2026: jumps, the shield pickup, health that comes back, vault animation
+
+Owner's request. The jump is 0.95 m (`SIM.jump`), up to a fifth higher with full momentum, and Space held in the air catches a ledge up to 2.35 m above the ground (`SIM.catch`). Nobody starts with a shield: health is 100 and returns five seconds after the last hit; the shield (70) is a pickup at `L.shields`, first ten seconds into a round and again thirty seconds after it is taken, and once shot away it stays gone. The menu's Shields recharge option is removed. Vaults are drawn three ways by speed (step, speed, dive), climbs and catches have their own poses, jumps tuck and landings fold the knees, in third person (`bodies.js`) and in the first-person head and gun (`main.js`, `viewguns.js`). SHAKE IT UP has the pickup too (50, four spots, `pickShield`); its health comes back six seconds after the last hit. Vault and climb poses are sent online in the fighter row.
+
+
+## 26 December 2026, later: health 70, hit reactions
+
+Owner's request. Health is 70 on every map (it was 100). Bodies react to a hit by where it came from and how heavy it was (trunk thrown, shoulder turned, head whipped, a knee gives), duck from a blast near by, and hunch and breathe hard under half health; in first person the head is knocked and springs back, the view sways when hurt and the gun is jolted. All of it is drawing only (`bodies.js`, `main.js`, `viewguns.js`); the rules are unchanged apart from the health.
+
+
+## 26 December 2026, last: a slide, and hands you can see
+
+Owner's request. Crouch out of a full sprint is a slide (`SIM.slide`). In first person the left hand comes off the gun onto the cover in a vault, up onto a ledge in a climb, out on the floor in a slide and on a hard landing, and pumps as a fist on a pistol sprint; the gun moves with the stride. Only the slide is a rule; the rest is drawing.
+
+
+## 26 December 2026: blasts by distance
+
+Owner's request. A grenade throws the dead away from it as ragdolls. Living through one close in (`SIM.blast.floor`) floors you for one to two seconds: no moving, aiming or firing, then you get up. Further out it shoves and shakes you; further still people duck.

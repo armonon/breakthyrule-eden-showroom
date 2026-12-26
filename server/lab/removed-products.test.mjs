@@ -5,7 +5,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS } from '../../labkit/product-options.m
 import { allSlots } from '../../labkit/catalog.mjs';
 import { createLab, MemoryStore } from './storefront-api.mjs';
 
-const retired = ['god-loves-you-tee', 'blackmarket-baby-tee', 'cave-painting-tee', 'initiates-coach-jacket', 'all-seeing-tee', 'hermetic-hoodie'];
+const retired = ['cross-tee', 'god-loves-you-v2-tee', 'god-loves-you-tee', 'blackmarket-baby-tee', 'cave-painting-tee', 'initiates-coach-jacket', 'all-seeing-tee', 'hermetic-hoodie'];
 const garment = id => ({ product: 'garment', construction: 'canvas', labMode: 'blank', garment: PRODUCT_DESIGNS[id].garment,
   size: 'M', fit: 'blank', color: 'white', artwork: 'product-design', productDesign: { id, graphic: 'Red' }, quantity: 1 });
 const cobalt = { product: 'studio-product', productId: 'accessory-trucker-cobalt', quantity: 1,
@@ -35,7 +35,7 @@ test('cobalt trucker is unavailable for checkout and production capacity', () =>
 test('historical descriptions still resolve, and similarly named designs remain available', () => {
   for (const id of retired) assert.ok(describeItem(garment(id)).spec.includes('Design: ' + PRODUCT_DESIGNS[id].name), id);
   assert.equal(describeItem(cobalt).title, STUDIO_PRODUCTS[cobalt.productId].name);
-  assert.equal(normalizeItem(garment('god-loves-you-v2-tee')).ok, true);
+  assert.equal(normalizeItem(garment('jesus-star-tee')).ok, true);
   assert.equal(normalizeItem(garment('green-eye-crewneck')).ok, true);
 });
 
@@ -53,4 +53,13 @@ test('the deployed checkout handler rejects all seven removed products without r
     await assert.rejects(lab.checkout({ items: [item], idempotencyKey: 'retired_products_20261117_' + index, origin: 'https://fixture.invalid' }), error => error.status === 400);
   }
   assert.deepEqual((await store.get('capacity')).value, capacity);
+});
+
+test('the Opulence and Stickman belts are off sale but old orders still read; the Stickman necklace stays', () => {
+  const belt = id => ({ product: 'studio-product', productId: id, quantity: 1, options: { size: 'M' } });
+  for (const id of ['belt-blackout', 'belt-stickman']) {
+    assert.equal(STUDIO_PRODUCTS[id].available, false); assert.equal(normalizeItem(belt(id)).ok, false, id);
+    assert.equal(describeItem(belt(id)).title, STUDIO_PRODUCTS[id].name); assert.equal(allSlots().some(entry => entry.slot === 'studio:' + id), false);
+  }
+  assert.notEqual(STUDIO_PRODUCTS['pendant-stickman'].available, false); assert.equal(STUDIO_PRODUCTS['belt-orange'].available === false, false);
 });

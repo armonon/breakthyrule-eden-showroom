@@ -66,6 +66,8 @@
   }
   return {
    // speed in m/s: louder and brighter when running.
+   // The engine itself, made ahead of the first gesture (it stays asleep until then): making one costs up to 0.15 s.
+   prime(){ready();},
    step(surface,speed=3.4){const ac=ready();if(!ac)return;const t=ac.currentTime;if(t-lastStep<.16)return;lastStep=t;
     // At a run the clothes and the kit move with every stride.
     if(speed>4.8){const k=Math.min(1,(speed-4.8)/3);rustle(ac,t+.01,.6+k);if(kit)rattle(ac,t+.02,.5+k);}

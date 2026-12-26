@@ -1,6 +1,8 @@
 // One bounded, visibility-aware WebGL scene for the discovery hero.
+import { createChange } from './discovery-change.mjs?v=1';
 const TAU = Math.PI * 2;
-export const DISCOVERY_TURN_SECONDS = 6.5;
+export const DISCOVERY_TURN_SECONDS = 3.8;
+const EXPOSE = .5;
 const eachMaterial = (root, fn) => { const seen = new Set(); root?.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material || [])) if (m && !seen.has(m)) { seen.add(m); fn(m, o); } }); };
 
 export function disposeDiscoveryModel(root) {
@@ -29,22 +31,26 @@ function studioEnvironment(T, renderer) {
   generator.dispose(); disposeDiscoveryModel(room); return target;
 }
 
-function mysteryBox(T) {
+// The mystery box as on the products page (site/mystery-box.mjs): its faces are the piles of archive graphics, tied with a red satin ribbon and a bow.
+function mysteryBox(T, redraw) {
   const root = new T.Group(), body = new T.Group(); root.add(body);
-  const labels = ['?', '?', 'EXPECT\nUNEXPECTED', 'BTR', 'BREAK\nTHY RULE', 'NO TWO\nTHE SAME'];
-  const materials = labels.map((label, i) => {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-    x.fillStyle = i % 2 ? '#d7ff58' : '#18191a'; x.fillRect(0, 0, 512, 512);
-    x.strokeStyle = i % 2 ? '#18191a' : '#d7ff58'; x.lineWidth = 3; x.strokeRect(27, 27, 458, 458);
-    x.fillStyle = i % 2 ? '#18191a' : '#d7ff58'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `900 ${label === '?' ? 340 : 76}px Arial, sans-serif`;
-    const lines = label.split('\n'); lines.forEach((line, n) => x.fillText(line, 256, 254 + (n - (lines.length - 1) / 2) * 86, 430));
-    x.font = 'bold 18px Arial, sans-serif'; x.fillText('MYSTERY / BREAKTHYRULE', 256, 451, 390);
-    const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
-    return new T.MeshStandardMaterial({ map, roughness: .6, metalness: .02 });
-  });
-  body.add(new T.Mesh(new T.BoxGeometry(1.25, 1.25, 1.25), materials));
-  const edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.258, 1.258, 1.258)), new T.LineBasicMaterial({ color: 0xeaffad })); body.add(edges);
+  const loader = new T.TextureLoader(), face = name => { const map = loader.load('/images/mystery/face-' + name + '.webp', redraw); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; return new T.MeshStandardMaterial({ map, color: 0xffffff, roughness: .62, metalness: 0 }); };
+  body.add(new T.Mesh(new T.BoxGeometry(1.25, 1.25, 1.25), ['right', 'left', 'top', 'bottom', 'front', 'back'].map(face)));
+  const satin = new T.MeshPhysicalMaterial({ color: 0x7d0a12, roughness: .34, metalness: .05, sheen: 1, sheenRoughness: .4, sheenColor: new T.Color(0xc43a3a) });
+  body.add(new T.Mesh(new T.BoxGeometry(.2, 1.266, 1.266), satin), new T.Mesh(new T.BoxGeometry(1.266, 1.266, .2), satin));
+  // Bow: two teardrop loops and two V-cut tails, each a ribbon outline pushed out to the ribbon's width.
+  const loop = new T.Shape(); loop.moveTo(0, 0); loop.bezierCurveTo(.12, .34, .6, .36, .56, .1); loop.bezierCurveTo(.53, -.07, .16, -.05, 0, 0);
+  const hole = new T.Path(); hole.moveTo(.07, .03); hole.bezierCurveTo(.16, .27, .52, .29, .5, .1); hole.bezierCurveTo(.48, -.02, .18, -.01, .07, .03); loop.holes.push(hole);
+  const loopGeo = new T.ExtrudeGeometry(loop, { depth: .2, bevelEnabled: false, curveSegments: 18 }); loopGeo.translate(0, 0, -.1);
+  const tail = new T.Shape(); tail.moveTo(0, -.1); tail.lineTo(.5, -.1); tail.lineTo(.42, 0); tail.lineTo(.5, .1); tail.lineTo(0, .1); tail.closePath();
+  const tailGeo = new T.ExtrudeGeometry(tail, { depth: .014, bevelEnabled: false }); tailGeo.rotateX(-Math.PI / 2);
+  const bow = new T.Group(); bow.position.y = .64; bow.rotation.y = Math.PI / 4;
+  for (const side of [0, 1]) {
+    const wing = new T.Mesh(loopGeo, satin); wing.rotation.set(0, side * Math.PI, .16); bow.add(wing);
+    const end = new T.Mesh(tailGeo, satin); end.rotation.set(0, side * Math.PI + .5, -.1); end.position.y = .012; bow.add(end);
+  }
+  const knot = new T.Mesh(new T.SphereGeometry(.085, 16, 10), satin); knot.scale.set(1, .8, 1.25); knot.position.y = .04; bow.add(knot);
+  body.add(bow);
   return root;
 }
 
@@ -74,7 +80,7 @@ vec3 discoveryInk(vec3 c){
 }
 `;
 
-export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, onError } = {}) {
+export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, onError, onChange, changes = true } = {}) {
   const T = window.THREE;
   if (!T || !window.showroomAssets?.model) throw new Error('The 3D renderer is not ready.');
   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true'); canvas.className = 'discovery-canvas'; mount.append(canvas);
@@ -94,11 +100,11 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
   const questions = questionMarks(T); questions.visible = false; scene.add(questions);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const rainbowUniforms = { discoveryHue: { value: 0 }, discoveryRainbow: { value: 0 } };
-  const cache = new Map(), originals = new WeakMap();
+  const change = createChange(T), cache = new Map(), originals = new WeakMap();
   let active = null, preparing = null, activeDescriptor = null, pendingKey = null, preloadTask = null;
-  let enabled = true, contextLost = false;
+  let enabled = true, contextLost = false, changed = false;
   let dead = false, token = 0, frame = 0, last = 0, elapsed = 0, auto = !reduced.matches, onScreen = true;
-  let yaw = .15, pitch = 0, progress = 0, turn = 0, drag = null, resumeAt = 0, rainbow = false, mystery = false;
+  let yaw = .15, pitch = 0, progress = 0, turn = 0, drag = null, dragged = false, resumeAt = 0, rainbow = false, mystery = false;
   let dimensions = { radius: 1, halfHeight: .9 }, elevation = 0, width = 0, height = 0;
   const now = () => performance.now();
   const pageActive = () => window.showroomPageActive?.() ?? !document.hidden;
@@ -118,9 +124,12 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
     const entry = { root: null, promise: null }; cache.set(key, entry);
     entry.promise = (async () => {
       let root;
-      if (key === 'procedural:mystery-box') root = mysteryBox(T);
+      if (key === 'procedural:mystery-box') root = mysteryBox(T, () => request());
       else {
-        const gltf = await window.showroomAssets.model(key,options), source = gltf.scene;
+        // 'remade:<piece>[:<kind>]': a garment remade in 3D, or the same design on a tee, hoodie or crewneck (site/recreations.mjs).
+        const made = key.startsWith('remade:') ? key.split(':') : null;
+        const fw = key.startsWith('fw27:') ? key.split(':') : null;
+        const source = fw ? await Promise.all([import('./recreations.mjs?v=11'), import('./featured-garment-materials.mjs?v=6')]).then(async ([m, f]) => m.standing(await f.fw27Piece(fw[1], fw[2]))) : made ? await (await import('./recreations.mjs?v=11')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
         const rawSize = new T.Box3().setFromObject(source).getSize(new T.Vector3());
         // Gloves are authored flat on the X/Z plane. Stand them up so their painted faces are readable.
         if (/glove/i.test(descriptor.sourceItem?.family || descriptor.sourceItem?.slug || descriptor.id || '') && rawSize.y < Math.max(rawSize.x, rawSize.z) * .2) source.rotation.x += Math.PI / 2;
@@ -129,9 +138,9 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
         const bounds = new T.Box3().setFromObject(source), size = bounds.getSize(new T.Vector3()); source.position.sub(bounds.getCenter(new T.Vector3()));
         root = new T.Group(); root.add(source); root.scale.setScalar(1.9 / Math.max(size.x, size.y, size.z, .001));
         const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        const ownedTextures = new Set();
+        const ownedTextures = new Set(source.userData.maps || []);
         eachMaterial(root, m => { m.userData.maxAnisotropy = anisotropy; for (const t of Object.values(m)) if (t?.isTexture) { t.anisotropy = anisotropy; ownedTextures.add(t); } });
-        root.userData.discoveryOwnedTextures = ownedTextures;
+        root.userData.discoveryOwnedTextures = ownedTextures; root.userData.backFirst = !!source.userData.backFirst;
       }
       entry.root = root;
       if (dead || cache.get(key) !== entry) { disposeDiscoveryModel(root); throw new Error('The 3D stage was closed.'); }
@@ -142,10 +151,6 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
 
   async function appearance(root, d) {
     const item = d.sourceItem || {}, colorway = d.colorway || {};
-    if (d.renderKind === 'core' && window.BTRCoreCycle) {
-      root.userData.discoveryCore ||= window.BTRCoreCycle.appearance(root, colorway.fabric || 'black');
-      root.userData.discoveryCore.apply(colorway.fabric || 'black', colorway.graphicIndex || 0);
-    }
     if (d.renderKind === 'hat' || item.family === 'trucker') {
       root.userData.hatInkArea = d.ink || window.BTR_HAT_STYLES?.find(s => s.id === item.hatStyle)?.ink;
       const colors = colorway.colors || { front: item.frontColor, brim: item.brimColor, mesh: item.meshColor };
@@ -191,8 +196,8 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
   function draw(time) {
     frame = 0;
     if (!enabled || contextLost || !onScreen || !pageActive() || dead) { last = 0; return; }
-    if (last && time - last < 32) { request(); return; }
-    const dt = Math.min((time - (last || time)) / 1000, .15); last = time;
+    if (last && time - last < (change.moving() ? 10 : 32)) { request(); return; }
+    const passed = (time - (last || time)) / 1000, dt = Math.min(passed, .15); last = time;
     const motion = moving();
     if (motion) {
       elapsed += dt; const delta = dt * TAU / DISCOVERY_TURN_SECONDS; yaw += delta; progress += delta;
@@ -202,6 +207,8 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
     if (active) {
       active.rotation.set(pitch, yaw, motion ? Math.sin(elapsed * 1.05) * .018 : 0);
       active.position.y = motion ? Math.sin(elapsed * 1.5) * .028 : 0;
+      yaw += change.step(active, Math.min(passed, .05), dimensions.halfHeight, active.userData.discoverySize ??= active.scale.x);
+      active.rotation.y = yaw;
       if (rainbow) {
         rainbowUniforms.discoveryHue.value = elapsed * .14;
         eachMaterial(active, m => { if (m.color) m.color.setHSL((elapsed * .14) % 1, .78, /thread|topstitch/i.test(m.name) ? .22 : .5); });
@@ -209,14 +216,18 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
     }
     if (mystery) questions.children.forEach((q, i) => { const a = elapsed * .45 + i * TAU / 5; q.position.set(Math.cos(a) * 1.19, Math.sin(a * 1.6 + i) * .60, Math.sin(a) * 1.01); q.rotation.set(Math.sin(a) * .13, -a * .3, Math.cos(a + i) * .18); q.scale.setScalar(.78 + .09 * Math.sin(a + i)); });
     fit(); renderer.render(scene, camera); onFrame?.({ yaw, progress, dt: motion ? dt : 0, time: elapsed, model: active, auto: motion });
-    if (auto && !reduced.matches && active) request(); else last = 0;
+    if ((auto && !reduced.matches || change.moving()) && active) request(); else last = 0;
   }
   const pointerDown = e => {
-    if (e.button !== 0 || e.isPrimary === false || drag || e.target.closest('button,a,input,select')) return;
-    drag = { x: e.clientX, y: e.clientY, yaw, pitch, id: e.pointerId }; mount.setPointerCapture?.(e.pointerId); onInteraction?.('start'); request();
+    if (e.button !== 0 || e.isPrimary === false || drag || e.target.closest('button,a:not(.discovery-open),input,select')) return;
+    drag = { x: e.clientX, y: e.clientY, yaw, pitch, id: e.pointerId, moved: false }; dragged = false; onInteraction?.('start'); request();
   };
-  const pointerMove = e => { if (!drag || e.pointerId !== drag.id) return; yaw = drag.yaw + (e.clientX - drag.x) * .009; pitch = Math.max(-.5, Math.min(.5, drag.pitch + (e.clientY - drag.y) * .005)); request(); };
-  const pointerUp = e => { if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return; drag = null; resumeAt = now() + 1700; onInteraction?.('end'); request(); };
+  const pointerMove = e => { if (!drag || e.pointerId !== drag.id) return;
+    // Still for a press: only a real drag takes the pointer, so a press stays a press on the link over the piece.
+    if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return; drag.moved = dragged = true; mount.classList.add('is-turning'); mount.setPointerCapture?.(e.pointerId); }
+    yaw = drag.yaw + (e.clientX - drag.x) * .009; pitch = Math.max(-.5, Math.min(.5, drag.pitch + (e.clientY - drag.y) * .005)); request(); };
+  const pointerUp = e => { if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return; if (drag.moved) resumeAt = now() + 1700; drag = null; mount.classList.remove('is-turning'); onInteraction?.('end'); request(); };
+  const click = e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }; mount.addEventListener('click', click, true);
   const keyDown = e => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); yaw += e.key === 'ArrowLeft' ? -.3 : e.key === 'ArrowRight' ? .3 : 0; pitch = Math.max(-.5, Math.min(.5, pitch + (e.key === 'ArrowUp' ? -.15 : e.key === 'ArrowDown' ? .15 : 0))); resumeAt = now() + 1700; onInteraction?.('end'); request(); };
   mount.addEventListener('pointerdown', pointerDown); mount.addEventListener('pointermove', pointerMove); mount.addEventListener('pointerup', pointerUp); mount.addEventListener('pointercancel', pointerUp); mount.addEventListener('lostpointercapture', pointerUp); mount.addEventListener('keydown', keyDown);
   function resume() {
@@ -243,14 +254,21 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
         preparing = root;
         await appearance(root, descriptor); if (dead || id !== token) return false;
         if (prepare) await prepare(root, api); if (dead || id !== token) return false;
-        api.setRainbow(false);
-        if (active) scene.remove(active);
-        active = root; preparing = null; activeDescriptor = descriptor; active.rotation.set(0, 0, 0); active.position.set(0, 0, 0); active.updateMatrixWorld(true);
+        const animated = changes && !reduced.matches && enabled && onScreen && pageActive(); root.userData.discoverySize ??= root.scale.x;
+        change.ready(root);
+        // Everything the next piece needs is on the graphics card before the old one goes, so the change never stops halfway.
+        eachMaterial(root, m => { for (const t of Object.values(m)) if (t?.isTexture && t.image) renderer.initTexture?.(t); });
+        await Promise.race([renderer.compileAsync?.(root, camera, scene).catch(() => {}), new Promise(r => setTimeout(r, 1500))]); if (dead || id !== token) return false;
+        if (active && animated && active !== root) { const gone = change.leave(); request(); await Promise.race([gone, new Promise(r => setTimeout(r, 4000))]); if (dead || id !== token) return false; onChange?.(); }
+        change.finish(); api.setRainbow(false);
+        if (active) { scene.remove(active); active.scale.setScalar(active.userData.discoverySize); active.position.set(0, 0, 0); }
+        active = root; preparing = null; activeDescriptor = descriptor; active.rotation.set(0, 0, 0); active.position.set(0, 0, 0); active.scale.setScalar(active.userData.discoverySize); active.updateMatrixWorld(true);
         const size = new T.Box3().setFromObject(active).getSize(new T.Vector3()); dimensions = { radius: Math.hypot(size.x, size.z) / 2, halfHeight: size.y / 2 };
         elevation = (descriptor.cameraElevationDegrees ?? (descriptor.renderKind === 'belt' ? 18 : descriptor.renderKind === 'hat' ? 18 : descriptor.renderKind === 'mystery' ? 10 : 0)) * Math.PI / 180;
-        renderer.toneMappingExposure = descriptor.sourceItem?.family === 'daily-apple' ? .72 : 1.05;
-        yaw = .12; pitch = progress = 0; resumeAt = 0; scene.add(active); pendingKey = null;
+        renderer.toneMappingExposure = descriptor.sourceItem?.family === 'daily-apple' ? .72 : descriptor.remade ? EXPOSE : 1.05; // the remade cloth is lit for a studio, this stage is brighter
+        yaw = .12 + (root.userData.backFirst ? Math.PI : 0); pitch = progress = 0; resumeAt = 0; scene.add(active); pendingKey = null;
         api.setMystery(!!descriptor.mystery?.questionMarks); if (descriptor.rainbow) api.setRainbow(true);
+        if (animated) change.arrive(!changed); changed = true;
         trim(); resize(); fit(); request(); return true;
       } catch (error) { if (!dead && id === token) { onError?.(error, descriptor); throw error; } return false; }
       finally { if (id === token) { preparing = null; pendingKey = null; trim(); } }
@@ -284,7 +302,7 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
       window.removeEventListener('pointerup', pointerUp); window.removeEventListener('pointercancel', pointerUp);
       window.removeEventListener('pageshow', resume); window.removeEventListener('orientationchange', resume); cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
       document.removeEventListener('visibilitychange', visibility); document.removeEventListener('btr:page-visibility', visibility); reduced.removeEventListener?.('change', motionChange);
-      mount.removeEventListener('pointerdown', pointerDown); mount.removeEventListener('pointermove', pointerMove); mount.removeEventListener('pointerup', pointerUp); mount.removeEventListener('pointercancel', pointerUp); mount.removeEventListener('lostpointercapture', pointerUp); mount.removeEventListener('keydown', keyDown);
+      mount.removeEventListener('pointerdown', pointerDown); mount.removeEventListener('click', click, true); mount.removeEventListener('pointermove', pointerMove); mount.removeEventListener('pointerup', pointerUp); mount.removeEventListener('pointercancel', pointerUp); mount.removeEventListener('lostpointercapture', pointerUp); mount.removeEventListener('keydown', keyDown);
       for (const entry of cache.values()) if (entry.root) disposeDiscoveryModel(entry.root); cache.clear(); disposeDiscoveryModel(questions); environment.dispose(); renderer.dispose(); canvas.remove(); active = preparing = null;
     }
   };

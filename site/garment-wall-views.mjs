@@ -9,7 +9,7 @@
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const label=it=>[it.name||'From the archive',it.price].filter(Boolean).join(' · ');
-const img=it=>h('img',{src:it.thumb,alt:'',draggable:false,decoding:'async',loading:'lazy',width:480,height:480});
+const img=it=>h('img',{alt:'',draggable:false,decoding:'async',loading:'lazy',width:480,height:480,src:it.thumb});
 const jitter=i=>{const s=Math.sin(i*78.233+1.7)*43758.5453;return s-Math.floor(s);};
 
 function loop(ctx,fn){

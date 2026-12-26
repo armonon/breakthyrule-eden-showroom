@@ -5,6 +5,8 @@ import { priceCart, describeItem, unitsFor, expectedUnitsFor } from '../../labki
 import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
+import { createSaleNotifier } from './notify.mjs';
+import { withOpened, OPENED } from './opened-slots.mjs';
 import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
 import { madeFacts } from '../../labkit/made.mjs';
 import { createRequire as __cr } from "node:module";
@@ -271,13 +273,13 @@ var DEFAULT_SETTINGS = {
   returnsNote: ""
   // shown under Add to cart only when filled in
 };
-function createLab({ store, env = {}, stripe = null, square = null, artworkPool = [], now = () => Date.now() }) {
+function createLab({ store, env = {}, stripe = null, square = null, artworkPool = [], now = () => Date.now(), mailFetch = globalThis.fetch }) {
   const secret = env.LAB_SESSION_SECRET || "";
   const squareSelected = env.LAB_PAYMENT_PROVIDER === "square";
   const gatewayAllowed = env.LAB_PAYMENT_PROVIDER === "test-gateway" && env.LAB_ALLOW_TEST_GATEWAY === "true" && env.CONTEXT !== "production" && !stripe && !square;
   const provider = squareSelected ? "square" : stripe ? "stripe" : gatewayAllowed ? "test-gateway" : null;
   const mode = squareSelected ? square?.mode || null : stripe ? stripe.mode : gatewayAllowed ? "test" : null;
-  const squareOrders = createSquareOrders({ store, env, square, now, LabError });
+  const squareOrders = createSquareOrders({ store, env, square, now, LabError, notify: createSaleNotifier({ store, env, fetchImpl: mailFetch }) });
   const customerArtwork = createCustomerArtwork({ store, now, LabError });
   async function settings() {
     return { ...DEFAULT_SETTINGS, ...(await store.get("settings"))?.value || {} };
@@ -286,7 +288,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     return (await store.get("inventory"))?.value || { skus: {} };
   }
   async function capacity() {
-    return (await store.get("capacity"))?.value || { slots: {} };
+    return withOpened((await store.get("capacity"))?.value);
   }
   const skuAvail = (inv, sku) => {
     const s = inv.skus[sku];
@@ -311,7 +313,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       slots[slot] = { available: s.unlimited === true && s.open !== false ? null : slotAvail(cap, slot), unlimited: s.unlimited === true && s.open !== false, leadTimeDays: Number.isInteger(s.leadTimeDays) ? s.leadTimeDays : null };
     }
     for (const { sku } of allSkus()) skus[sku] = { available: inv.skus[sku]?.unlimited === true ? null : skuAvail(inv, sku), unlimited: inv.skus[sku]?.unlimited === true };
-    const availabilityConfigured = Object.keys(slots).some(slot => cap.slots[slot] != null) || Object.keys(skus).some(sku => inv.skus[sku] != null);
+    const availabilityConfigured = Object.keys(slots).some(slot => cap.slots[slot] != null && !OPENED.includes(slot)) || Object.keys(skus).some(sku => inv.skus[sku] != null);
     if (mode === "live" && !availabilityConfigured) reasons.push("Product availability has not been configured yet.");
     return {
       checkout: { available: !reasons.length, provider, mode, reasons },
@@ -343,7 +345,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     });
     try {
       if (Object.keys(needs.slots).length) await store.update("capacity", (cap) => {
-        cap = cap || { slots: {} };
+        cap = withOpened(cap);
         for (const [slot, q] of Object.entries(needs.slots)) if (slotAvail(cap, slot) < q) throw new LabError(409, "at_capacity", "The studio is at capacity for that piece. Join the waitlist.", { slot });
         for (const [slot, q] of Object.entries(needs.slots)) cap.slots[slot].reserved += q;
         return cap;
@@ -364,7 +366,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       return inv;
     });
     if (!skusOnly && Object.keys(needs.slots).length) await store.update("capacity", (cap) => {
-      cap = cap || { slots: {} };
+      cap = withOpened(cap);
       for (const [slot, q] of Object.entries(needs.slots)) {
         const s = cap.slots[slot] || (cap.slots[slot] = { limit: null, used: 0, reserved: 0, leadTimeDays: null });
         s.reserved = Math.max(0, s.reserved - q);
@@ -698,6 +700,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (!await store.set("staff/" + config.email, { email: config.email, role: "owner", passwordHash, active: true, at, addedBy: "owner-setup" }, { ifNew: true })) throw unavailable();
     return { ok: true, email: config.email };
   }
+  let noAccountHash = "";
   async function login(email, password, clientIP = "") {
     if (!secret) throw new LabError(503, "auth_unavailable", "Studio sign-in is not configured (LAB_SESSION_SECRET).");
     email = String(email || "").trim().toLowerCase();
@@ -715,7 +718,9 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
         await store.set("staff/" + email, rec, { ifNew: true });
       }
     }
-    if (!rec || rec.active === false || !verifyPassword(password, rec.passwordHash)) {
+    // An address with no account is checked against a throwaway hash, so the time an answer takes doesn't tell which emails are staff.
+    const passwordOk = verifyPassword(password, rec ? rec.passwordHash : noAccountHash || (noAccountHash = hashPassword(crypto.randomBytes(24).toString("hex"))));
+    if (!rec || rec.active === false || !passwordOk) {
       throw new LabError(401, "unauthorized", "Wrong email or password.");
     }
     await store.delete(lockKey);
@@ -917,7 +922,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (limit !== void 0 && !okInt(limit)) throw new LabError(400, "bad_request", "Capacity must be a whole number or empty.");
     if (leadTimeDays !== void 0 && !okInt(leadTimeDays)) throw new LabError(400, "bad_request", "Lead time must be whole days or empty.");
     return store.update("capacity", (cap) => {
-      cap = cap || { slots: {} };
+      cap = withOpened(cap);
       const s = cap.slots[slot] || (cap.slots[slot] = { limit: null, used: 0, reserved: 0, leadTimeDays: null, open: true });
       const nextLimit = limit === void 0 ? s.limit : limit;
       if (s.unlimited === true && unlimited === false && (open === void 0 ? s.open : open) !== false && (!Number.isInteger(nextLimit) || nextLimit < (s.used || 0) + (s.reserved || 0))) throw new LabError(409, "below_reserved", "Finite capacity must cover existing production and checkout holds.");
@@ -2240,6 +2245,8 @@ function createHandler(getLab, env = process.env) {
       }
       if (seg[0] === "admin") {
         if (is("POST", "admin", "login")) {
+          // One connection may not try account after account: the per-account limit in login() alone would let it.
+          await lab.limitVisitor("login", clientIP, 60);
           const b = body();
           return json(200, await lab.login(b.email, b.password, clientIP));
         }

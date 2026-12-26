@@ -132,7 +132,30 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
   c.shadowBlur=12;c.fillStyle='#ffc56b';c.font='600 46px "DM Sans",Arial,sans-serif';c.fillText('OPEN MATCH  ·  WALK THROUGH THE DOOR',512,206);}
  const signTex=new T.CanvasTexture(signCanvas);signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=4;
  const sign=new T.Mesh(new T.PlaneGeometry(2.7,.675),new T.MeshBasicMaterial({map:signTex,transparent:true,toneMapped:false,fog:false}));
- sign.position.set(door.x,door.height+.62,door.z+.06);sign.name='Arena sign';root.add(sign);
+ sign.position.set(door.x,door.height+.66,door.z+.225);sign.name='Arena sign';root.add(sign);
+ // The door's own front, in the manner of a fair pavilion: bronze jambs on plinths, a cornice, the sign in a marquee ringed
+ // with bulbs, a sunburst over it and a lantern either side. All fixed, joined by material, nothing in the way of the door.
+ {const front=new T.Group();front.name='Nu Apple door front';front.position.set(door.x,0,door.z);root.add(front);
+  const bronze=new T.MeshStandardMaterial({color:0x6d5130,metalness:.72,roughness:.42,emissive:0x1d1206,emissiveIntensity:.5}),night=new T.MeshStandardMaterial({color:0x182026,roughness:.7,metalness:.2}),stoneM=new T.MeshStandardMaterial({color:0xbcb29b,roughness:.9}),lit=new T.MeshBasicMaterial({color:0xffe3a8,toneMapped:false});
+  const add=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);front.add(o);return o;},slab=(w,h,d,m,x,y,z)=>add(new T.BoxGeometry(w,h,d),m,x,y,z),W=door.width/2,H=door.height;
+  for(const s of [-1,1]){const x=s*(W+.27);
+   slab(.44,.34,.36,stoneM,x,.17,.17);slab(.38,.06,.31,bronze,x,.37,.16);slab(.3,H-.45,.2,night,x,.4+(H-.45)/2,.12);
+   for(let k=-1;k<=1;k++)add(new T.CylinderGeometry(.036,.036,H-.85,10),bronze,x+k*.085,.55+(H-.85)/2,.225);
+   slab(.34,.05,.25,bronze,x,.5,.14);slab(.34,.05,.25,bronze,x,H-.27,.14);slab(.42,.2,.32,bronze,x,H-.03,.16);
+   // the lantern: an iron arm, a cap, four bars and the lit glass
+   const lx=s*(W+.27),ly=2.2;slab(.04,.04,.34,bronze,lx,ly+.32,.39);add(new T.ConeGeometry(.13,.12,6),bronze,lx,ly+.24,.52);add(new T.CylinderGeometry(.075,.055,.26,6),lit,lx,ly+.05,.52);add(new T.CylinderGeometry(.07,.04,.05,6),bronze,lx,ly-.1,.52);
+   for(let k=0;k<6;k++){const q=k*Math.PI/3+Math.PI/6;add(new T.CylinderGeometry(.007,.007,.28,4),bronze,lx+Math.cos(q)*.074,ly+.05,.52+Math.sin(q)*.074);}}
+  slab(door.width+1.05,.1,.36,bronze,0,H+.12,.18);slab(door.width+1.2,.06,.42,bronze,0,H+.2,.2);
+  const y=H+.66,w=2.94,h=.9;slab(w,h,.2,night,0,y,.11);for(const s of [-1,1]){slab(w+.06,.04,.25,bronze,0,y+s*(h/2),.125);slab(.04,h+.04,.25,bronze,s*(w/2+.01),y,.125);}
+  const bulb=new T.SphereGeometry(.026,8,6);for(let k=0;k<=18;k++){const x=-1.4+k*2.8/18;for(const s of [-1,1])add(bulb,lit,x,y+s*.392,.226);}for(let k=1;k<5;k++)for(const s of [-1,1])add(bulb,lit,s*1.4,y-.392+k*.157,.226);
+  const top=y+h/2+.02;for(let k=0;k<=10;k++){const q=k*Math.PI/10,L=k%2?.4:.56,r=slab(.05,L,.04,bronze,Math.cos(q)*(L/2+.16),top+Math.sin(q)*(L/2+.16),.1);r.rotation.z=q-Math.PI/2;}
+  add(new T.CylinderGeometry(.17,.17,.08,24,1,false,-Math.PI/2,Math.PI),bronze,0,top,.1).rotation.x=-Math.PI/2;add(new T.SphereGeometry(.07,14,10),lit,0,top+.07,.14);
+  slab(door.width+1.1,.07,.55,stoneM,0,.035,.3);// one low step
+  window.mergeStaticMeshes?.(T,front);
+  // Seen from Nu Apple, the same board names the way home.
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=314;const c=cv.getContext('2d');c.fillStyle='#10201a';c.fillRect(0,0,1024,314);c.strokeStyle='#d9b468';c.lineWidth=9;c.strokeRect(18,18,988,278);c.lineWidth=3;c.strokeRect(34,34,956,246);
+  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#8fd07a';c.shadowBlur=30;c.fillStyle='#f3f6dc';c.font='700 150px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('EDEN',512,130);c.shadowBlur=8;c.fillStyle='#d9b468';c.font='600 46px "DM Sans",Arial,sans-serif';c.fillText('BACK TO THE GARDEN',512,238);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const home=new T.Mesh(new T.PlaneGeometry(2.88,.883),new T.MeshBasicMaterial({map:tex,toneMapped:false}));home.name='Way back to Eden';home.position.set(0,y,-.03);home.rotation.y=Math.PI;front.add(home);}
  const frameGlow=glowMat(0xffc56b),edge=.07;
  for(const [w,h,x,y] of [[edge,door.height,door.x-door.width/2-edge/2,door.height/2],[edge,door.height,door.x+door.width/2+edge/2,door.height/2],[door.width+edge*2,edge,door.x,door.height+edge/2]]){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),frameGlow);m.position.set(x,y,door.z+.04);m.name='Arena door glow';root.add(m);}

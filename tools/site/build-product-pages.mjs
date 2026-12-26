@@ -12,13 +12,22 @@ const web=url=>{const m=/^\/(?:products\/)?([^/?]+)\.(?:png|jpe?g|webp)(\?.*)?$/
 const short=text=>{text=String(text||'').replace(/\s+/g,' ').trim();if(text.length<=180)return text;const cut=text.slice(0,180);return cut.slice(0,cut.lastIndexOf(' '))+'…';};
 const usd=n=>typeof n==='number'?'$'+n.toLocaleString('en-US'):(n&&/^\$/.test(n)?n:'');
 const pages={};
-const add=(id,p)=>{if(!id||pages[id]||!p.image)return;pages[id]={name:p.name,description:short(p.description),price:usd(p.price),image:p.image,...(p.lcp?{lcp:p.lcp}:{}),...(p.alt?{alt:p.alt}:{}),...(p.heading?{heading:p.heading}:{})};};
-for(const g of window.showroomCollection||[]){const swap=g.accessoryId&&(window.BTR_ACCESSORIES||[]).find(a=>a.id===g.accessoryId);add(g.slug,{name:g.name,description:g.tagline?g.tagline+' '+(g.description||''):g.description,price:g.price,image:swap?.poster||web(g.images?.[0]),lcp:2,alt:swap?g.name:(g.imageAlt||g.name)});}
-for(const c of window.BTR_CORE||[])add(c.id,{name:c.name,description:c.description||(c.name+' in black or white. '+c.chestLogo+' on the left chest, the eye artwork on the back.'),price:c.price,image:c.posters[c.fabricOffset?'white':'black'].front,lcp:2});
-for(const a of window.BTR_ACCESSORIES||[]){const hat=a.family==='trucker'?(window.BTR_HAT_STYLES||[]).find(s=>s.id===a.hatStyle):null;add(a.id,{name:a.family==='trucker'?'Custom Hat':a.name,description:a.family==='trucker'?'Choose an airy mesh trucker or a solid six-panel baseball cap. Mix the panel colors and arrange your graphics on the front.':(a.tagline?a.tagline+' '+(a.description||''):a.description),price:a.price&&a.price!=='Customize'?a.price:'',image:hat?.poster||a.poster,lcp:2});}
-for(const b of window.BTR_BELTS||[]){const p={name:b.name,description:'An expressive sculptural buckle paired with a simple black strap. Complete belt, buckle and strap included.',price:b.price,image:'/btr-belts/'+b.poster,lcp:2};add(b.id,p);add(b.designSlug,p);}
-for(const n of JSON.parse(read('pendant-collection/catalog.json')))add('pendant-'+n.slug,{name:n.name+' Necklace',heading:n.name,description:'A sculpted '+n.name+' pendant on its chain. Turn it to see every side.',price:n.price,image:n.media+n.slug+'-full-poster.webp',lcp:2});
+const add=(id,p)=>{if(!id||pages[id]||!p.image)return;pages[id]={name:p.name,description:short(p.description),price:usd(p.price),image:p.image,...(p.lcp?{lcp:p.lcp}:{}),...(p.alt?{alt:p.alt}:{}),...(p.heading?{heading:p.heading}:{}),...(p.own?{own:1}:{})};};
+for(const g of window.showroomCollection||[]){const swap=g.accessoryId&&(window.BTR_ACCESSORIES||[]).find(a=>a.id===g.accessoryId);add(g.slug,{name:g.name,description:g.description||'Break Thy Rule, Los Angeles.',price:g.price,image:swap?.poster||web(g.images?.[0]),lcp:2,alt:swap?g.name:(g.imageAlt||g.name),...(swap?{own:1}:{})});}
+for(const c of window.BTR_CORE||[])add(c.id,{name:c.title,description:'Break Thy Rule, Los Angeles.',image:'/core-collection/posters/fw27-'+c.id.replace('core-','')+'.webp',lcp:2,alt:c.title});
+// Belts and accessories build a viewer of their own, taller than the garment's (own: the page then keeps its words under the fold on a phone until it stands).
+for(const a of window.BTR_ACCESSORIES||[]){const hat=a.family==='trucker'?(window.BTR_HAT_STYLES||[]).find(s=>s.id===a.hatStyle):null;add(a.id,{own:1,name:a.family==='trucker'?'Trucker Hat':a.name,description:a.family==='trucker'?'Mesh trucker. Choose the panel colors.':a.description,price:a.price&&a.price!=='Customize'?a.price:'',image:hat?.poster||a.poster,lcp:2});}
+for(const b of window.BTR_BELTS||[]){const p={name:b.name,description:'Belt with buckle and strap.',price:b.price,image:'/btr-belts/'+b.poster,lcp:2,own:1};add(b.id,p);add(b.designSlug,p);}
+for(const n of JSON.parse(read('pendant-collection/catalog.json')))add('pendant-'+n.slug,{name:n.name+' Necklace',heading:n.name,description:'Pendant and chain included.',price:n.price,image:n.media+n.slug+'-hung-poster.webp',lcp:2});
 for(const [id,p] of Object.entries(pages)){const file=path.join(root,p.image.split('?')[0]);if(!fs.existsSync(file)){console.warn('missing picture for',id,p.image);delete pages[id];}}
+// The "How we operate" block above a product is only for the made-to-order designs; every other piece is marked so the
+// edge function sends the page without it (product-studio.mjs hid it after the page had drawn, and the page jumped).
+const {PRODUCT_DESIGNS,STUDIO_PRODUCTS}=await import('../../labkit/product-options.mjs');
+// A mask's line over its name runs to two lines on the page: marked, so the page holds both from the start.
+for(const [id,p] of Object.entries(pages))if(STUDIO_PRODUCTS[id]?.family==='mask')p.two=1;
+for(const [id,p] of Object.entries(pages))if(!(Object.hasOwn(PRODUCT_DESIGNS,id)&&PRODUCT_DESIGNS[id].available!==false))p.plain=1;
+const {RANDOM_OFFERINGS}=await import('../../labkit/catalog.mjs');
+for(const [id,p] of Object.entries(pages))if(!p.plain&&!RANDOM_OFFERINGS[PRODUCT_DESIGNS[id].garment])p.norandom=1;
 const out=path.join(root,'netlify/edge-lib/product-pages.mjs');fs.mkdirSync(path.dirname(out),{recursive:true});
 fs.writeFileSync(out,'// Generated by tools/site/build-product-pages.mjs from the catalogs. Do not edit by hand.\nexport default '+JSON.stringify(pages,null,0).replace(/\},"/g,'},\n"')+';\n');
 console.log('product pages:',Object.keys(pages).length,'->',path.relative(root,out));

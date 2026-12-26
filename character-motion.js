@@ -29,18 +29,24 @@
   const q1=new T.Quaternion(),q2=new T.Quaternion(),m=new T.Matrix4(),e=new T.Euler();
   const ikA=new T.Vector3(),ikB=new T.Vector3(),ikC=new T.Vector3(),worldUp=new T.Vector3(0,1,0),worldPosition=new T.Vector3(),movingLocal=new T.Vector3(),headingLocal=new T.Vector3();
   // Two-bone IK in world space: place the middle joint in the plane of the pole, then aim each bone at its joint.
-  function aim(b,origin,from,to){v1.subVectors(from,origin).normalize();v2.subVectors(to,origin).normalize();q1.setFromUnitVectors(v1,v2);b.getWorldQuaternion(q2).premultiply(q1);b.parent.getWorldQuaternion(q1).invert();b.quaternion.copy(q1.multiply(q2));b.updateMatrixWorld(true);}
+  // Every reader below follows an update of the bones it reads, so it reads the matrix as it stands: Three's getWorldPosition
+  // and getWorldQuaternion work out the whole chain up to the scene again on each call (thousands a frame with a dozen bodies).
+  const wm=new T.Matrix4(),wt3=new T.Vector3(),ws3=new T.Vector3(),worldPos=(b,out)=>out.setFromMatrixPosition(b.matrixWorld),worldQuat=(b,out)=>{b.matrixWorld.decompose(wt3,out,ws3);return out;};
+  const follow=b=>b.matrixWorld.multiplyMatrices(b.parent.matrixWorld,b.matrix);
+  // link: the two bones after b, when the next step works out everything under b anyway, so only they are needed until then.
+  function aim(b,origin,from,to,link=null){v1.subVectors(from,origin).normalize();v2.subVectors(to,origin).normalize();q1.setFromUnitVectors(v1,v2);worldQuat(b,q2).premultiply(q1);worldQuat(b.parent,q1).invert();b.quaternion.copy(q1.multiply(q2));
+   if(link){b.updateMatrix();follow(b);follow(link.lower);follow(link.end);}else b.updateMatrixWorld(true);}
   function solve(limb,target,pole){
-   const a=limb.upper.getWorldPosition(ikA),b=limb.lower.getWorldPosition(ikB),c=limb.end.getWorldPosition(ikC);
+   const a=worldPos(limb.upper,ikA),b=worldPos(limb.lower,ikB),c=worldPos(limb.end,ikC);limb.chain??=limb.upper.children.length===1&&limb.upper.children[0]===limb.lower&&limb.end.parent===limb.lower;
    const l1=a.distanceTo(b),l2=b.distanceTo(c);dir.subVectors(target,a);const d=clamp(dir.length(),Math.abs(l1-l2)+1e-4,(l1+l2)*.999);dir.normalize();
    const cos=(l1*l1+d*d-l2*l2)/(2*l1*d),sin=Math.sqrt(Math.max(0,1-cos*cos));
    bend.copy(pole).addScaledVector(dir,-pole.dot(dir));if(bend.lengthSq()<1e-8)bend.set(0,0,1);bend.normalize();
-   mid.copy(a).addScaledVector(dir,l1*cos).addScaledVector(bend,l1*sin);aim(limb.upper,a,b,mid);
-   limb.lower.getWorldPosition(b);limb.end.getWorldPosition(c);end.copy(a).addScaledVector(dir,d);aim(limb.lower,b,c,end);
+   mid.copy(a).addScaledVector(dir,l1*cos).addScaledVector(bend,l1*sin);aim(limb.upper,a,b,mid,limb.chain&&limb.upper.children.length===1?limb:null);
+   worldPos(limb.lower,b);worldPos(limb.end,c);end.copy(a).addScaledVector(dir,d);aim(limb.lower,b,c,end);
   }
   // A basis (forward, palm) turned into a world rotation for the hand or foot.
   const basis=(x,y)=>{const z=v3.crossVectors(x,y).normalize();y=v2.crossVectors(z,x).normalize();return q1.setFromRotationMatrix(m.makeBasis(x.clone().normalize(),y,z)).clone();};
-  function orient(b,world){b.parent.getWorldQuaternion(q2).invert();b.quaternion.copy(q2.multiply(world));b.updateMatrixWorld(true);}
+  function orient(b,world){worldQuat(b.parent,q2).invert();b.quaternion.copy(q2.multiply(world));b.updateMatrixWorld(true);}
   // Damped springs, substepped so stiff ones stay stable through long frames.
   const steps=(dt,w)=>Math.min(24,Math.max(1,Math.ceil(dt*w*4)));
   const spring=(s,target,dt,hz,zeta)=>{const w=2*Math.PI*hz,n=steps(dt,w),h=dt/n;for(let i=0;i<n;i++){s.v.addScaledVector(v1.subVectors(target,s.x).multiplyScalar(w*w),h).addScaledVector(s.v,-2*zeta*w*h);s.x.addScaledVector(s.v,h);}return s.x;};
@@ -245,7 +251,7 @@
   const legBones=new Set(['upperleg01.L','lowerleg01.L','foot.L','toes.L','upperleg01.R','lowerleg01.R','foot.R','toes.R'].map(bone).filter(Boolean));
   const armBones=new Set(model.skeleton.bones.filter(b=>/(clavicle|upperarm|lowerarm|wrist|thumb|index|middle|ring|pinky)/.test(b.name)));
   const tempV=(x=0,y=0,z=0)=>frameV[vi++].set(x,y,z),copyV=v=>frameV[vi++].copy(v),tempQ=()=>frameQ[qi++].identity();
-  const localTemp=p=>group.worldToLocal(copyV(p)),worldTemp=p=>group.localToWorld(copyV(p));
+  const localTemp=p=>copyV(p).applyMatrix4(wm),worldTemp=p=>copyV(p).applyMatrix4(group.matrixWorld);// wm: the way back into the body's own frame, worked out as each step starts
   const gaitOffsets=[0,0],animList=[],animEntries=Array.from({length:80},()=>({})),locoEntries=Array.from({length:16},()=>({}));let animCount=0,locoCount=0,travelMask=null;
   const addAnim=(id,t,weight,mask,loop,blend=null)=>{const e=animEntries[animCount++];e.id=id;e.t=t;e.weight=weight;e.mask=mask;e.loop=loop;e.blend=blend;animList.push(e);};
   const api={
@@ -355,13 +361,13 @@
    },
    procedural(dt,{velocity=null,treadmill=0,wave=false,wade=0}={}){
     vi=qi=0;
-const scale=group.scale.x||1;group.updateMatrixWorld(true);
+    const scale=group.scale.x||1;
     // Measured motion in the character's own frame, so network smoothing or player input both drive the gait.
-    const worldPos=group.getWorldPosition(worldPosition);
-    if(velocity)state.velocity.copy(velocity);else if(dt>0&&state.time!==null&&worldPos.distanceTo(state.last)<1.5)state.velocity.subVectors(worldPos,state.last).divideScalar(dt);else state.velocity.set(0,0,0); // a jump in position is a teleport, not a sprint
+    const at=group.getWorldPosition(worldPosition);wm.copy(group.matrixWorld).invert();
+    if(velocity)state.velocity.copy(velocity);else if(dt>0&&state.time!==null&&at.distanceTo(state.last)<1.5)state.velocity.subVectors(at,state.last).divideScalar(dt);else state.velocity.set(0,0,0); // a jump in position is a teleport, not a sprint
     if(state.velocity.length()>9)state.velocity.setLength(9);
-    if(nat.lastY!==null&&dt>0&&Math.abs(worldPos.y-nat.lastY)<2)nat.vy=(worldPos.y-nat.lastY)/dt;nat.lastY=worldPos.y;if(state.airborne)nat.fallVy=Math.min(nat.fallVy,nat.vy);
-    state.last.copy(worldPos);state.time=(state.time||0)+dt;
+    if(nat.lastY!==null&&dt>0&&Math.abs(at.y-nat.lastY)<2)nat.vy=(at.y-nat.lastY)/dt;nat.lastY=at.y;if(state.airborne)nat.fallVy=Math.min(nat.fallVy,nat.vy);
+    state.last.copy(at);state.time=(state.time||0)+dt;
     const yaw=group.rotation.y;if(state.lastYaw!==null&&dt>0)state.yawRate+=(wrap(yaw-state.lastYaw)/dt-state.yawRate)*(1-Math.exp(-10*dt));state.lastYaw=yaw;
     const moving=movingLocal.copy(state.velocity).setY(0).applyAxisAngle(worldUp,-yaw).divideScalar(scale);
     if(treadmill>0&&moving.lengthSq()<.04)moving.set(0,0,treadmill/scale);
@@ -432,12 +438,11 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     spineHigh.rotation.set(state.lookPitch.x*(.2+.25*state.hold.x)+state.hitPitch.x*.4+breath*2,state.lookYaw.x*(.25+.35*state.hold.x)+twist*.6,state.hitRoll.x*.4);
     neck.rotation.set(state.lookPitch.x*.35,state.lookYaw.x*.3,0);
     head.rotation.set(state.lookPitch.x*.45+state.headPitch.x,state.lookYaw.x*.45,0);
-    group.updateMatrixWorld(true);
     // Legs: each foot moves back at walking speed while planted and arcs forward while lifted, so it never slides.
     // Natural feet: a planted foot is pinned to its spot on the ground in the world (turns, speed changes and network
     // smoothing cannot drag it), feet follow the ground's height and slope, the pelvis drops for the lower foot, and a
     // standing turn takes small steps instead of spinning on the spot.
-    const G=!canonical&&natural.feet&&!state.airborne&&!ragdoll.recovering?root.GardenCharacterMotion.ground:null,rootY=worldPos.y;
+    const G=!canonical&&natural.feet&&!state.airborne&&!ragdoll.recovering?root.GardenCharacterMotion.ground:null,rootY=at.y;
     const groundAt=(x,z)=>{const g=G(x,z,rootY+.55);return Number.isFinite(g)&&g>rootY-.4&&g<rootY+.5?g:rootY;};
     let lowest=0;const fwdW=tempV(Math.sin(yaw),0,Math.cos(yaw));
     for(const [i,s] of sides.entries()){
@@ -468,14 +473,15 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
      lowest=Math.min(lowest,target.y-ankleUp-lift*w);
     }
     scalar(nat.drop,G?clamp(-lowest*scale,0,.3):0,dt,10,.9);
-    if(nat.drop.x>1e-4){pelvis.position.y-=nat.drop.x/scale;group.updateMatrixWorld(true);}
+    if(nat.drop.x>1e-4)pelvis.position.y-=nat.drop.x/scale;
+    if(pelvis.parent===group)pelvis.updateMatrixWorld(true);else group.updateMatrixWorld(true);// the bones, once, now that the hips are settled
     for(const [i,s] of sides.entries()){
      const p=(state.phase+i*.5)%1,P=plants[i],target=P.target;
      if(P.pinned){s.foot.x.copy(target);s.foot.v.set(0,0,0);}else spring(s.foot,target,dt,14,.9);
-     s.footTarget.copy(worldTemp(s.foot.x));s.footPole.copy(group.localToWorld(v3.set(s.sign*.15,0,1).applyAxisAngle(worldUp,warp).add(s.hip)).sub(group.localToWorld(copyV(s.hip))));
+     s.footTarget.copy(worldTemp(s.foot.x));s.footPole.copy(v3.set(s.sign*.15,0,1).applyAxisAngle(worldUp,warp).add(s.hip).applyMatrix4(group.matrixWorld).sub(worldTemp(s.hip)));
      solve(s.leg,s.footTarget,s.footPole);
      e.set(-Math.sin(p<stance?0:((p-stance)/(1-stance))*Math.PI)*.35*w*(P.pinned?0:1)+P.pitch,0,0);
-     s.footRotation.copy(group.getWorldQuaternion(tempQ()));if(warp)s.footRotation.multiply(tempQ().setFromAxisAngle(worldUp,warp));s.footRotation.multiply(tempQ().setFromEuler(e));orient(s.leg.end,s.footRotation);
+     s.footRotation.copy(worldQuat(group,tempQ()));if(warp)s.footRotation.multiply(tempQ().setFromAxisAngle(worldUp,warp));s.footRotation.multiply(tempQ().setFromEuler(e));orient(s.leg.end,s.footRotation);
     }
     // Arms: swing opposite the legs, then blend towards guard, wave, touch and punch targets.
     for(const [i,s] of sides.entries()){
@@ -521,20 +527,20 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
      // Elbows trail behind in a swing but drop under the hands when they come up to guard, punch or touch.
      const up=Math.max(state.guard.x,s.punch?1:0,clamp(s.touchWeight.x,0,1)*.7,state.hold.x);
      const pole=v2.set(s.sign*.5,-.2,-1).lerp(bend.set(s.sign*.45,-1,-.1),up).lerp(bend.set(s.sign,-.3,-.3),state.wade.x*(1-up));
-     s.contactTarget.copy(worldTemp(s.hand.x));s.contactPole.copy(group.localToWorld(v3.copy(pole).add(s.shoulder)).sub(group.localToWorld(copyV(s.shoulder))));
+     s.contactTarget.copy(worldTemp(s.hand.x));s.contactPole.copy(v3.copy(pole).add(s.shoulder).applyMatrix4(group.matrixWorld).sub(worldTemp(s.shoulder)));
      solve(s.arm,s.contactTarget,s.contactPole);
      // Turn the palm to suit the contact: flat on a wall, reaching into a grab, knuckles forward in a punch.
      if(!pose&&state.guard.x>.05)pose={kind:'guard'};
      if(pose){
-      const rootQ=group.getWorldQuaternion(tempQ());let finger,palm;
+      const rootQ=worldQuat(group,tempQ());let finger,palm;
       if(pose.kind==='press'&&pose.normal){const n=copyV(pose.normal).normalize();finger=tempV(0,1,0).addScaledVector(n,-n.y);if(finger.lengthSq()<1e-4)finger.set(0,0,1);finger.normalize().applyAxisAngle(n,s.sign*.35);palm=copyV(n).negate();}
       else if(pose.kind==='guard'){finger=tempV(0,.8,.6).applyQuaternion(rootQ);palm=tempV(-s.sign,0,-.25).applyQuaternion(rootQ);}
       else{const from=worldTemp(s.shoulder),to=worldTemp(s.hand.x);finger=to.sub(from).normalize();palm=tempV(0,-1,0).applyQuaternion(rootQ);if(pose.kind!=='punch')palm.lerp(tempV(-s.sign,0,0).applyQuaternion(rootQ),.6);}
       const wq=basis(finger,palm.addScaledVector(finger,-palm.dot(finger)).normalize()).multiply(s.bindHand);
       const weight=pose.kind==='punch'?1:pose.kind==='guard'?clamp(state.guard.x,0,1):clamp(s.touchWeight.x,0,1);
-      orient(s.arm.end,s.arm.end.getWorldQuaternion(tempQ()).slerp(wq,weight));
+      orient(s.arm.end,worldQuat(s.arm.end,tempQ()).slerp(wq,weight));
      }
-     s.arm.end.getWorldQuaternion(s.contactRotation);
+     worldQuat(s.arm.end,s.contactRotation);
      // Fists for guard and punches, a half grip when reaching to grab, flat palms on walls, relaxed otherwise.
      const kind=s.touch&&s.touchWeight.x>.3?s.touch.kind:null;
      const curl=kind==='press'?.03:kind==='grab'?.6:state.hold.x>.5?1.15:s.punch||state.guard.x>.5?1.45:state.wade.x>.4?.12:s.sign<0&&state.wave.x>.5?.08:.25;
@@ -645,7 +651,7 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
        // Keep most of the continuous IK trajectory during the swing as well;
        // releasing it fully let retargeted ankles jump at the contact boundary.
        const blend=1-state.weight*(1-contact)*.35*strideFit;
-       const a=copyV(s.leg.end.getWorldPosition(v3)),q=tempQ().copy(s.leg.end.getWorldQuaternion(tempQ()));
+       const a=copyV(worldPos(s.leg.end,v3)),q=tempQ().copy(worldQuat(s.leg.end,tempQ()));
        a.lerp(s.footTarget,blend);q.slerp(s.footRotation,blend);
        solve(s.leg,a,s.footPole);orient(s.leg.end,q);
       }
@@ -667,10 +673,10 @@ const scale=group.scale.x||1;group.updateMatrixWorld(true);
     }
     // The held weapon follows the right hand: a gun points from the grip at the aim, the axe hangs from the hand.
     if(state.held?.mesh){const m=state.held.mesh,par=group.parent;if(par){if(m.parent!==par)par.add(m);m.visible=true;group.updateMatrixWorld(true);
-     const hand=sides[1].arm.end.getWorldPosition(tempV()),fwd=tempV(0,0,1).applyQuaternion(group.getWorldQuaternion(tempQ()));
+     const hand=sides[1].arm.end.getWorldPosition(tempV()),fwd=tempV(0,0,1).applyQuaternion(worldQuat(group,tempQ()));
      m.position.copy(par.worldToLocal(copyV(hand)));
      if(state.hold.x>.01){const aim=state.aimPoint&&state.aimPoint.distanceTo(hand)>1.2?state.aimPoint:copyV(hand).addScaledVector(fwd,10);m.lookAt(aim);m.rotateY(Math.PI);if(view.first>.001){m.rotateX(-shot*.12*view.first);m.rotateZ(reload*.3*view.first);}}
-     else{m.quaternion.copy(group.getWorldQuaternion(tempQ()));if(par.parent)m.quaternion.premultiply(par.getWorldQuaternion(tempQ()).invert());m.rotateX(-1.2);m.position.y-=.05;}}}
+     else{m.quaternion.copy(worldQuat(group,tempQ()));if(par.parent)m.quaternion.premultiply(par.getWorldQuaternion(tempQ()).invert());m.rotateX(-1.2);m.position.y-=.05;}}}
    },
    // The old animate(t, stride, waving) signature: callers that only know "walking or not" still get a full gait.
    animate(t,stride=0,waving=false){

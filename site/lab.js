@@ -1,15 +1,17 @@
-import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=4';
+import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
+import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=5';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { PRODUCT_DESIGNS } from '/labkit/product-options.mjs';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
 // The Garment Lab: open configurator, mystery packages and catalog.
-import { CONSTRUCTIONS, OFFERINGS, offeringFor, garmentPriceParts, GARMENT_TYPES, COLORS, ARTWORK, SIZES, FITS, MYSTERY_PACKAGES, MYSTERY_FITS, MYSTERY_PREFERENCES_MAX, PICK_LIMITS, BACK_SIZES, EDGE_SILHOUETTES } from '/labkit/catalog.mjs';
+import { CONSTRUCTIONS, NOT_IN_LAB, OFFERINGS, offeringFor, garmentPriceParts, GARMENT_TYPES, COLORS, ARTWORK, SIZES, FITS, MYSTERY_PACKAGES, MYSTERY_FITS, MYSTERY_PREFERENCES_MAX, PICK_LIMITS, BACK_SIZES, FRONT_SIZES, EDGE_SILHOUETTES } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
 import { normalizeItem, priceItem, describeItem, sidesFor } from '/labkit/pricing.mjs';
 import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
-import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-4';
+import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-7';
+import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=11';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
@@ -48,10 +50,10 @@ const initialPackage = params.get('package') || legacyPackage[location.hash.slic
 const packageState = { package: isPackage(initialPackage) ? initialPackage : Object.keys(MYSTERY_PACKAGES)[0], size: null, fit: null, preferences: '', quantity: 1, editId: null };
 
 let status = null;
-// Real 3D blanks (Ghost Studio, converted to meshopt). Shorts and long sleeves show a panel instead.
+// The garment on the stage (BODIES below). Shorts show a panel instead.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const three = { viewer: null, loaded: null, loading: null, failed: false, wanted: false, hue: 0, timer: 0 };
-const state = { quantity: 1, baseMode: 'random', construction: 'canvas', garment: 'tee', size: null, fit: 'blank', color: 'random', customColor: '', artwork: 'artists-choice', productDesign: null, sourceDesign:null, graphicLayout:null, seed: null, chaos: false, preChaos: null, editId: null, side: 'front', print: { x: 0, y: 0, scale: 1 }, picks: { front: [], back: [] }, uploads: [], backSize: 'full', frontSize: 'standard' };
+const state = { quantity: 1, baseMode: 'random', construction: 'canvas', garment: 'tee', size: null, fit: 'blank', color: 'random', customColor: '', artwork: 'artists-choice', productDesign: null, sourceDesign:null, graphicLayout:null, seed: null, chaos: false, preChaos: null, editId: null, side: 'front', print: { x: 0, y: 0, scale: 1 }, picks: { front: [], back: [] }, uploads: [], backSize: 'all', frontSize: 'all' };
 let flow = null, graphicsEditor = null, graphicUpdateFrame=0;
 let designIssue = '', uploadBusy = false, printRevision = 0;
 const artName = id => uploadForId(id, state.uploads)?.name || nameOf[id] || id;
@@ -92,11 +94,16 @@ function config() {
     const uploads = state.uploads.filter(asset => used.has(asset.id));
     if (uploads.length) c.uploads = uploads.map(asset => ({ ...asset }));
   }
-  if (hasBack()) c.backSize = state.backSize;
-  if (state.frontSize === 'edge' && edgeGarment() && hasFront()) c.frontSize = 'edge';
+  if (hasBack()) c.backSize = backArea();
+  if (frontArea() !== 'standard' && hasFront()) c.frontSize = frontArea();
   return c;
 }
 const edgeGarment = () => EDGE_SILHOUETTES.has(GARMENT_TYPES[state.garment]?.silhouette);
+// The print area each side really has. Whole garment (the Lab's start: graphics go anywhere, sleeves, hood and legs
+// included) needs graphics that have been placed; until then, and for artwork the studio lays out, the usual area.
+const placedOn = side => state.artwork === 'pick' && !!state.picks[side].length && (state.graphicLayout?.[side]?.length || 0) >= state.picks[side].length;
+const frontArea = () => state.frontSize === 'all' ? (placedOn('front') ? 'all' : 'standard') : state.frontSize === 'edge' && edgeGarment() ? 'edge' : 'standard';
+const backArea = () => state.backSize === 'all' ? (placedOn('back') ? 'all' : 'full') : state.backSize === 'edge' && !edgeGarment() ? 'full' : BACK_SIZES[state.backSize] ? state.backSize : 'full';
 const hasFront = () => sidesFor({ artwork: state.artwork, art: currentArt(), picks: state.artwork === 'pick' ? state.picks : null }).front.length > 0;
 const hasBack = () => sidesFor({ artwork: state.artwork, art: currentArt(), picks: state.artwork === 'pick' ? state.picks : null }).back.length > 0;
 // The price shows from the first click: until a size is chosen the review prices a placeholder size.
@@ -180,7 +187,7 @@ function renderArt() {
 // ---------- 3D blank ----------
 function fabricColor() {
   const T = window.THREE; if (!T) return null;
-  if (state.color === 'black') return new T.Color('#1b1a19');
+  if (state.color === 'black') return new T.Color('#28282c');
   if (state.color === 'white') return new T.Color('#eeece6');
   // A custom colour the browser can read is shown as typed; a name it can't ("Oxblood") shows the picker's shade,
   // the swatch beside it, which is also what Pattern carries over.
@@ -194,6 +201,7 @@ function sidePlan() {
     const s = sidesFor(itemLike());
     return { front: s.front.length ? { kind: 'refs', ids: s.front, layers:state.artwork==='pick'?state.graphicLayout?.front:null } : null, back: s.back.length ? { kind: 'big', ids: s.back, layers:state.artwork==='pick'?state.graphicLayout?.back:null } : null };
   }
+  if (state.artwork === 'product-design') return { front: null, back: null }; // the design's own prints are on the piece already
   if (state.artwork === 'minimal') return { front: { kind: 'minimal' }, back: null, small: true };
   if (state.artwork === 'expressive') return { front: { kind: 'expressive' }, back: { kind: 'expressive' } };
   return { front: null, back: null, note: "Artist's choice — the artist decides the print. You'll see it when it's made." };
@@ -201,12 +209,12 @@ function sidePlan() {
 let printer = null;
 async function printArt() {
   if ((state.baseMode === 'random' && state.artwork !== 'pick') || !three.viewer?.model()) return;
-  if(state.artwork==='product-design'&&state.productDesign){tintProductDesign(three.viewer.model(),state.color,PRODUCT_DESIGNS[state.productDesign.id],state.productDesign.graphic,state.customColor);three.viewer.redraw();return;}
+  if(state.artwork==='product-design'&&state.productDesign){if(three.worn)three.worn.tint('custom','#'+fabricColor().getHexString());else tintProductDesign(three.viewer.model(),state.color,PRODUCT_DESIGNS[state.productDesign.id],state.productDesign.graphic,state.customColor);three.viewer.redraw();return;}
   printer ||= createPrinter(three.viewer);
   const kind = GARMENT_TYPES[state.garment].silhouette === 'pants' ? 'pants' : state.garment;
   const revision = ++printRevision;
   try {
-    const tex = await printer.apply({ kind, plan: sidePlan(), color: fabricColor(), backSize: edgeGarment() ? state.backSize : state.backSize === 'edge' ? 'full' : state.backSize, frontSize: edgeGarment() ? state.frontSize : 'standard', print: state.print, uploads: state.uploads });
+    const tex = await printer.apply({ kind, plan: sidePlan(), color: fabricColor(), backSize: backArea(), frontSize: frontArea(), print: state.print, uploads: state.uploads });
     if (!tex || revision !== printRevision) return;
     graphicsEditor?.previewReady();
     const hadError = three.printError;
@@ -223,42 +231,63 @@ async function printArt() {
   }
 }
 function tint() { printArt(); }
+// The stage wears our own bodies (site/recreations.mjs): a blank, a design as remade from its photographs, or that garment with nothing on it
+// under the visitor's graphics. What has no such body (sweatpants, a coach jacket), and any failure, shows the older model.
+const BODIES = { tee: 'tee', hoodie: 'hood', crewneck: 'crew', longsleeve: 'long' };
+const shows3D = design => !!(design?.model || BODIES[state.garment] || BLANKS[state.garment]);
+function stageZoom() { const w = $('stage-3d').clientWidth, h = $('stage-3d').clientHeight; three.viewer.setZoom((three.worn && w && h ? three.worn.zoom(w, h, 26) : 1) * $('zoom').value / 100); }
+async function wear(piece) {
+  three.wearer ||= createWearer(three.viewer);
+  if (!await three.wearer.show(piece)) return false;
+  printer?.reset(); three.worn = three.wearer; return true; // the body may be the one that just stood there, in new cloth
+}
 async function ensure3D() {
   const reference=state.artwork==='product-design'?PRODUCT_DESIGNS[state.productDesign?.id]:state.artwork==='pick'?PRODUCT_DESIGNS[state.sourceDesign]:null;
-  const url = reference?.model ? (state.artwork==='pick'?graphicBaseURL(reference.model):reference.model) : BLANKS[state.garment];
+  const bare = state.artwork === 'pick', fw27 = !bare && reference?.core && FW27_GRAPHICS.includes(state.productDesign.graphic) && state.productDesign.graphic, older = reference?.core ? null : reference?.model ? (bare?graphicBaseURL(reference.model):reference.model) : BLANKS[state.garment];
+  const body = reference?.model && !reference.core ? null : BODIES[state.garment], url = fw27 ? `fw27:${reference.garment}:${fw27}` : reference?.remade ? (bare ? 'bare:' : 'piece:') + reference.remade : body ? 'body:' + body : older;
   if (!url || three.failed) return false;
-  if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { wheelZoom: false, exposure: .85, cacheLimit: Object.keys(BLANKS).length + 2 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); }
-  if (three.loaded === url) return true;
+  if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { ...LOOK, spin: .45, wheelZoom: false, cacheLimit: 7 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); new ResizeObserver(() => { if (three.worn) stageZoom(); }).observe($('stage-3d')); }
+  if (three.loaded === url) { three.loading = url; return true; }
   three.loading = url; $('stage-loading').hidden = false;
   // A still of the blank (tools/lab/blank-posters.cjs) stands in until the model is drawn.
-  const poster = $('stage-poster'), still = /^\/models\/blanks\/[a-z]+\.glb$/.test(url) ? url.replace(/\.glb$/, '.webp') : '';
+  const poster = $('stage-poster'), still = body ? `/models/gallery/still-${body}.webp` : url === BLANKS.sweatpants ? '/models/blanks/pants.webp' : '';
   if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) poster.src = still; }
-  try { await three.viewer.load(url);if(state.artwork==='pick'&&reference)prepareGraphicBase(three.viewer.model()); three.loaded = url; preloadBlanks(); if (three.loading !== url) { renderThree(); return false; } return true; }
-  catch { three.failed = true; return false; }
+  const load = async () => { three.wearer?.stop(); if (!await three.viewer.load(older)) return false; if (bare && reference) prepareGraphicBase(three.viewer.model()); three.worn = null; return true; };
+  try {
+    let shown;
+    if (url === older) shown = await load();
+    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=6')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
+    catch (error) { if (!older) throw error; if (three.loading === url) shown = await load(); }
+    if (shown) { three.loaded = url; preloadBlanks(); }
+    if (three.loading !== url) { renderThree(); return false; } // another garment was chosen meanwhile
+    return !!shown;
+  } catch { if (three.loading === url) three.failed = true; return false; }
   finally { if (three.loading === url) { $('stage-loading').hidden = true; if ($('stage-poster')) $('stage-poster').hidden = true; } }
 }
-// Once one blank is on screen, the others are fetched, uploaded and compiled one at a time in idle time (about 1 MB
-// each), so switching garment shows the new one at once. Not with Save-Data or on a slow link: then a garment starts
-// loading when the pointer reaches its choice.
+// Once one blank is on screen, the others are fetched one at a time in idle time (about 300 KB each), so switching garment
+// shows the new one at once. Not with Save-Data or on a slow link: then a garment starts loading when the pointer reaches its choice.
 let blanksQueued = false;
 const slowLink = () => { const n = navigator.connection; return !!(n?.saveData || /(^|-)(2g|3g)$/.test(n?.effectiveType || '')); };
 const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 200)))(f, { timeout: 3000 });
-function preloadBlank(url) { if (url && three.viewer && !three.failed) three.viewer.preload(url, { warm: true }).catch(() => {}); }
+async function preloadBlank(garment) {
+  if (!three.viewer || three.failed) return;
+  try { if (BODIES[garment]) { three.wearer ||= createWearer(three.viewer); await three.wearer.preload(await blank(BODIES[garment])); } else if (BLANKS[garment]) await three.viewer.preload(BLANKS[garment], { warm: true }); } catch {}
+}
 function preloadBlanks() {
   if (blanksQueued || slowLink() || window.btrSoftwareGL?.()) return; blanksQueued = true;
-  const rest = Object.values(BLANKS).filter(u => u !== three.loaded);
-  const next = () => { const url = rest.shift(); if (!url) return; idle(() => three.viewer.preload(url, { warm: true }).catch(() => {}).finally(next)); };
+  const rest = Object.keys({ ...BODIES, ...BLANKS });
+  const next = () => { const garment = rest.shift(); if (garment) idle(() => preloadBlank(garment).then(next)); };
   setTimeout(next, 1200);
 }
-document.addEventListener('pointerover', e => { const input = e.target.closest?.('label')?.querySelector('input[name="garment"]'); if (input) preloadBlank(BLANKS[input.value]); }, { passive: true });
-// Without a 3D blank (shorts, long sleeve) or without WebGL: an honest panel with the chosen graphics, no drawing.
+document.addEventListener('pointerover', e => { const input = e.target.closest?.('label')?.querySelector('input[name="garment"]'); if (input) preloadBlank(input.value); }, { passive: true });
+// Without a 3D blank (shorts) or without WebGL: an honest panel with the chosen graphics, no drawing.
 function renderNone() {
   const name = OFFERINGS[state.construction][state.garment]?.name || 'this piece';
   $('stage-none-title').textContent = three.failed ? '3D preview is not available on this device' : `3D preview for the ${name.toLowerCase()} is coming`;
   $('stage-none-text').textContent = 'Your choices below are what the studio prints from.';
   const s = sidesFor(itemLike());
-  const bs = BACK_SIZES[state.backSize] || BACK_SIZES.full, backLabel = bs.edge ? 'Back · edge to edge' : `Back · ${bs.w} × ${bs.h} in`;
-  const tiles = [...s.front.map(id => [state.frontSize === 'edge' && edgeGarment() ? 'Front · edge to edge' : 'Front', id]), ...s.back.map(id => [backLabel, id])];
+  const bs = BACK_SIZES[backArea()] || BACK_SIZES.full, backLabel = bs.all ? 'Back · whole garment' : bs.edge ? 'Back · edge to edge' : `Back · ${bs.w} × ${bs.h} in`;
+  const tiles = [...s.front.map(id => [frontArea() === 'all' ? 'Front · whole garment' : frontArea() === 'edge' ? 'Front · edge to edge' : 'Front', id]), ...s.back.map(id => [backLabel, id])];
   $('stage-none-art').replaceChildren(...tiles.map(([side, id]) => h('figure', {}, h('img', { src: artThumb(id), alt: artName(id) }), h('figcaption', { textContent: `${side}: ${artName(id)}` }))));
 }
 // A small copy of a print for its tile: drawn straight into a 128 px canvas (encoding the 1024 px print as an image
@@ -279,21 +308,21 @@ async function renderThree() {
   if ($('flow-surprise')) $('flow-surprise').hidden = true;
   const surprise = state.baseMode === 'random';
   const designPreview=state.artwork==='product-design'?PRODUCT_DESIGNS[state.productDesign?.id]:state.artwork==='pick'?PRODUCT_DESIGNS[state.sourceDesign]:null;
-  const has3D = !!(designPreview?.model || BLANKS[state.garment]) && !three.failed;
+  const has3D = shows3D(designPreview) && !three.failed;
   $('stage-3d').hidden = !has3D; $('stage-none').hidden = has3D;
   $('print-place').hidden = !has3D || state.artwork==='pick';
   if ($('flow-placement')) $('flow-placement').hidden = true;
-  $('stage-label').textContent = designPreview&&state.artwork==='pick' ? 'Drag a selected graphic to place it. Switch to Rotate to turn the garment.' : designPreview ? 'Collection design reference. Your selected construction and fit are made to order.' : has3D ? 'The real blank in your colour with your artwork laid on. A preview — every print is placed by hand.' : '';
+  $('stage-label').textContent = designPreview&&state.artwork==='pick' ? 'Drag a selected graphic to place it. Switch to Rotate to turn the garment.' : designPreview ? 'Collection design reference. Your selected construction and fit are made to order.' : has3D ? 'Your colour with your artwork laid on. A preview — every print is placed by hand.' : '';
   const plan = sidePlan(), notes = surprise ? ['Random: the studio picks the base, colour' + (state.artwork === 'pick' ? '' : ' and artwork') + '. Shown here undyed.'] : [plan.note, state.color === 'random' ? 'Random colour — the house picks it; shown here undyed.' : ''].filter(Boolean);
   $('stage-note').hidden = !notes.length || !has3D || (!surprise && state.artwork === 'artists-choice' && state.color !== 'random'); $('stage-note').textContent = notes.join(' ');
   $('back-size').hidden = !hasBack() || !has3D; $('print-sides').hidden = !has3D || !!designPreview;
-  $('back-size').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.size === state.backSize)); if (b.dataset.size === 'edge') b.hidden = !edgeGarment(); });
+  $('back-size').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.size === (state.backSize === 'all' && state.artwork === 'pick' ? 'all' : backArea()))); if (b.dataset.size === 'edge') b.hidden = !edgeGarment(); if (b.dataset.size === 'all') b.hidden = state.artwork !== 'pick'; });
   // Edge to edge on the front: tops with a front print that is not the small chest mark.
-  $('front-size').hidden = !has3D || !edgeGarment() || !hasFront() || state.artwork === 'minimal' || !!designPreview && state.artwork !== 'pick';
-  $('front-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === (edgeGarment() ? state.frontSize : 'standard'))));
+  $('front-size').hidden = !has3D || !(edgeGarment() || state.artwork === 'pick') || !hasFront() || state.artwork === 'minimal' || !!designPreview && state.artwork !== 'pick';
+  $('front-size').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.size === (state.frontSize === 'all' && state.artwork === 'pick' ? 'all' : frontArea()))); if (b.dataset.size === 'edge') b.hidden = !edgeGarment(); if (b.dataset.size === 'all') b.hidden = state.artwork !== 'pick'; });
   if (!has3D) { renderNone(); return; }
   if (!three.wanted) return; // loads when the stage scrolls into view
-  if (await ensure3D()) { tint(); three.viewer.setZoom($('zoom').value / 100); }
+  if (await ensure3D()) { tint(); stageZoom(); }
   else if (three.failed) renderThree();
 }
 // ---------- print placement (front print) ----------
@@ -621,9 +650,11 @@ function setSide(side) { state.side = side; three.viewer?.view(side); graphicsEd
 $('zoom').addEventListener('input', renderStage);
 $('back-size').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (!b) return; setPrintArea('back', b.dataset.size); });
 $('front-size').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (!b) return; setPrintArea('front', b.dataset.size); });
-// The print area of one side: standard (chest area / 16 × 20 or 12 × 13 in on the back) or edge to edge (the whole panel).
+// The print area of one side: standard (chest area / 16 × 20 or 12 × 13 in on the back) or edge to edge (the whole panel), or the whole garment.
 function setPrintArea(side, size) {
-  if (side === 'back') state.backSize = BACK_SIZES[size] ? size : 'full'; else state.frontSize = size === 'edge' ? 'edge' : 'standard';
+  // To or from the whole garment, placed graphics keep their place and size on the cloth.
+  const area = () => side === 'back' ? backArea() : frontArea(), before = area(), set = () => { if (side === 'back') state.backSize = BACK_SIZES[size] ? size : 'full'; else state.frontSize = FRONT_SIZES[size] ? size : 'standard'; };
+  if ((before === 'all') !== (size === 'all') && placedOn(side) && graphicsEditor?.remapArea) graphicsEditor.remapArea(side, before, size, set); else set();
   if (state.side !== side) setSide(side); else three.viewer?.view(side);
   renderStage(); renderReview(); graphicsEditor?.sync();
 }
@@ -782,6 +813,7 @@ $('package-form').addEventListener('submit', e => {
 function catalogEntries() {
   const out = [];
   for (const [c, garments] of Object.entries(OFFERINGS)) for (const [g, o] of Object.entries(garments)) {
+    if (NOT_IN_LAB.has(g)) continue;
     const info = slotInfo(c, g);
     out.push({ type: c, title: o.name, sub: CONSTRUCTIONS[c].name, priceCents: o.priceCents, available: status ? hasAvailability(info) : null, madeToOrder: madeToOrderLabel(info), href: `?c=${c}&g=${g}#build`,
       art: `<div class="offer-mark"><span>${c === 'cut-sew' ? 'II' : 'I'}</span><b>${o.name}</b><i>${c === 'cut-sew' ? 'Cut & Sew · 100% cotton' : 'The Canvas'}</i></div>` });
@@ -815,7 +847,7 @@ function renderCatalog() {
 
 function preselect(c, g) {
   if (CONSTRUCTIONS[c]) { if (c === 'cut-sew') state.quantity = 1; state.construction = c; state.baseMode = c === 'cut-sew' ? 'cut-sew' : 'blank'; const fits = FITS[c]; state.fit = fits.length === 1 ? fits[0].id : null; }
-  if (OFFERINGS[state.construction][g]) state.garment = g;
+  if (OFFERINGS[state.construction][g] && !NOT_IN_LAB.has(g)) state.garment = g;
   leaveChaos(); renderAll();
 }
 
@@ -827,7 +859,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', patternStarted = false;
-const makeModule = () => import('./lab-make.mjs?v=87');
+const makeModule = () => import('./lab-make.mjs?v=88');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -935,9 +967,12 @@ graphicsEditor=createGarmentGraphicsEditor({host:graphicsHost,viewerHost:$('stag
  onActivate(){state.artwork='pick';renderArt();renderStage();renderReview();},
  onSideChange(which){state.side=which;},
  // 'standard' | 'edge', or null where the garment has no edge-to-edge panel.
- getArea:side=>edgeGarment()?(side==='front'?state.frontSize:(BACK_SIZES[state.backSize]?.edge?'edge':'standard')):null,
- onArea(side,value){setPrintArea(side,side==='back'?(value==='edge'?'edge':(state.backSize==='edge'?'full':state.backSize)):value);},
- onChange(next){state.picks=next.picks;state.graphicLayout=next.graphicLayout;state.artwork='pick';designIssue='';three.printError='';
+ getArea:side=>{const want=side==='front'?state.frontSize:state.backSize;return want==='all'?'all':BACK_SIZES[want]?.edge&&edgeGarment()?'edge':'standard';},hasEdge:()=>edgeGarment(),wantsWhole:side=>(side==='front'?state.frontSize:state.backSize)==='all'&&(!state.picks[side].length||placedOn(side)),
+ onArea(side,value){setPrintArea(side,side==='back'?(value==='standard'?(BACK_SIZES[state.backSize]?.w&&!BACK_SIZES[state.backSize].edge?state.backSize:'full'):value):value);},
+ onChange(next){
+  // Graphics chosen before they could be placed stand in the usual area; they stay there when placing starts.
+  for(const side of ['front','back'])if(state.picks[side].length&&!placedOn(side)){if(side==='front'&&state.frontSize==='all')state.frontSize='standard';if(side==='back'&&state.backSize==='all')state.backSize='full';}
+  state.picks=next.picks;state.graphicLayout=next.graphicLayout;state.artwork='pick';designIssue='';three.printError='';
   if(!graphicUpdateFrame)graphicUpdateFrame=requestAnimationFrame(()=>{graphicUpdateFrame=0;renderSelectedArt();renderReview();renderThree();});
  },
  onUpload(asset){if(!state.uploads.some(a=>a.id===asset.id))state.uploads.push(asset);},

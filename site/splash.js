@@ -144,9 +144,10 @@
     }).catch(() => {});
   }
 
-  // The products page's four spinning 3D icons, each a link of its own: a press on one goes there instead of in.
+  // The products page's four spinning 3D icons and a shop bag, each a link of its own: a press on one goes there
+  // instead of in. The shop is the page under the splash, so its icon simply goes in (enter).
   // Their stills show at once; the live ones (site/product-portals.mjs) come after the art and the page's scripts.
-  const DOORS = [['eden', '/showroom', 'Eden'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
+  const DOORS = [['eden', '/showroom', 'Eden'], ['shop', '/?nocover', 'Shop'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
   let doors = null, icons = null;
   // The icons are bitmapped like the collage: one dot per DOT CSS pixels, a few levels a channel, hard edges.
   // Finer on a phone, where they are small: whole screen pixels nearest 1.3 CSS px.
@@ -194,20 +195,13 @@
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }
 
-  // The way in: an ivory card with scooped corners and a hairline inside, like engraved stationery (owner's choice:
-  // elegant; a pixel game button and a gothic blade came before it). It turns dark under the pointer.
-  function shopButton(button, word) {
-    const card = (inset, r) => {
-      const l = inset, t = inset, R = 232 - inset, B = 60 - inset, arc = `A${r} ${r} 0 0 0 `;
-      return `M${l + r} ${t}H${R - r}${arc}${R} ${t + r}V${B - r}${arc}${R - r} ${B}H${l + r}${arc}${l} ${B - r}V${t + r}${arc}${l + r} ${t}Z`;
-    };
-    button.innerHTML = `<svg viewBox="0 0 232 60" aria-hidden="true" focusable="false"><path class="shop-card" d="${card(1, 9)}"/><path class="shop-line" d="${card(6, 8)}"/><text x="118" y="38.5" text-anchor="middle"></text></svg>`;
-    button.querySelector('text').textContent = word;
-  }
-
   function enter(event) {
     if (!open || closing) return;
-    if (onDoor(event) && (event.type === 'click' || event.key === 'Enter')) return;
+    const door = onDoor(event);
+    if (door && (event.type === 'click' || event.key === 'Enter')) {
+      if (door.dataset.portal !== 'shop' || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault(); close(); return;
+    }
     if (event?.type === 'keydown' && !['Enter', ' ', 'Escape', 'ArrowDown', 'PageDown'].includes(event.key)) return;
     event?.preventDefault?.();
     if (landing.then) { closing = true; location.href = landing.then; return; }
@@ -237,10 +231,11 @@
     mosh = document.createElement('canvas'); mosh.className = 'splash-mosh'; art.append(mosh);
     const shade = document.createElement('div'); shade.className = 'splash-shade';
     const mark = document.createElement('h1'); mark.className = 'splash-mark'; mark.textContent = 'BreakThyRule';
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
-    shopButton(button, landing.then ? 'Continue' : 'Shop');
-    button.setAttribute('aria-label', landing.then ? 'Continue to the page you opened' : 'Shop Break Thy Rule');
-    root.append(art, shade, mark, makeDoors(), button);
+    root.append(art, shade, mark, makeDoors());
+    if (landing.then) { // heard by screen readers, never seen; otherwise the Shop icon is the way in for everyone
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'splash-enter';
+      button.setAttribute('aria-label', 'Continue to the page you opened'); root.append(button);
+    }
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
     root.addEventListener('click', enter);
     addEventListener('keydown', enter, true);

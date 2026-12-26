@@ -313,3 +313,9 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
  html body #build #make .make-swatches input[type=color]{padding:2px}
 }
 @media(max-width:380px){html body #build #make .make-swatches{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}}
+/* /lab#make shows Pattern from the first paint (site/lab-product-entry.js); the address must not scroll the page to it. */
+#make{scroll-margin-top:100dvh}
+
+/* Pattern on a wide screen: the status line under the fitting, the hint under the pattern and the shape row fill after
+   the page has drawn; they keep their finished height so the fitting and the Fit card stay where they are. */
+@media(min-width:901px){#build .make-stage .make-status{min-height:55px}#build #make #make-hint{min-height:43px;min-height:3lh}#build #make #make-shape{min-height:36px}#build #make .make-viewbar>.make-model-wrap{flex:1 1 100%}}/* the model row is its own row from the start: it ended there anyway once its names had come */

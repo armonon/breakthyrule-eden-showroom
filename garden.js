@@ -41,8 +41,11 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  float edenShade=(1.-smoothstep(.45,.85,texture2D(edenSun,edenBakeUv).r))*smoothstep(.25,.6,lawnNoise(vLawn*.55+9.)+.25);
  float edenWorn=smoothstep(.05,.5,textureLod(edenWear,vec2(edenBakeUv.x,1.-edenBakeUv.y),3.2).r)*smoothstep(.2,.6,lawnNoise(vLawn*1.3+3.)+.3);
  diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(edenLitter,vLawn*.42).rgb*.8,edenShade*.85);
- diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(edenEarth,vLawn*.36).rgb,edenWorn*.8);`);
+ diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(edenEarth,vLawn*.36).rgb,edenWorn*.8);
+ // The black box's bowl: turf holds the slopes in patches, so they read green where no tufts are drawn (phones, far off).
+ {float bowl=length(vLawn-vec2(-12.,42.));bowl=(1.-smoothstep(13.5,17.,bowl))*smoothstep(4.,8.5,bowl);float turf=smoothstep(.28,.62,lawnNoise(vLawn*.9)*.6+lawnNoise(vLawn*3.1)*.4);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.9,.92,.72),vec3(.5,.68,.3),turf),bowl);}`);
  };
+ window.edenValley.refine?.(T,terrain.geometry,240,100,()=>0);// the bowl's ground four times finer (valley-way.js)
  const p=terrain.geometry.attributes.position;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i),edge=Math.max(0,Math.hypot(x,z)-25),worldZ=-z;
   const roadClearance=worldZ<roadStart?T.MathUtils.smoothstep(Math.abs(x-roadX),95,115):1;  // flat under the widened night district
@@ -78,8 +81,9 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
  // Kept clear: the "where is god ?" sign and the Gilded Sentinel's plinth beside the door.
  const roadVerge=(x,z)=>z>-21.2&&Math.abs(x-roadX)>2.3&&Math.abs(x-roadX)<4.5&&!(x>7.1&&x<9.7&&z>-16.1&&z<-15.1)&&Math.hypot(x-(roadX+2.8),z+19.8)>1.05;
  // No grass on the stones that lead to the court. Kept out of openGround, which the seeded planting is drawn against.
- const bareGround=(x,z)=>openGround(x,z)||!!window.edenCourt?.onPath(x,z);
- const grass=window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,verge:roadVerge,vergeMin:-21.2});
+ // Down in the valley grass grows wherever the way and the box leave room (valley-way.js).
+ const bareGround=(x,z)=>{const v=window.edenValley;if(v.bare&&z>26&&v.reaches(x,z)&&!window.edenCourt?.covers(x,z,.3))return v.bare(x,z);return openGround(x,z)||!!window.edenCourt?.onPath(x,z);};
+ const grass=window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,lean:window.edenValley.lean,mobile,wind,verge:roadVerge,vergeMin:-21.2});
  let activeGrass=grass,denseGrass=null;
 
  // Stepping stones and pond rim sit in their own group: the Photoreal setting swaps them for scanned rock (positions kept here).
@@ -93,6 +97,7 @@ float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mi
 
  // And a third runs on from the first to the basketball court (hoops.js).
  window.createCourtWay?.(T,garden,{stone,shape:pathStone,stones,spots:stoneSpots});
+ window.createValleyWay?.(T,garden,{stone,shape:pathStone,stones,spots:stoneSpots,flora,mobile});
 
  // Recycled road sections lead from the sign to the distant pyramid court.
  const entrance=new T.CatmullRomCurve3([new T.Vector3(6.8,.025,-7.4),new T.Vector3(9.6,.025,-8.1),new T.Vector3(roadX,.025,roadStart)]);
@@ -129,14 +134,19 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
   if(smoothstep(0.,1.3,inside-n*4.2+.5)*step(0.,inside)<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.96+.02)discard;}}`);
  };
  const roadGeometry=new T.PlaneGeometry(roadWidth,roadLength),vergeGeometry=new T.PlaneGeometry(180,roadLength);
- const edgeGeometry=new T.BoxGeometry(.14,.10,roadLength);
+ const edgeGeometry=kerbs();
+ function kerbs(){const g=new T.BoxGeometry(.14,.10,roadLength),n=g.attributes.position.count,out=new T.BufferGeometry(),x=roadWidth/2+.07;
+  for(const k of ['position','normal','uv']){const a=g.attributes[k],v=new Float32Array(a.array.length*2);v.set(a.array);v.set(a.array,a.array.length);if(k==='position')for(let i=0;i<n*2;i++)v[i*3]+=i<n?-x:x;out.setAttribute(k,new T.BufferAttribute(v,a.itemSize));}
+  out.setIndex([...g.index.array,...Array.from(g.index.array,i=>i+n)]);return out;}
  for(let i=0;i<20;i++){
   const section=new T.Group();section.name='Endless road section';garden.add(section);roadSections.push(section);
   section.userData.roadMeshes=[];
   const verge=new T.Mesh(vergeGeometry,vergeMaterial);verge.rotation.x=-Math.PI/2;verge.position.y=-.085;verge.receiveShadow=true;section.add(verge);
   const surfaceMesh=new T.Mesh(roadGeometry,roadMaterial);surfaceMesh.rotation.x=-Math.PI/2;surfaceMesh.position.y=.024;surfaceMesh.receiveShadow=true;section.add(surfaceMesh);
   section.userData.roadMeshes.push(surfaceMesh);
-  for(const side of [-1,1]){const edge=new T.Mesh(edgeGeometry,stone);edge.position.set(side*(roadWidth/2+.07),.025,0);edge.receiveShadow=true;section.add(edge);section.userData.roadMeshes.push(edge);}
+  {const edge=new T.Mesh(edgeGeometry,stone);edge.position.set(0,.025,0);edge.receiveShadow=true;section.add(edge);section.userData.roadMeshes.push(edge);}// both kerbs, one draw
+  // Phones: the pieces of all sections share one draw each (eden-quality.js createTwins).
+  if(window.edenTwins)section.children.forEach((m,k)=>{if(m.isMesh)window.edenTwins.add('road '+k,m);});
  }
  let roadFirst=-1,nightRoad=null;
  // The garden side of the first section is grassed over: the road only begins beyond the hidden door.
@@ -161,6 +171,8 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
  water.rotation.x=-Math.PI/2;water.position.set(5.7,-.005,3.5);water.scale.set(3.8,5.6,1);garden.add(water);
  const rockGeo=new T.DodecahedronGeometry(1,1);
  for(let i=0;i<68;i++){const a=i/68*Math.PI*2,rock=new T.Mesh(rockGeo,stone);rock.position.set(5.7+Math.cos(a)*3.9,between(-.02,.08),3.5+Math.sin(a)*5.7);rock.scale.set(between(.23,.48),between(.12,.27),between(.25,.45));rock.rotation.set(random(),random(),random());rock.castShadow=true;rock.receiveShadow=true;stones.add(rock);stoneSpots.rim.push(rock);}
+ // Last, so the stones before it keep their places: the walk from the library's deck to the museum (library-garden.js).
+ window.createLibraryWalk?.(T,{stone,shape:pathStone,stones,spots:stoneSpots});
  const lilyMat=new T.MeshStandardMaterial({color:0x497238,roughness:.55,side:T.DoubleSide}),lilies=new T.Group();lilies.name='Eden lilies';garden.add(lilies);
  for(let i=0;i<20;i++){const lily=new T.Mesh(new T.CircleGeometry(between(.12,.28),20,0,Math.PI*1.9),lilyMat);lily.rotation.set(-Math.PI/2,0,random()*6.28);lily.position.set(5.7+between(-2.5,2.5),.006,3.5+between(-3.5,3.5));lilies.add(lily);}
 
@@ -200,7 +212,9 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
    city=window.createCityLife?.(T,district.root,{district,props:worldProps,layout:window.nightLayout,mobile,reduced,groundAt:(x,z)=>terrainHeight(x,z)-terrain.position.y,enabled:()=>window.cityLifeHost?.enabled?.()??true})||null;
    if(city){const clear=district.clearGround;district.clearGround=(x,z)=>city.covers(x,z)||clear(x,z);}
    // Eden's trees, shrubs, ferns, flowers and grass, brought into the courtyard between the models.
-   if(plan){const open=(x,z,m=0)=>Math.hypot(x-plan.x,z-plan.z)>8.6&&Math.abs(x-roadX)>3+m&&Math.abs(z+63.5)>2.5+m&&!worldProps?.covers(x,z,m)&&!district.walls.some(w=>Math.abs(x-w[0])<w[2]/2+m&&Math.abs(z-w[1])<w[3]/2+m);
+   // Nothing wild grows on a landmark's floor or across its doorstep.
+   const indoors=(x,z,m)=>(window.nightLayout?.landmarks||[]).some(l=>Math.abs(x-l.x)<l.w/2+.6+m&&Math.abs(z-l.z)<l.d/2+.6+m||Math.abs(x-l.x)<1.8+m&&z>l.z&&z<l.z+l.d/2+3+m);
+   if(plan){const open=(x,z,m=0)=>Math.hypot(x-plan.x,z-plan.z)>8.6&&Math.abs(x-roadX)>3+m&&Math.abs(z+63.5)>2.5+m&&!worldProps?.covers(x,z,m)&&!indoors(x,z,m)&&!district.walls.some(w=>Math.abs(x-w[0])<w[2]/2+m&&Math.abs(z-w[1])<w[3]/2+m);
     flora.courtyard(district.root,{...plan,free:open}).then(g=>{courtyard=g;if(!g)return;
      const spots=[],tint=new T.Color(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),s=new T.Vector3(),h=(a,b,c)=>{const t=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return t-Math.floor(t);},cell=mobile?1.1:.43,n=Math.ceil(plan.r/cell);
      for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const x=plan.x+(i+h(i,j,1))*cell,z=plan.z+(j+h(i,j,2))*cell,d=Math.hypot(x-plan.x,z-plan.z);if(d>plan.r-h(i,j,6)*5||h(i,j,5)<.22||!open(x,z,.1))continue;const k=.55+h(i,j,3)*.55;spots.push(new T.Matrix4().compose(p.set(x,-.1,z),q.setFromEuler(e.set(0,h(i,j,4)*6.283,0)),s.set(k*1.1,k*.46,k*1.1)));}
@@ -248,7 +262,7 @@ float vergeNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(m
  road:{x:roadX,start:roadStart,end:roadEnd,door:skybox.door.z,inspect:()=>({first:roadFirst,sections:roadSections.length,near:roadStart-roadFirst*roadLength,far:Math.max(roadEnd,roadStart-(roadFirst+roadSections.length)*roadLength)})},update(time,viewer,active=true){
   if(viewer){lastViewer=viewer;if(gardenModels){if(viewer.position.z>-30)gardenModels.update(viewer);else gardenModels.clear();}if(worldProps&&viewer.position.z>-8)worldProps.clear();if(activeGrass.update(viewer.position))onChange();flora.setVisible(viewer.position.z>-45);flora.lod(viewer.position,viewer);if(!nightBuilt()&&(nightSteps||nightNear(viewer.position))){buildNight();onChange();}updateRoad(viewer.position);sky.position.copy(viewer.position);skyMoving=skybox.update(time,viewer,Math.min(.05,Math.max(0,time-lastTime)));lastTime=time;snake.update(time,viewer,active);if(nightBuilt()){const near=nightNear(viewer.position);nightRoad.setEnabled(near);district.root.visible=near;nightRoad.update(time,viewer,active);pyramid.update(viewer,time);if(near){district.update(time,viewer,nightRoad.amount);castle?.update(viewer);altar?.update(time);worldProps?.update(viewer);city?.update(time,viewer);}}}
   if(reduced)return;wind.value=time;flora.update(time);waterUniforms.time.value=time;dust.rotation.y=Math.sin(time*.025)*.07;
- },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stoneSpots,
+ },get animating(){return skyMoving||!!city?.busy;},foliage:flora.leaves,flora,sky,get grassMesh(){return activeGrass.mesh;},pond:{water,lilies,time:waterUniforms.time,bed:groundLitter},stones,stone,stoneSpots,
   // Photoreal: a denser, taller field of the same scanned blades, built the first time it is asked for.
-  setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
+  setDenseGrass(on){denseGrass??=on?window.createEdenGrass(T,garden,{openGround:bareGround,height:terrainHeight,lean:window.edenValley.lean,mobile,wind,cell:.36,radius:24,tall:1.35,verge:roadVerge,vergeMin:-21.2}):null;const next=on&&denseGrass?denseGrass:grass;if(next===activeGrass)return;activeGrass.mesh.visible=false;activeGrass=next;activeGrass.reset();onChange();}};
 };

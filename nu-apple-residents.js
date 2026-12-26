@@ -10,7 +10,7 @@
 //   .nearest(x,z,r,n,skip)   ids of the residents out of doors within r of (x,z), nearest first
 //   .at(id)                  {x,z,yaw,pose,act,run} where they are now (half a second behind the server, smoothed)
 //   .person(id)              who they are: name, job, life, home, friends, memories (from the server's last full copy)
-//   .report(kind,{x,z,victim})  carjack, gunfire, hurt, kill, runover, blast, kindness: the city hears what you did
+//   .report(kind,{x,z,victim})  carjack, gunfire, hurt, kill, runover, blast, wreck (with work: which building), kindness: the city hears what you did
 //   .you()                   what the city thinks of you: wanted, each block's opinion, the people who have one
 //   .city()                  the shops, the age and its discoveries, the mayor, the gangs, the news
 //   .show(id) / .hide()      the card with a person's name, job and what they are doing
@@ -58,8 +58,8 @@
   const at=id=>ready()?sample().get(id)||null:null;
   function nearest(x,z,r,max,skip=null){if(!ready())return [];const out=[];for(const s of sample().values()){if(skip?.has(s.id))continue;const d=Math.hypot(s.x-x,s.z-z);if(d<r)out.push([s.id,d]);}out.sort((a,b)=>a[1]-b[1]);return out.slice(0,max).map(a=>a[0]);}
   function all(){return ready()?[...sample().values()]:[];}
-  async function report(kind,{x=0,z=0,victim=null}={}){if(!ok)return null;
-   try{const r=await fetch(`${base}/api/nu-apple/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({me,name:String(name()||'').slice(0,20),kind,x:+x.toFixed?.(1)||0,z:+z.toFixed?.(1)||0,victim})});return r.ok?await r.json():null;}catch{return null;}}
+  async function report(kind,{x=0,z=0,victim=null,work=null,what=null}={}){if(!ok)return null;
+   try{const r=await fetch(`${base}/api/nu-apple/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({me,name:String(name()||'').slice(0,20),kind,x:+x.toFixed?.(1)||0,z:+z.toFixed?.(1)||0,victim,work,what})});return r.ok?await r.json():null;}catch{return null;}}
 
   // ------------------------------------------------------------------ the card: who someone is
   let card=null,cardId=null,pinned=false,cardT=0,toastEl=null,toastT=0;
@@ -135,7 +135,8 @@
   }
   // where someone's head is on screen (for checks): {x,y} in page pixels, or null when behind you
   function screenOf(id){const s=at(id);if(!s||!camera||!v3)return null;const r=(stage||document.body).getBoundingClientRect();v3.set(s.x,1.35,s.z).project(camera);if(v3.z>1||v3.z<-1)return null;return {x:r.left+(v3.x+1)/2*r.width,y:r.top+(1-v3.y)/2*r.height};}
-  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
+  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,// the city's day with its fraction, by the server's clock (a city hour is 150 s, the first morning began at START)
+   cityDay:()=>ok&&offset!=null?((clock()+offset)/root.NuAppleWorks.HOUR+root.NuAppleWorks.START_HOUR)/24:null,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
    stop(){stopped=true;clearTimeout(timer);hide();},inspect:()=>({ok,ready:ready(),n,people:people.size,frames:frames.length,out:frames.at(-1)?.map.size||0,era:full?.eraName,day:full?.day,mayor:full?.mayor?people.get(full.mayor.id)?.name:null,you,card:cardId,pinned})};
   return api;
  }

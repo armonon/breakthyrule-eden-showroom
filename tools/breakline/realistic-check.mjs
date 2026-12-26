@@ -61,5 +61,19 @@ r = await run(`T.G.start({ size: 2, difficulty: 'normal', coach: false, replay: 
 ok('and back to Realistic', r.real && r.walker);
 const errors = page.problems.filter(p => !/KHR_parallel_shader_compile/.test(p));   // software GL says that of itself
 ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+// E does what the prompt says: at a gun it takes it, elsewhere it leans; F takes too; with the flag E only leans.
+r = await run(`T.c.settings.move = 'real'; T.G.start({ size: 2, difficulty: 'normal', coach: false, replay: false }); T.G.pause(false); T.G.skip(0); T.quiet(); T.run(30);
+  const me = T.G.me, P = T.P, frames = n => new Promise(r => { const f = () => n-- ? requestAnimationFrame(f) : r(); f(); }), kinds = () => me.weapons.map(w => w.kind), out = {};
+  const put = kind => { T.G.pickups.length = 0; T.G.pickups.push({ id: 9001, kind, x: me.x + .8, y: me.y, z: me.z, ready: true, ammo: { mag: 5, reserve: 10 }, drop: true }); };
+  const has = kinds(), other = ['breach', 'halflight', 'stinger', 'lancer', 'warden'].filter(k => T.c.WEAPONS[k] && !has.includes(k)); out.before = has; P.keys.clear();
+  T.G.pickups.length = 0; T.key('e'); T.run(30); out.leanFree = me.lean; T.key('e', false); T.run(40);
+  put(other[0]); await frames(6); out.prompt = T.c.$('prompt')?.textContent; T.key('e'); T.run(20); out.leanAt = me.lean; T.key('e', false); T.run(10); out.took = kinds().includes(other[0]);
+  T.G.pickups.length = 0; T.run(20); put(other[1]); T.key('f'); T.run(4); T.key('f', false); out.tookF = kinds().includes(other[1]); out.other = other;
+  T.G.pickups.length = 0; me.flag = true; T.key('e'); T.run(20); out.flagKept = !!me.flag; T.key('e', false); me.flag = false; return out;`);
+ok('E leans with nothing at your feet', Math.abs(r.leanFree) > .3, String(r.leanFree));
+ok('the prompt names E at a gun', /^E SWAP FOR/.test(r.prompt || ''), r.prompt);
+ok('and E takes the gun without leaning', r.took && Math.abs(r.leanAt || 0) < .05, JSON.stringify(r));
+ok('F takes a gun too', r.tookF); ok('E never drops the flag', r.flagKept);
+
 await close();
 if (fails.length) { console.log('FAILED: ' + fails.join(', ')); process.exit(1); }

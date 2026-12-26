@@ -8,7 +8,7 @@ window.createRoadPyramid=function(T,scene,{roadX,roadEnd,stone,onChange,reduced}
  const lean=!globalThis.document?.body?.classList.contains('expedition-entry'),courseGeometry=[];
  function mergeLists(list){const pos=[],uv=[];for(const g of list){pos.push(...g.attributes.position.array);uv.push(...g.attributes.uv.array);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;}
  function box(w,h,d,x,y,z,material=masonry){const mesh=new T.Mesh(cube,material);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.receiveShadow=true;root.add(mesh);return mesh;}
- const court=stone.clone();court.color.set(0x757f75);
+ const court=stone.clone();court.color.set(globalThis.document?.body?.classList.contains('expedition-entry')?0x757f75:0x98a296);if(window.edenRenderProfile?.().mobile){court.color.set(0xb2bdb0);court.userData.mxKind='concrete';court.userData.mxLayer='paving';}  // phones: matrix-world.js lays the paving scan over its smooth stone
  box(88,.10,96,0,-.035,0,court);
  for(const s of [-1,1]){box(.5,.18,49,s*24.25,.09,0);box(22.6,.18,.5,s*13.2,.09,24.25);}box(49,.18,.5,0,.09,-24.25);
  // Open shell courses leave a true doorway and do not cap the occupied interior.

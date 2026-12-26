@@ -8,23 +8,23 @@
  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap"></noscript>
  <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
- <link rel="stylesheet" href="/site/site.css?v=fonts-async-1">
+ <link rel="stylesheet" href="/site/site.css?v=fonts-async-4">
  <link rel="stylesheet" href="/site/commerce.css?v=5">
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
  <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
  <link rel="stylesheet" href="/site/mystery-bitmap.css?v=tab-loop-5">
- <link rel="stylesheet" href="/site/discovery-hero.css?v=product-pages-1">
+ <link rel="stylesheet" href="/site/discovery-hero.css?v=change-1">
  <link rel="stylesheet" href="/site/discovery-product.css?v=1">
  <script defer src="/assets/three.min.js?v=187"></script>
- <script defer src="/asset-loader.js?v=collection-eye-2"></script>
+ <script defer src="/asset-loader.js?v=hung-1"></script>
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
- <script defer src="/site/shared-header.js?v=small-apple-1"></script>
- <script type="module" src="/site/discovery-hero.mjs?v=mystery-apart-1"></script>
+ <script defer src="/site/shared-header.js?v=bullseye-2"></script>
+ <script type="module" src="/site/discovery-hero.mjs?v=metal-2"></script>
  <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 </head>
-<body data-page="product" data-discovery-product="true">
+<body data-header-reserve data-page="product" data-discovery-product="true">
  <main>
   <nav class="discovery-product-trail" aria-label="Product navigation"><a href="/?nocover=1#photo-story" data-product-back><span aria-hidden="true">←</span> Back</a><a href="/?nocover=1#photo-story">Collection</a></nav>
   <section class="discovery-hero" id="photo-story" aria-label="Product preview">
@@ -34,7 +34,7 @@
     <div class="discovery-object">
      <div id="discovery-stage" tabindex="0" role="img" aria-label="Rotating 3D product. Drag to turn, or use the left and right arrow keys."><img id="discovery-fallback" src="/core-collection/posters/core-tee-black-front.webp" alt="A piece from the BreakThyRule collection" loading="lazy"></div>
      <span class="discovery-instruction" id="discovery-instruction">360° / DRAG TO TURN</span>
-     <span class="discovery-loading" id="discovery-loading" role="status">Finding your next piece…</span>
+     <span class="discovery-loading" id="discovery-loading" role="status">Loading…</span>
     </div>
     <div class="discovery-details" aria-busy="true">
      <div class="discovery-meta">
@@ -46,7 +46,7 @@
       <span id="discovery-number">01</span>
      </div>
      <h1 id="discovery-name">Random T-shirt</h1>
-     <p id="discovery-description">Garments, metal and accessories.</p>
+     <p id="discovery-description"></p>
      <div class="discovery-price-line"><strong id="discovery-price"></strong><span id="discovery-price-note"></span></div>
      <p class="discovery-variation" id="discovery-variation"></p>
      <a id="discovery-link" href="/lab?g=tee">Choose size and details <span aria-hidden="true">↗</span></a>
@@ -79,7 +79,7 @@
     </div>
     <div class="mystery-info">
      <div class="discovery-controls discovery-return"><a id="discovery-back-to-rotation" href="/random-shirt">Random shirt <span aria-hidden="true">↗</span></a></div>
-     <div class="mystery-options" role="group" aria-label="Choose a mystery package"><button type="button" data-package="one-tee" aria-pressed="true"><span class="package-name">One Tee</span><span class="package-price">$30</span></button><button type="button" data-package="outerwear" aria-pressed="false"><span class="package-name">Outerwear</span><span class="package-price">$40</span></button><button type="button" data-package="light-pack" aria-pressed="false"><span class="package-name">Light Pack</span><span class="package-price">$80</span></button><button type="button" data-package="heavy-pack" aria-pressed="false"><span class="package-name">Heavy Pack</span><span class="package-price">$120</span></button><button type="button" data-package="super-package" aria-pressed="false"><span class="package-name">Super Package</span><span class="package-price">$250</span></button></div>
+     <div class="mystery-options" role="group" aria-label="Choose a mystery package"><button type="button" data-package="one-tee" aria-pressed="true"><span class="package-name">One Tee</span><span class="package-price">$35</span></button><button type="button" data-package="outerwear" aria-pressed="false"><span class="package-name">Outerwear</span><span class="package-price">$45</span></button><button type="button" data-package="light-pack" aria-pressed="false"><span class="package-name">Light Pack</span><span class="package-price">$85</span></button><button type="button" data-package="heavy-pack" aria-pressed="false"><span class="package-name">Heavy Pack</span><span class="package-price">$120</span></button><button type="button" data-package="super-package" aria-pressed="false"><span class="package-name">Super Package</span><span class="package-price">$250</span></button></div>
      <div class="mystery-description" aria-live="polite"><p class="tiny-label" id="box-label">1 tee</p><h1 id="box-name">One Tee</h1><p id="box-copy">1 tee, chosen by us.</p><p class="box-detail" id="box-detail">Choose your size and fit in the Lab.</p></div>
      <a class="solid" id="box-cta" href="/lab?package=one-tee#packages">Choose One Tee <span aria-hidden="true">↗</span></a>
      <button class="spin-toggle" id="box-spin" type="button" aria-pressed="false">Pause rotation Ⅱ</button>

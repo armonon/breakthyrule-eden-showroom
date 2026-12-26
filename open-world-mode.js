@@ -26,7 +26,7 @@ function createLoader(){
   progress:()=>shown,get done(){return done;},
   finish(){if(done)return Promise.resolve();for(const p in have)have[p]=1;draw();done=true;
    return new Promise(r=>setTimeout(()=>{el.classList.add('out');el.classList.remove('in');setTimeout(()=>{el.hidden=true;r();},650);},250));},
-  fail(message){if(!el)return;done=true;el.classList.add('fw-failed');el.querySelector('.wl-kicker').textContent='SOMETHING BROKE';el.querySelector('.wl-title').textContent='The Free World could not open';sub.textContent=message;}};
+  fail(message){if(!el)return;done=true;el.classList.add('fw-failed');el.querySelector('.wl-kicker').textContent='SOMETHING BROKE';el.querySelector('.wl-title').textContent=(G.OpenWorldHunt?.NAME||'The Free World')+' could not open';sub.textContent=message;}};
 }
 
 /* ------------------------------------------------------------------- mode */
@@ -181,14 +181,16 @@ G.createFreeWorldMode=function(){
   const title=$('fw-title');
   title.querySelector('.wl-kicker').textContent='BREAK THY RULE · LAND '+seed;
   const asked=new URLSearchParams(location.search),city=!!G.createOpenWorldApple&&asked.get('dark')!=='0'&&asked.get('city')!=='0';title.querySelector('.fw-pitch').textContent=(city?'A dead, silent city and one torch. Eight pages: five lie in the streets, the Masons carry three. Nobody troubles you until you fire a gun or lay a hand on one of them. Past four pages, something else comes. ':'')+'Beyond the district the land never ends. Find the '+(TOTAL===14?'fourteen':TOTAL)+' palaces hidden in its far towns, and build or break anything on the way.';
-  title.querySelector('.fw-keys').innerHTML=(phone?[['Left thumb','walk · push far to run'],['Right thumb','look'],['JUMP · USE','the round buttons'],...(city?[['LIGHT','the torch'],['FIRE','draw, then shoot']]:[]),['Travel','in the palace card']]
-   :[['W A S D','move'],['Shift','sprint'],['Space','jump'],['C','crouch · slide'],['Mouse','look · click to use'],...(city?[['V','torch'],['X','draw · put away'],['F','take · open · break a door'],['1–9','guns in the city, tools outside']]:[['1–9','tools'],['F · G','rocket · charge']]),['T','travel']]).map(([k,v])=>`<li><kbd>${esc(k)}</kbd><span>${esc(v)}</span></li>`).join('');
+  title.querySelector('.fw-keys').innerHTML=(phone?[['Left thumb','walk · push far to run'],['Right thumb','look'],['JUMP · USE','the round buttons'],...(city?[['LIGHT','the torch'],['FIRE','strike, or shoot if you find a gun']]:[]),['Travel','in the palace card']]
+   :[['W A S D','move'],['Shift','sprint'],['Space','jump'],['C','crouch · slide'],['Mouse','look · click to use'],...(city?[['V','torch'],['X','raise or lower your hands'],['F','take · open · break a door'],['1–9','what you carry, tools outside']]:[['1–9','tools'],['F · G','rocket · charge']]),['T','travel']]).map(([k,v])=>`<li><kbd>${esc(k)}</kbd><span>${esc(v)}</span></li>`).join('');
+  const hunt=G.OpenWorldHunt||null;hunt?.title(title,phone);
   const go=$('fw-start');
   go.addEventListener('click',()=>begin(true));
   $('fw-newland').addEventListener('click',()=>{let n;do n=1+Math.floor(Math.random()*9998);while(n===seed);const q=new URLSearchParams(location.search);q.set('seed',n);location.search=q.toString();});
-  function showTitle(){const n=count();title.querySelector('.fw-progress').innerHTML=`<b>${n}</b> of ${TOTAL} palaces found <span>·</span> ${esc(rank(n))}`;
+  function showTitle(){const n=count();title.querySelector('.fw-progress').innerHTML=`<b>${n}</b> of ${TOTAL} palaces found <span>·</span> ${esc(rank(n))}`;if(hunt)title.querySelector('.fw-progress').textContent=hunt.progress();
    title.hidden=false;void title.offsetWidth;title.classList.add('in');phase='title';setTimeout(()=>go.focus({preventScroll:true}),60);}
-  function begin(fromClick){if(phase!=='title')return;title.classList.remove('in');setTimeout(()=>{title.hidden=true;},400);phase='play';card.hidden=false;if(fromClick)o.lock?.();}
+  function begin(fromClick){if(phase!=='title')return;if(document.body.classList.contains('fw-warming')){if(!title.classList.contains('waiting')){title.classList.add('waiting');go.textContent='Lighting the torch…';if(fromClick)o.lock?.();Promise.resolve(mode.warming).finally(()=>{title.classList.remove('waiting');go.textContent='START';begin(false);});}return;}
+   title.classList.remove('in');setTimeout(()=>{title.hidden=true;},400);phase='play';card.hidden=false;if(fromClick)o.lock?.();}
 
   survey(api.pos.x,api.pos.z);pick(api.pos.x,api.pos.z);drawCard();
   Object.assign(mode,{update,discover,opening,opened:()=>first,play(){phase='play';card.hidden=false;},razed:()=>side('razed'),raised:()=>side('raised'),toggleTravel,showTitle,begin,
@@ -207,6 +209,7 @@ G.createFreeWorldMode=function(){
  // Keys the mode owns. Returns true when it used the key (the game then ignores it).
  function key(e){
   if(phase==='loading')return true;
+  if(phase==='over'){if((e.code==='Enter'||e.code==='Space')&&!e.repeat&&e.target?.tagName!=='A'){e.preventDefault();G.OpenWorldHunt?.again();}return true;}
   if(phase==='title'){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();mode.begin(false);}return true;}
   if(phase==='travel'){if(e.code==='Escape'||e.code==='KeyT')mode.toggleTravel(false);return true;}
   if(e.code==='KeyT'&&!e.repeat&&api){mode.toggleTravel(true);return true;}

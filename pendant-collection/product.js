@@ -58,7 +58,7 @@ export async function renderPendantProduct(slug) {
 
   let item;
   try {
-    const response = await fetch('/pendant-collection/catalog.json?v=names-1');
+    const response = await fetch('/pendant-collection/catalog.json?v=hung-1');
     if (!response.ok) throw new Error('Catalog unavailable');
     const items = await response.json();
     if (!Array.isArray(items)) throw new Error('Invalid catalog');
@@ -96,8 +96,8 @@ export async function renderPendantProduct(slug) {
     stage.dataset.view = view;
     for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(name === view));
     const player = document.createElement('transparent-spin');
-    player.setAttribute('src', `${item.media}${item.slug}-${view}-packed.mp4`);
-    player.setAttribute('poster', `${item.media}${item.slug}-${view}-poster.webp`);
+    player.setAttribute('src', `${item.media}${item.slug}-${view === 'full' ? 'hung' : 'close'}-packed.mp4`);
+    player.setAttribute('poster', `${item.media}${item.slug}-${view === 'full' ? 'hung' : 'close'}-poster.webp`);
     player.setAttribute('width', view === 'full' ? '640' : '1220');
     player.setAttribute('height', '900');
     player.setAttribute('label', item.name + (view === 'full' ? ' necklace with chain' : ' pendant detail'));

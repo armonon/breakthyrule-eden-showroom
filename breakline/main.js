@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=69b3c5fe5983';
-import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=69b3c5fe5983';
-import { createFigure, gunMesh } from './fighters.js?v=69b3c5fe5983';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=69b3c5fe5983';
-import { createSim, findHolds } from './sim.js?v=69b3c5fe5983';
-import { installMovement, makeMover } from './sim-move.js?v=69b3c5fe5983';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=f62f81a2cbde';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=f62f81a2cbde';
+import { createFigure, gunMesh } from './fighters.js?v=f62f81a2cbde';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=f62f81a2cbde';
+import { createSim, findHolds } from './sim.js?v=f62f81a2cbde';
+import { installMovement, makeMover } from './sim-move.js?v=f62f81a2cbde';
 
-import { createHooks } from './hooks.js?v=69b3c5fe5983';
-import { install as installBodies } from './bodies.js?v=69b3c5fe5983';
-import { install as installViewGuns } from './viewguns.js?v=69b3c5fe5983';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=69b3c5fe5983';
-import { install as installThermal } from './thermal.js?v=69b3c5fe5983';
-import { install as installFeel } from './feel.js?v=69b3c5fe5983';
-import { install as installImpacts } from './impacts.js?v=69b3c5fe5983';
-import { install as installStyles } from './styles.js?v=69b3c5fe5983';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=69b3c5fe5983';
-import { install as installReverb } from './reverb.js?v=69b3c5fe5983';
-import { install as installFx } from './fx.js?v=69b3c5fe5983';
-import { install as installShake } from './shake-feel.js?v=69b3c5fe5983';
-import { install as installCues } from './cues.js?v=69b3c5fe5983';
-import { install as installReport } from './report.js?v=69b3c5fe5983';
-import { install as installCoach } from './coach.js?v=69b3c5fe5983';
-import { install as installOptions, applyPalette } from './options.js?v=69b3c5fe5983';
+import { createHooks } from './hooks.js?v=f62f81a2cbde';
+import { install as installBodies } from './bodies.js?v=f62f81a2cbde';
+import { install as installViewGuns } from './viewguns.js?v=f62f81a2cbde';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=f62f81a2cbde';
+import { install as installThermal } from './thermal.js?v=f62f81a2cbde';
+import { install as installFeel } from './feel.js?v=f62f81a2cbde';
+import { install as installImpacts } from './impacts.js?v=f62f81a2cbde';
+import { install as installStyles } from './styles.js?v=f62f81a2cbde';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=f62f81a2cbde';
+import { install as installReverb } from './reverb.js?v=f62f81a2cbde';
+import { install as installFx } from './fx.js?v=f62f81a2cbde';
+import { install as installShake } from './shake-feel.js?v=f62f81a2cbde';
+import { install as installCues } from './cues.js?v=f62f81a2cbde';
+import { install as installReport } from './report.js?v=f62f81a2cbde';
+import { install as installCoach } from './coach.js?v=f62f81a2cbde';
+import { install as installOptions, applyPalette } from './options.js?v=f62f81a2cbde';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -305,8 +305,10 @@ function prewarm() {
 const fragGeo = new THREE.SphereGeometry(.1, 12, 10), fragMat = new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 });
 const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd27a].map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .7 }));
 const canGeo = new THREE.CylinderGeometry(.09, .09, .28, 12), canMat = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: .4, metalness: .5, emissive: 0xdfe4ea, emissiveIntensity: .2 });
+const shieldGeo = new THREE.IcosahedronGeometry(.26, 1), shieldMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.9, 2.6), wireframe: true, transparent: true, opacity: .9, toneMapped: false }), shieldCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(.25, 1.1, 1.6), transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
 function makePickup(p) {
   const kind = p.kind, g = new THREE.Group();
+  if (kind === 'shield') { g.add(new THREE.Mesh(shieldGeo, shieldMat)); const c = new THREE.Mesh(shieldGeo, shieldCore); c.scale.setScalar(.8); g.add(c); } else
   if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
   else if (kind === 'smoke') g.add(new THREE.Mesh(canGeo, canMat));
   else { const m = ctx.pickupGun?.(THREE, kind) || ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
@@ -344,17 +346,21 @@ hooks.on('figure', (kind, f, a, b) => {
   else if (kind === 'revive') { f.fig.revive(); f.fig.root.visible = true; }
   else if (kind === 'hit') f.fig.hit(a, b);
   else if (kind === 'kill') { f.fig.kill(a, b); f.fig.root.visible = true; }
+  else if (kind === 'blast' && isMe(f) && b?.down > 0 && !(f.down > 0)) f.down = b.down;   // online: the server's word that you are floored
 });
 hooks.on('pickupAdd', p => makePickup(p));
 hooks.on('pickupGone', p => { if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
 hooks.on('pickups', () => { for (const p of game.pickups) if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
-hooks.on('pickup', (f, p) => { snd('loot-pickup', p.x, p.y + .5, p.z, .6); if (isMe(f)) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : WEAPONS[p.kind].name); });
+hooks.on('pickup', (f, p) => { snd('loot-pickup', p.x, p.y + .5, p.z, .6); if (isMe(f)) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : p.kind === 'shield' ? 'SHIELD ON' : WEAPONS[p.kind].name); if (p.kind === 'shield') snd('power-up', p.x, p.y + 1, p.z, .7); });
 hooks.on('snd', (key, x, y, z, g, pitch) => snd(key, x, y, z, g, pitch));
 hooks.on('hurt', (o, by, hadShield, popped) => {
   if (popped) { burst(o.x, o.y + 1.2, o.z, TEAM[o.team].color, 26, 4, .07, .5); if (isMe(o) || isMe(by)) crackle(.2); }
   if (isMe(o)) {
     P.lastHurt = performance.now(); P.shake = Math.max(P.shake, .25);
     if (by && by !== o) P.hurtDirs.push({ a: Math.atan2(by.x - o.x, by.z - o.z), t: 1, shield: hadShield });
+    // The head is knocked: tipped away from the side it came from, back from the front, and the knees give a little.
+    { const rel = by && by !== o ? Math.atan2(by.x - o.x, by.z - o.z) - P.look.yaw : 0, k = (hadShield ? .55 : 1) * (popped ? 1.5 : 1) * (settings.shake ?? 1);
+      P.hr = Math.max(-.11, Math.min(.11, (P.hr || 0) + Math.sin(rel) * .055 * k)); P.hp = Math.max(-.08, Math.min(.08, (P.hp || 0) + Math.cos(rel) * .03 * k)); P.dipV = (P.dipV || 0) - .28 * k; }
     if (popped) { tone(880, .12, 'square', .06); setTimeout(() => tone(660, .14, 'square', .06), 140); }
     else snd(hadShield ? 'electric-zap' : 'bullet-hit-flesh', undefined, 0, 0, .35);
   }
@@ -395,6 +401,8 @@ hooks.on('explode', (x, y, z, info) => {
   if (ctx.fx) ctx.fx.blast(x, y, z, info.radius * .7); else blast(x, y, z, info.radius * .7);   // fx.js draws blasts
   snd('explosion', x, y, z, 1.2);
   const me = game.me, md = Math.hypot(me.x - x, me.z - z); P.shake = Math.max(P.shake, Math.max(0, 1 - md / 18) * .9);
+  // The blast shoves the head away from it: a stumble at a distance, harder the closer it was.
+  { const k = Math.max(0, 1 - md / (info.radius * 1.6)) * (settings.shake ?? 1); if (k > 0 && me.alive) { const rel = Math.atan2(x - me.x, z - me.z) - P.look.yaw; P.hr = Math.max(-.2, Math.min(.2, (P.hr || 0) + Math.sin(rel) * .16 * k)); P.hp = Math.max(-.14, Math.min(.14, (P.hp || 0) + Math.cos(rel) * .1 * k)); P.dipV = (P.dipV || 0) - .5 * k; } }
 });
 hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
@@ -414,8 +422,8 @@ hooks.on('round', n => {
   if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
   const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
-  if (rules.ffa) banner('FREE FOR ALL', `FIRST TO ${rules.toWin} · NO SHIELDS · EVERYTHING BREAKS`, 2.6);
-  else banner(`ROUND ${n}`, (!rules.shield ? 'NO SHIELDS · EVERYTHING BREAKS' : rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
+  if (rules.ffa) banner('FREE FOR ALL', `FIRST TO ${rules.toWin} · EVERYTHING BREAKS · SHIELDS ARE ON THE MAP`, 2.6);
+  else banner(`ROUND ${n}`, (!rules.shield ? 'EVERYTHING BREAKS · SHIELDS ARE ON THE MAP' : 'ONE LIFE · HEALTH COMES BACK · A SHIELD IS ON THE MAP') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
@@ -526,9 +534,10 @@ function ffaScore(f) {
 }
 function drawHud(dt) {
   const f = game.me, w = f.weapons[f.slot];
-  const sh = rules.shield ? f.shield / rules.shield : 0, hp = f.health / rules.health;
+  const cap = rules.shield || rules.pickShield, sh = cap ? f.shield / cap : 0, hp = f.health / rules.health;
   put(hud.shield, 'transform', `scaleX(${sh.toFixed(3)})`); put(hud.health, 'transform', `scaleX(${hp.toFixed(3)})`);
-  const out = f.alive && f.shield <= 0 && rules.shield > 0; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
+  put(hud.shield.parentElement, 'opacity', sh > 0 ? '1' : '.22');
+  const out = false; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
   put(hud.health.parentElement, 'class', hp < .5 ? 'bar health low' : 'bar health');
   if (w) {
     const W = WEAPONS[w.kind];
@@ -573,10 +582,11 @@ function drawHud(dt) {
   // What E would do here.
   let prompt = '';
   if (f.alive && game.phase === 'live') {
-    const use = `<kbd>${ctx.feel.keyLabel('use')}</kbd>`;
+    // Realistic: E takes what is at your feet and leans anywhere else; dropping the flag stays on F, so a lean never loses it.
+    const by = ctx.feel.input, use = `<kbd>${by === 'pad' ? 'X' : by === 'touch' ? 'USE' : ctx.feel.keyLabel(rules.sim && f.flag ? 'melee' : 'use')}</kbd>`, near = gunAt(f);
     if (f.flag) prompt = `${use} DROP FLAG`;
-    else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = `${use} TAKE THE FLAG`;
-    else { const near = game.pickups.find(p => p.ready && WEAPONS[p.kind] && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
+    else if (flagAt(f)) prompt = `${use} TAKE THE FLAG`;
+    else if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`;
   }
   put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
   const board = P.keys.has('tab') && game.phase !== 'menu';
@@ -601,7 +611,10 @@ function frame(now) {
 // Adaptive resolution: holds the display's frame rate. The display's interval is learnt from the quickest steady
 // frames; when frames run 12% over it for 1.5 s the picture drops a step (never below 1 pixel per CSS pixel, or 0.8
 // on a plain screen), and it climbs back after 6 s of headroom. Changes are at least 3 s apart.
-const Q = { base: Math.min(devicePixelRatio, 1.75), ratio: Math.min(devicePixelRatio, 1.75), refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
+// Phones start near where they would settle and do not climb back in play: every change of size stops the picture for a
+// moment while the graphics chip catches up.
+const handheld = matchMedia('(pointer: coarse)').matches, topRatio = Math.min(devicePixelRatio, handheld ? 1.25 : 1.75);
+const Q = { base: topRatio, ratio: topRatio, refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
 Q.floor = Math.min(Q.base, Math.max(.8, devicePixelRatio >= 2 ? 1 : .8));
 const adaptOff = new URLSearchParams(location.search).get('adapt') === '0';   // ?adapt=0 holds the resolution and the post chain as they are (measuring)
 function adapt(now, gap) {
@@ -616,7 +629,7 @@ function adapt(now, gap) {
   // resolution's floor it gives up its sharpen and a bloom level; they come back last.
   const post = ctx.post, floor = Q.ratio <= Q.floor;
   if (avg > Q.refresh * 1.12 && (!floor || post?.shed(1, true))) { if (floor) { Q.good = Q.bad = 0; Q.at = now; perfLog.spikes.push({ shed: post.shedLevel() }); } else if (++Q.bad >= 2) { Q.good = Q.bad = 0; Q.at = now; if (post?.shed(1)) perfLog.spikes.push({ shed: post.shedLevel() }); else { Q.ratio = Math.max(Q.floor, Q.ratio * .85); resize(); perfLog.spikes.push({ resize: Q.ratio }); } } }
-  else if (avg < Q.refresh * 1.03 && (Q.ratio < Q.base || post?.shedLevel())) { Q.bad = 0; if (++Q.good >= 4) { Q.good = 0; Q.at = now; if (Q.ratio < Q.base) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); resize(); } else post.shed(-1); } }
+  else if (!handheld && avg < Q.refresh * 1.03 && (Q.ratio < Q.base || post?.shedLevel())) { Q.bad = 0; if (++Q.good >= 4) { Q.good = 0; Q.at = now; if (Q.ratio < Q.base) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); resize(); } else post.shed(-1); } }
   else Q.good = Q.bad = 0;
 }
 function frameBody(now) {
@@ -636,7 +649,7 @@ function frameBody(now) {
     f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
     f.fig.hidden = !!sees && f !== game.me && f.alive && !sees(f, f.x, f.y, f.z, camera, dt);
-    if (f === game.me) { f.ownLegs = !!ctx.ownLegs?.() && f.alive && !f.launch && !game.freeCam; if (f.ownLegs) { f.fig.root.position.x -= Math.sin(f.yaw) * .4; f.fig.root.position.z -= Math.cos(f.yaw) * .4; } }
+    if (f === game.me) { f.ownLegs = (!!ctx.ownLegs?.() || (!!f.slide && rules.sim)) && f.alive && !f.launch && !game.freeCam; if (f.ownLegs) { f.fig.root.position.x -= Math.sin(f.yaw) * .4; f.fig.root.position.z -= Math.cos(f.yaw) * .4; } }
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
     if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.air ? 1 : 0, strafe: side });
     else f.fig.update(dt);
@@ -689,8 +702,30 @@ function placeCamera(dt, now, alpha = 1) {
       P.roll = (P.roll || 0) + (Math.max(-1, Math.min(1, side)) * .011 * (P.aim ? .25 : 1) - (P.roll || 0)) * Math.min(1, dt * 7);
       ey += P.dip;
     }
+    // A vault or a climb moves the head as the body goes: down to the hands and over, tipped towards the hand that is planted.
+    // The gun is down for all of it, so no shot is moved by this.
+    { let ap = 0, ar = 0, ad = 0;
+      if (real && f.mk && !STILL) {
+        const k = f.mp || 0, s = Math.sin(k * Math.PI), how = f.mv || 1;
+        if (f.mk === 1) { ap = how === 3 ? -.36 * s : how === 2 ? -.12 * s : -.24 * Math.sin(Math.min(1, k * 1.5) * Math.PI); ar = how === 3 ? 0 : (how === 2 ? .2 : .08) * s; ad = (how === 1 ? -.3 : -.55) * s; }
+        else { const over = Math.max(0, (k - .5) / .5); ap = .2 * Math.sin(Math.min(1, k / .35) * Math.PI / 2) * (1 - Math.min(1, over * 2.5)) - .34 * Math.sin(over * Math.PI); ar = Math.sin(k * 15) * .035 * (1 - over); ad = -.22 * Math.sin(over * Math.PI); }
+      }
+      const e = Math.min(1, dt * 13); P.ap = (P.ap || 0) + (ap - (P.ap || 0)) * e; P.ar = (P.ar || 0) + (ar - (P.ar || 0)) * e; P.ad = (P.ad || 0) + (ad - (P.ad || 0)) * e;
+      // The push of a jump: the knees give before the feet leave.
+      if (real && !STILL && f.air && !P.airWas && !f.mk && (f.vy || 0) > 2) P.dipV = (P.dipV || 0) - .5;
+      P.airWas = !!f.air; }
+    ey += P.ad || 0;
+    // Floored by a blast: the head goes down to the floor and over, and comes back up as you get to your feet.
+    { const want = real && f.alive && f.down > 0 ? Math.min(1, f.down / .5) : 0; P.dn = (P.dn || 0) + (want - (P.dn || 0)) * Math.min(1, dt * (want > (P.dn || 0) ? 14 : 6)); ey -= .8 * P.dn; }
+    // A slide: lower still, the head tipped over the hip on the floor, shaking with it.
+    { P.sl = (P.sl || 0) + ((real && f.slide && f.alive ? 1 : 0) - (P.sl || 0)) * Math.min(1, dt * 10); ey -= .13 * P.sl; }
     camera.position.set(ex, ey, ez);
-    camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
+    // Knocked by a hit (springs back), and hurt: under half health the view sways and heaves with the breath.
+    { P.hr = (P.hr || 0) * Math.exp(-dt * 7); P.hp = (P.hp || 0) * Math.exp(-dt * 8);
+      const hw = real && f.alive && !STILL ? Math.max(0, Math.min(1, (.5 - f.health / rules.health) / .4)) * (settings.shake ?? 1) : 0; P.wound = (P.wound || 0) + (hw - (P.wound || 0)) * Math.min(1, dt * 3);
+      const tt = performance.now() / 1000; P.wr = Math.sin(tt * 1.25) * .012 * P.wound; P.wp = Math.sin(tt * 4.6) * .006 * P.wound; }
+    { const p2 = p + (P.ap || 0) + (P.hp || 0) + (P.wp || 0); camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p2), ey + Math.sin(p2), ez + Math.cos(y + jx) * Math.cos(p2)); }
+    if (P.ar || P.hr || P.wr || P.sl) camera.rotateZ((P.ar || 0) + (P.hr || 0) + (P.wr || 0) + (P.dn || 0) * .5 + (P.sl || 0) * (.055 + Math.sin(performance.now() / 23) * .004) * (settings.shake ?? 1));
     if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);
     if (real && f.lean) camera.rotateZ(-f.lean * SIM.lean.roll);   // leaning round a corner tips the head with the body   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
@@ -715,14 +750,20 @@ function placeCamera(dt, now, alpha = 1) {
     fov = settings.fov;
   }
   if (f.alive) put(hud.spec, 'opacity', '0');
+  // Momentum is felt: the view opens a little as it builds (not down the sights).
+  if (f.alive && rules.sim) { P.moS = (P.moS || 0) + ((f.mo || 0) - (P.moS || 0)) * Math.min(1, dt * 4); fov += (5 * P.moS + 4 * (P.sl || 0)) * (1 - (f.ads || 0)); }
   if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
-function resize() { renderer.setPixelRatio(Q.ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
+let sizedW = 0, sizedH = 0;   // setPixelRatio already resizes the canvas: do it once, not twice
+function resize() { if (renderer.getPixelRatio() !== Q.ratio) renderer.setPixelRatio(Q.ratio); if (sizedW !== innerWidth || sizedH !== innerHeight) { sizedW = innerWidth; sizedH = innerHeight; renderer.setSize(innerWidth, innerHeight, false); } camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- input
 const canvas = $('view');
+// What is within reach: the nearest gun on the ground (sim.js takes the same one), and the flag when nobody has it.
+function gunAt(f) { let best = null, d = 1.6; for (const p of game.pickups) { if (!p.ready || !WEAPONS[p.kind] || Math.abs(p.y - f.y) >= 1.4) continue; const r = Math.hypot(p.x - f.x, p.z - f.z); if (r < d) { d = r; best = p; } } return best; }
+function flagAt(f) { const F = game.flag; return F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6; }
 const keyName = e => e.key === ' ' ? ' ' : e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
 addEventListener('keydown', e => {
   if (game.phase === 'menu' || game.phase === 'over') return;
@@ -732,14 +773,15 @@ addEventListener('keydown', e => {
   if (k === 'control') { if (!P.keys.has('c')) P.edges |= 2; P.keys.add('c'); return; }
   if (e.repeat) return;
   if (k === ' ') P.edges |= 1; if (k === 'c') P.edges |= 2;
-  const real = rules.sim;   // realistic: Q and E lean, F is use, V is melee, Z walks
+  const real = rules.sim;   // realistic: Q and E lean, F is use, V is melee, Z walks; E is use too with something at your feet
+  if (real && k === 'e' && game.me?.alive && !game.me.flag && (flagAt(game.me) || gunAt(game.me))) { P.interactHeld = 1; return; }
   if (k === 'q' && !real) P.thrustPressed = true; if (real ? k === 'v' : k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
   if (k === (real ? 'f' : 'e')) P.interactHeld = 1;
   if ((k === '1' || k === '2' || k === 'y') && !game.me.flag) swap(k === '1' ? 0 : k === '2' ? 1 : 1 - game.me.slot);
   if (k === 'shift' && P.keys.has('shift')) return;
   P.keys.add(k);
 });
-addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === (rules.sim ? 'f' : 'e')) P.interactHeld = 0; });
+addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e' || (rules.sim && k === 'f')) P.interactHeld = 0; });
 function swap(i) { const f = game.me; if (!f?.alive) return; if (net?.active) { P.swapWant = i; return; } sim.swap(f, i); }   // online, the server swaps (the key goes in the next input)
 // The wheel swaps guns. A trackpad pinch arrives as a wheel event with ctrlKey set (Chrome, Firefox, Edge) or as gesture
 // events (Safari): pinch out aims down the sights, pinch in lets go, and the page itself never zooms while the game is up.
@@ -830,7 +872,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=69b3c5fe5983').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=f62f81a2cbde').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -845,7 +887,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=69b3c5fe5983'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=f62f81a2cbde'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

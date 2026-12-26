@@ -90,7 +90,7 @@ html:has(#about-paper){min-height:100%;background:#d8d8d8}
 @media(max-width:760px){#about-paper .garment-print .print-swap{aspect-ratio:1}#about-paper .graphic-print .print-swap{height:auto;aspect-ratio:1;max-height:150px}#about-paper #print-hint{display:none}}
 @media print{#about-paper .print-swap canvas{display:none!important}#about-paper .print-swap>img{opacity:1!important}#about-paper .garment-print .print-swap{aspect-ratio:3/4}#about-paper .graphic-print .print-swap{height:15cqw}}
 /* The title in BTR Ballet, as on the Products page's about section (owner's choice). */
-@font-face{font-family:'BTR Ballet';src:url('/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'BTR Ballet';src:url('/site/netlify-snippets/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
 #about-paper .paper-heading h1{font:400 clamp(38px,7.4cqw,70px)/1.3 'BTR Ballet','Cormorant Garamond',Georgia,cursive;letter-spacing:0;text-transform:none;margin:.1em 0 .2em;padding:.12em 0 .1em .4em;overflow:visible}
 @media(max-width:760px){#about-paper .paper-heading h1{font-size:44px}}
 /* Printed light on black paper, as on the Products page's about section (owner's choice: the two match). */

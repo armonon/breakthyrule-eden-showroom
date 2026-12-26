@@ -165,7 +165,7 @@ for(const b of document.querySelectorAll('#pads button')){const kind=b.dataset.p
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}
 const film=FILM?window.createBtrFilm(T,renderer,{mobile:phone,settings:{dof:0,exposure:1.16,aoRadius:.8,aoStrength:1.5,aoFar:90,bloom:.05,glow:.35,glowAt:1.4,vignette:.2,saturation:1.2,contrast:1.05}}):null;
 const LADDER=[[1,1,1],[1,0,1],[.85,0,1],[.72,0,1],[.72,0,.5],[.6,0,.5]];
-const pace=film&&window.createBtrPace?window.createBtrPace({levels:LADDER.length,apply(i){const [r,ao,sh]=LADDER[i];renderer.setPixelRatio(Math.max(.6,RATIO*r));renderer.setSize(innerWidth,innerHeight);film.set({ao:ao&&!phone?1:0,levels:i>3?3:5});
+const pace=film&&window.createBtrPace?window.createBtrPace({levels:LADDER.length,remember:phone?'btr-pace-fort':null,apply(i){const [r,ao,sh]=LADDER[i];if(renderer.getPixelRatio()!==Math.max(.6,RATIO*r))renderer.setPixelRatio(Math.max(.6,RATIO*r));film.set({ao:ao&&!phone?1:0,levels:i>3?3:5});
  if(SHADOWS){const m=2048*sh;if(sun.shadow.mapSize.x!==m){sun.shadow.mapSize.set(m,m);sun.shadow.map?.dispose();sun.shadow.map=null;}}}}):null;
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();fx.resize(innerHeight,camera.fov);}
 addEventListener('resize',resize);resize();

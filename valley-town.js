@@ -51,6 +51,41 @@
    gables(m,w,d,h+.25,t===3?2.2:1.7,'wood','#b58d62');roof(m,w,d,h+.25,t===3?2.2:1.7,{colour:'#c8a868'});chimney(m,w*.22,-d/2+.55,h+.6,h+(t===3?3.7:2.9),true);if(t===3)chimney(m,-w*.28,-d/2+.6,h+.6,h+3.3,true);
    anvil(-.2,.5);if(t===3)anvil(-1.5,.2);m.box(1.7,.12,.6,'wood',PALE,{at:[-w*.25,1,-d/2+.5]});for(let i=0;i<4;i++)m.box(.06,.62,.1,'stone','#8a8a94',{at:[-w*.25-.6+i*.4,1.7,-d/2+.2]});barrel(m,w/2-.2,d/2+.5);m.box(.1,.1,1,'wood',DARK,{at:[-w/2+.5,h+.1,d/2+.4]});m.add(new T.PlaneGeometry(.6,.8,2,4),'cloth','#a5462c',{at:[-w/2+.5,h-.35,d/2+.8],own:[1,1]});return m;};
 
+  // the armory: the same three steps as the other trades, but hung about with shields, spears and red cloth
+  S.armory=t=>{const m=new Model(),RED='#a5462c',GOLD='#c9a24a',IRON='#7c7c86',SLATE='#8a4a34';
+   const spear=(x,z,y=0,h=2.3,lean=0)=>{m.cyl(.035,.04,h,5,'wood',PALE,{at:[x,y+h/2,z],turn:[lean,0,0]});m.add(new T.ConeGeometry(.09,.36,4),'stone','#c4c4cc',{at:[x,y+h*Math.cos(lean)+.14,z+h/2*Math.sin(lean)]});};
+   const rack=(x,z,n)=>{const w=n*.3+.2;for(const s of [-1,1])m.box(.1,1.25,.1,'wood',DARK,{at:[x+s*w/2,.62,z]});for(const y of [.55,1.15])m.box(w+.15,.09,.09,'wood',OAK,{at:[x,y,z]});for(let i=0;i<n;i++)spear(x-w/2+.25+i*.3,z+.12,0,2.25,-.09);};
+   const shield=(x,y,z,c,yaw=0,r=.36)=>{const s=Math.sin(yaw),k=Math.cos(yaw);m.add(new T.CylinderGeometry(r,r,.09,14),'wood',c,{at:[x,y,z],turn:[PI/2,0,-yaw]});m.add(new T.TorusGeometry(r,.045,5,16),'stone',IRON,{at:[x+s*.05,y,z+k*.05],turn:[0,yaw,0]});m.add(new T.SphereGeometry(r*.28,8,6),'stone',GOLD,{at:[x+s*.07,y,z+k*.07]});};
+   const banner=(x,z,h,c)=>{m.cyl(.055,.07,h,6,'wood',DARK,{at:[x,h/2,z]});m.box(.8,.07,.07,'wood',DARK,{at:[x+.34,h-.1,z]});m.add(new T.PlaneGeometry(.64,1.35,2,6),'cloth',c,{at:[x+.38,h-.82,z],own:[1,1]});m.add(new T.ConeGeometry(.09,.28,4),'stone',GOLD,{at:[x,h+.12,z]});};
+   const dummy=(x,z)=>{m.cyl(.07,.09,1.7,6,'wood',OAK,{at:[x,.85,z]});m.box(1,.09,.09,'wood',OAK,{at:[x,1.3,z]});m.add(new T.CylinderGeometry(.22,.29,.72,8,3),'thatch',STRAW,{at:[x,1.08,z],own:[2,1],wobble:.1});m.add(new T.SphereGeometry(.21,8,6),'plaster','#cdb183',{at:[x,1.73,z],wobble:.05});m.add(new T.CylinderGeometry(.13,.13,.04,12),'wood',RED,{at:[x,1.15,z+.29],turn:[PI/2,0,0]});};
+   const keg=(x,y,z)=>{m.lathe([[0,y],[.23,y],[.3,y+.3],[.23,y+.6],[0,y+.6]],10,'wood','#7a5636',{at:[x,0,z],own:[3,1]});for(const k of [.14,.46])m.add(new T.TorusGeometry(.28,.028,4,12),'stone','#2e2c30',{at:[x,y+k,z],turn:[PI/2,0,0]});};
+   if(t===1){const w=4.4,d=2.2,h=2.15,z=-.7;for(const x of [-1,0,1])for(const q of [-1,1])m.cyl(.09,.11,h+(q>0?.55:0),6,'wood',OAK,{at:[x*w/2,(h+(q>0?.55:0))/2,z+q*d/2]});
+    for(let i=0;i<5;i++)m.box(w,.34,.1,'wood',i%2?PALE:'#b58d62',{at:[0,.3+i*.4,z-d/2]});m.box(w+.3,.14,.14,'wood',DARK,{at:[0,h+.52,z+d/2]});
+    for(let i=0;i<7;i++)m.box((w+.7)/7-.04,.1,d+.5,'wood',i%2?'#b07a55':'#c08a62',{at:[-(w+.7)/2+(i+.5)*(w+.7)/7,h+.34,z-.15],turn:[-.24,0,0]});
+    for(let i=0;i<4;i++)shield(-1.5+i,1.45,z-d/2+.13,i%2?GOLD:RED,0,.4);
+    rack(-1.35,1.05,5);dummy(1.35,1.3);m.box(1.3,.5,.55,'wood',DARK,{at:[1.2,.25,-.7]});banner(-2.55,.9,3.5,RED);for(const i of [-1,0,1])shield(i*1.25,h+.42,z+d/2+.12,i?RED:GOLD,0,.33);return m;}
+   if(t===2){const w=4.6,d=2.9,h=2.35,z=-.45,f=z+d/2;m.box(w+.3,.7,d+.3,'wall','#c9c0b0',{at:[0,-.1,z]});
+    m.box(w,1.25,.3,'wall',ROCK,{at:[0,.8,z-d/2+.15]});for(const s of [-1,1]){m.box(.3,1.25,d,'wall',ROCK,{at:[s*(w/2-.15),.8,z]});m.box(1.35,1.25,.3,'wall',ROCK,{at:[s*(w/2-.68),.8,f-.15]});}
+    m.box(w-.1,h-1.2,d-.1,'wood','#a97f55',{at:[0,1.4+(h-1.2)/2,z]});posts(m,w,d,h,.12,.2,DARK);for(const q of [-1,1])m.box(w+.2,.16,.14,'wood',DARK,{at:[0,.2+h,z+q*(d/2+.02)]});
+    m.box(1.3,1.75,.12,'wood','#2a1c12',{at:[0,1.05,f]});for(const s of [-1,1])m.box(.16,1.9,.18,'wood',DARK,{at:[s*.74,1.1,f+.02]});m.box(1.7,.18,.2,'wood',DARK,{at:[0,2.02,f+.02]});
+    for(const s of [-1,1]){m.add(tri(d,1.6,.12),'wood','#8e6846',{at:[s*w/2-.06,.2+h,z],turn:[0,PI/2,0]});}
+    const run=d/2+.5,up=1.6*run/(d/2),len=Math.hypot(run,up),ang=Math.atan2(up,run);for(const s of [-1,1])m.add(new T.BoxGeometry(w+.8,.2,len,8,1,6),'wood',SLATE,{at:[0,.2+h+1.6-up/2+.05,z+s*run/2],turn:[s*ang,0,0],wobble:.04});m.box(w+1,.2,.24,'wood',DARK,{at:[0,h+1.9,z]});
+    for(const s of [-1,1]){shield(s*1.55,1.95,f+.08,s<0?RED:GOLD);shield(s*(w/2+.06),1.75,z,s<0?GOLD:RED,s*PI/2);}
+    rack(-1.55,1.65,4);rack(1.45,1.65,3);banner(-2.75,1.2,4.2,RED);dummy(2.75,.9);barrel(m,-2.45,-.3);return m;}
+   const w=4.9,d=3.4,h=2.7,x=-.55,z=-.4,f=z+d/2;m.box(w+.4,.8,d+.4,'wall','#c9c0b0',{at:[x,-.1,z]});
+   m.box(w,h,.4,'wall',ROCK,{at:[x,.25+h/2,z-d/2+.2]});for(const s of [-1,1]){m.box(.4,h,d-.4,'wall',ROCK,{at:[x+s*(w/2-.2),.25+h/2,z]});m.box(w/2-.75,h,.4,'wall',ROCK,{at:[x+s*(w/4+.375),.25+h/2,f-.2]});}
+   for(const a of [-1,1])for(const b of [-1,1])m.lathe([[.52,-.3],[.4,1],[.33,h+.3],[0,h+.3]],8,'wall','#c4bbaa',{at:[x+a*w/2,0,z+b*d/2],own:[3,2]});
+   m.box(1.5,.5,.5,'wall','#c4bbaa',{at:[x,h-.1,f-.2]});m.box(1.5,h-.35,.1,'stone','#6a2c12',{at:[x,.25+(h-.35)/2,f-.55],glow:.8});for(let i=-2;i<=2;i++)m.box(.07,h-.45,.07,'stone','#2e2c30',{at:[x+i*.27,.2+(h-.45)/2,f-.08]});
+   m.box(w+.25,.28,d+.25,'wall','#c4bbaa',{at:[x,h+.35,z]});m.box(w-.5,.12,d-.5,'wood','#5c4028',{at:[x,h+.52,z]});
+   for(let i=0;i<6;i++)for(const q of [-1,1])m.box(.46,.55,.3,'wall',ROCK,{at:[x-w/2+.35+i*(w-.7)/5,h+.75,z+q*(d/2-.05)]});for(let i=1;i<4;i++)for(const s of [-1,1])m.box(.3,.55,.46,'wall',ROCK,{at:[x+s*(w/2-.05),h+.75,z-d/2+i*d/4]});
+   chimney(m,x-1.3,z-.8,h+.4,h+1.9,true);m.add(new T.ConeGeometry(1.15,1.1,4),'wood',SLATE,{at:[x+.6,h+1.15,z-.35],turn:[0,PI/4,0]});
+   for(const s of [-1,1]){m.add(new T.PlaneGeometry(.7,1.75,2,6),'cloth',s<0?RED:GOLD,{at:[x+s*1.2,1.95,f+.12],own:[1,1]});m.box(.85,.08,.1,'wood',DARK,{at:[x+s*1.2,2.86,f+.1]});shield(x+s*1.95,1.55,f+.06,s<0?GOLD:RED);}
+   shield(x,h+.42,f+.18,RED,0,.42);shield(x-w/2-.06,1.6,z,RED,-PI/2);
+   // powder under a lean-to, well away from the forge
+   const lx=x+w/2+.85;for(const q of [-1,1])m.cyl(.09,.11,1.9,6,'wood',OAK,{at:[lx+.6,.95,z+q*1.3]});m.box(1.7,.12,3,'wood',SLATE,{at:[lx-.05,2.08,z],turn:[0,0,-.24]});
+   for(const k of [-.9,-.3,.3,.9])keg(lx-.15,0,z+k);for(const k of [-.6,0,.6])keg(lx-.15,.6,z+k);keg(lx+.36,0,z+1.05);
+   rack(x-1.55,f+.95,4);banner(x+w/2+.2,f+.75,4.6,RED);return m;};
+
   S.tower=t=>{const m=new Model();
    if(t===3){m.lathe([[2.05,-.6],[2,.5],[1.75,.7],[1.6,5.6],[1.95,6.2],[1.95,6.45]],22,'wall',ROCK,{own:[6,3.4]});m.lathe([[1.95,6.45],[0,6.46]],18,'wood',OAK);for(let i=0;i<9;i++){const a=i/9*6.283;m.box(.62,.7,.28,'wall','#c9c0b0',{at:[Math.sin(a)*1.82,6.8,Math.cos(a)*1.82],turn:[0,a,0]});}door(m,1.78,.8,1.5,.35);for(const [a,y] of [[.9,2.6],[-1,3.6],[2.6,3],[0,4.5]])m.box(.2,.7,.12,'plaster','#4a3018',{at:[Math.sin(a)*1.66,y,Math.cos(a)*1.66],turn:[0,a,0],glow:.9});
     m.lathe([[.1,6.46],[.12,7.1],[.42,7.4],[.46,7.55],[0,7.45]],10,'stone','#6a5a50');m.add(new T.IcosahedronGeometry(.32,0),'stone','#7a3a1a',{at:[0,7.6,0],glow:1});for(const s of [-1,1])m.add(new T.PlaneGeometry(.6,1.5,2,6),'cloth',s<0?'#c9a24a':'#a5462c',{at:[s*.8,5.4,1.72],own:[1,1]});return m;}

@@ -1,0 +1,10 @@
+// Products the owner asked to have on sale without first opening them by hand in the studio (the masks and the FW27 polo, December 2026).
+// Until the studio saves a record of its own for one of these, it counts as open and made to order without a limit,
+// like the rest of the shop. A saved record always wins, so the studio can still close one or give it a limit.
+export const OPENED = ['studio:lion-mask', 'studio:jesus-rules-america-mask', 'studio:mask-pair', 'canvas:polo', 'cut-sew:polo'];
+export function withOpened(capacity) {
+  const record = capacity || { slots: {} };
+  record.slots ||= {};
+  for (const slot of OPENED) record.slots[slot] ||= { limit: null, used: 0, reserved: 0, leadTimeDays: null, open: true, unlimited: true };
+  return record;
+}

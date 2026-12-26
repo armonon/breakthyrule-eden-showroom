@@ -1,0 +1,290 @@
+{
+ "about": "What to make, a sentence a move. `takes` is how many tries of each; pick.py keeps the best. Kinds (groups) are what cowninja/moves.js asks for.",
+ "groups": {
+  "jab": {
+   "seconds": 1.4,
+   "takes": 2,
+   "strike": "hand",
+   "lines": [
+    "A boxer in a fighting stance quickly throws a straight left jab at head height.",
+    "A person in a fighting stance snaps out a fast left jab to the face and pulls the hand back.",
+    "A martial artist steps forward and throws a quick lead hand punch.",
+    "A boxer throws a low left jab to the stomach, bending the knees.",
+    "A person throws a fast left palm strike to the face.",
+    "A kung fu fighter throws a fast left backfist.",
+    "A fighter leans in and throws a stiff left jab.",
+    "A ninja in a low stance strikes forward with the left fist.",
+    "A person flicks a quick left punch while turning the shoulder.",
+    "A fighter slaps an arm aside and punches with the left hand."
+   ]
+  },
+  "cross": {
+   "seconds": 1.5,
+   "takes": 2,
+   "strike": "hand",
+   "lines": [
+    "A boxer in a fighting stance throws a hard right cross punch and returns to guard.",
+    "A karate fighter throws a straight right reverse punch with hip rotation.",
+    "A person steps in and throws a strong right punch to the face.",
+    "A boxer throws a right hand punch to the body, bending low.",
+    "A person throws a right palm strike to the chin.",
+    "A fighter throws an overhand right punch.",
+    "A martial artist strikes forward with the right elbow.",
+    "A ninja in a low stance thrusts the right fist forward.",
+    "A boxer throws a fast right hook to the body.",
+    "A fighter throws a right backfist to the face."
+   ]
+  },
+  "heavy": {
+   "seconds": 1.8,
+   "takes": 2,
+   "strike": "any",
+   "lines": [
+    "A boxer throws a powerful left hook with the whole body.",
+    "A boxer throws a powerful right hook with the whole body.",
+    "A boxer bends the knees and throws a huge right uppercut.",
+    "A boxer throws a rising left uppercut.",
+    "A martial artist performs a high roundhouse kick with the right leg.",
+    "A martial artist performs a low roundhouse kick to the leg.",
+    "A person performs a strong front kick to the chest with the right leg.",
+    "A karate fighter performs a side kick with the right leg.",
+    "A martial artist performs a spinning back kick.",
+    "A martial artist performs a spinning hook kick at head height.",
+    "A taekwondo fighter performs an axe kick, raising the leg high and bringing it down.",
+    "A muay thai fighter grabs and drives a right knee strike forward.",
+    "A muay thai fighter jumps and strikes with a flying knee.",
+    "A fighter performs a spinning back fist.",
+    "A fighter spins and strikes with a spinning elbow.",
+    "A fighter leaps forward and throws a superman punch.",
+    "A person swings both fists together down like a hammer.",
+    "A person strikes forward with both palms at once, pushing hard.",
+    "A person lunges and headbutts the opponent.",
+    "A martial artist jumps and performs a flying side kick.",
+    "A martial artist performs a jumping spinning kick.",
+    "A martial artist crouches and performs a sweeping kick low to the ground.",
+    "A capoeira fighter performs a spinning kick with a hand on the floor.",
+    "A person stomps forward and swings a wide right haymaker punch.",
+    "A boxer throws a fast left hook followed by a right uppercut.",
+    "A kung fu fighter performs a leaping front kick."
+   ]
+  },
+  "tackle": {
+   "seconds": 1.8,
+   "takes": 3,
+   "strike": "run",
+   "lines": [
+    "A person sprints forward and dives into a football tackle, arms wrapping around the opponent.",
+    "A football player runs and launches forward into a tackle, then rolls over the shoulder and stands up.",
+    "A person runs and dives forward with both arms stretched out, tackling someone to the ground.",
+    "A person dives forward with both arms reaching out and lands on the stomach.",
+    "A wrestler drops low and shoots forward to grab the opponent around the legs.",
+    "A person leaps forward headfirst with both arms stretched out.",
+    "A person jumps and kicks forward with both feet in the air, then falls on the back.",
+    "A martial artist jumps forward and strikes with the right knee in the air.",
+    "A baseball player slides feet first on the ground.",
+    "A person lunges low, grabs someone around the waist and throws them down.",
+    "A person runs forward and throws a flying clothesline with the right arm.",
+    "A person runs and dives forward into a shoulder roll and gets up running."
+   ]
+  },
+  "shoulder": {
+   "seconds": 1.5,
+   "takes": 2,
+   "strike": "any",
+   "lines": [
+    "A person rams the right shoulder forward, throwing the whole body into it.",
+    "A person lunges and slams the left shoulder into something in front.",
+    "A person steps forward and shoves hard with both hands.",
+    "A martial artist thrusts both palms forward with a big step.",
+    "A person lunges forward and swings the right elbow across."
+   ]
+  },
+  "hurtLight": {
+   "seconds": 1.2,
+   "takes": 1,
+   "lines": [
+    "A person is punched in the face and the head snaps back.",
+    "A person is punched in the stomach and bends forward.",
+    "A person is hit on the left side of the face and turns away.",
+    "A person is hit on the right side of the face and turns away.",
+    "A person flinches from a punch and raises the arms.",
+    "A person is hit in the chest and takes a small step back.",
+    "A person is hit in the shoulder and twists around.",
+    "A person is hit in the ribs and leans to the side.",
+    "A person is slapped and holds the cheek.",
+    "A person is hit in the leg and dips on one knee briefly.",
+    "A person is jabbed in the nose and shakes the head.",
+    "A person is hit and stumbles one step sideways."
+   ]
+  },
+  "hurtHeavy": {
+   "seconds": 1.6,
+   "takes": 1,
+   "lines": [
+    "A person is hit hard in the face and staggers backwards.",
+    "A person is kicked in the stomach, doubles over and stumbles back.",
+    "A person is hit with an uppercut and reels backwards with arms flailing.",
+    "A person is hit hard and spins around, nearly falling.",
+    "A person is kicked in the chest and stumbles backwards several steps.",
+    "A person is hit in the jaw and sways dizzily.",
+    "A person is kneed in the stomach and bends over in pain.",
+    "A person is hit hard on the side of the head and staggers sideways.",
+    "A person is shoved hard and stumbles backwards.",
+    "A person is hit in the leg, limps and almost falls.",
+    "A person holds the stomach in pain after being hit.",
+    "A person is hit in the head and holds the head with both hands."
+   ]
+  },
+  "dodge": {
+   "seconds": 2.2,
+   "takes": 2,
+   "lines": [
+    "A person does a quick forward shoulder roll and stands up.",
+    "A person dives forward into a roll.",
+    "A person sidesteps quickly to the left, leaning the upper body away.",
+    "A person does a fast combat roll and rises into a crouch.",
+    "A ninja does a forward somersault on the ground and lands crouched.",
+    "A person leaps forward into a dive roll.",
+    "A gymnast performs a cartwheel.",
+    "A boxer ducks low under a punch and comes back up."
+   ]
+  },
+  "stop": {
+   "seconds": 1.2,
+   "takes": 2,
+   "lines": [
+    "A person running fast stops suddenly, leaning back and sliding the feet.",
+    "A person sprints and brakes hard, one foot forward, arms out for balance.",
+    "A person running stops abruptly and drops into a low crouch.",
+    "A person sprinting slides to a stop sideways, knees bent, one hand down.",
+    "A person running stops with several short quick steps.",
+    "A ninja running stops and freezes in a low fighting stance.",
+    "A person jogging stops and stands looking around.",
+    "A person running stops short, arms swinging forward for balance."
+   ]
+  },
+  "land": {
+   "seconds": 2.0,
+   "takes": 2,
+   "lines": [
+    "A person lands from a jump, bending the knees deeply and standing up.",
+    "A person drops down and lands in a low crouch with one hand on the ground.",
+    "A superhero lands on one knee with a fist on the ground, then rises.",
+    "A ninja lands softly from a jump and crouches.",
+    "A person lands from a jump and stumbles forward a step.",
+    "A person drops from a height, lands with bent knees and arms out for balance, and straightens up."
+   ]
+  },
+  "flip": {
+   "seconds": 2.2,
+   "takes": 3,
+   "lines": [
+    "A person does a front flip in the air and lands on the feet.",
+    "A person does a backflip and lands on the feet.",
+    "A person jumps with a full spin and lands.",
+    "A gymnast performs a twisting somersault.",
+    "A person does an aerial cartwheel without hands.",
+    "A freerunner leaps and performs a big front somersault."
+   ]
+  },
+  "cheer": {
+   "seconds": 2.2,
+   "takes": 1,
+   "lines": [
+    "A person pumps the fist in victory.",
+    "A person raises both arms and cheers.",
+    "A person jumps with joy, arms in the air.",
+    "A person bows with the hands pressed together.",
+    "A ninja strikes a victory pose.",
+    "A person beats the chest proudly.",
+    "A person waves both arms for others to come along.",
+    "A person claps the hands excitedly.",
+    "A person spins around and points forward.",
+    "A person puts a hand on the heart and nods."
+   ]
+  },
+  "restless": {
+   "seconds": 3,
+   "takes": 1,
+   "lines": [
+    "A person stands and stretches the arms and shoulders.",
+    "A person stands, rolls the neck and shakes out the hands.",
+    "A martial artist stands loosely, bouncing on the toes.",
+    "A ninja stands and cracks the knuckles.",
+    "A person stands and looks slowly over the left shoulder, then the right.",
+    "A person crouches down, touches the ground and stands up again.",
+    "A person stands and shakes out the legs.",
+    "A ninja practices two quick punches and relaxes.",
+    "A person stands with hands on hips, breathing.",
+    "A person wipes the forehead with an arm."
+   ]
+  },
+  "bored": {
+   "seconds": 3.4,
+   "takes": 1,
+   "lines": [
+    "A guard stands and yawns, stretching the arms.",
+    "A guard stands and scratches the back of the head.",
+    "A person stands and checks a wrist watch.",
+    "A person stands with arms crossed, shifting weight.",
+    "A guard rubs the hands together to stay warm.",
+    "A person stands and kicks at the ground with the foot.",
+    "A person stands and talks on a radio held to the mouth.",
+    "A person lights a cigarette and smokes.",
+    "A guard stands and rubs a sore neck.",
+    "A person stands and looks at a phone.",
+    "A person puts the hands on the lower back and leans back to stretch.",
+    "A person coughs into the fist.",
+    "A guard shields the eyes with a hand and looks into the distance.",
+    "A person stands and stamps the feet from the cold.",
+    "A person stands and dusts off the clothes.",
+    "A tired person sways and rubs the eyes."
+   ]
+  },
+  "startled": {
+   "seconds": 1.6,
+   "takes": 2,
+   "lines": [
+    "A person is startled, jumps back and raises the hands.",
+    "A person is surprised and throws both hands up, stepping back.",
+    "A person flinches and ducks, covering the head.",
+    "A person sees something shocking and steps back.",
+    "A person points forward and shouts angrily.",
+    "A person spins the head round and points ahead in alarm.",
+    "A frightened person freezes and trembles.",
+    "A person flinches, crouches a little and raises the arms."
+   ]
+  },
+  "call": {
+   "seconds": 1.6,
+   "takes": 1,
+   "lines": [
+    "A person whistles with two fingers in the mouth.",
+    "A person cups both hands round the mouth and shouts.",
+    "A person beckons with a big arm wave to follow.",
+    "A person claps twice and waves someone over."
+   ]
+  },
+  "throw": {
+   "seconds": 1.4,
+   "takes": 2,
+   "strike": "hand",
+   "lines": [
+    "A person throws a small stone overhand with the right hand.",
+    "A person throws a stone sidearm, low.",
+    "A pitcher throws a ball hard.",
+    "A person tosses something underhand."
+   ]
+  },
+  "pull": {
+   "seconds": 2.0,
+   "takes": 1,
+   "lines": [
+    "A person grabs a big lever with both hands and pulls it down hard.",
+    "A person pulls a heavy lever down with one arm.",
+    "A person cranks a heavy wheel with both hands.",
+    "A person yanks a rope down with both hands."
+   ]
+  }
+ }
+}
