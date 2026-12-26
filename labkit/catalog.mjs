@@ -27,7 +27,8 @@ export const GARMENT_TYPES = {
   sweatpants: { id: 'sweatpants', noun: 'sweatpants', silhouette: 'pants' },
   crewneck: { id: 'crewneck', noun: 'crewneck', silhouette: 'crewneck' },
   shorts: { id: 'shorts', noun: 'shorts', silhouette: 'shorts' },
-  longsleeve: { id: 'longsleeve', noun: 'long sleeve', silhouette: 'longsleeve' }
+  longsleeve: { id: 'longsleeve', noun: 'long sleeve', silhouette: 'longsleeve' },
+  polo: { id: 'polo', noun: 'polo', silhouette: 'tee' }
 };
 
 // A Random base is the starting price. Blank adds $20; Cut & Sew has an
@@ -38,8 +39,11 @@ export const RANDOM_OFFERINGS = {
   crewneck: { name: 'Crewneck', priceCents: 4500 },
   sweatpants: { name: 'Sweatpants', priceCents: 5500 },
   longsleeve: { name: 'Long sleeve', priceCents: 4000 },
-  shorts: { name: 'Shorts', priceCents: 5500 }
+  shorts: { name: 'Shorts', priceCents: 5500 },
+  polo: { name: 'Polo', priceCents: 4500 }
 };
+// Made only as an FW27 piece: its slots and prices are here, but the Garment Lab does not list it.
+export const NOT_IN_LAB = new Set(['polo']);
 export const BLANK_ADD_CENTS = 2000;
 
 // Keep this existing shape for catalog cards, stock slots and older clients.
@@ -53,7 +57,8 @@ export const OFFERINGS = {
     sweatpants: { name: 'Sweatpants', priceCents: 18500 },
     crewneck: { name: 'Crewneck', priceCents: 15500 },
     longsleeve: { name: 'Lightweight long sleeve / thermal', priceCents: 12500 },
-    shorts: { name: 'Shorts', priceCents: 15500 }
+    shorts: { name: 'Shorts', priceCents: 15500 },
+    polo: { name: 'Polo', priceCents: 15500 }
   }
 };
 

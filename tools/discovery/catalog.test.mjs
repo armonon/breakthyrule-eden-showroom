@@ -35,7 +35,7 @@ test('every current accessory and metal product has a real model, price and prod
 });
 
 test('FW27 labels show the canonical Random to Cut and Sew ranges',()=>{
-  const core=catalog.filter(item=>item.category==='core');assert.equal(core.length,3);
+  const core=catalog.filter(item=>item.category==='core');assert.equal(core.length,4);
   for(const item of core){
     const kind=item.sourceId.replace('core-','');
     assert.match(item.name,/^FW27/);

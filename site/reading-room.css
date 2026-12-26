@@ -12,8 +12,8 @@
  .library-random span:first-child{font-size:17px;line-height:1}
  .reader-card-open{margin:0 8px 0 14px}
  .market-utilities{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px 0}
- &:is([data-reading-view=read],[data-reading-view=gallery],[data-reading-view=mind],[data-reading-view=saved]) :is(.reading-sidebar,.knowledge-map-link){display:none}
- &:is([data-reading-view=read],[data-reading-view=gallery],[data-reading-view=mind],[data-reading-view=saved]) .reading-layout{display:block}
+ &:is([data-reading-view=gallery],[data-reading-view=mind],[data-reading-view=saved]) :is(.reading-sidebar,.knowledge-map-link){display:none}
+ &:is([data-reading-view=gallery],[data-reading-view=mind],[data-reading-view=saved]) .reading-layout{display:block}
 
  /* shared pieces */
  .rr{color:var(--rr-ink);font:14px/1.5 Arial,Helvetica,sans-serif}

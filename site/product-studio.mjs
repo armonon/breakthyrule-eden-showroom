@@ -66,7 +66,7 @@ function mountOptions(){
  // The design's name on each garment: "Spiritual Warfare Tank" is also a Spiritual Warfare Tee, Hoodie and Crewneck.
  function versionName(item,kind){const own=PRODUCT_DESIGNS[item.slug];return kind==='longsleeve'||(own&&own.garment===kind&&!own.archiveShape)?item.name:item.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i,'')+' '+KINDS[kind];}
  async function mountVersions(){
-  const {recreations}=await import('/site/recreations.mjs?v=10'),list=await recreations().catch(()=>null);if(!list)return;
+  const {recreations}=await import('/site/recreations.mjs?v=11'),list=await recreations().catch(()=>null);if(!list)return;
   const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+'--'+(kind==='longsleeve'?'own':kind)+'.webp?v=2':null;};
   const others=window.siteGarments().filter(x=>x.remade&&x.slug!==id&&Object.hasOwn(PRODUCT_DESIGNS,x.slug)&&PRODUCT_DESIGNS[x.slug].available!==false&&list.some(i=>i.id===x.remade));
   const picture=()=>h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136});
@@ -88,9 +88,9 @@ function mountOptions(){
   versions.sync();updatePrice();
   const on=boxes.find(b=>b.kind===state.garment)?.el;if(on&&on.offsetLeft+on.offsetWidth>track.clientWidth-52){track.scrollLeft=on.offsetLeft+on.offsetWidth-track.clientWidth+58;ends();} // the chosen box clear of the arrow
  }
- // The three FW27 garments as boxes, and the graphics for the front.
+ // The four FW27 garments as boxes, and the graphics for the front.
  function mountCore(){
-  const kinds=[['core-tee','Tee'],['core-hoodie','Hoodie'],['core-crewneck','Crewneck']],garments=kinds.map(([to,name])=>h('a',{className:'sv-box sv-other'},h('span',{className:'sv-face'},h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136,src:'/core-collection/posters/fw27-'+to.slice(5)+'.webp'}),h('strong',{textContent:name}))));
+  const kinds=[['core-tee','Tee'],['core-hoodie','Hoodie'],['core-crewneck','Crewneck'],['core-polo','Polo']],garments=kinds.map(([to,name])=>h('a',{className:'sv-box sv-other'},h('span',{className:'sv-face'},h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136,src:'/core-collection/posters/fw27-'+to.slice(5)+'.webp'}),h('strong',{textContent:name}))));
   garments[kinds.findIndex(k=>k[0]===id)].setAttribute('aria-current','page');
   const name=h('span',{className:'fw-name'}),inputs=new Map(),grid=h('div',{className:'fw-graphics',role:'radiogroup',ariaLabel:'Front graphic'},...FW27_GRAPHICS.map(g=>{const input=h('input',{type:'radio',name:'graphic',value:g,ariaLabel:graphicName(g)});inputs.set(g,input);return h('label',{className:'fw-graphic'},input,h('img',{loading:'lazy',decoding:'async',alt:'',...(FW27_TURN[g]&&{style:'transform:rotate('+FW27_TURN[g]+'deg)'}),src:'/images/breakthyrule/graphics/thumb/'+g+'.webp'}));}));
   // The first rows, the chosen one leading, until all are asked for: nothing on a product page scrolls but the page.

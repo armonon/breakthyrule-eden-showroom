@@ -85,7 +85,7 @@ function mountGrid(host,items,opts={}){
  const W=360,H=408,TURN=9,SLOW=.4,coarse=matchMedia('(pointer:coarse)').matches,KEEP=coarse?18:36;
  const live=new Map(),near=new Set(),loading=new Set();let engine=null,frame=0,turn=0,hover=null,lastDraw=0,share=coarse?2:6,late=0,dead=false;
  const can=()=>!dead&&!still.matches&&!window.btrSoftwareGL?.()&&!navigator.connection?.saveData&&!!window.THREE&&!!window.btrStudioLight;
- const make=async()=>{const T=window.THREE,m=await import('/site/recreations.mjs?v=10'),renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
+ const make=async()=>{const T=window.THREE,m=await import('/site/recreations.mjs?v=11'),renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=m.LOOK.exposure;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
   const scene=new T.Scene(),light=window.btrStudioLight(scene,renderer);light.pool.visible=false;renderer.shadowMap.enabled=false;
   const D=6,camera=new T.PerspectiveCamera(30,W/H,.5,20);camera.position.set(0,0,D);camera.lookAt(0,0,0);

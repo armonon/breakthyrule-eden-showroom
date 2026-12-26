@@ -129,7 +129,7 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
         // 'remade:<piece>[:<kind>]': a garment remade in 3D, or the same design on a tee, hoodie or crewneck (site/recreations.mjs).
         const made = key.startsWith('remade:') ? key.split(':') : null;
         const fw = key.startsWith('fw27:') ? key.split(':') : null;
-        const source = fw ? await Promise.all([import('./recreations.mjs?v=10'), import('./featured-garment-materials.mjs?v=5')]).then(async ([m, f]) => m.standing(await f.fw27Piece(fw[1], fw[2]))) : made ? await (await import('./recreations.mjs?v=10')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
+        const source = fw ? await Promise.all([import('./recreations.mjs?v=11'), import('./featured-garment-materials.mjs?v=6')]).then(async ([m, f]) => m.standing(await f.fw27Piece(fw[1], fw[2]))) : made ? await (await import('./recreations.mjs?v=11')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
         const rawSize = new T.Box3().setFromObject(source).getSize(new T.Vector3());
         // Gloves are authored flat on the X/Z plane. Stand them up so their painted faces are readable.
         if (/glove/i.test(descriptor.sourceItem?.family || descriptor.sourceItem?.slug || descriptor.id || '') && rawSize.y < Math.max(rawSize.x, rawSize.z) * .2) source.rotation.x += Math.PI / 2;

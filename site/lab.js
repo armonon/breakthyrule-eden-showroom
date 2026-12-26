@@ -4,14 +4,14 @@ import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { PRODUCT_DESIGNS } from '/labkit/product-options.mjs';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
 // The Garment Lab: open configurator, mystery packages and catalog.
-import { CONSTRUCTIONS, OFFERINGS, offeringFor, garmentPriceParts, GARMENT_TYPES, COLORS, ARTWORK, SIZES, FITS, MYSTERY_PACKAGES, MYSTERY_FITS, MYSTERY_PREFERENCES_MAX, PICK_LIMITS, BACK_SIZES, FRONT_SIZES, EDGE_SILHOUETTES } from '/labkit/catalog.mjs';
+import { CONSTRUCTIONS, NOT_IN_LAB, OFFERINGS, offeringFor, garmentPriceParts, GARMENT_TYPES, COLORS, ARTWORK, SIZES, FITS, MYSTERY_PACKAGES, MYSTERY_FITS, MYSTERY_PREFERENCES_MAX, PICK_LIMITS, BACK_SIZES, FRONT_SIZES, EDGE_SILHOUETTES } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
 import { normalizeItem, priceItem, describeItem, sidesFor } from '/labkit/pricing.mjs';
 import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
 import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-7';
-import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=10';
+import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=11';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
@@ -256,7 +256,7 @@ async function ensure3D() {
   try {
     let shown;
     if (url === older) shown = await load();
-    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=5')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
+    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=6')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
     catch (error) { if (!older) throw error; if (three.loading === url) shown = await load(); }
     if (shown) { three.loaded = url; preloadBlanks(); }
     if (three.loading !== url) { renderThree(); return false; } // another garment was chosen meanwhile
@@ -813,6 +813,7 @@ $('package-form').addEventListener('submit', e => {
 function catalogEntries() {
   const out = [];
   for (const [c, garments] of Object.entries(OFFERINGS)) for (const [g, o] of Object.entries(garments)) {
+    if (NOT_IN_LAB.has(g)) continue;
     const info = slotInfo(c, g);
     out.push({ type: c, title: o.name, sub: CONSTRUCTIONS[c].name, priceCents: o.priceCents, available: status ? hasAvailability(info) : null, madeToOrder: madeToOrderLabel(info), href: `?c=${c}&g=${g}#build`,
       art: `<div class="offer-mark"><span>${c === 'cut-sew' ? 'II' : 'I'}</span><b>${o.name}</b><i>${c === 'cut-sew' ? 'Cut & Sew · 100% cotton' : 'The Canvas'}</i></div>` });
@@ -846,7 +847,7 @@ function renderCatalog() {
 
 function preselect(c, g) {
   if (CONSTRUCTIONS[c]) { if (c === 'cut-sew') state.quantity = 1; state.construction = c; state.baseMode = c === 'cut-sew' ? 'cut-sew' : 'blank'; const fits = FITS[c]; state.fit = fits.length === 1 ? fits[0].id : null; }
-  if (OFFERINGS[state.construction][g]) state.garment = g;
+  if (OFFERINGS[state.construction][g] && !NOT_IN_LAB.has(g)) state.garment = g;
   leaveChaos(); renderAll();
 }
 

@@ -13,6 +13,7 @@ HOOD = np.array([[0, .345], [.075, .338], [.128, .285], [.140, .20], [.130, .10]
 BODIES = {
     'tee':       dict(w=.545, h=.745, neck=.088, drop=.092, back=.018, band=.021, sh=.232, slope=.05, arm=.232, sleeve=.215, angle=27, cuff=.165, hang=48, hem=.022),
     'tee-boxy':  dict(w=.60, h=.665, neck=.090, drop=.088, back=.018, band=.024, sh=.262, slope=.055, arm=.248, sleeve=.205, angle=24, cuff=.18, hang=44, hem=.022),
+    'polo':      dict(w=.555, h=.735, neck=.084, drop=.078, back=.018, band=.010, sh=.234, slope=.05, arm=.238, sleeve=.215, angle=27, cuff=.158, hang=50, hem=.022, polo=1),
     'long':      dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.60, angle=56, cuff=.095, hang=58, tight=.90, hem=.022),
     'long-crop': dict(w=.60, h=.60, neck=.092, drop=.085, back=.018, band=.021, sh=.262, slope=.055, arm=.255, sleeve=.575, angle=54, cuff=.115, hang=59, hem=.022),
     'crew':      dict(w=.60, h=.70, neck=.092, drop=.082, back=.02, band=.026, sh=.27, slope=.06, arm=.28, sleeve=.585, angle=56, cuff=.10, hang=60, hem=.06, rib=.065, thick=1),

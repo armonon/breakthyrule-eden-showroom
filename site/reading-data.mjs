@@ -251,6 +251,12 @@ export function plates() { return platesRequest || (platesRequest = rev().then(v
 
 // The printed page a block falls on: the last page mark at or before it.
 export function pageAt(chapter, b) { for (let i = Math.min(b, chapter.b.length - 1); i >= 0; i--) if (chapter.b[i][0] === 'p' && chapter.b[i][2]) return chapter.b[i][2]; return ''; }
+// A paragraph anywhere in the book, never the one you are on.
+export function anyPage(data, now = null) {
+  const spots = [];
+  data.chapters.forEach((chapter, c) => chapter.b.forEach((block, b) => { if (block[0] === 'p' && block[1].length > 80 && !(now && now.c === c && now.b === b)) spots.push({ c, b }); }));
+  return spots[Math.floor(Math.random() * spots.length)] || { c: 0, b: 0 };
+}
 export const minutes = words => Math.max(1, Math.round(words / 230));
 export function readingTime(words) { const m = minutes(words); return m < 60 ? m + ' min' : (m / 60 >= 10 ? Math.round(m / 60) : Math.round(m / 6) / 10) + ' h'; }
 export const fold = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase();

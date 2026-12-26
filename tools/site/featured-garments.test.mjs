@@ -7,12 +7,12 @@ test('FW27 graphics exist, none twice, none that were taken out; the eye sun and
   assert.ok(ids.length > 60); assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) assert.ok(existsSync(new URL(`images/breakthyrule/graphics/thumb/${id}.webp`, root)), id);
   for (const id of ['house-of-horus', 'nu-cross', 'cross-2', 'cross-of-avalon', 'gravity']) assert.ok(!ids.includes(id), id);
-  for (const f of ['images/breakthyrule/eye-sun.webp', ...['tee', 'hoodie', 'crewneck'].map(k => `core-collection/posters/fw27-${k}.webp`)]) assert.ok(existsSync(new URL(f, root)), f);
+  for (const f of ['images/breakthyrule/eye-sun.webp', ...['tee', 'hoodie', 'crewneck', 'polo'].map(k => `core-collection/posters/fw27-${k}.webp`)]) assert.ok(existsSync(new URL(f, root)), f);
 });
 
 const order = (id, graphic, garment = PRODUCT_DESIGNS[id].garment) => normalizeItem({ product: 'garment', construction: 'canvas', labMode: 'blank', garment, size: 'M', fit: 'blank', color: 'black', artwork: 'product-design', productDesign: { id, graphic }, quantity: 1 });
 test('an FW27 order names the graphic picked for the front and the eye sun on the back; older bags keep their words', () => {
-  for (const kind of ['tee', 'hoodie', 'crewneck']) {
+  for (const kind of ['tee', 'hoodie', 'crewneck', 'polo']) {
     assert.ok(FW27_GRAPHICS.includes(FW27_FIRST[kind])); const picked = order('core-' + kind, 'baphomet'); assert.ok(picked.ok); assert.equal(picked.item.productDesign.graphic, 'baphomet');
     const spec = describeItem(picked.item).spec.join('\n'); assert.match(spec, /Front: .*baphomet/i); assert.match(spec, /Back: Eye sun/); assert.doesNotMatch(spec, /embroider/i);
     for (const bad of [undefined, 'gravity', '__proto__', { x: 1 }]) assert.equal(order('core-' + kind, bad).item.productDesign.graphic, FW27_FIRST[kind]);

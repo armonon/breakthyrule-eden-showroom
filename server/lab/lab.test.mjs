@@ -25,12 +25,12 @@ const SECRET = 'x'.repeat(40);
 
 // ---------------- Pricing ----------------
 test('every Canvas price is exact', () => {
-  const want = { tee: 5500, hoodie: 7500, sweatpants: 7500, crewneck: 6500, longsleeve: 6000, shorts: 7500 };
+  const want = { tee: 5500, hoodie: 7500, sweatpants: 7500, crewneck: 6500, longsleeve: 6000, shorts: 7500, polo: 6500 };
   assert.deepEqual(Object.keys(OFFERINGS.canvas).sort(), Object.keys(want).sort());
   for (const [g, cents] of Object.entries(want)) assert.equal(price(garment({ garment: g })).unitCents, cents, g);
 });
 test('every Cut & Sew price is exact', () => {
-  const want = { tee: 9000, hoodie: 18500, sweatpants: 18500, crewneck: 15500, longsleeve: 12500, shorts: 15500 };
+  const want = { tee: 9000, hoodie: 18500, sweatpants: 18500, crewneck: 15500, longsleeve: 12500, shorts: 15500, polo: 15500 };
   assert.deepEqual(Object.keys(OFFERINGS['cut-sew']).sort(), Object.keys(want).sort());
   for (const [g, cents] of Object.entries(want)) assert.equal(price(garment({ construction: 'cut-sew', garment: g, fit: 'regular' })).unitCents, cents, g);
 });
