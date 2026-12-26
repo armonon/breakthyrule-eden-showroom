@@ -182,7 +182,7 @@ async function boot() {
   function dodge() {
     if (mode === 'ride' && phase === 'play' && !paused) { if (cow.kick()) { buzz(20); audio.whoosh?.(); } return true; }   // in the saddle: she kicks out behind
     const now = gameNow(), p = foot.state, D = TUNE.dodge; if (phase !== 'play' || paused || mode !== 'foot' || boxed || dragging || p.busy || p.climbing || p.airborne || fight.holding() || now - dodgeAt < D.wait * 1000) return false;
-    const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0), fwd = f || r ? f : -1, l = Math.hypot(fwd, r) || 1, dx = (Math.sin(camYaw) * fwd - Math.cos(camYaw) * r) / l, dz = (Math.cos(camYaw) * fwd + Math.sin(camYaw) * r) / l;
+    const go = runKeys(), f = (go.has('w') ? 1 : 0) - (go.has('s') ? 1 : 0), r = (go.has('d') ? 1 : 0) - (go.has('a') ? 1 : 0), fwd = f || r ? f : -1, l = Math.hypot(fwd, r) || 1, dx = (Math.sin(camYaw) * fwd - Math.cos(camYaw) * r) / l, dz = (Math.cos(camYaw) * fwd + Math.sin(camYaw) * r) / l;
     dodgeAt = now; crouchOn = false; lesson.did('dodge'); buzz(12); graceUntil = Math.max(graceUntil, now + D.safe * 1000); fight.cancel(); foot.face?.(Math.atan2(dx, dz), .45); foot.shove?.(dx * D.push, dz * D.push); moves.play(foot.ninja?.person.motion, 'dodge', { fade: .05, speed: moves.ready ? 2.1 : 1.6 }); audio.land?.('grass', .4); fx.puff(p.x, .1, p.z, 3); return true;
   }
   let bodyAlarm = null;
@@ -327,9 +327,10 @@ async function boot() {
     if (foot.state.climbing) { letGo = 3; return; }
     // In the air, C flips instead.
     if (foot.state.airborne) { if (foot.flipJump?.()) { stats.flips2 = (stats.flips2 || 0) + 1; audio.land?.('grass', .3); } return; }
-    crouchOn = !crouchOn;
+    crouchOn = !crouchOn; if (crouchOn) stopRun();
   }
   function footKeys() {
+    const keys = runKeys();
     if (crouchOn && keys.has('shift') && (keys.has('w') || keys.has('a') || keys.has('s') || keys.has('d'))) crouchOn = false;
     if (!crouchOn && letGo <= 0) return keys;
     held.clear(); for (const k of keys) held.add(k); held.add('crouch'); if (letGo > 0) letGo--; return held;
@@ -379,7 +380,7 @@ async function boot() {
   // Aiming a herd order: hold F, a cursor shows where it will land and what it will do; let go to give it.
   const aim = { on: false, at: 0, x: 0, z: 0, check: null, checkedAt: 0 };
   // The way the stick (or the keys) points, on the ground; null when it points nowhere.
-  const wish = () => { const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0); return f || r ? Math.atan2(Math.sin(camYaw) * f - Math.cos(camYaw) * r, Math.cos(camYaw) * f + Math.sin(camYaw) * r) : null; };
+  const wish = () => { const go = runKeys(), f = (go.has('w') ? 1 : 0) - (go.has('s') ? 1 : 0), r = (go.has('d') ? 1 : 0) - (go.has('a') ? 1 : 0); return f || r ? Math.atan2(Math.sin(camYaw) * f - Math.cos(camYaw) * r, Math.cos(camYaw) * f + Math.sin(camYaw) * r) : null; };
   // Fists (Break Thy Rule's melee core): hit-stop freezes the game for a few frames, slow motion stretches a finisher.
   const fight = createFight({ foot, farmers, moves, hooks: { yaw: () => camYaw, wish, blocked: (x0, z0, x1, z1) => !!world.sightBlocked(x0, z0, x1, z1),
     onDive: ({ seconds }) => { graceUntil = Math.max(graceUntil, gameNow() + seconds * 1000); }, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
@@ -399,13 +400,24 @@ async function boot() {
   // Input. `keys` holds what is held; E (use) and Q (whistle) are single presses.
   const keys = new Set(), map = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space',  ControlLeft: 'crouch' };
   let camYaw = world.spawn.yaw, camPitch = -.12;
+  // Shift is enough to run (owner's request): held, he runs where you look; tapped, he keeps running until Shift, S, a
+  // use or a crouch stops him. A and D still bend the run. `runs` is what drives him, `auto` the tapped one.
+  const run = { held: false, auto: false, was: false, at: 0 }, driven = new Set();
+  const stopRun = () => { run.auto = run.held = false; };
+  function shiftDown() { if (run.held) return; run.held = true; run.was = run.auto; run.at = performance.now(); run.plain = !(keys.has('w') || keys.has('a') || keys.has('s') || keys.has('d')); }
+  function shiftUp() { if (!run.held) return; run.held = false; run.auto = performance.now() - run.at < 260 && !run.was && run.plain; }
+  function runKeys() {
+    if (keys.has('s')) run.auto = false;
+    if (!run.auto && !run.held || keys.has('s')) return keys;
+    driven.clear(); for (const k of keys) driven.add(k); driven.add('shift'); driven.add('w'); return driven;
+  }
   addEventListener('keydown', e => {
     const k = map[e.code];
     if (!k) { if (e.repeat) return; if (e.code === 'Escape' && (phase === 'play')) { paused ? resumeGame() : pauseGame(); } else if (paused) { if (e.code === 'KeyR') askRestart(); return; } else if (e.code === 'KeyR' && phase === 'play') pauseGame('restart'); else if (e.code === 'KeyR' && phase !== 'intro') restart(); else if (e.code === 'KeyE') use(); else if (e.code === 'KeyH') { const full = hud.keys.classList.toggle('compact') === false; try { localStorage.setItem('cowninja-keys', full ? 'full' : 'compact'); } catch {} } else if (e.code === 'KeyQ') whistle(); else if (e.code === 'KeyF') { if (phase === 'play') { aim.on = true; aim.at = gameNow(); aim.checkedAt = 0; } } else if (e.code === 'KeyC') toggleCrouch(); else if (e.code === 'KeyV') cycleView(); else if (e.code === 'KeyG') throwStone(); else if (e.code === 'KeyX') dodge(); else if (e.code === 'KeyP' && phase === 'play') pauseGame('settings'); return; }
     if (paused || phase !== 'play' && document.activeElement?.closest?.('.cn-menu-layer')) return;
-    e.preventDefault(); if (k === 'space' && e.repeat) return; keys.add(k);
+    e.preventDefault(); if (e.repeat && (k === 'space' || k === 'shift')) return; keys.add(k); if (k === 'shift') shiftDown();
   });
-  addEventListener('keyup', e => { const k = map[e.code]; if (k) keys.delete(k); if (e.code === 'KeyF' && aim.on) { aim.on = false; commandAt2D(pointer.x, pointer.y); } });
+  addEventListener('keyup', e => { const k = map[e.code]; if (k) keys.delete(k); if (k === 'shift') shiftUp(); else if (k === 'w') run.auto = false; if (e.code === 'KeyF' && aim.on) { aim.on = false; commandAt2D(pointer.x, pointer.y); } });
   // Riding, the mouse is free (click gives orders): drag with the right button to look round; the wheel zooms.
   let orbitDrag = false;
   renderer.domElement.addEventListener('mousedown', e => { if (e.button === 2 && mode === 'ride') orbitDrag = true; });
@@ -438,7 +450,7 @@ async function boot() {
     el.addEventListener('pointerup', e => { if (!tap || e.pointerId !== tap.id) return; const quick = performance.now() - tap.t < 300 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12; tap = null;
       if (quick && fighting() && fight.near()) { fight.attack(true); fight.attack(false); return; }   // somebody on you: a tap anywhere hits him
       if (quick) { const b = renderer.domElement.getBoundingClientRect(); commandAt2D((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height * 2 - 1)); } }); }
-  addEventListener('blur', () => keys.clear());
+  addEventListener('blur', () => { keys.clear(); stopRun(); });
   const look = (dx, dy) => {
     if (paused) return;
     dx *= settings.sensitivity; dy *= settings.sensitivity * (settings.invertY ? -1 : 1);
@@ -489,6 +501,7 @@ async function boot() {
   let leaveSure = 0;
   function use() {
     const o = option(); if (!o) return;
+    if (o.kind !== 'grab' && o.kind !== 'drop-on' && o.kind !== 'leave') run.auto = false;
     if (o.kind === 'leave') { if (o.left && gameNow() > leaveSure) { leaveSure = gameNow() + 4000; const names = herd.cows.filter(c => c.state === 'penned' || c.state === 'free' || c.state === 'led').map(c => c.name); say(`${roll(names)} WILL DIE HERE · GO BACK, OR PRESS AGAIN TO LEAVE THEM`, 4); return; } end(true); return; }
     if (o.kind === 'grab') { fight.grab(o.farmer); return; }
     if (o.kind === 'drop-on') { foot.pounceOn(o.farmer.p, 2.6); return; }
@@ -577,7 +590,7 @@ async function boot() {
     Object.assign(response, { aggression: 0, stage: 0, calledAt: 0 }); response.reasons.length = 0;
     shaken = false; shakenAt = 0; threatAt = 0; cine = null; checkpoint = null; missionBeat = -1; savedPens = 0; lastSaveAt = 0; commandAt = -1e9; orderFlash = 0; caughtAt = 0; throwAt = 0; hitStopUntil = 0;
     for (const k of Object.keys(stats)) delete stats[k]; Object.assign(stats, { knockouts: 0, herdKnockouts: 0, flips: 0, hits: 0, start: 0, time: 0, thrown: 0 });
-    aim.on = false; aimMark.visible = false; orderMark.visible = false; keys.clear(); message = ''; $('cn-toast').classList.remove('show'); setPrompt('');
+    aim.on = false; aimMark.visible = false; orderMark.visible = false; keys.clear(); stopRun(); message = ''; $('cn-toast').classList.remove('show'); setPrompt('');
     rig.kick.set(0, 0, 0); rig.vel.set(0, 0, 0); Object.assign(rig, { dip: 0, dipV: 0, roll: 0, wideUntil: 0, closeUntil: 0, orbitYaw: 0, orbitPitch: 0, lookIdle: 9, orbitIdle: 9, airFoot: false, airCow: false });
     camYaw = world.spawn.yaw; camPitch = -.12; wide = 0; camEase = 0; camPos.set(world.spawn.x, 6, world.spawn.z - 9);
     beatsEl.forEach(el => { el.dataset.state = ''; }); post.set({ hurt: 0 }); runs++;
@@ -607,7 +620,7 @@ async function boot() {
   $('cn-teach').onclick = () => { lesson.forget(); $('cn-teach').textContent = 'THE FIRST FIGHT WILL TEACH YOU AGAIN'; };
   function pauseGame(open = null) {
     if (phase !== 'play') return;
-    if (!paused) { paused = true; keys.clear(); aim.on = false; fight.attack?.(false); fight.guard?.(false); audio.pause?.(true); document.exitPointerLock?.(); layer.hidden = false; $('cn-pause-checkpoint').hidden = !checkpoint; $('cn-confirm').hidden = true; }
+    if (!paused) { paused = true; keys.clear(); stopRun(); aim.on = false; fight.attack?.(false); fight.guard?.(false); audio.pause?.(true); document.exitPointerLock?.(); layer.hidden = false; $('cn-pause-checkpoint').hidden = !checkpoint; $('cn-confirm').hidden = true; }
     if (open === 'restart') askRestart(); else if (open) openPanel(open); else $('cn-resume').focus();
   }
   function resumeGame() {
@@ -808,7 +821,7 @@ async function boot() {
   function tick(live) {
     if (cow.state.kicked) { cow.state.kicked = false; if (mode === 'ride') herd.kickOut(cow.state.x, cow.state.z, cow.state.yaw, 3.3); }
     resting(gameNow());
-    if (mode === 'ride') cow.control(STEP, keys, !live);
+    if (mode === 'ride') cow.control(STEP, runKeys(), !live);
     else { cow.control(STEP, !live ? none : bolt && gameNow() < bolt.until ? cow.steerTo(bolt.x, bolt.z, 1.5) : calling > 0 ? cow.steerTo(foot.state.x, foot.state.z) : none, !live); if (live) { touch.update?.(); foot.step(boxed ? boxKeys() : dragging ? dragKeys() : footKeys(), camYaw, camPitch); } else foot.settle(); }
     if (boxed) { const p = foot.state; p.boxed = true; p.hidden = p.speed < TUNE.boxes.still && !p.airborne; p.noise *= .4;
       const t = gameNow() / 1000; boxed.position.set(p.x, p.y, p.z); boxed.rotation.set(p.speed > .3 ? Math.sin(t * 9) * .03 : 0, p.facing ?? boxed.rotation.y, p.speed > .3 ? Math.sin(t * 9 + 1) * .025 : 0); foot.holder.visible = false; }
@@ -818,7 +831,7 @@ async function boot() {
     physics.step(STEP);
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
-  let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0, switching = false, wasLong = false;
+  let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0, owed = null, wasLong = false;
   function keepScale() { try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, quality, at: Date.now() })); } catch {} }
   if (settled) { if (settled.scale >= .75 && settled.scale < 1) { scale = settled.scale; renderer.setPixelRatio(TOP_RATIO * scale); } if (quality >= 2) lowerTo(true); }
   function tune(dt, now) {
@@ -826,7 +839,7 @@ async function boot() {
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
     { const alone = dt > .06 && !wasLong; wasLong = dt > .06; if (alone) return; }   // one long frame (another tab, a notification) says nothing about how fast this machine draws
     slow += dt; busy += lastWork; measured++;
-    if (switching || measured < 90) return;
+    if (measured < 90) return;
     const average = slow / measured, cpu = busy / measured / 1000; slow = 0; busy = 0; measured = 0;
     if (average < .0178) return;   // 60 a second is the aim: a steady 16.7 ms is as good as it gets on a 60 Hz screen
     // First the resolution, in steps, keeping every effect; then the effects.
@@ -835,11 +848,17 @@ async function boot() {
     const gpuBound = cpu < average * .7;
     if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); keepScale(); measureFrom = now + 1200; return; }
     if (average < .022 || quality >= 3) return;
-    const to = quality + 1; switching = true;
     // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
-    // The lighter picture's shaders are built in the background while the present one goes on being drawn; only then are they swapped.
-    const lighter = createGrimPost({ renderer, scene, camera, level: to, style: STYLE, gloom: gloomOn() }), built = lighter.compile(); renderer.setRenderTarget(null); renderer.setMRT(null);
-    Promise.resolve(built).catch(() => {}).then(() => { switching = false; if (settings.quality !== 'auto') { lighter.dispose(); return; } const old = post; post = lighter; old.dispose(); quality = to; keepScale(); measureFrom = performance.now() + 2000; slow = busy = measured = 0; lowerTo(gpuBound); });
+    // Swapping the picture stops the game for a moment, so it waits for a pause, a menu or the end screen, unless this is too slow to play.
+    owed = { gpuBound }; if (average > .034) stepDown();
+  }
+  // Built and swapped between two frames, in one go. Never build a picture in the background while another is being
+  // drawn: on WebGPU the two mix up what they draw into, the shaders come out broken and every frame after is refused
+  // (the picture stands still while the game runs on; December 2026). Check with tools/cowninja/webgpu-check.cjs.
+  function stepDown() {
+    const { gpuBound } = owed; owed = null; if (settings.quality !== 'auto' || quality >= 3) return;
+    quality++; keepScale(); measureFrom = performance.now() + 2000; slow = busy = measured = 0;
+    post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE, gloom: gloomOn() }); lowerTo(gpuBound);
   }
   function lowerTo(gpuBound) {
     if (quality === 2 && gpuBound) renderer.setPixelRatio(Math.min(1, renderer.getPixelRatio()));
@@ -904,6 +923,7 @@ async function boot() {
   function frame(real) {
     const began = performance.now();
     pad.update(real);
+    if (owed && (paused || phase !== 'play')) stepDown();
     // Behind the title screen the yard is a dark, blurred backdrop: it is simulated and drawn on every other frame
     // (30 a second on a 60 Hz screen), which halves the page's work there. Play is never skipped.
     if (phase === 'intro' && !paused && (introSkip = !introSkip) && real - last < 25) return;
@@ -1033,7 +1053,7 @@ async function boot() {
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(frame);
   window.cowNinja = { moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
-    get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
+    stepDown(gpuBound = true) { owed = { gpuBound }; stepDown(); return quality; }, get running() { return run.auto || run.held; }, get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
     begin: () => $('cn-enter').click(), resetRun, get runs() { return runs; }, get warm() { return warm; },
     // Advance n ticks with these keys held (headless testing): the same order as a real frame.

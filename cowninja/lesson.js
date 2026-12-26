@@ -6,7 +6,7 @@ const KEY = 'cowninja-lesson', STEPS = ['dodge', 'hit', 'tackle', 'throw'];
 const WORDS = {
   dodge: { touch: ['DODGE', 'He is about to strike'], pad: ['Y · DODGE', 'He is about to strike'], desk: ['X · DODGE', 'He is about to strike'] },
   hit: { touch: ['HIT', 'He missed. Tap HIT, or tap anywhere, a few times'], pad: ['RT · HIT', 'He missed. Press it a few times'], desk: ['CLICK · HIT', 'He missed. Click a few times'] },
-  tackle: { touch: ['RUN INTO HIM', 'Push the stick all the way out'], pad: ['RUN INTO HIM', 'Hold LB and go'], desk: ['RUN INTO HIM', 'Hold SHIFT and go'] },
+  tackle: { touch: ['RUN INTO HIM', 'Push the stick all the way out'], pad: ['RUN INTO HIM', 'Hold LB and go'], desk: ['RUN INTO HIM', 'Hold SHIFT'] },
   throw: { touch: ['GRAB', 'Get close, push where he should fly, tap GRAB'], pad: ['X · THROW', 'Get close and push where he should fly'], desk: ['E · THROW', 'Get close and push where he should fly'] },
 };
 
