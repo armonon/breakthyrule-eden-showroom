@@ -2,7 +2,7 @@
    a few parts kept sharp (SPOTS), and BreakThyRule in cursive (BTR Ballet).
    Loaded at the top of index.html's <body>, so it covers the page before anything else draws. It shows when
    site/landing.js calls this a fresh opening (window.btrLanding.splash), or with ?splash; ?nocover skips it.
-   Under the name turn the products page's four 3D icons (DOORS), links to their pages.
+   Under the name turn the products page's 3D icons, the shop bag and Dementor Mad (DOORS), links to their pages.
    Any other tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
    While it is up the body carries btr-cover-open, so the hero film, crowd and backdrop stay paused under it.
    The small copy (about 100 KB) draws the dots; the full one (about 340 KB) follows for the sharp parts.
@@ -147,7 +147,7 @@
   // The products page's four spinning 3D icons and a shop bag, each a link of its own: a press on one goes there
   // instead of in. The shop is the page under the splash, so its icon simply goes in (enter).
   // Their stills show at once; the live ones (site/product-portals.mjs) come after the art and the page's scripts.
-  const DOORS = [['eden', '/showroom', 'Eden'], ['shop', '/?nocover', 'Shop'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
+  const DOORS = [['eden', '/showroom', 'Eden'], ['dementor', '/open-world.html?hunt=1', 'Dementor Mad'], ['shop', '/?nocover', 'Shop'], ['lab', '/lab#make', 'Garment Lab'], ['gallery', '/gallery', 'Gallery'], ['archive', '/archive', 'Archive']];
   let doors = null, icons = null;
   // The icons are bitmapped like the collage: one dot per DOT CSS pixels, a few levels a channel, hard edges.
   // Finer on a phone, where they are small: whole screen pixels nearest 1.3 CSS px.

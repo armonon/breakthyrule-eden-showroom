@@ -1,0 +1,20 @@
+/* DEMENTOR MAD (open-world-hunt.js): the title and end cards, and what a hunt with no guns has no use for. */
+#hunt-over[hidden]{display:none}
+#hunt-over{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:auto;padding:20px;color:#efe9dc;background:#050607;opacity:0;transition:opacity .8s;
+ --fw-ink:#efe9dc;--fw-dim:#b9b2a4;--fw-line:#efe9dc29}
+#hunt-over.in{opacity:1}
+#hunt-over .wl-kicker{font:600 12px/1 'DM Sans',Arial,sans-serif;letter-spacing:.2em;color:var(--fw-dim)}
+#hunt-over.lost .fw-name{color:#d9574a;text-shadow:none}
+#hunt-over .fw-pitch{font-size:15px}
+.hunt-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font:500 14px/1.5 'DM Sans',Arial,sans-serif;color:var(--fw-dim)}
+.hunt-facts b{color:var(--fw-ink)}
+#hunt-again{font:600 18px/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.2em;padding:14px 38px;min-height:48px;color:#14110d;background:var(--fw-ink);border:0;border-radius:3px;cursor:pointer}
+#hunt-again:is(:hover,:focus-visible){outline:2px solid #fff;outline-offset:3px}
+.hunt .fw-link[hidden]{display:none}
+.hunt a.fw-link{text-decoration:none;display:inline-flex;align-items:center;font-size:12px;letter-spacing:.14em;min-height:44px}
+.hunt .fw-pitch{color:#cfc8ba}
+/* Nobody to fight and nothing to spend: only the torch, your hands and your legs. */
+.hunt body.dead-city #city-pads :is([data-city=fire],[data-city=swap],[data-city=bash],[data-city=aim],[data-city=reload],[data-city=nade],[data-city=away]){display:none}
+.hunt body.dead-city #city-pads [data-city=light]{right:120px;bottom:120px}
+.hunt body.dead-city :is(#combat-hud,#bag-launcher){display:none!important}
+@media (prefers-reduced-motion:reduce){#hunt-over{transition:none}}

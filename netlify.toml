@@ -96,6 +96,12 @@ status = 302
 force = true
 
 [[redirects]]
+from = "/dementor-mad"
+to = "/open-world.html?hunt=1"
+status = 302
+force = true
+
+[[redirects]]
 from = "/play-free"
 to = "/open-world.html"
 status = 302

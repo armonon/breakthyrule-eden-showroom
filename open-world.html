@@ -10,6 +10,7 @@
  <link rel="stylesheet" href="/eden-bag.css?v=4a1e9766484b121e">
  <link rel="stylesheet" href="/combat.css?v=8a7f258bb75ee408">
  <link rel="stylesheet" href="/battle-arena.css?v=e62266a4b5195559">
+ <link rel="stylesheet" href="/open-world-hunt.css?v=fa3800ce65841542">
  <link rel="stylesheet" href="/open-world-apple.css?v=ba52fe67ce6fef98">
 <link rel="stylesheet" href="/game-type.css?v=11ea584b9097d785"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=234dd892e86be17b"></script><link rel="stylesheet" href="/pad-buttons.css?v=1d2a7347276f864e">
 <style>
@@ -115,16 +116,18 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <script defer src="/range-drill.js?v=6fd2506306aadfa7"></script>
  <script defer src="/combat.js?v=c6d8229c82e34cbd"></script>
  <script defer src="/battle-enemies.js?v=0c3f2fc7fa89c30d"></script>
- <script defer src="/battle-arena.js?v=79942805f6cce750"></script>
- <script defer src="/open-world-apple.js?v=38a519aee249e082"></script>
+ <script defer src="/battle-arena.js?v=654aefb3f0f5d911"></script>
+ <script defer src="/open-world-apple.js?v=9b999de382b81fba"></script>
  <script defer src="/open-world-remains.js?v=efe17f83e529e4ce"></script>
  <script defer src="/open-world-dark.js?v=b35e44498e2a1bf7"></script>
  <script defer src="/open-world-stalker.js?v=2981dcd9c5ce4bb1"></script>
- <script defer src="/open-world-mode.js?v=784ae1d050f61b58"></script>
- <script defer src="/open-world.js?v=e95bf50d1be9d745"></script>
+ <script defer src="/open-world-hunt.js?v=08d410912c7e30f2"></script>
+ <script defer src="/open-world-mode.js?v=855faf2fff3f1a5e"></script>
+ <script defer src="/open-world.js?v=22feb29fca4d88cb"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head><body>
 <div id="world-loading" class="in" role="status" aria-live="polite"><div class="wl-card"><span class="btr-apple" aria-hidden="true"><i></i></span><small class="wl-kicker">BREAK THY RULE</small><h2 class="wl-title">The Free World</h2><p class="wl-sub">Fetching the game</p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span></div>
+<script>if(new URLSearchParams(location.search).get('hunt')==='1'){document.documentElement.classList.add('hunt');document.title='Break Thy Rule · Dementor Mad';document.querySelector('#world-loading .wl-title').textContent='Dementor Mad';}/* open-world-hunt.js */</script>
 <script>
 // The first part of the bar: the game's scripts arriving (open-world-mode.js takes over once it runs).
 (function(){var total=document.querySelectorAll('script[src]').length||1,seen=0,stop=false,el=document.getElementById('world-loading'),i=el.querySelector('.wl-bar i'),pct=el.querySelector('.wl-pct');
@@ -153,6 +156,10 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <div id="fw-title" hidden role="dialog" aria-modal="true" aria-labelledby="fw-title-name">
  <div class="fw-card"><small class="wl-kicker">BREAK THY RULE</small><h1 id="fw-title-name" class="fw-name">The Free World</h1><p class="fw-pitch"></p><div class="fw-progress"></div><ul class="fw-keys"></ul>
   <div class="fw-actions"><button id="fw-start" type="button">START</button><button id="fw-newland" class="fw-link" type="button">Another land</button><button class="fw-link fw-mp" type="button" data-multiplayer>Multiplayer</button></div></div>
+</div>
+<div id="hunt-over" hidden role="dialog" aria-modal="true" aria-labelledby="hunt-over-name">
+ <div class="fw-card"><small class="wl-kicker"></small><h2 id="hunt-over-name" class="fw-name"></h2><p class="fw-pitch"></p><div class="hunt-facts"></div>
+  <div class="fw-actions"><button id="hunt-again" type="button">TRY AGAIN</button><a class="fw-link" href="/showroom-start.html">All games</a></div></div>
 </div>
 <div id="fw-travel" hidden role="dialog" aria-modal="true" aria-labelledby="fw-travel-name">
  <div class="fw-t-card"><h2 id="fw-travel-name">Waystones</h2><p class="fw-t-sub"></p><ul class="fw-t-list"></ul><button class="fw-link fw-t-close" type="button">Close</button></div>

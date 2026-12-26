@@ -1257,6 +1257,7 @@ const play=window.createPlayMenu?.({nav:document.querySelector('.view-nav'),afte
   {id:'range',title:'FIRING RANGE',text:'Steel Run: forty seconds, one lit target at a time. Build a streak, beat your best with every gun.',keys:'1–7 DRAW · CLICK FIRE · X PUT AWAY',available:finePointerOnly,note:'Needs a mouse and keyboard.',
    run(){rangeLaunch.click();}},
   {id:'expedition',title:'BEYOND EDEN',text:'The solo hunt at night: ring the Moon Temple bell, recover eight pages and reach the pyramid. Three defensive flares buy time.',keys:'E INTERACT · F FLASHLIGHT · G FLARE',run:()=>nightLaunch.click()},
+  {id:'dementor-mad',title:'DEMENTOR MAD',text:'You and him, alone in a dead city with one torch. Find eight pages, then break into the Moon Temple before he takes you.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/open-world.html?hunt=1';}},
   {id:'free-world',title:'FREE WORLD',text:'Start in the night district, then step through its doorway into an endless land. Build forts, defend them and knock everything down.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/open-world.html'+location.search;}},
   {id:'breakline',title:'BREAKLINE',text:'Four against four with bots. One life a round, shields that don\'t come back, a neutral flag. First to five rounds.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/breakline.html';}},
   {id:'cowninja',title:'COWNinja',text:'Sneak into a slaughterhouse at night, free the cows, ride one and lead the whole herd out to safety.',keys:'OPENS ITS OWN PAGE',run:()=>{location.href='/cowninja.html';}},

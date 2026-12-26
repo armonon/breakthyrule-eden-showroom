@@ -88,6 +88,7 @@ export function setupProductPortals(section = document.getElementById('product-p
       leaves.forEach((leaf, i) => { leaf.rotation.y = -opening * (.24 + i * .16); });
     };
     group.rotation.x = -.16;
+    group.scale.setScalar(.88);   // the open cover stays inside a phone's small stage
     return group;
   }
   function makeCamera() {
@@ -128,6 +129,28 @@ export function setupProductPortals(section = document.getElementById('product-p
     return group;
   }
   // The shop: a gold paper carrier bag with the brand's apple on it, rope handles and tissue showing at the top.
+  // The Hollow Man of Dementor Mad (open-world-stalker.js): head and shoulders. He never stops looking at you:
+  // the shoulders turn and the head turns back.
+  function makeHim() {
+    const group = new T.Group(), suit = material(0x40414c, .05, .8), dark = material(0x24242c, .05, .8), skin = material(0xeee6d6, 0, .55), shirt = material(0xf4f0e6, 0, .8), tie = material(0xa5141c, 0, .6);
+    const ball = (parent, sx, sy, sz, mat, x, y, z) => { const mesh = new T.Mesh(new T.SphereGeometry(1, 28, 20), mat); mesh.scale.set(sx, sy, sz); mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
+    const chest = new T.Mesh(new T.CylinderGeometry(.44, .36, .82, 28), suit); chest.scale.z = .56; chest.position.y = -.46; group.add(chest);
+    ball(group, .56, .17, .215, suit, 0, -.12, 0);
+    for (const s of [-1, 1]) {
+      ball(group, .135, .15, .15, suit, s * .5, -.18, 0);
+      const arm = new T.Mesh(new T.CylinderGeometry(.13, .1, .72, 16), suit); arm.position.set(s * .54, -.53, 0); arm.rotation.z = s * .07; group.add(arm);
+      const lapel = box(group, .11, .5, .02, dark, s * .13, -.29, .268); lapel.rotation.set(-.08, 0, s * -.3);
+    }
+    const front = new T.Mesh(new T.CircleGeometry(.24, 3), shirt); front.rotation.z = -Math.PI / 2; front.scale.set(1.5, .72, 1); front.position.set(0, -.2, .258); group.add(front);
+    box(group, .075, .46, .02, tie, 0, -.31, .282); box(group, .1, .08, .04, tie, 0, -.075, .27);
+    const neck = new T.Mesh(new T.CylinderGeometry(.095, .125, .36, 18), skin); neck.position.y = .17; group.add(neck);
+    const collar = new T.Mesh(new T.CylinderGeometry(.145, .17, .1, 20), shirt); collar.position.y = .06; group.add(collar);
+    const head = new T.Group(); head.position.y = .3; group.add(head);
+    ball(head, .235, .35, .26, skin, 0, .29, .01);
+    group.userData.update = time => { const turn = Math.atan2(Math.sin(group.rotation.y), Math.cos(group.rotation.y)); head.rotation.y = -Math.max(-1.35, Math.min(1.35, turn)) * .95; head.rotation.z = .16 * Math.sin(time * .5); };
+    group.scale.setScalar(1.08);
+    return group;
+  }
   function makeBag() {
     const group = new T.Group(), W = 1.16, H = 1.2, D = .5, low = -.76;
     const side = (width, print) => {
@@ -213,7 +236,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function initializeCard(card) {
     if (card.model || card.loading || card.failed || destroyed) return;
-    const make = { gallery: makeCamera, archive: makeBook, shop: makeBag }[card.kind];
+    const make = { gallery: makeCamera, archive: makeBook, shop: makeBag, dementor: makeHim }[card.kind];
     if (make) {
       card.model = make(); loadedRoots.add(card.model); card.dirty = true; return;
     }
@@ -284,7 +307,7 @@ export function setupProductPortals(section = document.getElementById('product-p
       if (card.canvas.width !== width || card.canvas.height !== height) { card.canvas.width = width; card.canvas.height = height; }
       if (renderWidth !== width || renderHeight !== height) { renderer.setSize(width, height, false); renderWidth = width; renderHeight = height; }
       camera.aspect = width / height;
-      camera.position.z = Math.max(3.9, 3.3 / camera.aspect) * (+section.dataset.distance || 1); camera.updateProjectionMatrix();
+      camera.position.z = Math.max(3.9, 3.75 / camera.aspect) * (+section.dataset.distance || 1); camera.updateProjectionMatrix();
       scene.add(card.model); renderer.render(scene, camera); scene.remove(card.model);
       card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0); paint?.(card.ctx, width, height);
       card.stage.classList.add('is-ready'); card.dirty = false;
