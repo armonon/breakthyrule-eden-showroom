@@ -6,7 +6,7 @@
 //   GET /api/one-world/story                  its history, arts, landmarks and the people known by name
 // Kept in DATA/one-world/world.json, with the copy before it beside it. Nothing about a visitor is kept; `me` is a random
 // id, only counted. The first people take their names from the valley's own (DATA/valley/world.json), if there is one.
-// EDEN_ONE_WORLD=0 turns it off.
+// EDEN_ONE_WORLD=0 turns it off. EDEN_ONE_WORLD_PAGES=1 lets people there read pages of old books (one-world-pages.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -14,7 +14,7 @@ import {Worker} from 'node:worker_threads';
 import {createOneWorldMind} from './one-world-mind.mjs';
 
 const read=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'));}catch(e){return e.code==='ENOENT'?null:{bad:e.message};}};
-export function createOneWorld({dir,valley=null,on=process.env.EDEN_ONE_WORLD!=='0',seed=Number(process.env.EDEN_ONE_WORLD_SEED)||0,lived=0,beat=10000,mind=createOneWorldMind()}={}){
+export function createOneWorld({dir,valley=null,on=process.env.EDEN_ONE_WORLD!=='0',seed=Number(process.env.EDEN_ONE_WORLD_SEED)||0,lived=0,beat=10000,pages=process.env.EDEN_ONE_WORLD_PAGES==='1',mind=createOneWorldMind()}={}){
   if(!on)return {handle:async()=>false,close(){},state:()=>null};
   fs.mkdirSync(dir,{recursive:true});const file=path.join(dir,'world.json');
   let saved=read(file);
@@ -24,7 +24,7 @@ export function createOneWorld({dir,valley=null,on=process.env.EDEN_ONE_WORLD!==
   const watching=()=>{const t=Date.now();for(const [k,s] of seen)if(t-s>30000)seen.delete(k);return seen.size;};
   const write=json=>{try{fs.writeFileSync(file+'.tmp',json);if(fs.existsSync(file))fs.copyFileSync(file,file+'.before');fs.renameSync(file+'.tmp',file);}catch(e){console.warn('One World: could not save',e.message);}};
   function start(){upAt=Date.now();
-    worker=new Worker(new URL('./one-world-worker.mjs',import.meta.url),{workerData:{saved,seed:seed||Math.floor(Math.random()*999983)+1,names,lived,beat},resourceLimits:{maxOldGenerationSizeMb:768}});saved=null;
+    worker=new Worker(new URL('./one-world-worker.mjs',import.meta.url),{workerData:{saved,seed:seed||Math.floor(Math.random()*999983)+1,names,lived,beat,pages},resourceLimits:{maxOldGenerationSizeMb:768}});saved=null;
     worker.on('message',m=>{
       if(m.now){now=JSON.parse(m.now);at=m.beat;}
       if(m.saved)write(m.saved);

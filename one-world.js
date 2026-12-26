@@ -23,6 +23,8 @@
  let fails=0;function loop(){setTimeout(async()=>{if(!document.hidden)try{await poll();fails=0;$('#lost').hidden=true;}catch{if(++fails>2)$('#lost').hidden=false;}loop();},fails?Math.min(30000,4000*fails):8000);}
  async function history(){try{story=await ask('story');if(view?.arts(story.arts))for(const k of have.keys())have.set(k,-1);}catch{}return story;}
 
+ // the buildings somebody there read out of old books: their parts, and the words of the page (one-world-pages.json)
+ const pagesOf=()=>fetch('/one-world-pages.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
  let view=null,renderer,scene,camera,film,pace;const cam={x:0,z:0,y:0,dist:120,yaw:.6,pitch:.62},want={...cam};
  const reach=()=>clamp(cam.dist*1.7+150,260,mobile?900:2100);
  let loading=0;const retry=new Map();
@@ -72,9 +74,13 @@
  function open(show){$('#panel').hidden=true;card.show=show;card.hidden=false;document.body.classList.add('open');show();}
  const line=(k,v)=>{const d=el('div','row');d.append(el('span','',k),el('b','',v));return d;};
  function building(b0){open(()=>{const b=view.byId.get(b0.i)||b0,box=$('#card-body');box.textContent='';const c=city(b.c),beat=beatNow(),k=clamp((beat-b.b)/Math.max(1,b.e-b.b)),d=b.des,G=window.OneWorldShape;
-   box.append(el('h2','',b.work?b.work.n:`${(NAMES[b.u]||b.u).replace(/^./,q=>q.toUpperCase())}${b.f>3?`, ${b.f} floors`:''}`));
-   if(b.work){const w=b.work;box.append(el('p','lead',`${w.what.replace(/[.]$/,'').replace(/^./,q=>q.toUpperCase())}.`));if(w.by)box.append(el('p','',`${w.by} imagined it ${/^(because|so |for |to |in )/i.test(w.why)?w.why.replace(/^./,q=>q.toLowerCase()):'because '+w.why}`.replace(/\.?$/,'.')));if(w.mind)box.append(el('p','small','The design was dreamed up by a small AI on our own computer, from what this person wanted.'));}
-   else if(d){box.append(el('p','lead',`A ${G.PLANS[d.plan]} in ${G.MATS[d.mat]}${d.gen>2?`, ${d.gen} steps on from the first of its line`:''}.`));if(d.by)box.append(el('p','',`The design is ${d.by}’s${d.o&&city(d.o)&&d.o!==b.c?`, from ${city(d.o)[1]}`:''}. ${d.t?`First built in the ${when(d.t)}.`:''}`));}
+   box.append(el('h2','',b.work?b.work.n:b.page?.name?b.page.name:`${(NAMES[b.u]||b.u).replace(/^./,q=>q.toUpperCase())}${b.f>3?`, ${b.f} floors`:''}`));
+   const pg=b.page;if(pg?.quote){// what somebody read, in the page's own words
+    box.append(el('p','lead',`${pg.what.replace(/^./,q=>q.toUpperCase())}.`),el('blockquote','',`“${pg.quote}”`),el('p','small',`${pg.by}. ${pg.title}, page ${pg.page}. ${pg.where}.`));
+    if(b.work)box.append(el('p','',`${b.work.by?`${b.work.by} read it`:'Somebody read it'}, and the town built it. A small AI on our own computer drew it from the page. What the page leaves out is its guess.`));else box.append(el('p','',`Copied from the one ${d?.by||'somebody'} read about.`));
+    box.append(line('Size',`${n0(pg.w/.3048)} by ${n0(pg.d/.3048)} feet, ${n0(pg.h/.3048)} high`));}
+   else if(b.work){const w=b.work;box.append(el('p','lead',`${w.what.replace(/[.]$/,'').replace(/^./,q=>q.toUpperCase())}.`));if(w.by)box.append(el('p','',`${w.by} imagined it ${/^(because|so |for |to |in )/i.test(w.why)?w.why.replace(/^./,q=>q.toLowerCase()):'because '+w.why}`.replace(/\.?$/,'.')));if(w.mind)box.append(el('p','small','The design was dreamed up by a small AI on our own computer, from what this person wanted.'));}
+   else if(d){box.append(el('p','lead',`A ${G.PLANS[d.plan]} in ${G.MATS[d.mat]}${d.gen>2?`, ${d.gen} steps on from the first of its line`:''}.`));if(d.pr&&view.pageBook.get(d.pr))box.append(el('p','',`Its line began with a page: ${view.pageBook.get(d.pr).name.replace(/^The /,'the ').replace(/^./,q=>q.toLowerCase())}, in ${view.pageBook.get(d.pr).title}.`));if(d.by)box.append(el('p','',`The design is ${d.by}’s${d.o&&city(d.o)&&d.o!==b.c?`, from ${city(d.o)[1]}`:''}. ${d.t?`First built in the ${when(d.t)}.`:''}`));}
    if(b.st)box.append(el('p','warn',b.st===2?'It burned. It will be cleared and built on again.':'It stands empty. Grass is taking it.'));
    if(k<1){const bar=el('div','bar'),i=el('i');i.style.width=k*100+'%';bar.append(i);box.append(bar,el('p','small',`Being built${b.p||b.by?` by ${b.by}`:''}. Done in about ${real(b.e-beat)}.`));}
    else box.append(line('Built',when(b.b)),...(b.by&&!b.work?[line('By',b.by)]:[]));
@@ -91,7 +97,8 @@
   if(tab==='towns'){for(const c of now.cities.slice().sort((a,b)=>!!a[11]-!!b[11]||b[4]-a[4]))item(c[1],c[11]?`abandoned in the ${when(c[11])}`:`${plural(c[4],'person','people')} · since the ${when(c[5])}`,()=>town(c[0]));return;}
   const fill=()=>{if(!story){item('…','Asking.');return;}list.textContent='';
    if(tab==='story')for(const e of story.story.slice().reverse().slice(0,400))item(e.text,when(e.t),()=>fly(e.x,e.z,e.big>1?170:100));
-   if(tab==='works'){if(!story.works.length)item('None yet','Somebody will want to build something nobody has seen.');for(const w of story.works.slice().reverse())item(w.n,`${w.what.replace(/[.]$/,'')} · ${city(w.c)?.[1]||''} · ${when(w.t)}`,w.x!=null?()=>{fly(w.x,w.z,Math.max(50,w.h*3),{pitch:.36});}:null);}
+   if(tab==='works'){const own=story.works.filter(w=>!w.pg);if(!own.length)item('None yet','Somebody will want to build something nobody has seen.');for(const w of own.reverse())item(w.n,`${w.what.replace(/[.]$/,'')} · ${city(w.c)?.[1]||''} · ${when(w.t)}`,w.x!=null?()=>{fly(w.x,w.z,Math.max(50,w.h*3),{pitch:.36});}:null);}
+   if(tab==='pages'){const read=story.works.filter(w=>w.pg).reverse();if(!read.length)item('None yet','Somebody will open a book.');for(const w of read){const p=view.pageBook.get(w.pg);item(w.n,`${w.by?w.by+' read ':''}page ${p?.page||''} of ${p?.title||'an old book'} · ${city(w.c)?.[1]||''} · ${when(w.t)}`,w.x!=null?()=>{fly(w.x,w.z,Math.max(40,Math.max(p?.w||0,p?.d||0,w.h)*2.4),{pitch:.42});}:null);}}
    if(tab==='arts'){if(!story.arts.length)item('None yet','They have fire, and each other.');for(const a of story.arts.slice().reverse())item(a.n,`${a.does} · ${a.by?a.by+', ':''}${city(a.c)?.[1]||''} · ${when(a.t)}`);}};
   fill();history().then(()=>{if(!panel.hidden)fill();});}
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>sheet(b.dataset.tab));
@@ -133,7 +140,7 @@
   try{renderer=new T.WebGLRenderer({canvas,antialias:!window.createBtrFilm,powerPreference:'high-performance'});}catch{fail('This world needs WebGL 2, which this browser does not offer.');return;}
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;scene=new T.Scene();camera=new T.PerspectiveCamera(40,1,.5,9000);maxRatio=Math.min(devicePixelRatio||1,mobile?1.5:1.6);ratio=query.has('ratio')?+query.get('ratio'):maxRatio;
   film=query.get('film')==='0'?null:window.createBtrFilm?.(T,renderer,{mobile});film?.set({aoRadius:2.2,aoStrength:1.5});view=window.createOneWorldView(T,{renderer,scene,seed:now.seed,mobile});addEventListener('resize',resize);resize();
-  const L=[[1,1,1],[1,0,1],[.85,0,1],[.72,0,1],[.72,0,.5],[.6,0,.5],[.5,0,.5]],full=view.sun.shadow.mapSize.x,cap=mobile?15000:52000;pace=query.has('ratio')?null:window.createBtrPace?.({levels:L.length,remember:mobile?'btr-pace-one-world':null,apply(i){const [r,ao,sh]=L[i];ratio=Math.max(.5,maxRatio*r);resize();film?.set({ao:ao&&!mobile?1:0});view.set({shadow:Math.max(512,full*sh),most:cap*(i<3?1:.6)});}});
+  view.book(await pagesOf());const L=[[1,1,1],[1,0,1],[.85,0,1],[.72,0,1],[.72,0,.5],[.6,0,.5],[.5,0,.5]],full=view.sun.shadow.mapSize.x,cap=mobile?15000:52000;pace=query.has('ratio')?null:window.createBtrPace?.({levels:L.length,remember:mobile?'btr-pace-one-world':null,apply(i){const [r,ao,sh]=L[i];ratio=Math.max(.5,maxRatio*r);resize();film?.set({ao:ao&&!mobile?1:0});view.set({shadow:Math.max(512,full*sh),most:cap*(i<3?1:.6)});}});
   const c=now.cities[0],m=now.making[0];Object.assign(cam,{x:c[2],z:c[3],dist:clamp(70+Math.sqrt(c[4])*7,90,520),yaw:.5,pitch:.5});Object.assign(want,cam);stop={city:c[0]};stopFor=14;if(query.has('at')){const [x,z,d,yw,p]=query.get('at').split(',').map(Number);Object.assign(cam,{x,z,dist:d||80,yaw:yw||.5,pitch:p||.5});Object.assign(want,cam);auto=false;}
   view.fires(now.cities.map(c=>[c[2],c[3],c[5],c[11]?1:0]));ui();history();setInterval(history,600000);loop();window.OneWorld={get now(){return now;},get story(){return story;},view,cam,want,renderer,film,pace,frames,scene,camera,fly,town,building,sheet,shut,startReplay,endReplay,get auto(){return auto;},set auto(v){auto=v;},beatNow,have,known,get replay(){return replay;},get ready(){return first;}};requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now)poll().catch(()=>{});});

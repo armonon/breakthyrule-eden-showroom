@@ -4,13 +4,14 @@
 //   in:  {region:key, id} {story:id} {dream:{id,raw}} {save:true}
 import {parentPort,workerData} from 'node:worker_threads';
 await import('../one-world-shape.js');await import('../one-world-sim.js');
-const {OneWorldSim:Sim}=globalThis,BEAT=workerData.beat||10000;
+if(workerData.pages)await import('../one-world-pages.js');
+const {OneWorldSim:Sim}=globalThis,BEAT=workerData.beat||10000,pages=workerData.pages?globalThis.OneWorldPages:null;
 let W=null,began=0,asked=0,lastSave=0;const post=m=>parentPort.postMessage(m);
 const saved=workerData.saved;
-try{W=Sim.create({seed:workerData.seed,names:workerData.names,saved:saved?.world});}
+try{W=Sim.create({seed:workerData.seed,names:workerData.names,saved:saved?.world,pages});}
 catch(e){post({log:'the saved world could not be read: '+e.stack});throw e;}// never start another over it: the host keeps the file
 began=saved?.world?saved.began:Date.now()-(workerData.lived||0)*BEAT;
-const save=()=>{lastSave=Date.now();const world=W.save();W=Sim.create({saved:JSON.parse(world)});post({saved:`{"began":${began},"world":${world}}`});};
+const save=()=>{lastSave=Date.now();const world=W.save();W=Sim.create({saved:JSON.parse(world),pages});post({saved:`{"began":${began},"world":${world}}`});};
 const due=()=>Math.floor((Date.now()-began)/BEAT);
 if(due()-W.state.beat>60)post({log:`living the ${due()-W.state.beat} beats that went by while nobody was here`});
 let quiet=due()-W.state.beat>60;

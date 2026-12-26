@@ -6,6 +6,7 @@
 //
 //   const v=createOneWorldView(THREE,{renderer,scene,seed,mobile});
 //   v.region(data) / v.drop(key)         a square of the world came, or is too far away now
+//   v.book(pages)                        the buildings that were read out of old pages (one-world-pages.json), before any square
 //   v.arts([{k,t}...])                   when stone, lamps and wheels were found (paving, street lights, carts)
 //   v.frame({camera,target,dist,beat,live,dt})
 //   v.ground(x,z)  v.pick(ray)           the height of the land as it is drawn; the building under a finger
@@ -103,10 +104,18 @@
     float top=k*iT.w*1.03;if(iE.z>.5)top*=iE.z>1.5?.3+.45*owH(iE.y+iE.x):.6+.4*owH(iE.y+iE.x);float s=k>=1.&&iE.z<.5?1.:clamp((top-iE.x)/H,0.,1.);if(iE.x<0.)s=1.;q.y*=s;if(s<=0.)gone=1.;
     vL=q;vNl=normalize(m);float c=cos(iA.w),d=sin(iA.w);P=vec3(q.x*c+q.z*d,q.y,-q.x*d+q.z*c)+iA.xyz;P=mix(P,vec3(iA.x,-500.,iA.z),gone);M=normalize(vec3(m.x*c+m.z*d,m.y,-m.x*d+m.z*c));
     if(lie>.5)vL=vec3(q.x,q.y,q.z);vC=iC;vS=vec4(iB.w,iE.yz,aRound*(1.-lie));vTall=iE.x+q.y;vK=k;if(iE.w<-.5)vK=-1.;}\n`;
-  const builtMat=bind(new T.MeshLambertMaterial(),s=>{
+  // A building out of a page (one-world-pages.json) is one mesh of its own, true to its sizes, and rises by courses like the rest.
+  // It keeps its own colours: aM is colour and material for every corner.
+  const PLACE_PAGE=`attribute vec4 iA,iT,iE,aM;uniform float uBeat,uTime;varying vec3 vL,vNl;varying vec4 vC,vS;varying float vTall,vK;
+   void place(vec3 p,vec3 n,out vec3 P,out vec3 M){float k=clamp((uBeat-iT.x)/max(1.,iT.y-iT.x),0.,1.),gone=max(step(iT.z,uBeat),step(uBeat,iT.x));vec3 q=p;float top=k*iT.w*1.03;if(iE.z>.5)top*=.62;q.y=min(q.y,top);
+    vL=q;vNl=n;float c=cos(iA.w),d=sin(iA.w);P=vec3(q.x*c+q.z*d,q.y,-q.x*d+q.z*c)+iA.xyz;P=mix(P,vec3(iA.x,-500.,iA.z),gone);M=vec3(n.x*c+n.z*d,n.y,-n.x*d+n.z*c);vC=aM;vS=vec4(0.,iE.yz,0.);vTall=q.y;vK=k;}\n`;
+  // (seen, what is not built yet is left out, so that you look into the open walls; its shadow is simply lower)
+  const PLACE_OPEN=PLACE_PAGE.replace('q.y=min(q.y,top);','').replace('vS=vec4(0.,','vS=vec4(k<1.||iE.z>.5?-max(top,.01):0.,');
+  const builtOf=(PLACE,side=T.FrontSide)=>bind(new T.MeshLambertMaterial({side}),s=>{
    s.vertexShader=PLACE+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 owP,objectNormal;place(position,normal,owP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=owP;vW=owP;').replace('void main() {','varying vec3 vW;void main() {');
    s.fragmentShader=`varying vec3 vL,vNl,vW;varying vec4 vC,vS;varying float vTall,vK;uniform float uNight,uSnow,uBeat,uFar;uniform vec3 uSkyC,uSunD,uSunC;vec3 owGlow;\n${HASH}
     float edge(float x,float a,float w){float f=max(fwidth(x),1e-4);return smoothstep(a+w*.5+f,a+w*.5-f,abs(x));}\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    if(vS.x<0.&&vTall>-vS.x)discard;
     {vec3 col=pow(vC.rgb,vec3(1.7));col=mix(vec3(dot(col,vec3(.3,.55,.15))),col,.84);float mt=floor(vC.a+.5),seed=vS.y,st=vS.z;owGlow=vec3(0.);bool side=abs(vNl.y)<.6;
      float u=vS.w>.5?atan(vL.z,vL.x)*max(1.,length(vL.xz)):(abs(vNl.x)>abs(vNl.z)?vL.z:vL.x),v=vTall;float D=length(cameraPosition-vW),fine=exp(-D*.014);
      float n1=vn(vec2(u,v)*1.7+seed),n2=vn(vec2(u*.35,v*.3)+seed*1.3);col*=.88+.24*n2;
@@ -119,6 +128,8 @@
      else if(mt<6.5)col*=1.-.2*fine*max(edge(fract(u*.33)-.5,0.,.02),edge(fract(vv*.36)-.5,0.,.03))+.08*(n1-.5);
      else if(mt<7.5){col*=.7+.75*n1*mix(.8,1.,h21(floor(vec2(u,vv)*5.)));}
      else if(mt<8.5){owGlow=pow(vC.rgb,vec3(1.75))*(.25+1.7*uNight)*(vK<1.?.2:1.);}
+     else if(mt<9.5){bool ax=abs(vNl.x)>abs(vNl.z);float a=ax?vL.z:vL.x,down=vTall*1.9+.35*vn(vec2(a*1.3,seed));float f=fract(down);col*=mix(1.,.74+.36*f,.4+.6*fine)*(1.+fine*.5*(vn(vec2(a*13.,vTall*1.6+seed))-.5));}
+     else{float r=h21(floor(vL.xz*.6)+floor(vTall*.35)+seed);owGlow=step(st,.5)*step(.999,vK)*step(.4,r)*uNight*mix(vec3(1.,.55,.2),vec3(1.,.78,.46),r)*1.1;}
      // windows: one for every bay of every floor, shut when nobody lives behind them, lit after dark until people sleep
      if(side&&vS.x>.05&&vK>.0){float kind=fract(seed*.6180);vec2 cell=vec2(u/mix(1.7,3.1,fract(vS.x*9.7))+.5,v/2.85);vec2 id=floor(cell),f=fract(cell);float ww=mix(.24,.8,vS.x),hh=mix(.34,.72,vS.x);if(vS.x>.55&&kind<.5){ww=1.2;hh=.5;}else if(vS.x>.4&&kind>.8){ww=.42;hh=1.2;}vec2 fw=fwidth(cell);float blur=clamp(max(fw.x,fw.y)*1.6-.35,0.,1.);
       vec2 a=smoothstep(vec2(ww,hh)*.5+fw,vec2(ww,hh)*.5-fw,abs(f-vec2(.5,.54)));float w=mix(a.x*a.y,ww*hh,blur);vec2 fr=smoothstep(vec2(ww,hh)*.5+.07+fw,vec2(ww,hh)*.5+.07-fw,abs(f-vec2(.5,.54)));float frame=fr.x*fr.y*(1.-blur);
@@ -130,9 +141,25 @@
      float sn=uSnow*smoothstep(.45,.8,vNl.y)*step(.5,abs(mt-8.));col=mix(col,vec3(.88,.92,.96),sn*(.75+.25*n1));
      diffuseColor.rgb=col;}`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=owGlow;');
   });
-  const builtDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});bind(builtDepth,s=>{s.vertexShader=PLACE+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed,owN;place(position,normal,transformed,owN);');});
+  const builtMat=builtOf(PLACE),depthOf=PLACE=>bind(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),s=>{s.vertexShader=PLACE+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed,owN;place(position,normal,transformed,owN);');}),builtDepth=depthOf(PLACE);
   const pools=solid.map((g0,k)=>{const p={n:0,cap:0,g0,mesh:null,data:null};p.size=n=>{const g=new T.InstancedBufferGeometry();for(const a of ['position','normal','aRound'])g.setAttribute(a,g0.attributes[a]);p.cap=n;p.data=new Float32Array(n*STRIDE);p.buf=new T.InstancedInterleavedBuffer(p.data,STRIDE,1);p.buf.setUsage(T.DynamicDrawUsage);['iA','iB','iC','iT','iE'].forEach((a,i)=>g.setAttribute(a,new T.InterleavedBufferAttribute(p.buf,4,i*4)));
      if(p.mesh){p.mesh.geometry.dispose();p.mesh.geometry=g;}else{p.mesh=new T.Mesh(g,builtMat);p.mesh.customDepthMaterial=builtDepth;p.mesh.frustumCulled=false;p.mesh.castShadow=p.mesh.receiveShadow=true;p.mesh.matrixAutoUpdate=false;scene.add(p.mesh);}};p.size(k?256:2048);return p;});
+
+  // parts of a page building: [0 box, m, middle, size] [1 pole, m, from, to, thickness] [2 solid, m, corners, faces] [3 dome, m, foot, size]
+  const pageBook=new Map(),pagePools=new Map();let pageMat=null,pageDepth=null;const book=list=>{for(const p of list||[])pageBook.set(p.id,p);dirty=true;};
+  function pageMesh(P){const V=[],Q=[],M=[],tri=(a,b,c,m,na,nb,nc)=>{let n=null;if(!na){const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n);if(l<1e-9)return;n=n.map(x=>x/l);}V.push(...a,...b,...c);Q.push(...(na||n),...(nb||n),...(nc||n));for(let k=0;k<3;k++)M.push(m[1],m[2],m[3],m[0]);};
+   // every solid faces outward from its own middle, whichever way round its corners were written
+   const solid=(v,faces,m)=>{const o=[0,1,2].map(i=>v.reduce((s,q)=>s+q[i],0)/v.length);for(const f of faces){const a=v[f[0]],b=v[f[1]],c=v[f[2]],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],mid=[0,1,2].map(i=>f.reduce((s,q)=>s+v[q][i],0)/f.length-o[i]),out=n[0]*mid[0]+n[1]*mid[1]+n[2]*mid[2]>=0;for(let k=1;k<f.length-1;k++)out?tri(a,v[f[k]],v[f[k+1]],m):tri(a,v[f[k+1]],v[f[k]],m);}};
+   const SIX=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+   for(const p of P.parts){const m=P.mats[p[1]];
+    if(p[0]===0){const [,,x,y,z,w,h,d]=p,v=[];for(const k of [-1,1])for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])v.push([x+a*w/2,y+k*h/2,z+b*d/2]);solid(v,SIX,m);}
+    else if(p[0]===1){const a=new T.Vector3(p[2],p[3],p[4]),b=new T.Vector3(p[5],p[6],p[7]),d=b.clone().sub(a).normalize(),u=new T.Vector3(Math.abs(d.y)>.9?1:0,Math.abs(d.y)>.9?0:1,0).cross(d).normalize(),w=d.clone().cross(u),n=mobile?5:7,r=p[8]/2,v=[],F=[];for(const [q,g] of [[a,1.04],[b,.94]])for(let i=0;i<n;i++){const t=i/n*6.2832;v.push(q.clone().addScaledVector(u,Math.cos(t)*r*g).addScaledVector(w,Math.sin(t)*r*g).toArray());}for(let i=0;i<n;i++)F.push([i,(i+1)%n,n+(i+1)%n,n+i]);F.push([...Array(n).keys()],[...Array(n).keys()].map(i=>n+i));solid(v,F,m);}
+    else if(p[0]===2)solid(p[2],p[3],m);
+    else{const [,,x,y,z,w,h,d]=p,n=mobile?14:24,k=mobile?5:8,at=(i,j)=>{const t=i/n*6.2832,e=j/k*1.5708;return [[x+Math.cos(t)*Math.cos(e)*w/2,y+Math.sin(e)*h,z+Math.sin(t)*Math.cos(e)*d/2],new T.Vector3(Math.cos(t)*Math.cos(e)/w*2,Math.sin(e)/h,Math.sin(t)*Math.cos(e)/d*2).normalize().toArray()];};for(let j=0;j<k;j++)for(let i=0;i<n;i++){const [a,na]=at(i,j),[b,nb]=at(i+1,j),[c,nc]=at(i+1,j+1),[e,ne]=at(i,j+1);tri(a,c,b,m,na,nc,nb);if(j<k-1)tri(a,e,c,m,na,ne,nc);}}}
+   const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('normal',new T.Float32BufferAttribute(Q,3));g.setAttribute('aM',new T.Float32BufferAttribute(M,4));return g;}
+  function pagePool(id){let p=pagePools.get(id);if(p)return p;pageMat=pageMat||builtOf(PLACE_OPEN,T.DoubleSide);pageDepth=pageDepth||depthOf(PLACE_PAGE);const base=pageMesh(pageBook.get(id));p={n:0,cap:0};
+   p.size=n=>{const g=new T.InstancedBufferGeometry();for(const a of ['position','normal','aM'])g.setAttribute(a,base.attributes[a]);p.cap=n;p.data=new Float32Array(n*12);p.buf=new T.InstancedInterleavedBuffer(p.data,12,1);p.buf.setUsage(T.DynamicDrawUsage);['iA','iT','iE'].forEach((a,i)=>g.setAttribute(a,new T.InterleavedBufferAttribute(p.buf,4,i*4)));if(p.mesh){p.mesh.geometry.dispose();p.mesh.geometry=g;}else{p.mesh=new T.Mesh(g,pageMat);p.mesh.customDepthMaterial=pageDepth;p.mesh.frustumCulled=false;p.mesh.castShadow=p.mesh.receiveShadow=true;p.mesh.matrixAutoUpdate=false;scene.add(p.mesh);}};p.size(4);pagePools.set(id,p);return p;}
+  const pageThing=(b,P,y0,t0,t1,die,state)=>({n:0,page:P.id,x:b.x,y:y0+P.h/2,z:b.z,r:Math.hypot(b.w,b.d)/2,I:[b.x,y0,b.z,b.y,t0,t1,die,P.h,0,b.s%977,state,0],size:Math.max(P.w,P.d,P.h)});
 
   // ------------------------------------------------------------------ roads, fields, gardens and yards lie on the ground
   const decalMat=bind(new T.MeshLambertMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}),s=>{
@@ -175,8 +202,10 @@
     // stand on the highest corner, with a footing under the rest
     let lo=1e9,hi=-1e9;for(const [a,k2] of [[0,0],[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){const cs=Math.cos(y),sn=Math.sin(y),h=ground(x+a*w*cs+k2*d*sn,z-a*w*sn+k2*d*cs);lo=Math.min(lo,h);hi=Math.max(hi,h);}const y0=Math.min(hi,lo+3.2)+.06,foot=[0,0,lo-y0-.4,0,w*.98+.3,y0-lo+.42,d*.98+.3,0,2,.5,.47,.42,0];b.y0=y0;
     
-    (old||[]).forEach(([g0,f0,t0,w0,d0],n)=>{if(!data.d[g0])return;const L=S.parts(data.d[g0],{s,f:f0,w:w0,d:d0});L.push(foot);sq.things.push(pack(b,L,y0,t0,t0+50,old[n+1]?old[n+1][2]:t,0,topOf(L)));});
-    const L=b.work?b.work.parts.map(p=>p.slice()):b.des?S.parts(b.des,{s,f,w,d}):[];if(!L.length)continue;const H=topOf(L);b.h=H;L.push(foot);sq.things.push(pack(b,L,y0,t,e,NEVER,st,H));
+    (old||[]).forEach(([g0,f0,t0,w0,d0],n)=>{if(!data.d[g0])return;const P0=pageBook.get(data.d[g0].pg);if(P0){sq.things.push(pageThing(b,P0,y0,t0,t0+50,old[n+1]?old[n+1][2]:t,0));return;}const L=S.parts(data.d[g0],{s,f:f0,w:w0,d:d0});L.push(foot);sq.things.push(pack(b,L,y0,t0,t0+50,old[n+1]?old[n+1][2]:t,0,topOf(L)));});
+    const pg=b.work?.pg||b.des?.pg,P1=pageBook.get(pg);b.page=pg?P1||{id:pg}:null;if(P1)sq.things.push(pageThing(b,P1,y0,t,e,NEVER,st));
+    // (without the book, a page building is a plain block of its size, so that nothing is missing)
+    const L=P1?[]:b.work?(b.work.parts||[[0,0,0,0,w,b.work.h||3,d,0,1,.7,.6,.45,0]]).map(p=>p.slice()):b.des?S.parts(b.des,{s,f,w,d}):[];if(!L.length&&!P1)continue;const H=P1?P1.h:topOf(L);b.h=H;if(P1?.feet)for(const [fx,fz,fw,fd] of P1.feet)L.push([0,fx,foot[2],fz,fw+.3,foot[5],fd+.3,...foot.slice(7)]);else L.push(foot);sq.things.push(pack(b,L,y0,t,e,NEVER,st,H));
     // while it is being built, scaffolding stands round it
     if(e>U.uBeat.value-30){const F=[],m=.7,nx=Math.max(2,Math.round(w/3.4)+1),nz=Math.max(2,Math.round(d/3.4)+1),hh=H*.92+1,wood=[.6,.46,.28];const pole=(px,pz)=>F.push([0,px,0,pz,.14,hh,.14,0,0,...wood,0]);for(let k=0;k<nx;k++){pole(-w/2-m+k/(nx-1)*(w+m*2),-d/2-m);pole(-w/2-m+k/(nx-1)*(w+m*2),d/2+m);}for(let k=1;k<nz-1;k++){pole(-w/2-m,-d/2-m+k/(nz-1)*(d+m*2));pole(w/2+m,-d/2-m+k/(nz-1)*(d+m*2));}
      for(let v=2.4;v<hh;v+=2.9){for(const a of [1,-1])F.push([0,0,v,a*(d/2+m),w+m*2+.4,.1,.75,0,0,...wood,0],[0,a*(w/2+m),v,0,.75,.1,d+m*2+.4,0,0,...wood,0]);}sq.things.push(pack(b,F,y0,t,t+(e-t)*.8,e,0,hh));}
@@ -195,6 +224,9 @@
    if(total>most*1.15){least*=Math.sqrt(total/most)*1.05;return refill(cam);}if(total<most*.5)least=Math.max(mobile?.0052:.0024,least*.85);
    pools.forEach((p,i)=>{if(n[i]>p.cap)p.size(Math.ceil(n[i]*1.4));p.n=0;});
    for(let q=0;q<jobs.length;q+=2){const t=jobs[q],k=jobs[q+1];for(let i=0;i<t.n;i++)if(t.big[i]>k){const p=pools[t.K[i]];p.data.set(t.A.subarray(i*STRIDE,i*STRIDE+STRIDE),p.n++*STRIDE);}}
+   for(const p of pagePools.values())p.n=0;
+   for(const sq of squares.values())for(const t of sq.things)if(t.page){const d=Math.max(1,Math.hypot(t.x-cam.x,t.y-cam.y,t.z-cam.z)-t.r);if(t.size*2.6<d*least)continue;const p=pagePool(t.page);if(p.n>=p.cap){const was=p.data;p.size(p.cap*2);p.data.set(was);}p.data.set(t.I,p.n++*12);}
+   for(const p of pagePools.values()){p.mesh.geometry.instanceCount=p.n;p.mesh.visible=p.n>0;p.buf.clearUpdateRanges();p.buf.addUpdateRange(0,p.n*12);p.buf.needsUpdate=true;}
    for(const p of pools){p.mesh.geometry.instanceCount=p.n;p.mesh.visible=p.n>0;p.buf.clearUpdateRanges();p.buf.addUpdateRange(0,p.n*STRIDE);p.buf.needsUpdate=true;}shown=total;}
 
   // ------------------------------------------------------------------ trees: where the land wants them, until somebody builds there
@@ -262,6 +294,6 @@
   const topAt=(x,z,R=9)=>{let h=Math.max(0,ground(x,z));for(const b of nearB(x,z,R+20)){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.y),s=Math.sin(b.y);if(U.uBeat.value>=b.b&&Math.abs(dx*c-dz*s)<b.w/2+R&&Math.abs(dx*s+dz*c)<b.d/2+R)h=Math.max(h,(b.y0??h)+b.h);}return h;};
   function hidden(x,z,dist,yaw,pitch){const g=Math.max(0,ground(x,z)),c=Math.cos(pitch);let n=0;for(let k=3;k<=24;k++){const q=k/24*dist,X=x+Math.sin(yaw)*c*q,Z=z+Math.cos(yaw)*c*q;if(q>14&&topAt(X,Z,1)>g+4+Math.sin(pitch)*q)n++;}return n;}
   function arts(list){const was=JSON.stringify(artT);artT={};for(const a of list)if(artT[a.k]==null)artT[a.k]=a.t;U.uPave.value=artT.stone??NEVER;return JSON.stringify(artT)!==was;}
-  return {frame,fires,region,drop,arts,ground,pick,land,light,squares,byId,sun,water,U,near:nearB,topAt,hidden,stats:()=>({parts:shown,least,trees:groves.map(g=>g.n),folk:folk.n,tiles:tiles.size,waiting:left,squares:squares.size}),set:o=>{if('hold' in o)held=o.hold;if(o.shadow!=null){sun.castShadow=o.shadow>0;if(o.shadow&&o.shadow!==sun.shadow.mapSize.x){sun.shadow.mapSize.setScalar(o.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;}}if(o.most){most=o.most;dirty=true;}}};
+  return {frame,book,pageBook,fires,region,drop,arts,ground,pick,land,light,squares,byId,sun,water,U,near:nearB,topAt,hidden,stats:()=>({parts:shown,least,trees:groves.map(g=>g.n),pages:[...pagePools.values()].reduce((s,p)=>s+p.n,0),folk:folk.n,tiles:tiles.size,waiting:left,squares:squares.size}),set:o=>{if('hold' in o)held=o.hold;if(o.shadow!=null){sun.castShadow=o.shadow>0;if(o.shadow&&o.shadow!==sun.shadow.mapSize.x){sun.shadow.mapSize.setScalar(o.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;}}if(o.most){most=o.most;dirty=true;}}};
  };
 })();
