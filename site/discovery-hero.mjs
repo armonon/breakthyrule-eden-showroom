@@ -1,7 +1,7 @@
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=fw27-1';
-import { createDiscoveryStage } from './discovery-stage.mjs?v=metal-1';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=metal-1';
+import { createDiscoveryStage } from './discovery-stage.mjs?v=change-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { secondPrintCents } from '/labkit/product-options.mjs';
 import { pickMetal, tintMetal, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=1';
@@ -10,7 +10,7 @@ import { newSeed, isSeed } from '/labkit/random.mjs';
 import { ARTWORK_POOL } from '/labkit/artwork-pool.mjs';
 import { createPrinter, BLANKS, preloadArt } from './discovery-print.mjs?v=1';
 
-const $ = id => document.getElementById(id), section = $('photo-story'), mount = $('discovery-stage');
+const $ = id => document.getElementById(id), say = (id, text) => { const e = $(id); if (e) e.textContent = text; }, section = $('photo-story'), mount = $('discovery-stage');
 // On the home page the mystery box has its own section under the wardrobe, always open (owner's request).
 const mysteryApart = !!(section && $('mystery') && !section.contains($('mystery')));
 let boxSeen = !mysteryApart;
@@ -112,7 +112,7 @@ function retryFirstPiece() {
 let mysteryOpen = false, selectedPackage = Object.hasOwn(MYSTERY_PACKAGES, pageParams.get('package')) ? pageParams.get('package') : 'one-tee', detailsHovered = false, boxPaused = reduced.matches;
 let smoke = null, turnPending = false, switchTimer = 0;
 function controls() {
-  stage?.setAuto(!paused && !mysteryOpen && !detailsHovered && !keyboardFocus && !busy && !artBusy);
+  stage?.setAuto(!paused && !mysteryOpen && !detailsHovered && !keyboardFocus && !(standalone && busy) && !artBusy);
   if ($('discovery-random-shirt')?.tagName === 'BUTTON') $('discovery-random-shirt').disabled = !stage || busy || artBusy || disposed;
 }
 
@@ -121,18 +121,19 @@ function labels(item, manual) {
   section.dataset.discoveryKind = item.renderKind;
   section.dataset.discoveryOrigin = item.origin;
   section.dataset.discoveryRainbow = String(!!item.rainbow);
-  $('discovery-category').textContent = categoryNames[item.category] || 'The collection';
-  $('discovery-number').textContent = String(++sequence).padStart(2, '0');
-  $('discovery-name').textContent = item.name;
-  $('discovery-description').textContent = item.description;
-  $('discovery-price').textContent = item.priceText;
-  $('discovery-price-note').textContent = item.priceRangeCents ? 'USD · Random to Cut & Sew' : Number.isFinite(item.priceCents) ? 'USD' : 'Explore available options';
-  $('discovery-variation').textContent = item.rainbow ? '' : item.mystery ? item.mystery.countLabel : item.colorway?.name || '';
-  $('discovery-link').href = item.href;
-  $('discovery-link').replaceChildren(document.createTextNode(item.ctaText || 'View piece'), Object.assign(document.createElement('span'), { textContent: '↗' }));
-  $('discovery-link').lastElementChild.setAttribute('aria-hidden', 'true');
-  $('discovery-footnote').textContent = item.mystery?.offerOnly ? 'Preview image. Contents and colors are chosen by us.' : item.origin === 'generated' ? 'Preview only. Your piece comes in one color, chosen by us.' : item.priceRangeCents ? 'Choose your base, size and artwork on the product page.' : item.priceCents == null ? 'Design preview. Visit the piece for customization and availability.' : 'Original design. Open the piece for details and available sizes.';
-  mount.setAttribute('aria-label', item.name + ', ' + item.priceText + '. Rotating 3D preview. Drag or use the arrow keys to turn.');
+  say('discovery-category', categoryNames[item.category] || 'The collection');
+  say('discovery-number', String(++sequence).padStart(2, '0'));
+  say('discovery-name', item.name);
+  say('discovery-description', item.description);
+  say('discovery-price', item.priceText);
+  say('discovery-price-note', item.priceRangeCents ? 'USD · Random to Cut & Sew' : Number.isFinite(item.priceCents) ? 'USD' : 'Explore available options');
+  say('discovery-variation', item.rainbow ? '' : item.mystery ? item.mystery.countLabel : item.colorway?.name || '');
+  const link = $('discovery-link'); link.href = item.href;
+  if (!standalone) link.setAttribute('aria-label', 'View ' + item.name + ', ' + item.priceText); // the products page: the whole preview is the link
+  else link.replaceChildren(document.createTextNode(item.ctaText || 'View piece'), Object.assign(document.createElement('span'), { textContent: '↗' }));
+  if (standalone) link.lastElementChild.setAttribute('aria-hidden', 'true');
+  say('discovery-footnote', item.mystery?.offerOnly ? 'Preview image. Contents and colors are chosen by us.' : item.origin === 'generated' ? 'Preview only. Your piece comes in one color, chosen by us.' : item.priceRangeCents ? 'Choose your base, size and artwork on the product page.' : item.priceCents == null ? 'Design preview. Visit the piece for customization and availability.' : 'Original design. Open the piece for details and available sizes.');
+  if (standalone) mount.setAttribute('aria-label', item.name + ', ' + item.priceText + '. Rotating 3D preview. Drag or use the arrow keys to turn.');
   $('discovery-fallback').hidden = true;
   if (manual) $('discovery-status').textContent = item.name + ', ' + item.priceText;
   if (standalone) {
@@ -154,9 +155,8 @@ function prepareNext() {
 async function show(item, { manual = false, append = true, historyTarget = null } = {}) {
   if (busy || artBusy || disposed) return false;
   busy = true; controls(); const my = ++revision;
-  $('discovery-loading').hidden = false;
-  $('discovery-loading').textContent = 'Loading…';
-  section.querySelector('.discovery-details').setAttribute('aria-busy', 'true');
+  if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; }
+  section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'true');
   try {
     const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : item.metal ? root => tintMetal(null, root, item.metal, ['BTR_Strap']) : undefined });
     if (!ready || my !== revision || disposed) return false;
@@ -165,14 +165,13 @@ async function show(item, { manual = false, append = true, historyTarget = null 
     if (append) { history.splice(historyIndex + 1); history.push(item); if (history.length > 20) history.shift(); historyIndex = history.length - 1; }
     else if (historyTarget !== null) historyIndex = historyTarget;
     labels(item, manual);
-    mount.querySelector('canvas')?.animate(reduced.matches ? [{ opacity: 1 }] : [{ opacity: .15, transform: 'translateY(10px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 550, easing: 'ease-out' });
     $('discovery-loading').hidden = true;
     return true;
   } catch (error) {
     console.warn('Discovery could not show this piece:', item.id, error);
     $('discovery-loading').textContent = 'This preview is unavailable. Another piece will appear shortly.';
     return false;
-  } finally { busy = false; controls(); section.querySelector('.discovery-details').setAttribute('aria-busy', 'false'); }
+  } finally { busy = false; controls(); section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'false'); }
 }
 async function advance(manual = false) {
   if (standalone) {
@@ -189,7 +188,7 @@ async function advance(manual = false) {
   const ok = await show(item, { manual });
   if (!ok) elapsed = lastArt = 0;
   prepareNext();
-  if (!ok && !current) { $('discovery-link').textContent = 'Explore the collection ↗'; retryFirstPiece(); }
+  if (!ok && !current) { if (standalone) $('discovery-link').textContent = 'Explore the collection ↗'; retryFirstPiece(); }
 }
 async function randomShirt() {
   if (!stage || busy || artBusy || disposed || mysteryOpen) return;
@@ -226,15 +225,14 @@ function selectMode(mode, focus = false) {
   smoke?.clear();
   $('discovery-chance').hidden = mysteryOpen;
   if (!mysteryApart) $('mystery').hidden = !mysteryOpen;
-  if ($('discovery-open-mystery').tagName === 'BUTTON') $('discovery-open-mystery').setAttribute('aria-expanded', String(mysteryOpen));
-  if (focus) $(mysteryOpen ? 'discovery-back-to-rotation' : 'discovery-open-mystery').focus({ preventScroll: true });
+  if ($('discovery-open-mystery')?.tagName === 'BUTTON') $('discovery-open-mystery').setAttribute('aria-expanded', String(mysteryOpen));
+  if (focus) $(mysteryOpen ? 'discovery-back-to-rotation' : 'discovery-open-mystery')?.focus({ preventScroll: true });
   section.dataset.discoveryMode = mysteryOpen ? 'mystery' : 'chance';
   stage?.setVisible(!mysteryOpen); controls(); updateBoxMotion();
   if (!mysteryOpen) { stage?.resume(); if (nearby && pageActive() && !started) void start(); }
 }
 function completeTurn() {
-  if (standalone || looked || !current || mysteryOpen || paused || disposed || !pageActive()) return;
-  smoke?.puff();
+  if (standalone || looked || !current || busy || mysteryOpen || paused || disposed || !pageActive()) return;
   turnPending = true;
 }
 function finishTurn() {
@@ -245,7 +243,7 @@ function finishTurn() {
     if (disposed || mysteryOpen) return;
     if (looked || !pageActive() || !nearby || detailsHovered || keyboardFocus || paused || busy || artBusy) { turnPending = true; return; }
     void advance();
-  }, 260);
+  }, 0);
 }
 
 async function changeArt() {
@@ -280,7 +278,7 @@ function keepPoster() {
   // Save-Data or WebGL drawn on the CPU: the poster stays, the words point to the collection below.
   if (stillOnly) return; stillOnly = true;
   $('discovery-fallback').hidden = false; $('discovery-loading').hidden = true;
-  section.querySelector('.discovery-details').setAttribute('aria-busy', 'false');
+  section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'false');
   section.dataset.discoveryStill = 'true';
 }
 async function start() {
@@ -294,7 +292,7 @@ async function start() {
     if (disposed) return;
     if (!nearby || !pageActive() || mysteryOpen) { started = false; return; }
     smoke ||= createSmoke(mount, { colors: ['148,155,142', '179,185,174', '205,208,196'] });
-    stage = createDiscoveryStage(mount, { onFrame, onTurn: completeTurn, onInteraction: phase => { if (phase === 'end') { elapsed = 0; lastArt = 0; } } });
+    stage = createDiscoveryStage(mount, { onFrame, onTurn: completeTurn, onChange: () => smoke?.puff(), onInteraction: phase => { if (phase === 'end') { elapsed = 0; lastArt = 0; } } });
     stage.setVisible(!mysteryOpen); printer = createPrinter(stage); controls();
     if (!standalone) scheduler = createDiscoveryScheduler(catalog, { makeGenerated: generated });
     controls();
@@ -306,8 +304,8 @@ async function start() {
   } catch (error) {
     console.warn('Discovery initialization:', error);
     $('discovery-loading').textContent = 'Explore the collection below.';
-    $('discovery-price').textContent = '';
-    section.querySelector('.discovery-details').setAttribute('aria-busy', 'false');
+    say('discovery-price', '');
+    section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'false');
   }
 }
 // Point at a tee further down the page and the preview shows that very piece, turning (owner's request).
@@ -389,8 +387,8 @@ if (section && mount) {
   if ($('discovery-random-shirt')?.tagName === 'BUTTON') $('discovery-random-shirt').addEventListener('click', randomShirt);
   selectMode(mysteryPage ? 'mystery' : 'chance');
   const details = section.querySelector('.discovery-details');
-  details.addEventListener('pointerenter', event => { detailsHovered = event.pointerType === 'mouse'; controls(); });
-  details.addEventListener('pointerleave', () => { detailsHovered = false; controls(); });
+  details?.addEventListener('pointerenter', event => { detailsHovered = event.pointerType === 'mouse'; controls(); });
+  details?.addEventListener('pointerleave', () => { detailsHovered = false; controls(); });
   controls();
   const maybeStart = () => {
     updateBoxMotion();
@@ -406,8 +404,8 @@ if (section && mount) {
   void lookAlong;
   document.addEventListener('btr:page-visibility', maybeStart);
   document.addEventListener('visibilitychange', maybeStart);
-  section.addEventListener('focusin', event => { keyboardFocus = !!event.target.closest('.discovery-details') && event.target.matches(':focus-visible'); controls(); });
-  section.addEventListener('focusout', () => queueMicrotask(() => { keyboardFocus = details.contains(document.activeElement) && document.activeElement.matches(':focus-visible'); controls(); }));
+  section.addEventListener('focusin', event => { keyboardFocus = !!event.target.closest('.discovery-details,.discovery-open') && event.target.matches(':focus-visible'); controls(); });
+  section.addEventListener('focusout', () => queueMicrotask(() => { keyboardFocus = !!document.activeElement?.closest('#photo-story :is(.discovery-details,.discovery-open)') && document.activeElement.matches(':focus-visible'); controls(); }));
   section.addEventListener('pointerdown', () => { keyboardFocus = false; controls(); }, { passive: true });
   reduced.addEventListener('change', () => { paused = reduced.matches; boxPaused = reduced.matches; smoke?.clear(); controls(); updateBoxMotion(); });
   addEventListener('pageshow', maybeStart);

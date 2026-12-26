@@ -19,13 +19,13 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=e40ea75b9dd1';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=e40ea75b9dd1';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e40ea75b9dd1';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=10683ad11e6e';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=10683ad11e6e';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=10683ad11e6e';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=e40ea75b9dd1';
+import { NAMES } from './residents.js?v=10683ad11e6e';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -314,7 +314,7 @@ export function createSim(o) {
     if (r.killed) died(o, by, { head: r.head && precision, weapon, dir, kind });
   }
   const medal = (f, key) => emit('medal', f, key);
-  function died(o, by, { head, weapon, dir, kind }) {
+  function died(o, by, { head, weapon, dir, kind }) { o.down = 0;
     o.alive = false; o.deaths++; o.killedBy = by;
     const fallBack = by ? ((o.x - by.x) * Math.sin(o.yaw) + (o.z - by.z) * Math.cos(o.yaw) < 0 ? 1 : -1) : 1;
     emit('died', o, by, { head, weapon, dir, kind });
@@ -398,8 +398,13 @@ export function createSim(o) {
       if (!o.alive) continue; const d = Math.hypot(o.x - x, o.y + 1 - y, o.z - z); if (d > radius) continue;
       if (!los(x, y, z, o.x, o.y + 1, o.z) && !los(x, y, z, o.x, o.y + .3, o.z)) continue;
       if (o.team === by?.team && o !== by) continue;
-      damage(o, max * (1 - (d / radius) ** 1.4), by, { kind, weapon: kind });
-      if (o.alive) { const k = 3 * (1 - d / radius) / (d || 1); o.push = [(o.x - x) * k, (o.z - z) * k]; }
+      // Away from the blast: the dead are thrown that way, the living are floored close in and stumble further out.
+      const hd = Math.hypot(o.x - x, o.z - z) || 1, away = [(o.x - x) / hd, (o.z - z) / hd], near = 1 - d / radius;
+      damage(o, max * (1 - (d / radius) ** 1.4), by, { kind, weapon: kind, dir: away });
+      if (o.alive) { const k = 3 * near / (d || 1); o.push = [(o.x - x) * k, (o.z - z) * k];
+        const B = SIM.blast, floored = rules.sim && near > B.floor;
+        if (floored) o.down = Math.max(o.down || 0, B.down + B.more * near); else o.flinch = Math.min(1.5, (o.flinch || 0) + near * 2);
+        emit('figure', 'blast', o, near, { dir: away, down: floored ? o.down : 0 }); }
     }
   }
 
@@ -430,12 +435,13 @@ export function createSim(o) {
     const c = f.ctl, k = f.k, I = f.in, S = c.state, J = k.inp, w = f.weapons[f.slot], W = WEAPONS[w?.kind] || WEAPONS.warden;
     let yaw = I.yaw % (Math.PI * 2); if (yaw > Math.PI) yaw -= Math.PI * 2; if (yaw < -Math.PI) yaw += Math.PI * 2;
     J.heldMask = k.sprintBlock > 0 ? I.held & ~16 : I.held; J.edges = I.edges; I.edges = 0; J.yaw = yaw; J.pitch = I.pitch;
+    if (f.down > 0) { f.down = Math.max(0, f.down - DT); J.heldMask = 64; J.edges = 0; I.aim = false; }   // floored by a blast: down, hands off, until it passes
     J.aim = !!I.aim && !(w && w.reloading > 0 && !w.seated); J.adsT = W.ads; J.outT = W.sprintOut; J.weight = W.weight || 0; J.flag = !!f.flag; J.breath = !!W.breath; J.shaken = (f.flinch || 0) > .25;
     c.pace = f.pace ?? 1;
     c.step(J, c.tick + 1);
     if (k.knock) { c.shove(k.knock[0] * DT, k.knock[1] * DT); k.knock[0] *= .9; k.knock[1] *= .9; if (Math.hypot(k.knock[0], k.knock[1]) < .2) k.knock = null; }
     f.x = S.x; f.y = S.y; f.z = S.z; f.yaw = yaw; f.pitch = I.pitch; f.vx = S.vx; f.vz = S.vz; f.air = !!S.air; f.crouch = S.crouch;
-    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.vy = S.vy; f.slide = S.sl > 0 ? 1 : 0;
+    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0 || f.down > 0; f.landT = S.land; f.vy = S.vy; f.slide = S.sl > 0 ? 1 : 0;
     // A vault or a climb, for whoever draws it: kind, how far through, how it is done, and the top of what is climbed.
     f.mk = S.mk; f.mp = S.mk ? Math.min(1, S.mt / S.md) : 0; f.mv = S.mv; if (S.mk) { const v = S.mk === 1; f.mx = v ? (S.mx0 + S.mx1) / 2 : S.mx1; f.mz = v ? (S.mz0 + S.mz1) / 2 : S.mz1; f.my = v ? S.my0 + S.ma - .22 : S.my1; f.mdx = S.mx1 - S.mx0; f.mdz = S.mz1 - S.mz0; } f.hold = !!S.hold;
     f.lx = c.position.x - S.x; f.lz = c.position.z - S.z;
@@ -551,7 +557,8 @@ export function createSim(o) {
   const botWorld = { pushOut, damage, snd: (key, x, y, z, g, p) => emit('snd', key, x, y, z, g, p), get rules() { return rules; } };
   function botTick(f) {
     f.brain.think(DT);
-    moveBot(f, DT, game, botWorld);
+    const down = f.down > 0; if (down) { f.down = Math.max(0, f.down - DT); f.brain.B.wantX = f.brain.B.wantZ = 0; }
+    moveBot(f, DT, game, botWorld); if (down) f.busy = true;
     if (f.busy) { f.wantFire = false; f.wantMelee = false; f.wantFrag = null; }   // climbing: hands full
     if (f.wantMelee) melee(f);
     if (f.wantFrag) throwFrag(f, f.wantFrag);

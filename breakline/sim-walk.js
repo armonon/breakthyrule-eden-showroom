@@ -13,8 +13,8 @@
 // motion.inspect() / set(), parkour.active(), movement.crouchAmount, step(input, tick), reset(at), tick, pace.
 //   input: heldMask (1 w, 2 s, 4 a, 8 d, 16 sprint / hold breath, 32 space, 64 crouch, 128 lean left, 256 lean right,
 //          512 walk), edges (1 jump, 2 crouch), yaw, aim, adsT, outT (seconds), weight 0..1, flag, breath, shaken
-import { rayBoxes, floorAt, walkable, BOUNDS } from './arena.js?v=e40ea75b9dd1';
-import { SIM } from './rules.js?v=e40ea75b9dd1';
+import { rayBoxes, floorAt, walkable, BOUNDS } from './arena.js?v=10683ad11e6e';
+import { SIM } from './rules.js?v=10683ad11e6e';
 
 const DT = 1 / 60, R = .36, STEP = .36, TALL = 1.72, LOW = 1.2;
 const KEYS = ['x', 'y', 'z', 'vx', 'vz', 'vy', 'air', 'crouch', 'stam', 'rest', 'spent', 'lean', 'ads', 'raise', 'jumpWait', 'land', 'n', 'hold', 'gasp', 'lift', 'sprint', 'stride', 'off',

@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=e40ea75b9dd1';
-import { createFigure as boxFigure } from './fighters.js?v=e40ea75b9dd1';
-import { createLooks } from './looks.js?v=e40ea75b9dd1';
+import { TEAM, floorAt } from './arena.js?v=10683ad11e6e';
+import { createFigure as boxFigure } from './fighters.js?v=10683ad11e6e';
+import { createLooks } from './looks.js?v=10683ad11e6e';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -468,6 +468,8 @@ export function install(ctx) {
     function freeze() {
       if (!ragLive) return; rag.apply(); rag.end(); ragLive = false; const i = live.indexOf(api); if (i >= 0) live.splice(i, 1);
     }
+    function floor(dir, near) { if (!person || st.dead || f0() === ctx.game.me) return; try { motion.knockdown(tmp.d.set(dir[0], 0, dir[1]), 1.5 + near * 1.5); st.floored = true; st.hurt = 0; st.brace = 0; } catch { } }
+    const f0 = () => st.fighter;
     function kill(dir, info) { whole(); if (st.legs) { st.legs = false; showGun(); }
       st.dead = true; shell.visible = false; st.shell = 0;
       box.kill(dir);
@@ -628,6 +630,7 @@ export function install(ctx) {
       // ---- hit: the body takes the round. The trunk is thrown the way it went, the shoulder it struck turns away, the
       // head whips after it, a knee gives and the hips sink; a heavy one is a stumble. A blast near by makes people duck.
       st.t = (st.t || 0) + step;
+      if (st.floored && !(f.down > 0)) { st.floored = false; try { motion.pin(false); } catch { } }   // the rule says up: the body gets to its feet
       if (!mk && (st.hurt > .02 || st.brace > .02)) {
         const h = st.hurt || 0, e = Math.min(1, h) * Math.min(1, h), dx = st.hurtX || 0, dz = st.hurtZ || 0;
         const fwd = dx * sinY + dz * cosY, side = dx * cosY - dz * sinY, br = st.brace || 0;
@@ -706,7 +709,7 @@ export function install(ctx) {
 
     const api = {
       root, team, seat, shell, lookKey: null, setGun, hit, kill, revive, update, muzzle, freeze, load, makeRagdoll, st,
-      get head() { return person ? person.byName.head : box.head; }, get person() { return person; }, get ragdolling() { return ragLive; },
+      get head() { return person ? person.byName.head : box.head; }, get person() { return person; }, get ragdolling() { return ragLive; }, floor, get motion() { return motion; },
       bind(f) { st.fighter = f; if (f && person && jolt && !rag) makeRagdoll(); },
       apply() { rag.apply(); },
     };
@@ -761,6 +764,10 @@ export function install(ctx) {
     for (const b of boxes) { if (b.kind === 'barrier') continue; const h = [(b.maxX - b.minX) / 2, (b.maxY - b.minY) / 2, (b.maxZ - b.minZ) / 2]; if (h.every(n => n > 0)) statics.push(jolt.box([b.minX + h[0], b.minY + h[1], b.minZ + h[2]], h)); }
   }
   ctx.hooks.on('match', buildStatics);
+  // A blast you live through: floored close in (the body is thrown down and gets up), a stumble away from it further out.
+  ctx.hooks.on('figure', (kind, f, near, info) => { if (kind !== 'blast') return; const fig = f.fig, s = fig?.st; if (!s) return;
+    s.hurt = Math.min(1.5, Math.max(s.hurt || 0, .5 + near * 2)); s.hurtX = info.dir[0]; s.hurtZ = info.dir[1]; s.hurtHead = 0; s.brace = Math.max(s.brace || 0, near);
+    if (info.down > 0) fig.floor?.(info.dir, near); });
   // A blast near by: everyone who is not thrown by it ducks away from it.
   ctx.hooks.on('explode', (x, y, z, info) => { const r = (info?.radius || 5) * 2.4; for (const f of ctx.game.fighters) { const s = f.fig?.st; if (!s || !f.alive) continue; const d = Math.hypot(f.x - x, f.z - z); if (d < r) s.brace = Math.max(s.brace || 0, 1 - d / r); } });
   ctx.hooks.on('frame', () => {
