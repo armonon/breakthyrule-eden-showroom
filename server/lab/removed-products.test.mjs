@@ -54,3 +54,12 @@ test('the deployed checkout handler rejects all seven removed products without r
   }
   assert.deepEqual((await store.get('capacity')).value, capacity);
 });
+
+test('the Opulence and Stickman belts are off sale but old orders still read; the Stickman necklace stays', () => {
+  const belt = id => ({ product: 'studio-product', productId: id, quantity: 1, options: { size: 'M' } });
+  for (const id of ['belt-blackout', 'belt-stickman']) {
+    assert.equal(STUDIO_PRODUCTS[id].available, false); assert.equal(normalizeItem(belt(id)).ok, false, id);
+    assert.equal(describeItem(belt(id)).title, STUDIO_PRODUCTS[id].name); assert.equal(allSlots().some(entry => entry.slot === 'studio:' + id), false);
+  }
+  assert.notEqual(STUDIO_PRODUCTS['pendant-stickman'].available, false); assert.equal(STUDIO_PRODUCTS['belt-orange'].available === false, false);
+});
