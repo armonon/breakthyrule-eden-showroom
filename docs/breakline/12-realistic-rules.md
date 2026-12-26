@@ -68,3 +68,8 @@ use key lean right, the melee key use). Phones and controllers have no lean yet.
 
 - `node --test tools/breakline/realistic.test.mjs`: the rules in Node, and whole bot matches under both.
 - `node tools/breakline/realistic-check.mjs [out]`: the real page (body, stamina bar, lean, kick, keys, the menu's choice).
+
+
+## 26 December 2026: jumps, the shield pickup, health that comes back, vault animation
+
+Owner's request. The jump is 0.95 m (`SIM.jump`), up to a fifth higher with full momentum, and Space held in the air catches a ledge up to 2.35 m above the ground (`SIM.catch`). Nobody starts with a shield: health is 100 and returns five seconds after the last hit; the shield (70) is a pickup at `L.shields`, first ten seconds into a round and again thirty seconds after it is taken, and once shot away it stays gone. The menu's Shields recharge option is removed. Vaults are drawn three ways by speed (step, speed, dive), climbs and catches have their own poses, jumps tuck and landings fold the knees, in third person (`bodies.js`) and in the first-person head and gun (`main.js`, `viewguns.js`). SHAKE IT UP keeps its own rules.

@@ -18,7 +18,7 @@ const BACK_TOP_GAP = { tee: .075, crewneck: .08, hoodie: .30 }; // metres below 
 // Edge to edge: the whole body panel. half: half its width as a fraction of the garment's width (sleeves included);
 // top / bottom: metres below the garment's top and above its hem (above the rib); backTop: on the back, below the hood.
 // Measured on the blanks: the hem's width is the body's, the sleeves lie outside it.
-const EDGE_PANEL = { tee: { half: .30, top: .05, bottom: .02 }, hoodie: { half: .33, top: .11, backTop: .27, bottom: .07 }, crewneck: { half: .34, top: .06, bottom: .07 } };
+const EDGE_PANEL = { tee: { half: .30, top: .05, bottom: .02 }, hoodie: { half: .33, top: .11, backTop: .31, bottom: .07 }, crewneck: { half: .34, top: .06, bottom: .07 }, longsleeve: { half: .30, top: .05, bottom: .02 } };
 const imageCache = new Map();
 const loadImage = src => { if (!imageCache.has(src)) imageCache.set(src, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { imageCache.delete(src); no(new Error('Artwork could not be loaded.')); }; i.src = src; })); return imageCache.get(src); };
 export const fullArt = (id, uploads = []) => {
@@ -70,8 +70,8 @@ const DECAL_VERT = `#include <begin_vertex>
 const DECAL_FRAG = `#include <map_fragment>
   {
     vec4 d = vec4(0.0);
-    if (decalFlags.x > .5 && vDecalNrm.z > .2) d = decalAt(decalMap, (vDecalPos.xy - decalFront.xy) / (2.0 * decalFront.zw) + .5);
-    if (decalFlags.y > .5 && vDecalNrm.z < -.2) d = decalAt(decalMapBack, vec2(-(vDecalPos.x - decalBack.x), vDecalPos.y - decalBack.y) / (2.0 * decalBack.zw) + .5);
+    if (decalFlags.x > .5 && DECAL_OUT && vDecalNrm.z > .2) d = decalAt(decalMap, (vDecalPos.xy - decalFront.xy) / (2.0 * decalFront.zw) + .5);
+    if (decalFlags.y > .5 && DECAL_OUT && vDecalNrm.z < -.2) d = decalAt(decalMapBack, vec2(-(vDecalPos.x - decalBack.x), vDecalPos.y - decalBack.y) / (2.0 * decalBack.zw) + .5);
     diffuseColor.rgb = mix(diffuseColor.rgb, d.rgb, d.a * .96);
   }`;
 export function decalMaterial(m) {
@@ -82,10 +82,11 @@ export function decalMaterial(m) {
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = 'uniform mat4 decalRootInv;\nvarying vec3 vDecalPos;\nvarying vec3 vDecalNrm;\n' + shader.vertexShader.replace('#include <begin_vertex>', DECAL_VERT);
-    shader.fragmentShader = 'uniform sampler2D decalMap;\nuniform sampler2D decalMapBack;\nuniform vec4 decalFront;\nuniform vec4 decalBack;\nuniform vec2 decalFlags;\nvarying vec3 vDecalPos;\nvarying vec3 vDecalNrm;\nvec4 decalAt(sampler2D map, vec2 uv){ if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0); return texture2D(map, uv); }\n'
+    // Our own bodies show their inside at the neck: the print is on the outside only.
+    shader.fragmentShader = '#define DECAL_OUT ' + (cloth ? 'gl_FrontFacing' : 'true') + '\nuniform sampler2D decalMap;\nuniform sampler2D decalMapBack;\nuniform vec4 decalFront;\nuniform vec4 decalBack;\nuniform vec2 decalFlags;\nvarying vec3 vDecalPos;\nvarying vec3 vDecalNrm;\nvec4 decalAt(sampler2D map, vec2 uv){ if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec4(0.0); return texture2D(map, uv); }\n'
       + shader.fragmentShader.replace('#include <map_fragment>', DECAL_FRAG); cloth?.compile(shader);
   };
-  m.customProgramCacheKey = () => 'btr-lab-decal-2' + (cloth?.key || '');
+  m.customProgramCacheKey = () => 'btr-lab-decal-3' + (cloth?.key || '');
   m.needsUpdate = true;
   m.userData.decal = u;
   return u;
@@ -186,7 +187,7 @@ export function createPrinter(viewer) {
     const t = side === 'front' ? texF : texB, r = frames?.[side]?.rect; if (!t?.image || !r) return null;
     const c = document.createElement('canvas'), k = 448 / Math.max(t.image.width, t.image.height); c.width = Math.max(1, Math.round(t.image.width * k)); c.height = Math.max(1, Math.round(t.image.height * k));
     c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height);
-    const collar = frames.kind === 'hoodie' ? (side === 'front' ? .1 : .24) : .03;
+    const collar = frames.kind === 'hoodie' ? (side === 'front' ? .06 : .24) : .03;
     try { return { image: c.toDataURL('image/webp', .82), x: +(r.x - frames.mid).toFixed(4), drop: +(frames.top - collar - r.y).toFixed(4), w: +r.z.toFixed(4), h: +r.w.toFixed(4) }; } catch { return null; }
   }
   return { apply, placed, frame:side=>frames?{root:frames.root,...frames[side]}:null, textures: () => ({ front: texF, back: texB }), reset() { lastKey = ''; texKey = ''; } };

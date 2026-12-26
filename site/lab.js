@@ -9,7 +9,8 @@ import { normalizeItem, priceItem, describeItem, sidesFor } from '/labkit/pricin
 import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
-import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-5';
+import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-6';
+import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=5';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
@@ -48,7 +49,7 @@ const initialPackage = params.get('package') || legacyPackage[location.hash.slic
 const packageState = { package: isPackage(initialPackage) ? initialPackage : Object.keys(MYSTERY_PACKAGES)[0], size: null, fit: null, preferences: '', quantity: 1, editId: null };
 
 let status = null;
-// Real 3D blanks (Ghost Studio, converted to meshopt). Shorts and long sleeves show a panel instead.
+// The garment on the stage (BODIES below). Shorts show a panel instead.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const three = { viewer: null, loaded: null, loading: null, failed: false, wanted: false, hue: 0, timer: 0 };
 const state = { quantity: 1, baseMode: 'random', construction: 'canvas', garment: 'tee', size: null, fit: 'blank', color: 'random', customColor: '', artwork: 'artists-choice', productDesign: null, sourceDesign:null, graphicLayout:null, seed: null, chaos: false, preChaos: null, editId: null, side: 'front', print: { x: 0, y: 0, scale: 1 }, picks: { front: [], back: [] }, uploads: [], backSize: 'full', frontSize: 'standard' };
@@ -180,7 +181,7 @@ function renderArt() {
 // ---------- 3D blank ----------
 function fabricColor() {
   const T = window.THREE; if (!T) return null;
-  if (state.color === 'black') return new T.Color('#1b1a19');
+  if (state.color === 'black') return new T.Color('#28282c');
   if (state.color === 'white') return new T.Color('#eeece6');
   // A custom colour the browser can read is shown as typed; a name it can't ("Oxblood") shows the picker's shade,
   // the swatch beside it, which is also what Pattern carries over.
@@ -201,7 +202,7 @@ function sidePlan() {
 let printer = null;
 async function printArt() {
   if ((state.baseMode === 'random' && state.artwork !== 'pick') || !three.viewer?.model()) return;
-  if(state.artwork==='product-design'&&state.productDesign){tintProductDesign(three.viewer.model(),state.color,PRODUCT_DESIGNS[state.productDesign.id],state.productDesign.graphic,state.customColor);three.viewer.redraw();return;}
+  if(state.artwork==='product-design'&&state.productDesign){if(three.worn)three.worn.tint('custom','#'+fabricColor().getHexString());else tintProductDesign(three.viewer.model(),state.color,PRODUCT_DESIGNS[state.productDesign.id],state.productDesign.graphic,state.customColor);three.viewer.redraw();return;}
   printer ||= createPrinter(three.viewer);
   const kind = GARMENT_TYPES[state.garment].silhouette === 'pants' ? 'pants' : state.garment;
   const revision = ++printRevision;
@@ -223,35 +224,56 @@ async function printArt() {
   }
 }
 function tint() { printArt(); }
+// The stage wears our own bodies (site/recreations.mjs): a blank, a design as remade from its photographs, or that garment with nothing on it
+// under the visitor's graphics. What has no such body (sweatpants, a coach jacket), and any failure, shows the older model.
+const BODIES = { tee: 'tee', hoodie: 'hood', crewneck: 'crew', longsleeve: 'long' };
+const shows3D = design => !!(design?.model || BODIES[state.garment] || BLANKS[state.garment]);
+function stageZoom() { const w = $('stage-3d').clientWidth, h = $('stage-3d').clientHeight; three.viewer.setZoom((three.worn && w && h ? three.worn.zoom(w, h, 26) : 1) * $('zoom').value / 100); }
+async function wear(piece) {
+  three.wearer ||= createWearer(three.viewer);
+  if (!await three.wearer.show(piece)) return false;
+  printer?.reset(); three.worn = three.wearer; return true; // the body may be the one that just stood there, in new cloth
+}
 async function ensure3D() {
   const reference=state.artwork==='product-design'?PRODUCT_DESIGNS[state.productDesign?.id]:state.artwork==='pick'?PRODUCT_DESIGNS[state.sourceDesign]:null;
-  const url = reference?.model ? (state.artwork==='pick'?graphicBaseURL(reference.model):reference.model) : BLANKS[state.garment];
+  const bare = state.artwork === 'pick', older = reference?.model ? (bare?graphicBaseURL(reference.model):reference.model) : BLANKS[state.garment];
+  const body = reference?.model ? null : BODIES[state.garment], url = reference?.remade ? (bare ? 'bare:' : 'piece:') + reference.remade : body ? 'body:' + body : older;
   if (!url || three.failed) return false;
-  if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { wheelZoom: false, exposure: .85, cacheLimit: Object.keys(BLANKS).length + 2 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); }
-  if (three.loaded === url) return true;
+  if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { ...LOOK, spin: .45, wheelZoom: false, cacheLimit: 7 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); new ResizeObserver(() => { if (three.worn) stageZoom(); }).observe($('stage-3d')); }
+  if (three.loaded === url) { three.loading = url; return true; }
   three.loading = url; $('stage-loading').hidden = false;
   // A still of the blank (tools/lab/blank-posters.cjs) stands in until the model is drawn.
-  const poster = $('stage-poster'), still = /^\/models\/blanks\/[a-z]+\.glb$/.test(url) ? url.replace(/\.glb$/, '.webp') : '';
+  const poster = $('stage-poster'), still = body ? `/models/gallery/still-${body}.webp` : url === BLANKS.sweatpants ? '/models/blanks/pants.webp' : '';
   if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) poster.src = still; }
-  try { await three.viewer.load(url);if(state.artwork==='pick'&&reference)prepareGraphicBase(three.viewer.model()); three.loaded = url; preloadBlanks(); if (three.loading !== url) { renderThree(); return false; } return true; }
-  catch { three.failed = true; return false; }
+  const load = async () => { three.wearer?.stop(); if (!await three.viewer.load(older)) return false; if (bare && reference) prepareGraphicBase(three.viewer.model()); three.worn = null; return true; };
+  try {
+    let shown;
+    if (url === older) shown = await load();
+    else try { shown = await wear(body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
+    catch (error) { if (!older) throw error; if (three.loading === url) shown = await load(); }
+    if (shown) { three.loaded = url; preloadBlanks(); }
+    if (three.loading !== url) { renderThree(); return false; } // another garment was chosen meanwhile
+    return !!shown;
+  } catch { if (three.loading === url) three.failed = true; return false; }
   finally { if (three.loading === url) { $('stage-loading').hidden = true; if ($('stage-poster')) $('stage-poster').hidden = true; } }
 }
-// Once one blank is on screen, the others are fetched, uploaded and compiled one at a time in idle time (about 1 MB
-// each), so switching garment shows the new one at once. Not with Save-Data or on a slow link: then a garment starts
-// loading when the pointer reaches its choice.
+// Once one blank is on screen, the others are fetched one at a time in idle time (about 300 KB each), so switching garment
+// shows the new one at once. Not with Save-Data or on a slow link: then a garment starts loading when the pointer reaches its choice.
 let blanksQueued = false;
 const slowLink = () => { const n = navigator.connection; return !!(n?.saveData || /(^|-)(2g|3g)$/.test(n?.effectiveType || '')); };
 const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 200)))(f, { timeout: 3000 });
-function preloadBlank(url) { if (url && three.viewer && !three.failed) three.viewer.preload(url, { warm: true }).catch(() => {}); }
+async function preloadBlank(garment) {
+  if (!three.viewer || three.failed) return;
+  try { if (BODIES[garment]) { three.wearer ||= createWearer(three.viewer); await three.wearer.preload(await blank(BODIES[garment])); } else if (BLANKS[garment]) await three.viewer.preload(BLANKS[garment], { warm: true }); } catch {}
+}
 function preloadBlanks() {
   if (blanksQueued || slowLink() || window.btrSoftwareGL?.()) return; blanksQueued = true;
-  const rest = Object.values(BLANKS).filter(u => u !== three.loaded);
-  const next = () => { const url = rest.shift(); if (!url) return; idle(() => three.viewer.preload(url, { warm: true }).catch(() => {}).finally(next)); };
+  const rest = Object.keys({ ...BODIES, ...BLANKS });
+  const next = () => { const garment = rest.shift(); if (garment) idle(() => preloadBlank(garment).then(next)); };
   setTimeout(next, 1200);
 }
-document.addEventListener('pointerover', e => { const input = e.target.closest?.('label')?.querySelector('input[name="garment"]'); if (input) preloadBlank(BLANKS[input.value]); }, { passive: true });
-// Without a 3D blank (shorts, long sleeve) or without WebGL: an honest panel with the chosen graphics, no drawing.
+document.addEventListener('pointerover', e => { const input = e.target.closest?.('label')?.querySelector('input[name="garment"]'); if (input) preloadBlank(input.value); }, { passive: true });
+// Without a 3D blank (shorts) or without WebGL: an honest panel with the chosen graphics, no drawing.
 function renderNone() {
   const name = OFFERINGS[state.construction][state.garment]?.name || 'this piece';
   $('stage-none-title').textContent = three.failed ? '3D preview is not available on this device' : `3D preview for the ${name.toLowerCase()} is coming`;
@@ -279,11 +301,11 @@ async function renderThree() {
   if ($('flow-surprise')) $('flow-surprise').hidden = true;
   const surprise = state.baseMode === 'random';
   const designPreview=state.artwork==='product-design'?PRODUCT_DESIGNS[state.productDesign?.id]:state.artwork==='pick'?PRODUCT_DESIGNS[state.sourceDesign]:null;
-  const has3D = !!(designPreview?.model || BLANKS[state.garment]) && !three.failed;
+  const has3D = shows3D(designPreview) && !three.failed;
   $('stage-3d').hidden = !has3D; $('stage-none').hidden = has3D;
   $('print-place').hidden = !has3D || state.artwork==='pick';
   if ($('flow-placement')) $('flow-placement').hidden = true;
-  $('stage-label').textContent = designPreview&&state.artwork==='pick' ? 'Drag a selected graphic to place it. Switch to Rotate to turn the garment.' : designPreview ? 'Collection design reference. Your selected construction and fit are made to order.' : has3D ? 'The real blank in your colour with your artwork laid on. A preview — every print is placed by hand.' : '';
+  $('stage-label').textContent = designPreview&&state.artwork==='pick' ? 'Drag a selected graphic to place it. Switch to Rotate to turn the garment.' : designPreview ? 'Collection design reference. Your selected construction and fit are made to order.' : has3D ? 'Your colour with your artwork laid on. A preview — every print is placed by hand.' : '';
   const plan = sidePlan(), notes = surprise ? ['Random: the studio picks the base, colour' + (state.artwork === 'pick' ? '' : ' and artwork') + '. Shown here undyed.'] : [plan.note, state.color === 'random' ? 'Random colour — the house picks it; shown here undyed.' : ''].filter(Boolean);
   $('stage-note').hidden = !notes.length || !has3D || (!surprise && state.artwork === 'artists-choice' && state.color !== 'random'); $('stage-note').textContent = notes.join(' ');
   $('back-size').hidden = !hasBack() || !has3D; $('print-sides').hidden = !has3D || !!designPreview;
@@ -293,7 +315,7 @@ async function renderThree() {
   $('front-size').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === (edgeGarment() ? state.frontSize : 'standard'))));
   if (!has3D) { renderNone(); return; }
   if (!three.wanted) return; // loads when the stage scrolls into view
-  if (await ensure3D()) { tint(); three.viewer.setZoom($('zoom').value / 100); }
+  if (await ensure3D()) { tint(); stageZoom(); }
   else if (three.failed) renderThree();
 }
 // ---------- print placement (front print) ----------

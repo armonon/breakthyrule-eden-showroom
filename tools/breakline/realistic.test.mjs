@@ -7,7 +7,7 @@ import { mapLayout } from '../../breakline/maps.js';
 import { navGrid } from '../../breakline/arena.js';
 import { createSim, findHolds, DT } from '../../breakline/sim.js';
 import { createHooks } from '../../breakline/hooks.js';
-import { WEAPONS, SIM } from '../../breakline/rules.js';
+import { WEAPONS, SIM, PRESET } from '../../breakline/rules.js';
 import { makeMover } from '../../breakline/sim-move.js';
 import { createWalker } from '../../breakline/sim-walk.js';
 import { packInput, checkInput, applyInput } from '../../breakline/net-wire.js';
@@ -79,7 +79,7 @@ test('the hop: about half a metre, costs stamina, cannot be chained', () => {
   const c = createWalker(yard()); c.reset({ x: 0, z: -10 });
   let top = 0, jumps = 0, wasAir = false;
   for (let i = 0; i < 180; i++) { c.step(input({ edges: 1 }), c.tick + 1); top = Math.max(top, c.state.y); if (c.state.air && !wasAir) jumps++; wasAir = !!c.state.air; }
-  assert.ok(top > .45 && top < .56, 'apex ' + top);
+  assert.ok(top > SIM.jump - .08 && top < SIM.jump + .03, 'apex ' + top);
   assert.ok(jumps <= 3, `${jumps} hops in three seconds of holding the key down`);
   assert.ok(c.state.stam <= 100 - SIM.jumpCost * 2 + 30, 'stamina ' + c.state.stam);
   // Pressed again the moment the feet touch: nothing for jumpGap.
@@ -126,6 +126,18 @@ test('running at low cover vaults it without a key, keeps the speed and adds mom
   const d = createWalker(yard()); d.reset({ x: 1.5, z: 0, yaw: Math.PI / 2 }); walk(d, 2, { yaw: Math.PI / 2, heldMask: W }); assert.ok(d.state.x < 4 && d.state.mk === 0, 'no vault at a jog: ' + d.state.x);
 });
 
+test('no shield at the start; health comes back; the shield is a pickup that does not', () => {
+  const d = live(), me = d.me; d.place(-10, 0);
+  assert.equal(me.shield, 0); assert.equal(me.health, PRESET.health);
+  d.sim.damage(me, 40, d.foe, {}); const hurt = me.health; assert.ok(hurt < PRESET.health);
+  d.run(PRESET.heal.delay - .5); assert.equal(me.health, hurt, 'not yet');
+  d.run(PRESET.heal.time + 1); assert.equal(me.health, PRESET.health, 'healed');
+  d.run(PRESET.shieldFirst); const p = d.game.pickups.find(q => q.ready && q.kind === 'shield'); assert.ok(p, 'a shield lies on the map');
+  d.place(p.x, p.z); d.run(.1); assert.equal(me.shield, PRESET.shield, 'taken by walking over it'); assert.ok(!p.ready);
+  d.sim.damage(me, 30, d.foe, {}); const left = me.shield; assert.ok(left < PRESET.shield && me.health === PRESET.health, 'the shield takes it first');
+  d.run(PRESET.heal.delay + PRESET.heal.time + 1); assert.equal(me.shield, left, 'a shield does not come back');
+});
+
 test('low cover is vaulted, chest height is mantled slowly, nothing higher is climbed', () => {
   const c = createWalker(yard());
   c.reset({ x: 3.5, z: 0, yaw: Math.PI / 2 }); c.step(input({ yaw: Math.PI / 2, heldMask: W, edges: 1 }), 1);
@@ -137,7 +149,10 @@ test('low cover is vaulted, chest height is mantled slowly, nothing higher is cl
   walk(c, SIM.mantleTime, { yaw: -Math.PI / 2 }); assert.equal(c.state.y, 1.5);
   c.reset({ x: 0, z: 7.5, yaw: 0 }); c.step(input({ heldMask: W, edges: 1 }), 1); assert.equal(c.state.mk, 0, 'no climb onto 2.4 m');
   let top = 0; for (let i = 0; i < 90; i++) { c.step(input({ heldMask: W }), c.tick + 1); top = Math.max(top, c.state.y); }
-  assert.ok(top < .6 && c.state.z < 8, 'a wall is a wall');
+  assert.ok(top < SIM.jump + .05 && c.state.z < 8, 'a wall is a wall');
+  // Space held in the air takes hold of a ledge a jump reaches (2.2 m), never of a wall (2.4 m).
+  const led = { ...yard(), boxes: [{ kind: 'cover', minX: -2, maxX: 2, minZ: 8, maxZ: 10, minY: 0, maxY: 2.2 }] };
+  for (const [L2, want] of [[led, 2.2], [yard(), 0]]) { const d = createWalker(L2); d.reset({ x: 0, z: 7.5, yaw: 0 }); d.step(input({ heldMask: W | 32, edges: 1 }), 1); let up = 0; for (let i = 0; i < 110; i++) { d.step(input({ heldMask: W | 32 }), d.tick + 1); up = Math.max(up, d.state.y); } assert.ok(want ? up === want : up < 1.2, 'held Space at ' + (want || 2.4) + ' m: ' + up); }
 });
 
 test('no thrust, hover, ground pound or shoulder charge under the realistic rules; all still there in arcade', async () => {
@@ -198,8 +213,8 @@ test('accuracy: the first aimed shot standing still is exact; the hip, moving, t
   d.run(1.5); assert.equal(me.flinch, 0);
   // The shot itself: dead on the mark.
   const e = live(); e.place(-10, 0); e.foe.x = 5; e.foe.z = 0; e.foe.y = 0; e.me.in.aim = true; e.me.in.pitch = Math.atan2(1.1 - 1.62, 15); e.run(.6);
-  e.me.sy = e.me.sp = 0; e.me.in.click = true; const hp = e.foe.shield; e.sim.tickWeapon(e.me, DT, { held: true, pressed: true, reload: false, sprinting: false });
-  assert.ok(e.foe.shield < hp, 'hit at 15 m');
+  e.me.sy = e.me.sp = 0; e.me.in.click = true; const hp = e.foe.health; e.sim.tickWeapon(e.me, DT, { held: true, pressed: true, reload: false, sprinting: false });
+  assert.ok(e.foe.health < hp, 'hit at 15 m');
 });
 
 test('sway: the sights wander while aimed, more when tired, and a held breath stills them', () => {
