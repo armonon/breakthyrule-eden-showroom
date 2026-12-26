@@ -4,7 +4,8 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=16';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=84';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=85';
+import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=3';
 const $ = id => document.getElementById(id);
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
@@ -108,12 +109,12 @@ function openDraft(d) {
 }
 let drapeTimer = 0;
 let saveTimer = 0;
-function changed({ drape = true } = {}) {
+function changed({ drape = true, soon = false } = {}) {
   drawPattern(); renderPiecePanel(); renderFit(); renderAudit(); renderCheck(); renderBuy(); markSwatch();
   // Start from shows the block this pattern is, however it got here (a new block, Design, a saved link, a draft, undo).
   for (const b of $('make-bases').children) if (b.dataset.kind) b.setAttribute('aria-pressed', String(b.dataset.kind === project.kind));
   if (drafted) { clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 600); }
-  if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, 450); }
+  if (drape) { clearTimeout(drapeTimer); drapeTimer = setTimeout(startDrape, soon ? 120 : 450); }
 }
 
 // ---------------------------------------------------------------- pattern canvas (millimetres, y up)
@@ -392,6 +393,7 @@ function tryStep(next) {
   try { F.updatePatternPiece(project, next); } catch (err) { if (!dragging.warned) { dragging.warned = true; status(err.message || 'That would make the outline cross itself.', true); } return; }
   if (dragging.warned) { dragging.warned = false; status('Reshaping…'); }
   project = { ...project, pieces: project.pieces.map(x => x.id === next.id ? next : x) }; drawPattern();
+  room?.live(project, next.id); // the cloth on the model follows
 }
 function onPointerUp(e) {
   clearTimeout(hold?.timer); hold = null;
@@ -403,7 +405,7 @@ function onPointerUp(e) {
   if (d.kind === 'handle' || d.kind === 'point') {
     if (!d.moved) { revert(); renderPiecePanel(); return; }
     try { project = F.updatePatternPiece(project, piece(d.piece)); } catch (err) { status(err.message, true); revert(); return; }
-    changed(); if (d.kind === 'point') announcePoint();
+    changed({ soon: true }); if (d.kind === 'point') announcePoint();
   } else if (d.kind === 'graphic' || d.kind === 'gresize' || d.kind === 'grotate') { if (!d.moved) { revert(); return; } changed(); }
   else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
 }
@@ -1208,8 +1210,9 @@ function renderFabric() {
   const row = $('make-swatches'); row.replaceChildren();
   for (const c of SWATCHES) { const b = h('button', { type: 'button', className: 'mk-swatch', title: c, ariaLabel: 'Fabric colour ' + c }); b.style.setProperty('background', c, 'important'); b.onclick = () => setColor(c); row.append(b); }
   const pick = h('input', { type: 'color', value: project?.fabric.color || '#1b1a18', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick); markSwatch();
-  const fabrics = $('make-fabric'); fabrics.replaceChildren(...F.FABRIC_PRESETS.map(f => h('option', { value: f.id, textContent: f.name })));
-  fabrics.onchange = () => { remember(); const f = F.FABRIC_PRESETS.find(x => x.id === fabrics.value); project.fabric = { ...structuredClone(f), color: project.fabric.color }; changed(); };
+  const fabrics = $('make-fabric'); fabrics.replaceChildren(...FABRICS.map(f => h('option', { value: f.id, textContent: f.name })));
+  if (project?.fabric?.id && !FABRICS.some(f => f.id === project.fabric.id)) fabrics.append(h('option', { value: project.fabric.id, textContent: project.fabric.name || project.fabric.id }));
+  fabrics.onchange = () => { remember(); const f = FABRICS.find(x => x.id === fabrics.value); if (!f) return; project.fabric = { ...structuredClone(f), color: project.fabric.color }; room?.refabric(project.fabric); changed(); };
 }
 /** The fabric's colour is pressed among the swatches; the picker shows it too. */
 function markSwatch() {
@@ -1221,6 +1224,7 @@ function setColor(c) { remember(); project.fabric = { ...project.fabric, color: 
 function renderAudit() {
   if (!project) return;
   $('make-fabric').value = project.fabric.id;
+  let facts = $('make-fabric-facts'); if (!facts) { facts = h('p', { id: 'make-fabric-facts', className: 'fine' }); $('make-fabric').after(facts); } facts.textContent = fabricFacts(project.fabric);
   try {
     const a = F.auditGarment(project);
     $('make-audit').replaceChildren(
@@ -1279,7 +1283,7 @@ function renderBuy() {
     why.append(reason + ' ');
     if (/cotton/i.test(reason)) {
       const sw = h('button', { type: 'button', className: 'mk-linkish', textContent: 'Switch to Cotton jersey' });
-      sw.onclick = () => { const f = F.FABRIC_PRESETS.find(x => /^cotton jersey/i.test(x.name)) || F.FABRIC_PRESETS.find(x => /^cotton/i.test(x.name)); if (!f) return; remember(); project.fabric = { ...structuredClone(f), color: project.fabric.color }; changed(); };
+      sw.onclick = () => { const f = FABRICS.find(x => x.id === 'jersey'); remember(); project.fabric = { ...structuredClone(f), color: project.fabric.color }; changed(); };
       why.append(sw);
     }
     btn.disabled = true; return;
@@ -1436,8 +1440,8 @@ export async function mountMake() {
       e.preventDefault(); const step = selPoint != null ? (e.shiftKey ? 10 : 1) : (e.shiftKey ? 50 : 5), dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
       if (selPoint != null) {
         const q = sp.points[selPoint]; let next; try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); F.updatePatternPiece(project, next); } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
-        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern();
-        clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { changed(); announcePoint(); }, 400); return;
+        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern(); room?.live(project, sp.id);
+        clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { changed({ soon: true }); announcePoint(); }, 400); return;
       }
       if (!e.repeat) remember(); sp.position = { x: sp.position.x + dx, y: sp.position.y + dy }; drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed({ drape: false }), 400); return;
     }

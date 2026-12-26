@@ -163,3 +163,106 @@ export function resample(from, onto) {
   }
   return out;
 }
+
+const bezier = (a, p, q, b, t) => { const u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t; return [w0 * a.x + w1 * p.x + w2 * q.x + w3 * b.x, w0 * a.y + w1 * p.y + w2 * q.y + w3 * b.y]; };
+/** Points at the given shares of the length of a run of points ([x, y] each). */
+function shares(line, at) {
+  const S = [0]; for (let i = 1; i < line.length; i++) S.push(S[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const total = S[S.length - 1]; let i = 1;
+  return at.map(f => { const u = f * total; while (i < line.length - 1 && S[i] < u) i++; const t = Math.max(0, Math.min(1, (u - S[i - 1]) / (S[i] - S[i - 1] || 1))); return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t]; });
+}
+/**
+ * Reshapes a piece without cutting it again: its outline's particles move along with the outline and carry the inside
+ * with them (each inner particle keeps to the weighted middle of its neighbours' moves). Returns
+ * shape(pieceId, { points, curves }) → 'moved'; 'stretched' (moved, but its triangles have become so uneven that it
+ * should be cut afresh); or 'cut' (nothing moved: this outline cannot be reached without cutting).
+ */
+export function shaper(cloth) {
+  const M = cloth.material, base = M.slice(), T = cloth.triangles, plans = new Map();
+  const plan = k => {
+    const p = cloth.pieces[k], rim = new Map(), lo = p.offset, n = p.count;
+    p.edges.forEach((e, i) => { const S = [0]; for (let j = 1; j < e.length; j++) S.push(S[j - 1] + Math.hypot(base[e[j] * 2] - base[e[j - 1] * 2], base[e[j] * 2 + 1] - base[e[j - 1] * 2 + 1])); const l = S[S.length - 1] || 1; rim.set(i, S.map(v => v / l)); });
+    const fixed = new Uint8Array(n); for (const e of p.edges) for (const i of e) fixed[i - lo] = 1;
+    const near = Array.from({ length: n }, () => new Map()), tris = [];
+    for (let t = 0; t < T.length; t += 3) {
+      if (T[t] < lo || T[t] >= lo + n) continue; tris.push(t);
+      for (let j = 0; j < 3; j++) { const a = T[t + j], b = T[t + (j + 1) % 3], c = T[t + (j + 2) % 3], ux = base[a * 2] - base[c * 2], uy = base[a * 2 + 1] - base[c * 2 + 1], vx = base[b * 2] - base[c * 2], vy = base[b * 2 + 1] - base[c * 2 + 1], w = Math.max(.05, Math.min(5, (ux * vx + uy * vy) / Math.max(1e-6, Math.abs(ux * vy - uy * vx)))); near[a - lo].set(b - lo, (near[a - lo].get(b - lo) || 0) + w); near[b - lo].set(a - lo, (near[b - lo].get(a - lo) || 0) + w); }
+    }
+    const start = [0], to = [], weight = [], inner = [];
+    for (let i = 0; i < n; i++) { let sum = 0; for (const w of near[i].values()) sum += w; for (const [j, w] of near[i]) { to.push(j); weight.push(w / sum); } start.push(to.length); if (!fixed[i] && near[i].size) inner.push(i); }
+    return { lo, n, rim, inner, tris, start: Int32Array.from(start), to: Int32Array.from(to), weight: Float32Array.from(weight), move: new Float32Array(n * 2) };
+  };
+  return (id, { points, curves }) => {
+    const k = cloth.pieces.findIndex(p => p.id === id); if (k < 0) return 'cut';
+    const p = cloth.pieces[k]; if (!points || points.length !== p.edges.length || p.edges.some(e => e.length < 2)) return 'cut';
+    let q = plans.get(k); if (!q) plans.set(k, q = plan(k));
+    const { lo, n, move } = q, before = move.slice();
+    p.edges.forEach((e, i) => {
+      const a = points[i], b = points[(i + 1) % points.length], c = curves?.find(c => c.edgeIndex === i), line = c ? Array.from({ length: 33 }, (_, j) => bezier(a, c.c1, c.c2, b, j / 32)) : [[a.x, a.y], [b.x, b.y]];
+      shares(line, q.rim.get(i)).forEach(([x, y], j) => { const v = e[j]; move[(v - lo) * 2] = x - base[v * 2]; move[(v - lo) * 2 + 1] = y - base[v * 2 + 1]; });
+    });
+    // From where the last step left the inside, forty sweeps bring it to rest.
+    for (let pass = 0; pass < 40; pass++) { let most = 0; for (const i of q.inner) { let x = 0, y = 0; for (let j = q.start[i]; j < q.start[i + 1]; j++) { x += move[q.to[j] * 2] * q.weight[j]; y += move[q.to[j] * 2 + 1] * q.weight[j]; } const dx = (x - move[i * 2]) * 1.7, dy = (y - move[i * 2 + 1]) * 1.7; move[i * 2] += dx; move[i * 2 + 1] += dy; most = Math.max(most, Math.abs(dx), Math.abs(dy)); } if (most < .05) break; }
+    let least = 9, most = 0; const X = i => base[i * 2] + move[(i - lo) * 2], Y = i => base[i * 2 + 1] + move[(i - lo) * 2 + 1];
+    for (const t of q.tris) {
+      const a = T[t], b = T[t + 1], c = T[t + 2], was = (base[b * 2] - base[a * 2]) * (base[c * 2 + 1] - base[a * 2 + 1]) - (base[b * 2 + 1] - base[a * 2 + 1]) * (base[c * 2] - base[a * 2]);
+      if (Math.abs(was) < 4) continue; const r = ((X(b) - X(a)) * (Y(c) - Y(a)) - (Y(b) - Y(a)) * (X(c) - X(a))) / was; least = Math.min(least, r); most = Math.max(most, r);
+    }
+    if (least < .05) { move.set(before); return 'cut'; }
+    for (let i = 0; i < n; i++) { M[(lo + i) * 2] = base[(lo + i) * 2] + move[i * 2]; M[(lo + i) * 2 + 1] = base[(lo + i) * 2 + 1] + move[i * 2 + 1]; }
+    return least < .3 || most > 3 ? 'stretched' : 'moved';
+  };
+}
+
+/**
+ * A newly cut cloth laid where another one hangs (`was`, its particles at `positions`): each particle takes its place
+ * in the triangle of the same piece it falls in on the flat pattern, or carries on past the nearest edge. Null when a
+ * piece is new or has grown too far beyond the old one to say.
+ */
+export function carry(was, positions, now, reach = 160) {
+  const out = new Float32Array(now.positions.length), A = was.material, B = now.material, T = was.triangles, cell = 45;
+  for (const p of now.pieces) {
+    const o = was.pieces.find(q => q.id === p.id); if (!o) return null;
+    const grid = new Map(), put = (i, j, t) => { const k = i * 4096 + j, l = grid.get(k); if (l) l.push(t); else grid.set(k, [t]); }, at = v => Math.floor(v / cell) + 2048;
+    for (let t = 0; t < T.length; t += 3) { if (T[t] < o.offset || T[t] >= o.offset + o.count) continue; const x = [0, 1, 2].map(j => A[T[t + j] * 2]), y = [0, 1, 2].map(j => A[T[t + j] * 2 + 1]); for (let i = at(Math.min(...x)); i <= at(Math.max(...x)); i++) for (let j = at(Math.min(...y)); j <= at(Math.max(...y)); j++) put(i, j, t); }
+    for (let v = p.offset; v < p.offset + p.count; v++) {
+      const x = B[v * 2], y = B[v * 2 + 1]; let best = Infinity, tri = -1, ba = 0, bb = 0;
+      for (let ring = 0; ring < 6; ring++) {
+        if (best < Math.max(0, (ring - 1) * cell)) break;
+        for (let i = at(x) - ring; i <= at(x) + ring; i++) for (let j = at(y) - ring; j <= at(y) + ring; j++) {
+          if (Math.max(Math.abs(i - at(x)), Math.abs(j - at(y))) !== ring) continue;
+          for (const t of grid.get(i * 4096 + j) || []) {
+            const a = T[t], b = T[t + 1], c = T[t + 2], ux = A[b * 2] - A[a * 2], uy = A[b * 2 + 1] - A[a * 2 + 1], vx = A[c * 2] - A[a * 2], vy = A[c * 2 + 1] - A[a * 2 + 1], det = ux * vy - uy * vx; if (Math.abs(det) < 4) continue;
+            const px = x - A[a * 2], py = y - A[a * 2 + 1], s = (px * vy - py * vx) / det, r = (ux * py - uy * px) / det;
+            // How far outside: to the point with its shares brought back into the triangle.
+            let cs = Math.max(0, s), cr = Math.max(0, r); const sum = cs + cr; if (sum > 1) { cs /= sum; cr /= sum; }
+            const d = Math.hypot(ux * cs + vx * cr - px, uy * cs + vy * cr - py); if (d < best) { best = d; tri = t; ba = s; bb = r; }
+          }
+        }
+        if (best < 1e-3) break;
+      }
+      if (tri < 0 || best > reach) return null;
+      const a = T[tri] * 3, b = T[tri + 1] * 3, c = T[tri + 2] * 3; for (let k = 0; k < 3; k++) out[v * 3 + k] = positions[a + k] + (positions[b + k] - positions[a + k]) * ba + (positions[c + k] - positions[a + k]) * bb;
+    }
+  }
+  return out;
+}
+
+/**
+ * Stretch of the settled cloth against its flat pattern, per particle: along each thread, the share of what the cloth
+ * gives in that direction that is in use (1 = it has none left), or, where it is gathered in, how much shorter it lies
+ * than it was cut (negative).
+ */
+export function strainOf(cloth, positions, fabric) {
+  const all = cloth.positions.length / 3, M = cloth.material, T = cloth.triangles, sum = new Float32Array(all), weight = new Float32Array(all), base = physicsOf(fabric), of = new Int32Array(all); cloth.pieces.forEach((p, k) => of.fill(k, p.offset, p.offset + p.count));
+  const each = cloth.pieces.map(p => p.cloth ? physicsOf({ ...fabric, ...p.cloth }) : base);
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t], b = T[t + 1], c = T[t + 2], g = cloth.pieces[of[a]].grain, sn = Math.sin(g) / 1000, cs = Math.cos(g) / 1000, x1 = M[b * 2] - M[a * 2], y1 = M[b * 2 + 1] - M[a * 2 + 1], x2 = M[c * 2] - M[a * 2], y2 = M[c * 2 + 1] - M[a * 2 + 1];
+    const u1 = x1 * sn + y1 * cs, u2 = x2 * sn + y2 * cs, v1 = x1 * cs - y1 * sn, v2 = x2 * cs - y2 * sn, det = u1 * v2 - u2 * v1; if (Math.abs(det) < 5e-6) continue;
+    let warp = 0, weft = 0; for (let k = 0; k < 3; k++) { const e = positions[b * 3 + k] - positions[a * 3 + k], f = positions[c * 3 + k] - positions[a * 3 + k]; warp += ((e * v2 - f * v1) / det) ** 2; weft += ((f * u1 - e * u2) / det) ** 2; }
+    const q = each[of[a]]; warp = Math.sqrt(warp) - 1; weft = Math.sqrt(weft) - 1; const x = warp > 0 ? warp / q.limitWarp : warp, y = weft > 0 ? weft / q.limitWeft : weft, v = Math.max(x, y) > 0 ? Math.max(x, y) : (x + y) / 2, area = Math.abs(det);
+    for (const i of [a, b, c]) { sum[i] += v * area; weight[i] += area; }
+  }
+  for (let i = 0; i < all; i++) sum[i] = weight[i] ? sum[i] / weight[i] : 0;
+  return sum;
+}
