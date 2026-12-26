@@ -47,6 +47,8 @@ export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,
  function updateHistory(){undo.disabled=!history.length;redo.disabled=!future.length;}
  function restore(value){changed(copy(value));sync();}
  undo.onclick=()=>{if(!history.length)return;future.push(snapshot());restore(history.pop());report('Last edit undone.');};redo.onclick=()=>{if(!future.length)return;history.push(snapshot());restore(future.pop());report('Edit restored.');};
+ // Ctrl/Cmd+Z and Shift (or Y) while the graphics are being worked on; typing in a field keeps its own undo.
+ addEventListener('keydown',e=>{if(!active||!(e.ctrlKey||e.metaKey)||e.altKey||!host.offsetParent||e.defaultPrevented)return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;if(e.target.closest?.('textarea,[contenteditable],input:not([type=range]):not([type=radio]):not([type=checkbox])'))return;e.preventDefault();endAction();(k==='y'||e.shiftKey?redo:undo).click();});
  function select(which,id,show=true){side=which;selected=id;sync();if(show)turn(which);}
  function add(id){if(!active){onActivate();active=true;}const state=snapshot(),list=state.picks[side],limit=side==='front'?3:1;
   if(list.includes(id)){setMode('place');select(side,id);report(name(id)+' selected.');return true;}
