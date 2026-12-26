@@ -35,15 +35,18 @@ export const preloadArt = (ids, uploads = []) => Promise.all(ids.map(async id =>
 // reuse: the side's current texture. While a graphic is dragged or resized the print is redrawn every frame; drawing
 // into the same canvas and texture (instead of a new 1024 px canvas and texture each time) keeps that smooth.
 // aspect: the print area's width over its height (the canvas is 1024 px high).
+// plan.kind 'doc': the Garment Lab's layers (site/art-render.mjs); plan.ready() loads them and returns draw(ctx, W, H).
 async function sideCanvas(plan, inkLight, aspect, uploads, reuse = null, tall = 1024) {
-  const width = Math.max(256, Math.min(2048, Math.round(tall * aspect)));
+  const width = Math.max(256, Math.min(plan.kind === 'doc' ? 2560 : 2048, Math.round(tall * aspect)));
   if (plan.kind === 'big' || plan.kind === 'refs') await preloadArt(plan.ids, uploads); // a failure throws before anything is drawn
   const same = reuse?.image?.width === width && reuse.image.height === tall;
+  const docKey = plan.kind === 'doc' ? JSON.stringify(plan.layers) : ''; if (same && docKey && reuse.userData.docKey === docKey) return reuse; // this side did not change
   const c = same ? reuse.image : document.createElement('canvas'); if (!same) { c.width = width; c.height = tall; }
   const x = c.getContext('2d'), W = c.width, H = c.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H);
   const ink = inkLight ? 'rgba(245,240,230,.92)' : 'rgba(20,18,16,.88)';
   const fit = (img, cx, cy, w, h) => { if (!img) return; const k = Math.min(w / img.width, h / img.height); x.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); };
-  if (plan.kind === 'big' || plan.kind === 'refs') {
+  if (plan.kind === 'doc') plan.draw?.(x, W, H);
+  else if (plan.kind === 'big' || plan.kind === 'refs') {
     const imgs = await preloadArt(plan.ids, uploads);
     if (plan.layers?.length) { for (const layer of plan.layers) { const index=plan.ids.indexOf(layer.id);if(imgs[index])drawGraphicLayer(x,imgs[index],layer,W,H); } }
     else if (plan.kind === 'big' || imgs.length === 1) fit(imgs[0], W / 2, H / 2, W, H);
@@ -61,8 +64,9 @@ async function sideCanvas(plan, inkLight, aspect, uploads, reuse = null, tall = 
     x.globalAlpha = .85; x.fillStyle = ink; for (const [cx, cy, r] of [[300, 230, 28], [760, 820, 22], [820, 260, 36], [210, 560, 18], [540, 520, 46]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
     x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0);
   }
-  if (same) { reuse.needsUpdate = true; return reuse; }
-  const T = window.THREE, tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; return tex;
+  const whole = docKey && !plan.draw?.missing.length ? docKey : '';
+  if (same) { reuse.userData.docKey = whole; reuse.needsUpdate = true; return reuse; }
+  const T = window.THREE, tex = new T.CanvasTexture(c); tex.userData.docKey = whole; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; return tex;
 }
 const DECAL_VERT = `#include <begin_vertex>
   mat4 decalM = decalRootInv * modelMatrix;
@@ -128,7 +132,7 @@ export function createPrinter(viewer) {
       for (const mat of [].concat(n.material)) if (isFabric(mat)) fabric.push([n, mat]); });
     const size = box.getSize(new T.Vector3()), min = box.min.clone(), max = box.max;
     // Whole garment: everything the garment covers seen from the front or the back, sleeves, hood and legs included.
-    const whole = new T.Vector4((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, size.x / 2, size.y / 2), hasLayers = side => !!plan[side]?.layers?.length;
+    const whole = new T.Vector4((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, size.x / 2, size.y / 2), hasLayers = side => plan[side]?.kind === 'doc' || !!plan[side]?.layers?.length;
     // The sizes below are fractions of a blank's whole width, sleeves hanging. A body whose sleeves reach out says how wide its trunk is.
     if (m.userData.trunk) { const mid = (min.x + max.x) / 2; size.x = m.userData.trunk / (2 * (EDGE_PANEL[kind] || EDGE_PANEL.tee).half); min.x = mid - size.x / 2; }
     const zones = FRONT_ZONES[kind] || FRONT_ZONES.tee, pr = print;
@@ -164,12 +168,12 @@ export function createPrinter(viewer) {
       // Dispose a successfully loaded side if its partner fails; keep the last
       // complete print until the caller reports the problem and can retry.
       // Images first, so a newer apply() that took over never has its canvas drawn into by this one.
-      const want = [plan.front, plan.back].filter(side => side && (side.kind === 'big' || side.kind === 'refs'));
-      const loaded = await Promise.allSettled(want.map(side => preloadArt(side.ids, uploads)));
+      const want = [plan.front, plan.back].filter(side => side && (side.kind === 'big' || side.kind === 'refs' || side.kind === 'doc'));
+      const loaded = await Promise.allSettled(want.map(side => side.kind === 'doc' ? side.ready().then(draw => { side.draw = draw; }) : preloadArt(side.ids, uploads)));
       const missing = loaded.find(result => result.status === 'rejected');
       if (missing) { if (my === token) lastKey = ''; throw missing.reason; }
       if (my !== token || viewer.model() !== m) { lastKey = ''; return null; }
-      const sides = await Promise.allSettled([plan.front ? sideCanvas(plan.front, light, aspects[0], uploads, texF, frontAll ? 1280 : 1024) : null, plan.back ? sideCanvas(plan.back, light, aspects[1], uploads, texB, backAll ? 1280 : 1024) : null]);
+      const sides = await Promise.allSettled([plan.front ? sideCanvas(plan.front, light, aspects[0], uploads, texF, plan.front.tall || (frontAll ? 1280 : 1024)) : null, plan.back ? sideCanvas(plan.back, light, aspects[1], uploads, texB, plan.back.tall || (backAll ? 1280 : 1024)) : null]);
       const failure = sides.find(result => result.status === 'rejected');
       if (failure) { for (const result of sides) if (result.status === 'fulfilled' && result.value !== texF && result.value !== texB) result.value?.dispose(); if (my === token) lastKey = ''; throw failure.reason; }
       [f, b] = sides.map(result => result.value);
@@ -186,7 +190,7 @@ export function createPrinter(viewer) {
       if (!mesh.userData.decalHook) { mesh.userData.decalHook = true; mesh.onBeforeRender = () => { const d = mat.userData.decal; if (d) d.decalRootInv.value.copy(garmentRoot.matrixWorld).invert(); }; }
     }
     viewer.redraw();
-    return { front: f, back: b };
+    return { front: f, back: b, missing: [plan.front, plan.back].flatMap(p => p?.draw?.missing || []) };
   }
   // The prints as they sit on the garment, small enough to keep, for wearing it in Eden (eden-shirt.js): the picture,
   // metres across from the middle and down from the collar, half its width and half its height.

@@ -104,8 +104,9 @@
    const entry={root:null,promise:null};roots.set(url,entry);
    entry.promise=showroomAssets.model(url).then(g=>{const root=entry.root=centre(g.scene);if(dead){dispose(root);return root;}trim();return root;}).catch(error=>{if(roots.get(url)===entry)roots.delete(url);throw error;});return entry.promise;
   }
-  function resize(){const w=element.clientWidth,h=element.clientHeight;if(!w||!h||dead)return;renderer.setSize(w,h,false);camera.aspect=w/h;if(foot)camera.setViewOffset(w,h,0,foot/2,w,h);else camera.updateProjectionMatrix();request();}
-  function active(){return !dead&&enabled&&onScreen&&pageActive();}
+  let studioShot=false;// pictures and videos (shoot below) draw at a size of their own
+  function resize(){const w=element.clientWidth,h=element.clientHeight;if(!w||!h||dead||studioShot)return;renderer.setSize(w,h,false);camera.aspect=w/h;if(foot)camera.setViewOffset(w,h,0,foot/2,w,h);else camera.updateProjectionMatrix();request();}
+  function active(){return !dead&&!studioShot&&enabled&&onScreen&&pageActive();}
   function request(){if(!frame&&active())frame=requestAnimationFrame(draw);}
   function draw(time){frame=0;if(!active()){last=0;return;}const dt=Math.min((time-(last||time))/1000,.05);last=time;if(auto)yaw+=dt*spin;
    if(model)model.rotation.set(pitch,yaw,0);const d=Math.max(4.4,2.2/Math.tan(15*Math.PI/180)/camera.aspect/2.4)/zoom;
@@ -136,6 +137,11 @@
    setVisible(value){enabled=!!value;visibility();},
    setAuto(v){auto=!!v;last=0;request();return auto;},isAuto:()=>auto,
    view(side){auto=false;yaw=side==='back'?Math.PI:0;pitch=0;request();},
+   // The garment turned to an exact angle, and drawn at an exact size for a picture or a video: shoot(w,h) returns the
+   // function that draws one frame and hands back the canvas (to be copied at once); endShoot() puts the viewer back.
+   turn(y,p=0){auto=false;yaw=y;pitch=p;request();},
+   shoot(w,h,z=1){studioShot=true;auto=false;cancelAnimationFrame(frame);frame=0;const ratio=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix();this.endShoot=()=>{if(!studioShot)return;studioShot=false;renderer.setPixelRatio(ratio);resize();};
+    return(y,p=0)=>{if(!model||dead)return null;model.rotation.set(p,y,0);const d=Math.max(4.4,2.2/Math.tan(15*Math.PI/180)/camera.aspect/2.4)/z;camera.position.set(0,.1,d);camera.lookAt(0,0,0);renderer.render(scene,camera);return canvas;};},endShoot(){},
    graphicsCamera:()=>camera,graphicsCanvas:canvas,onGraphicsFrame(fn){graphicsListeners.add(fn);return()=>graphicsListeners.delete(fn);},
    model:()=>model,stand(){if(model)room?.stand(model);},setZoom(z){zoom=Math.max(.8,Math.min(2.4,z));request();},redraw:request,
    destroy(){if(dead)return;dead=true;++loadId;cancelAnimationFrame(frame);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);document.removeEventListener('btr:page-visibility',visibility);motion.removeEventListener('change',motionChange);handlers.forEach(([type,handler,options])=>element.removeEventListener(type,handler,options));roots.forEach(entry=>entry.promise.then(dispose).catch(()=>{}));roots.clear();dispose(model);room?.dispose();renderer.dispose();canvas.remove();}

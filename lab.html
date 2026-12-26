@@ -19,11 +19,11 @@
  <script defer src="/assets/three.min.js?v=187"></script>
  <script defer src="/asset-loader.js?v=hung-1"></script>
  <script src="/site/gpu.js?v=1"></script>
- <script defer src="/site/garment-stage.js?v=studio-3"></script>
+ <script defer src="/site/garment-stage.js?v=studio-4"></script>
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=prices-4"></script>
-  <script type="module" src="/site/lab.js?v=studio-79"></script>
+  <script type="module" src="/site/lab.js?v=studio-80"></script>
  <script defer src="/site/ad-breaks.js?v=contrast-7"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
@@ -33,6 +33,7 @@
  <link rel="stylesheet" href="/site/lab-flow.css?v=studio-10">
 <link rel="stylesheet" href="/site/garment-graphics-editor.css?v=4">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
+<link rel="stylesheet" href="/site/art-studio.css?v=1">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
 <link rel="stylesheet" href="/site/lab-make.css?v=23">
 <link rel="stylesheet" href="/site/lab-fitting.css?v=11">
@@ -102,7 +103,9 @@
     <p class="stage-label" id="stage-label"></p>
    </div>
 
+   <aside id="art-studio" aria-label="Design studio"></aside>
    <form class="lab-steps" id="lab-form" novalidate>
+    <div class="order-head"><button type="button" id="order-back">← Keep designing</button><h2>Get it made</h2></div>
     <fieldset class="step" id="step-garment"><legend>Garment style</legend><div class="choices" id="opt-garment"></div><p class="fine price-option-note">Starting prices with Random. Choose construction below.</p></fieldset>
     <fieldset class="step" id="step-construction"><legend>Construction</legend><div class="choices two" id="opt-construction"></div><p class="fine" id="construction-note" hidden></p></fieldset>
     <fieldset class="step" id="step-color"><legend><span class="step-no">III</span> Color</legend>
@@ -142,6 +145,7 @@
     </fieldset>
    </form>
 
+   <div class="studio-foot"><button type="button" id="share-open">Save &amp; share</button><button type="button" id="make-it" class="solid">Get it made</button></div>
    <div class="lab-flow-footer" aria-label="Your garment price">
     <p id="flow-status" role="status"></p>
     <div class="flow-price" aria-live="polite" aria-atomic="true"><span id="flow-total-label">Total (USD)</span><strong id="flow-total">—</strong></div>
