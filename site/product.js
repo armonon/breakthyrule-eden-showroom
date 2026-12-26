@@ -2,8 +2,9 @@
 (()=>{
  const el=window.siteEl,$=id=>document.getElementById(id);
  const requestedSlug=new URLSearchParams(location.search).get('item');
+ // The Cross Tee is the back of the Jesus★ Tee (owner, 26 December 2026): its old address opens that shirt.
+ if(requestedSlug==='cross-tee'){location.replace('/product?item=jesus-star-tee');return;}
  const slug=requestedSlug==='accessory-apple-gloves-black'?'accessory-gloves-white':requestedSlug;
- if(slug==='core-thermal'){location.replace('/core.html');return;}
  if(slug?.startsWith('pendant-')){
   document.body.classList.add('pendant-product');
   if(!$('name').textContent)$('name').textContent='Loading necklace…';
@@ -11,7 +12,7 @@
   $('showcase')?.closest('section')?.remove();
   const buy=$('buy');buy.textContent='Back to necklaces';buy.href='/?nocover=1#necklaces';buy.removeAttribute('target');buy.removeAttribute('rel');
   buy.parentElement.querySelector('a[href="/showroom"]')?.remove();
-  import('/pendant-collection/product.js?v=big-1').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
+  import('/pendant-collection/product.js?v=hung-1').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
    document.title='BREAKTHYRULE — Necklace unavailable';
    $('name').textContent='Necklace unavailable';
    $('description').textContent='This necklace could not load. Please try again or return to the collection.';
@@ -27,8 +28,8 @@
  const belt=window.BTR_BELTS?.find(p=>p.id===slug||p.designSlug===slug);
  if(belt){window.renderBeltProduct(belt);return;}
  // FW27: our own bodies with a graphic from the archive on the front (labkit/fw27.mjs; ?art= opens on one) and the eye sun on the back.
- const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art');
- const g=core?{slug,name:core.title,price:'',chapter:'C',label:'FW27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
+ const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art'),ink=fwKind&&new URLSearchParams(location.search).get('ink')||'';
+ const g=core?{slug,name:core.title,price:'',chapter:'C',label:'Fall Winter 27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
  if(!g){
   document.title='BREAKTHYRULE — Product not found';
   $('name').textContent='Product not found';$('description').textContent='This piece is no longer available at this address. Explore the collection to find another.';
@@ -42,7 +43,7 @@
  if(g.accessoryId){const replacement=window.BTR_ACCESSORIES?.find(p=>p.id===g.accessoryId);if(replacement){window.renderAccessoryProduct({...replacement,name:g.name,price:g.price});return;}}
  const archiveModel=g.model?.startsWith('/graphic-models/');if(archiveModel)document.body.classList.add('archive-product');
  document.title='BREAKTHYRULE — '+g.name;
- $('numeral').textContent=g.chapter;$('chapter').textContent=g.label||'Chapter '+g.chapter+', plate '+g.id;$('name').textContent=g.name;$('price').textContent=g.price;
+ $('numeral').textContent=g.chapter;$('chapter').textContent=g.label||'Archive';$('name').textContent=g.name;$('price').textContent=g.price;
  $('tagline').textContent=g.tagline;$('description').textContent=g.description;$('model-note').textContent=g.modelNote||'';
  const photos=g.images.map(src=>window.showroomAssets.web(src));
  $('photo').src=photos[0];$('photo').alt=g.imageAlt||g.name;
@@ -54,11 +55,11 @@
  let turn=null;function turned(yaw){const n=Math.floor((yaw-2.2)/(Math.PI*2));if(turn!==null&&n!==turn&&viewer.isAuto()&&wearer)window.BTRProductMedia.onTurn?.();turn=n;}
  const remade=!!g.remade&&!!window.createGarmentViewer.studio,foot=remade?72:0,viewer=window.createGarmentViewer($('viewer'),{wheelZoom:'pinch',...(remade&&{spin:.35,exposure:1.26,trueColour:true,studio:true,foot,...(core&&{onFrame:turned})})});
  // kind: the design on another garment (tee, hoodie, crewneck: site/product-studio.mjs offers them; ?g= opens one).
- let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=10');if(core)return wearCore(m,bare);const found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=await m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
+ let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=11');if(core)return wearCore(m,bare);const found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=await m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
 
  let best=null;async function wearCore(m,bare){
-  const [f,{FW27_GRAPHICS,FW27_FIRST}]=await Promise.all([import('/site/featured-garment-materials.mjs?v=5'),import('/labkit/fw27.mjs')]);if(!FW27_GRAPHICS.includes(art))art=FW27_FIRST[fwKind];
-  const want=art,piece=await f.fw27Piece(fwKind,want);if(want!==art)return false;
+  const [f,{FW27_GRAPHICS,FW27_FIRST}]=await Promise.all([import('/site/featured-garment-materials.mjs?v=7'),import('/labkit/fw27.mjs')]);if(!FW27_GRAPHICS.includes(art))art=FW27_FIRST[fwKind];
+  const want=art,tone=ink,piece=await f.fw27Piece(fwKind,want,'full',tone);if(want!==art||tone!==ink)return false;
   const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;best=piece.best;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;
  }
  // Dark cloth would be lost on the site's dark page: a soft light stands behind it.
@@ -78,10 +79,10 @@
  if(viewer&&g.model&&g.openOn==='photo'){$('viewer-status').textContent='Photographs';photoMode(true);for(const id of ['spin','front','back'])$(id).disabled=false;}
  else if(viewer&&g.model){asked=true;start3d();}
  else{$('viewer-status').textContent='Photographs';photoMode(true);}
- window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop,version:(k,graphic)=>{kind=k;if(graphic)art=graphic;},best:()=>best}};
+ window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop,version:(k,graphic,tone)=>{kind=k;if(graphic)art=graphic;if(typeof tone==='string')ink=tone;},best:()=>best}};
  $('spin').onclick=()=>{if(!asked){want3d();return;}photoMode(false);$('spin').setAttribute('aria-pressed',String(viewer?.setAuto(!viewer.isAuto())));};
  $('front').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('front');$('spin').setAttribute('aria-pressed','false');};
  $('back').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('back');$('spin').setAttribute('aria-pressed','false');};
- $('photos').onclick=()=>photoMode(!showingPhoto,photos[0]);
+ $('photos').onclick=()=>photoMode(!showingPhoto,photos[0]);if(core)$('photos').hidden=true;// FW27 has no photographs: its only picture is a still of one graphic
 
 })();

@@ -66,10 +66,10 @@ class Sheet:
     def grid(s): y, x = np.mgrid[0:SIZE // 2, 0:SIZE]; return (x + .5) / s.k - s.half, s.high - (y + .5) / s.k
     def ribs(s, where, along, off, pitch=.0026, high=.8):
         w = np.abs(np.sin(along * np.pi / pitch)) ** .7; v = s.h[off:off + SIZE // 2]; v[where] += (high * (w - .6))[where]; d = s.deep[off:off + SIZE // 2]; d[where] = np.maximum(d, (1 - w) ** 2 * .55)[where]
-    def save(s, file):
+    def save(s, file, quality=90):
         h = cv2.GaussianBlur(s.h, (0, 0), .6); gx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=3) / 8; gy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=3) / 8; k = 1.6
         n = unit(np.stack([-gx * k, gy * k, np.ones_like(gx)], 2)); im = np.stack([1 - np.clip(s.deep, 0, 1), n[..., 1] * .5 + .5, n[..., 0] * .5 + .5], 2)  # b, g, r
-        cv2.imwrite(str(file), (im * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
+        cv2.imwrite(str(file), (im * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, quality])
 
 def shift(line, by): t = unit(np.gradient(line, axis=0)); return line + np.c_[t[:, 1], -t[:, 0]] * by
 def pocket(b): y = -b['h'] + b['rib']; return np.array([[.168, y], [.168, y + .065], [.112, y + .205], [0, y + .205]])
@@ -95,15 +95,86 @@ def sew(b, name):
                 c = L['cuff'] - L['way'] * b['rib']; s.seam(c, off, .0017); s.stitch(c - L['way'] * .004, off)
                 along = (ax - L['cuff'][0][0]) * L['way'][0] + (Y - L['cuff'][0][1]) * L['way'][1]; across = (ax - L['cuff'][0][0]) * L['way'][1] - (Y - L['cuff'][0][1]) * L['way'][0]
                 s.ribs((along > -b['rib'] + .001) & (ax > b['w'] / 2 + .015), across, off, .0036)
-            else:
+            elif not b.get('polo'):
                 for q in (.018, .0215): s.stitch(L['cuff'] - L['way'] * q, off)
                 s.seam(L['cuff'] - L['way'] * .024, off, .003, .3)
+        if b.get('polo'):  # ribbed bands on the sleeves; in front the placket's edge and stitches, and the collar's ribs in the empty corners
+            c = L['cuff'] - L['way'] * .024; s.seam(c, off, .0015); s.stitch(c - L['way'] * .003, off); along = (ax - L['cuff'][0][0]) * L['way'][0] + (Y - L['cuff'][0][1]) * L['way'][1]; across = (ax - L['cuff'][0][0]) * L['way'][1] - (Y - L['cuff'][0][1]) * L['way'][0]
+            s.ribs((along > -.023) & (ax > b['w'] / 2 + .004), across, off, .0030, .6)
+            if side == 'front':
+                k = placket(b); s.seam(k, off, .0013, .9); s.stitch(k * [.80, 1] + [0, .003], off); y1 = -b['drop'] - PLACKET[1]; s.stitch(np.array([[0, y1 + .022], [PLACKET[0] * .8, y1 + .022]]), off)
+                x0, yc = patches(b); s.ribs((ax > x0 - .004) & (ax < x0 + .106) & (Y < yc + .008) & (Y > yc - .30), Y, off, .0030, .55); edge = np.array([[x0 + .0985, yc + .004], [x0 + .0985, yc - .30]]); s.seam(edge, off, .0011, .5)
         if b.get('rib') and not b.get('tank'):
             r = np.array([[0, y0 + b['rib']], [b['w'] / 2, y0 + b['rib']]]); s.seam(r, off, .0017); s.stitch(r + [0, .004], off); s.ribs((Y < y0 + b['rib'] - .001) & (ax < b['w'] / 2 + .01), X, off, .0036)
         else:
             for q in (.018, .0215): s.stitch(L['hem'] + [0, q], off)
             s.seam(L['hem'] + [0, .024], off, .003, .3)
-    s.save(OUT / f'{name}.webp'); return s
+    s.save(OUT / f'{name}.webp', 83 if b.get('polo') else 90); return s  # a polo's ribbed collar is dense: 83 keeps it under 500 KB
+
+PLACKET = (.0175, .150)  # a polo's: half its width, how far it runs down from the neck
+def placket(b): w, long = PLACKET; y = -b['drop']; return np.array([[w, y + .004], [w, y - long], [0, y - long]])
+def patches(b):  # where a polo's collar lies in the picture: the empty corners under the front's sleeves, one for each half (metres; along the neck is down)
+    return b['w'] / 2 + .012, -.40
+def collar(p, n, f, z, b, s):
+    """A polo's knitted collar and its buttons, built on the draped neck: points, normals, picture places, triangles, and how dark the button holes are."""
+    from scipy.interpolate import CubicSpline
+    import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    tree = BVHTree.FromPolygons(p.tolist(), f.tolist())
+    w = np.sort(edges(f), 1); k, c = np.unique(w, axis=0, return_counts=True); nxt = {}
+    for i, j in k[c == 1]: nxt.setdefault(i, []).append(j); nxt.setdefault(j, []).append(i)
+    loops, left = [], set(nxt)
+    while left:
+        a = left.pop(); loop = [a]
+        while True:
+            go = [j for j in nxt[loop[-1]] if j in left]
+            if not go: break
+            left.discard(go[0]); loop.append(go[0])
+        loops.append(loop)
+    loop = max(loops, key=lambda l: p[l][:, 1].mean() - 9 * (len(l) < 20)); mid = min(loop, key=lambda i: abs(p[i, 0]) - (p[i, 2] > 0)); at = loop.index(mid); loop = loop[at:] + loop[:at]
+    if p[loop[3], 0] < 0: loop = [loop[0]] + loop[:0:-1]
+    ring = p[loop + loop[:1]]; nn = n[loop + loop[:1]]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))]; whole = d[-1]
+    def ease(a, by):  # the ring without the simulation's small bumps
+        for _ in range(by): a = np.r_[a[:1], (a[:-2] + a[1:-1] * 2 + a[2:]) / 4, a[-1:]]
+        return a
+    t = np.linspace(.0012, whole - .0012, 201); seam = ease(np.stack([np.interp(t, d, ring[:, q]) for q in range(3)], 1), 14); out = unit(ease(np.stack([np.interp(t, d, nn[:, q]) for q in range(3)], 1), 30))
+    run = unit(np.gradient(seam, axis=0)); down = np.cross(out, run); centre = seam.mean(0); down *= np.sign(((seam - centre) * down).sum(1, keepdims=True)); down = unit(ease(down, 20))  # along the cloth, away from the neck
+    e = np.minimum(t, whole - t); side = np.where(t < whole / 2, 1., -1.); near = np.clip(1 - e / .085, 0, 1); near = near * near * (3 - 2 * near)
+    inward = -down * .55 + np.array([0, .85, 0]); inward = unit(inward - run * (inward * run).sum(1, keepdims=True))
+    stand = .026 - .012 * near; fold = seam + inward * stand[:, None]                            # lower in front, where it lies open
+    lean = np.radians(34) * np.clip(1 - e / .055, 0, 1) ** 1.3; away_ = down * np.cos(lean)[:, None] + run * (side * np.sin(lean))[:, None]
+    reach = .040 + .030 * np.clip(1 - e / .075, 0, 1) ** 1.2                                     # longest at the points
+    M = 34; T = np.linspace(0, 1, M); line = np.zeros((len(t), M, 3))
+    for i in range(len(t)):
+        q = seam[i] + away_[i] * reach[i]; hit = tree.ray_cast(Vector(q + out[i] * .06), Vector(-out[i]), .2)[0]; foot = (np.array(hit) if hit is not None else q) + out[i] * .0042
+        top = fold[i]; swell = out[i] * .0065 + inward[i] * .001
+        pts = [seam[i] - out[i] * .001, seam[i] * .5 + top * .5 - out[i] * .0005, top, top + out[i] * .0045 + down[i] * .0015, top * .62 + foot * .38 + swell, top * .28 + foot * .72 + swell * .62, foot]
+        pts = np.array(pts); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]; line[i] = CubicSpline(l / l[-1], pts)(T)
+    for _ in range(3):                                                                           # nowhere inside the shirt, then eased along the neck
+        for i in range(len(t)):
+            for j in range(M // 2, M):
+                o = line[i, j] + out[i] * .05; hit = tree.ray_cast(Vector(o), Vector(-out[i]), .049)
+                if hit[3] is not None: line[i, j] = o - out[i] * (hit[3] - .0034)
+        line[1:-1] = (line[:-2] + line[1:-1] * 2 + line[2:]) / 4
+    R = len(t); idx = np.arange(R * M).reshape(R, M); a, bb, cc, dd = idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(); one = np.r_[np.c_[a, bb, cc], np.c_[cc, bb, dd]]
+    L = line.reshape(-1, 3); nl = normals(L, one)
+    if (nl.reshape(R, M, 3)[:, -4:] * out[:, None]).sum() < 0: one = one[:, ::-1]; nl = -nl
+    thick = .0013 * np.ones(R * M); P = np.r_[L + nl * thick[:, None], L - nl * thick[:, None]]; tri = [one, one[:, ::-1] + R * M]
+    rim = np.r_[idx[0], idx[1:, -1], idx[-1, -2::-1]]; x, y = rim[:-1], rim[1:]; strip = np.r_[np.c_[x, y, x + R * M], np.c_[y, y + R * M, x + R * M]]
+    fn = np.cross(P[strip[:, 1]] - P[strip[:, 0]], P[strip[:, 2]] - P[strip[:, 0]]).mean(0); mids = P[strip].mean(1); want = mids - np.repeat(L[idx[:, M // 2]].mean(0)[None], len(mids), 0)
+    probe = np.cross(P[strip[:, 1]] - P[strip[:, 0]], P[strip[:, 2]] - P[strip[:, 0]]); strip = strip if (probe * want).sum() > 0 else strip[:, ::-1]; tri.append(strip); tri = np.concatenate(tri)
+    x0, y0 = patches(b); across = np.linspace(0, .103, M); U = np.zeros((R, M, 2)); U[..., 0] = (x0 + across)[None] * side[:, None]; U[..., 1] = (y0 - e)[:, None]; U = np.r_[U.reshape(-1, 2), U.reshape(-1, 2)]
+    dark = np.ones(len(P)); base = len(P); Ps, Us, Ts, Ds = [P], [U], [tri], [dark]
+    for drop in (.020, .066, .112):                                                              # the buttons, down the placket
+        y = p[loop[0], 1] - drop; hit = tree.ray_cast(Vector((float(seam[0, 0] + seam[-1, 0]) / 2, y, .5)), Vector((0, 0, -1)), 1.); c0, up = np.array(hit[0]), np.array(hit[1]); up = up * np.sign(up[2]); u = unit(np.cross([0, 1., 0], up)); v = np.cross(up, u)
+        rings = [(.0058, -.001), (.0058, .0011), (.0054, .0018), (.0046, .0018), (.0041, .0012), (.0, .0012)]; g = 28; q = np.concatenate([[c0 + (u * np.cos(a) + v * np.sin(a)) * rr + up * hh for a in np.arange(g) * 2 * np.pi / g] for rr, hh in rings]); tt = []
+        for i in range(len(rings) - 1):
+            for m in range(g): A, B, C, D = i * g + m, i * g + (m + 1) % g, (i + 1) * g + m, (i + 1) * g + (m + 1) % g; tt += [[A, B, C], [B, D, C]]
+        ex = np.ones(len(q)); ex[4 * g:5 * g] = .8; tt = np.array(tt)
+        for hx, hy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            h0 = len(q); q = np.r_[q, [c0 + u * (hx * .0013 + .00055 * np.cos(a)) + v * (hy * .0013 + .00055 * np.sin(a)) + up * .00135 for a in np.arange(8) * np.pi / 4]]; ex = np.r_[ex, np.zeros(8)]; tt = np.r_[tt, [[h0, h0 + m, h0 + m + 1] for m in range(1, 7)]]
+        Ps.append(q); Us.append(np.repeat([[x0 + .055, y0 + .012]], len(q), 0) + (q - c0)[:, :2] * .3); Ts.append(tt + base); Ds.append(ex); base += len(q)
+    P, U, tri, dark = np.concatenate(Ps), np.concatenate(Us), np.concatenate(Ts), np.concatenate(Ds)
+    return P, normals(P, tri), s.uv(U, np.zeros(len(U), bool)), tri, dark
 
 def glb(file, data, idx, name):
     blob, views, acc = b'', [], []; attr = {}
@@ -122,7 +193,11 @@ def finish(name, src):
     n = normals(p, f)
     if b.get('pocket'):  # the pocket is a second layer of cloth on the front
         k = pocket(b); k = np.r_[k, k[::-1] * [-1, 1]]; q = C['pts']; from_edge = away(q, np.r_[k, k[:1]]); on = (z['layer'] > 0) & inside(q, k); p[on] += n[on] * (.0045 * np.clip(from_edge[on] / .006, 0, 1))[:, None]; n = normals(p, f)
-    op = openness(p, n, f); s = sew(b, name)
+    if b.get('polo'):  # the placket is a second layer, and the collar shades what lies under it
+        k = placket(b); k = np.r_[k, k[::-1] * [-1, 1]]; q = C['pts']; from_edge = away(q, np.r_[k, k[:1]]); on = np.zeros(len(p), bool); on[np.unique(f[z['front']])] = True; on &= inside(q, k); p[on] += n[on] * (.0026 * np.clip(from_edge[on] / .004, 0, 1))[:, None]; n = normals(p, f)
+    s = sew(b, name); extra = collar(p, n, f, z, b, s) if b.get('polo') else None
+    if extra: cp, cn, cu, ct, cd = extra; op = openness(np.r_[p, cp], np.r_[n, cn], np.r_[f, ct + len(p)]); co = op[len(p):] * cd; op = op[:len(p)]
+    else: op = openness(p, n, f)
     # split front from back where they are sewn: each has its own place in the picture
     key = f * 2 + (~z['front'])[:, None]; u, first, inv = np.unique(key.ravel(), return_index=True, return_inverse=True); src_v = u // 2; uv = s.uv(z['flat'].reshape(-1, 2)[first], (u % 2).astype(bool)); idx = inv.reshape(-1, 3)
     P, N, O = p[src_v], n[src_v], op[src_v][:, None]
@@ -137,6 +212,7 @@ def finish(name, src):
     look = np.vectorize(at.get); a, c = look(re[:, 0]), look(re[:, 1]); prev = (re[:, 0], re[:, 1])
     for i in range(4): x, y = base + i * m + a, base + i * m + c; tri += [np.c_[prev[1], prev[0], x], np.c_[prev[1], x, y]]; prev = (x, y)
     P, N, U, O, I = np.concatenate(allP), np.concatenate(allN), np.concatenate(allU), np.concatenate(allO), np.concatenate(tri)
+    if extra: I = np.r_[I, ct + len(P)]; P, N, U, O = np.r_[P, cp], np.r_[N, cn], np.r_[U, cu], np.r_[O, co[:, None]]
     raw = src / f'{name}.raw.glb'; glb(raw, {'POSITION': P, 'NORMAL': N, 'TEXCOORD_0': U, '_OPEN': O}, I, name)
     tool = str(ROOT / 'node_modules/.bin/gltf-transform'); subprocess.run([tool, 'meshopt', str(raw), str(OUT / f'{name}.glb'), '--level', 'medium'], check=True, stdout=subprocess.DEVNULL)
     print(name, len(P), 'points', (OUT / f'{name}.glb').stat().st_size // 1024, 'KB +', (OUT / f'{name}.webp').stat().st_size // 1024, 'KB sewing', flush=True)

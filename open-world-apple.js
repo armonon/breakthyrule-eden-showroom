@@ -27,12 +27,13 @@ G.createOpenWorldApple=function(h){
   keepLock:()=>!phone,hitStop(){},
   // The gun is lit by the torch beside it, and by nothing when that is off.
   viewLight(o){const k=dark.level;o.sky.setRGB(.10,.095,.085).multiplyScalar(.12+k);o.ground.setRGB(.07,.06,.05).multiplyScalar(.12+k);o.key.setRGB(1,.92,.8).multiplyScalar(.85*k);camera.getWorldDirection(forward);o.keyDir.copy(forward).negate();o.keyDir.y+=.5;o.rim.setRGB(.3,.28,.25).multiplyScalar(k*.5);o.rimDir.copy(forward);o.env=.02+.09*k;return true;}});
- const note=(...a)=>battle.dead_city.note(...a);
+ const note=(...a)=>battle.dead_city.note(...a),hunt=G.OpenWorldHunt||null;// DimintorMan: you and him, nobody else
  const R={
+  alone:!!hunt,
   onChaos(why){note('YOU WOKE THE CITY',why==='attack'?'They saw what you did':'They heard the shot','RUN, HIDE OR FIGHT · IT PASSES WHEN THEY LOSE YOU');shake=.3;h.sound?.play('bone-crack',{gain:.25});},
   onCalm(){note('THE CITY GOES QUIET','They have lost you','PUT THE GUN AWAY');},
   onBreakIn(){note('THE DOOR IS DOWN','Get inside','HE IS COMING');},
-  onHome(){inTaken=false;h.home?.();note('THE PAGES ARE HOME','The Moon Temple has all eight','+$1,500 · THE CITY HIDES THEM AGAIN');},
+  onHome(){inTaken=false;h.home?.();if(hunt){hunt.end(true,8);return;}note('THE PAGES ARE HOME','The Moon Temple has all eight','+$1,500 · THE CITY HIDES THEM AGAIN');},
   onFree(){inTaken=false;gate(false);note('OUT AGAIN','They let you walk','THE PAGES ARE BACK IN THE CITY');}
  };
  const battle=G.createBattleArena({T,scene,camera,combat,garden,layout,deadCity:R,parkour:()=>parkour,hudHost:document.body,playerAnchor:()=>pos,requestDraw(){},placePlayer:place,setNight(){},
@@ -42,7 +43,7 @@ G.createOpenWorldApple=function(h){
  const city=battle.dead_city;
  function gate(open){if(open===gateOpen)return;gateOpen=open;garden.pyramid.setPages(open?8:0);}
  // The temple's door is solid while it hangs.
- function doors(){const now=city.doors();if(now.length===doorsUp.length)return;const W=garden.district.walls;for(const w of doorsUp.splice(0)){const i=W.indexOf(w);if(i>=0)W.splice(i,1);}for(const w of now){W.push(w);doorsUp.push(w);}W.revision=(W.revision||0)+1;h.wallsChanged();}
+ function doors(){const now=city.doors();if(now.length===doorsUp.length)return;const W=garden.district.walls;for(const w of doorsUp.splice(0)){const i=W.indexOf(w);if(i>=0)W.splice(i,1);}for(const w of now){w.extra=true;/* the door's, not the building's: a landmark that arrives late must not cut it up (night-district.js), or it stays shut for good */W.push(w);doorsUp.push(w);}W.revision=(W.revision||0)+1;h.wallsChanged();}
  async function begin(){if(started)return;if(!starting)starting=(async()=>{await battle.start({walkIn:true});combat.holster();started=true;if(phone)combat.setTouch(true);
    const fx=scene.getObjectByName('Combat effects');if(fx)fx.userData.selfLit=true;
    // Candles burn in the hall whatever the torch does; they are the only other light there is.
@@ -92,7 +93,7 @@ G.createOpenWorldApple=function(h){
    if(sheet.fly(g.x+Math.sin(b)*w,g.z+Math.cos(b)*w)){clue.sheetAt=now+15000;clue.tries=0;clue.to=g;}else{clue.sheetAt=now+250;clue.tries++;}if(sheet.flying)h.sound?.rustle({gain:.22,pan:.3});}
  }
  function update(dt,now){
-  shake=Math.max(0,shake-dt*2);if(!on||!started)return;if(!greeted&&!h.busy()){greeted=true;note('THE DEAD CITY','Find the eight lost pages','THE WIND BLOWS THE WAY YOU MUST GO · LISTEN FOR PAPER');}battle.update(now/1000,dt);combat.update(now/1000,dt);clues(dt,now);
+  shake=Math.max(0,shake-dt*2);if(!on||!started)return;if(!greeted&&!h.busy()){greeted=true;if(hunt)note(hunt.NAME.toUpperCase(),'Find the eight pages','HE IS IN HERE WITH YOU · LISTEN FOR PAPER');else note('THE DEAD CITY','Find the eight lost pages','THE WIND BLOWS THE WAY YOU MUST GO · LISTEN FOR PAPER');}battle.update(now/1000,dt);combat.update(now/1000,dt);clues(dt,now);
   if(now>cardAt){cardAt=now+150;goalCard();doors();if(pad&&phone)pad.classList.toggle('armed',combat.armed());document.body.classList.toggle('empty-hands',!combat.armed()&&!gun());}
  }
  const gun=()=>combat.arsenal.inspect?.()?.owned?.find(id=>id!=='axe')||null;
@@ -107,7 +108,9 @@ G.createOpenWorldApple=function(h){
  return {set,begin,update,render(){if(on&&started)combat.render();},combat,battle,city,note,get on(){return on;},get ready(){return started;},get failed(){return failed;},get shake(){return shake;},armed:()=>on&&combat.armed(),touchLook:(x,y)=>combat.touchLook(x,y),
   dead:()=>on&&battle.dead(),pages:()=>started?city.held():0,inHall:()=>inTaken||started&&city.hall()!=='idle',
   // He took you: straight into the circle, wherever you were.
-  async taken(){if(failed)return false;inTaken=true;if(!on)set(true);await begin();gate(true);city.taken();setTimeout(()=>on&&note('THE LODGE IS IN SESSION','He gave them your pages','THE GATE BEHIND YOU IS OPEN · WALK OUT'),2300);return true;},
+  async taken(){if(failed)return false;if(hunt){hunt.end(false,city.held());return true;}inTaken=true;if(!on)set(true);await begin();gate(true);city.taken();setTimeout(()=>on&&note('THE LODGE IS IN SESSION','He gave them your pages','THE GATE BEHIND YOU IS OPEN · WALK OUT'),2300);return true;},
+   // DimintorMan: the same city with the pages scattered afresh and the temple's door back on.
+  async again(){if(failed)return;lastHeld=-1;greeted=false;sheet.hide();clue.near=null;clue.d=1e9;clue.sheetAt=performance.now()+5000;await battle.start({walkIn:true});combat.holster();h.wallsChanged();},
   fallDamage(d){if(on&&started)battle.fallDamage(d);},
   clue:()=>({d:clue.d,to:clue.to||null,tries:clue.tries||0,near:clue.near,masons:!!clue.masons,flying:sheet.flying,sheet:sheet.mesh.position.toArray()}),
   inspect:()=>({on,started,failed:failed?.message||null,held:city.held(),chaos:+city.chaos().toFixed(1),hall:city.hall(),gate:gateOpen,armed:combat.armed(),lodge:started?city.lodge():[],doors:doorsUp.length})};

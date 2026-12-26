@@ -23,7 +23,7 @@ window.prepareCollectionModel=function(T,source){
 // older model. size: the largest picture on it, for pieces that hang in the world; without it, everything at full size.
 window.edenGarment=async function(T,item,size=0){
  if(item.remade)try{
-  const remade=await import('/site/recreations.mjs?v=10'),source=await (size?remade.hanging(item.remade,size):remade.garment(item.remade));
+  const remade=await import('/site/recreations.mjs?v=11'),source=await (size?remade.hanging(item.remade,size):remade.garment(item.remade));
   if(source.userData.backFirst)source.rotation.y=Math.PI;// printed on the back alone: that side faces you
   const model=window.prepareCollectionModel(T,source);model.userData.maps=source.userData.maps||[];
   // Sleeves reach out from the body, so a piece may take more of the rail before it is made smaller than its neighbours.
@@ -50,7 +50,7 @@ window.createCollectionRack=function(T,scene,chrome,rod){
   rod(hook,[-.18,.20,0],[.18,.20,0],.004);
   rod(hook,[0,.265,0],[-.18,.20,0],.0035);rod(hook,[0,.265,0],[.18,.20,0],.0035);
   const label=document.createElement('canvas');label.width=512;label.height=128;
-  const ctx=label.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,128);ctx.fillStyle='#202020';ctx.font='24px Arial';ctx.fillText(item.id+' / '+item.name.toUpperCase(),20,49,472);ctx.font='19px Arial';ctx.fillStyle=item.estimated?'#995434':'#707070';ctx.fillText(item.estimated?'UNVERIFIED / PLAIN ESTIMATE':item.qualityRevision==='tailored-v6'?'TAILORED / GHOST STUDIO':item.qualityRevision?.startsWith('sewn-')?'SEWN COTTON / GHOST STUDIO':item.qualitySample?'SEWN PANEL / QUALITY SAMPLE':item.price+' / GHOST STUDIO',20,90,472);
+  const ctx=label.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,128);ctx.fillStyle='#202020';ctx.font='24px Arial';ctx.fillText(item.name.toUpperCase(),20,49,472);ctx.font='19px Arial';ctx.fillStyle=item.estimated?'#995434':'#707070';ctx.fillText(item.estimated?'UNVERIFIED / PLAIN ESTIMATE':item.qualityRevision==='tailored-v6'?'TAILORED / GHOST STUDIO':item.qualityRevision?.startsWith('sewn-')?'SEWN COTTON / GHOST STUDIO':item.qualitySample?'SEWN PANEL / QUALITY SAMPLE':item.price+' / GHOST STUDIO',20,90,472);
   const labelTexture=new T.CanvasTexture(label);labelTexture.colorSpace=T.SRGBColorSpace;
   const labelMesh=new T.Mesh(new T.PlaneGeometry(.52,.12),new T.MeshBasicMaterial({map:labelTexture,toneMapped:false}));
   labelMesh.position.set(0,-.30,.065);labelMesh.userData.collectionIndex=i;slot.add(labelMesh);

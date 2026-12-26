@@ -461,11 +461,11 @@ test('an order of masks only ships within the United States for $5; anything els
   const a = await fixture(env); await open(a);
   assert.equal((await a.http('checkout',{items:[mask('mask-pair')],idempotencyKey:'mask_pair_us_checkout_key_1',shippingRegion:'us'})).status,200);
   assert.equal(fee(a).checkout_options.shipping_fee.charge.amount,500);
-  assert.equal(fee(a).order.line_items[0].base_price_money.amount,4500);
+  assert.equal(fee(a).order.line_items[0].base_price_money.amount,5500);
   const b = await fixture(env); await open(b);
   assert.equal((await b.http('checkout',{items:[mask('lion-mask'),mask('jesus-rules-america-mask')],idempotencyKey:'mask_two_intl_checkout_key_1',shippingRegion:'international'})).status,200);
   assert.equal(fee(b).checkout_options.shipping_fee.charge.amount,2500);
-  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[3500,3500]);
+  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[4500,4500]);
   const c = await fixture(env); await open(c);
   assert.equal((await c.http('checkout',{items:[mask('lion-mask'),item],idempotencyKey:'mask_mixed_us_checkout_key_1',shippingRegion:'us'})).status,200);
   assert.equal(fee(c).checkout_options.shipping_fee.charge.amount,1000);
@@ -503,4 +503,24 @@ test('the masks are on sale without a studio record, and the studio can still cl
   await f.lab.setSlot(owner, 'studio:lion-mask', { open: false });
   slots = (await f.lab.publicStatus()).slots;
   assert.equal(slots['studio:lion-mask'].available, 0); assert.equal(slots['studio:mask-pair'].unlimited, true);
+});
+
+test('a donation ships nothing: no region, no address, no shipping fee, and it is paid without waiting in production', async () => {
+  const f = await fixture({ SQUARE_SHIPPING_MODE: 'regional', SQUARE_US_SHIPPING_CENTS: '1000', SQUARE_INTERNATIONAL_SHIPPING_CENTS: '2500' });
+  const gift = { product: 'studio-product', productId: 'donation', quantity: 1, options: {}, unitCents: 1 };
+  const made = await f.http('checkout', { items: [gift], idempotencyKey: 'donation_checkout_key_1' });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  const sent = f.calls.find(c => c.method === 'POST').body;
+  assert.equal(sent.order.line_items[0].base_price_money.amount, 300); assert.equal(sent.checkout_options.ask_for_shipping_address, false); assert.equal(sent.checkout_options.shipping_fee, undefined);
+  // The giver may type another amount: whole dollars, one gift, $1,000 at most.
+  const other = (amount, n, quantity = 1) => f.http('checkout', { items: [{ ...gift, quantity, options: { amount } }], idempotencyKey: 'donation_amount_key_' + n });
+  for (const [bad, n, q] of [[1001, 1], [0, 2], [2.5, 3], ['20', 4], [-5, 5], [1000, 6, 2]]) assert.equal((await other(bad, n, q)).status, 400, String(bad));
+  f.pay('GIFT_1', { shipping_address: undefined });
+  await f.webhook('evt_gift', 'GIFT_1');
+  const order = (await f.store.get('orders/' + made.body.orderId)).value;
+  assert.equal(order.payment.status, 'paid'); assert.equal(order.production.status, 'delivered');
+  assert.equal((await other(1000, 7)).status, 200);
+  assert.equal(f.calls.filter(c => c.method === 'POST' && c.body.order).at(-1).body.order.line_items[0].base_price_money.amount, 100000);
+  // With a piece beside it, the order ships like any other.
+  assert.equal((await f.http('checkout', { items: [gift, item], idempotencyKey: 'donation_checkout_key_2' })).body.code, 'shipping_region_required');
 });

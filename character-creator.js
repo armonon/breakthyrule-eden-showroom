@@ -3,7 +3,7 @@
 // store wardrobe (character-wardrobe.js). Same contract as before: createCharacterEditor({T,save,stopMoving,draftOwner,
 // preview}) -> {open(character)}; save() receives the character record to store.
 // Version-1 (classic) characters stay as they are until their owner converts them into an editable new draft.
-window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest',preview=false}){
+window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest',preview=false,wearLabel=''}){
  const R=window.BTRCharacterRecipe,A=window.BTRAra,W=window.BTRWardrobe;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const dialog=document.createElement('dialog');dialog.id='character-dialog';dialog.className='btr-creator';dialog.setAttribute('aria-labelledby','character-title');
@@ -373,7 +373,7 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
    session=A.createSession(T,{onModel:swapModel,onState:s=>{if(s.state==='building')status(s.label?s.label+'…':'Building your character…');else if(s.state==='ready'){status(ready?'':'Ready.');ready=true;renderFieldsIfHeight();}else if(s.state==='error'){status('This change could not be built: '+s.error.message+' ','error');const retry=el('button',{type:'button',className:'cc-small',textContent:'Retry',onclick:()=>rebuild()});$('cc-status').append(retry);}}});
    renderTabs();renderFields();remember();rebuild();cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
    $('character-title').textContent=legacy?'Convert your character':character?'Edit your character':'Create your character';
-   $('character-save').textContent=preview?'Wear into Eden (this device)':'Wear into Eden';
+   $('character-save').textContent=wearLabel?wearLabel:preview?'Wear into Eden (this device)':'Wear into Eden';
    if(restored&&!legacy)status('Restored your unsaved draft.');
    window.lucide?.createIcons();
   }catch(e){status('');$('character-error').textContent=e.message;}

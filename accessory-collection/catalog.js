@@ -29,7 +29,7 @@ window.BTR_HAT_STYLES = [
 window.BTR_ACCESSORIES = [
   {
     "slug": "headband-black",
-    "name": "Black Headband",
+    "name": "Fall Winter 27 Black Headband",
     "family": "headband",
     "color": "#121315",
     "model": "/accessory-collection/models/headband-black.glb?v=quality-3",
@@ -58,7 +58,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "headband-white",
-    "name": "White Headband",
+    "name": "Fall Winter 27 White Headband",
     "family": "headband",
     "color": "#f4f1e8",
     "model": "/accessory-collection/models/headband-white.glb?v=quality-3",
@@ -87,7 +87,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "gloves-white",
-    "name": "White Apple Gloves",
+    "name": "Fall Winter 27 Gloves",
     "family": "gloves",
     "color": "#f2efe6",
     "pair": true,
@@ -109,11 +109,11 @@ window.BTR_ACCESSORIES = [
     "description": "White cotton gloves with the original red and blue Apple Gloves artwork.",
     "triangles": 235786,
     "qualityRevision": 3,
-    "price": "$40"
+    "price": "$60"
   },
   {
     "slug": "skully-black",
-    "name": "Black Skully",
+    "name": "Fall Winter 27 Black Skully",
     "family": "skully",
     "color": "#131417",
     "model": "/accessory-collection/models/skully-black.glb?v=quality-3",
@@ -142,7 +142,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "skully-white",
-    "name": "White Skully",
+    "name": "Fall Winter 27 White Skully",
     "family": "skully",
     "color": "#f4f1e9",
     "model": "/accessory-collection/models/skully-white.glb?v=quality-3",
@@ -190,14 +190,14 @@ window.BTR_ACCESSORIES = [
     "id": "accessory-trucker-cherry",
     "href": "/product?item=accessory-trucker-cherry",
     "tagline": "",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$50"
+    "price": "$60"
   },
   {
     "slug": "trucker-pink",
@@ -220,14 +220,14 @@ window.BTR_ACCESSORIES = [
     "id": "accessory-trucker-pink",
     "href": "/product?item=accessory-trucker-pink",
     "tagline": "",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$50"
+    "price": "$60"
   },
   {
     "slug": "trucker-lime",
@@ -250,14 +250,14 @@ window.BTR_ACCESSORIES = [
     "id": "accessory-trucker-lime",
     "href": "/product?item=accessory-trucker-lime",
     "tagline": "",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$50"
+    "price": "$60"
   },
   {
     "slug": "trucker-sunset",
@@ -280,14 +280,14 @@ window.BTR_ACCESSORIES = [
     "id": "accessory-trucker-sunset",
     "href": "/product?item=accessory-trucker-sunset",
     "tagline": "",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$50"
+    "price": "$60"
   },
   {
     "slug": "trucker-lilac",
@@ -310,14 +310,14 @@ window.BTR_ACCESSORIES = [
     "id": "accessory-trucker-lilac",
     "href": "/product?item=accessory-trucker-lilac",
     "tagline": "",
-    "description": "Choose a mesh trucker or solid six-panel baseball cap. Mix your front, brim and side colors, then arrange Sticker Lab artwork on the front.",
+    "description": "Mesh trucker. Choose your front, brim and mesh colors.",
     "customizationEnabled": true,
     "defaultGraphic": "centaur",
     "triangles": 66001,
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$50"
+    "price": "$60"
   },
   {
     "slug": "daily-apple-3-pack",

@@ -27,7 +27,8 @@ export const GARMENT_TYPES = {
   sweatpants: { id: 'sweatpants', noun: 'sweatpants', silhouette: 'pants' },
   crewneck: { id: 'crewneck', noun: 'crewneck', silhouette: 'crewneck' },
   shorts: { id: 'shorts', noun: 'shorts', silhouette: 'shorts' },
-  longsleeve: { id: 'longsleeve', noun: 'long sleeve', silhouette: 'longsleeve' }
+  longsleeve: { id: 'longsleeve', noun: 'long sleeve', silhouette: 'longsleeve' },
+  polo: { id: 'polo', noun: 'polo', silhouette: 'tee' }
 };
 
 // A Random base is the starting price. Blank adds $20; Cut & Sew has an
@@ -40,20 +41,24 @@ export const RANDOM_OFFERINGS = {
   longsleeve: { name: 'Long sleeve', priceCents: 4000 },
   shorts: { name: 'Shorts', priceCents: 5500 }
 };
+// Made only as an FW27 piece: its slots and prices are here, but the Garment Lab does not list it.
+export const NOT_IN_LAB = new Set(['polo']);
 export const BLANK_ADD_CENTS = 2000;
 
 // Keep this existing shape for catalog cards, stock slots and older clients.
 // Canvas prices are Blank totals, while Random uses RANDOM_OFFERINGS.
 export const OFFERINGS = {
-  canvas: Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
-    [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])),
+  // A polo has no Random version (owner's choice): Blank or Cut & Sew only.
+  canvas: { ...Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
+    [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])), polo: { name: 'Polo', priceCents: 6500 } },
   'cut-sew': {
     tee: { name: 'T-shirt', priceCents: 9000 },
     hoodie: { name: 'Heavyweight hoodie', priceCents: 18500 },
     sweatpants: { name: 'Sweatpants', priceCents: 18500 },
     crewneck: { name: 'Crewneck', priceCents: 15500 },
     longsleeve: { name: 'Lightweight long sleeve / thermal', priceCents: 12500 },
-    shorts: { name: 'Shorts', priceCents: 15500 }
+    shorts: { name: 'Shorts', priceCents: 15500 },
+    polo: { name: 'Polo', priceCents: 15500 }
   }
 };
 
@@ -66,16 +71,21 @@ export function labModeFor(item) {
   if ((mode === 'cut-sew' ? 'cut-sew' : 'canvas') !== item.construction) return null;
   return mode;
 }
+// A collection design with prices of its own (owner's choice, 26 December 2026): the FW27 long sleeve is Random $35, Blank $55,
+// Cut & Sew $120, while every other long sleeve keeps the list above. Only for that design on its own garment.
+export const DESIGN_PRICES = { 'core-longsleeve': { garment: 'longsleeve', name: 'Long sleeve', random: 3500, blank: 5500, 'cut-sew': 12000 } };
+const ownPrices = item => { const id = item?.productDesign?.id, own = typeof id === 'string' && Object.hasOwn(DESIGN_PRICES, id) ? DESIGN_PRICES[id] : null; return own && own.garment === item.garment ? own : null; };
 export function offeringFor(item) {
   const mode = labModeFor(item);
   if (!mode) return undefined;
+  const own = ownPrices(item); if (own) return { name: own.name, priceCents: own[mode] };
   const offerings = mode === 'random' ? RANDOM_OFFERINGS : OFFERINGS[item.construction];
   return Object.hasOwn(offerings, item.garment) ? offerings[item.garment] : undefined;
 }
 export function garmentPriceParts(item) {
   const offering = offeringFor(item);
-  if (!offering || !Object.hasOwn(RANDOM_OFFERINGS, item.garment)) return null;
-  const baseCents = RANDOM_OFFERINGS[item.garment].priceCents;
+  if (!offering) return null;
+  const baseCents = ownPrices(item)?.random ?? (RANDOM_OFFERINGS[item.garment] || OFFERINGS.canvas[item.garment]).priceCents;
   return { labMode: labModeFor(item), baseCents, constructionCents: offering.priceCents - baseCents, garmentCents: offering.priceCents };
 }
 

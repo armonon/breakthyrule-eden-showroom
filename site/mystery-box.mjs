@@ -1,5 +1,5 @@
 import { buildBow } from './mystery-bow.mjs?v=3';
-// Home page mystery box: turned by hand with momentum, a slow spin of its own otherwise,
+// Home page mystery box: turned with the mouse with momentum, a slow spin of its own otherwise,
 // and printed as a bitmap (the old ink filter) while someone is holding it.
 const stage = document.querySelector('.home-mystery #mystery-stage');
 const cube = stage?.querySelector('.mystery-cube');
@@ -13,7 +13,7 @@ if (stage && cube) {
   let bow = null, bowSize = 0;
   const fitBow = () => { const S = cube.offsetWidth; if (S && S !== bowSize) { bowSize = S; bow = buildBow(bowHost, S); bow.shade(pitch, yaw); } };
   if (!stage.querySelector('.mystery-hint')) stage.insertAdjacentHTML('beforeend', '<p class="mystery-hint" aria-hidden="true">DRAG TO TURN</p>');
-  stage.setAttribute('aria-label', 'Mystery box covered in Break Thy Rule graphics; drag to turn it');
+  stage.setAttribute('aria-label', 'Mystery box covered in Break Thy Rule graphics');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let yaw = 28, pitch = -17, vy = 0, vp = 0, held = null, last = 0, lastX = 0, lastY = 0, lastT = 0, release = 0, raf = 0, frames = 0;
   const draw = () => { cube.style.transform = `rotateX(${pitch.toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg)`; bow?.shade(pitch, yaw); };
@@ -36,7 +36,7 @@ if (stage && cube) {
   const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const bitmap = on => { clearTimeout(release); if (on) print?.classList.add('bitmapped'); else release = setTimeout(() => print?.classList.remove('bitmapped'), 260); };
   stage.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
+    if (e.button > 0 || e.pointerType === 'touch') return; // a finger scrolls the page and never turns the box (owner's choice)
     held = e.pointerId; stage.setPointerCapture(e.pointerId); stage.classList.add('held');
     lastX = e.clientX; lastY = e.clientY; lastT = e.timeStamp; vy = vp = 0; bitmap(true); wake();
   });

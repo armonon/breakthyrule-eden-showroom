@@ -29,7 +29,7 @@ export async function buildDiscoveryCatalog({
 } = {}) {
   const sources = [
     ['showroomCollection', '/garment-catalog.js'], ['BTR_CORE', '/core-collection/catalog.js'],
-    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=belts-19']
+    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-1']
   ];
   await Promise.all(sources.map(async ([key, url]) => {
     if (Array.isArray(scope[key])) return;
@@ -69,11 +69,11 @@ export async function buildDiscoveryCatalog({
     }));
   }
   for (const item of scope.BTR_CORE || []) {
-    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents, high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
+    const garment = item.id.replace(/^core-/, ''), priced = garment === 'thermal' ? 'longsleeve' : garment, own = labCatalog?.DESIGN_PRICES?.[item.id], low = own ? own.random : garment === 'thermal' ? labCatalog?.OFFERINGS?.['cut-sew']?.longsleeve?.priceCents : (labCatalog?.RANDOM_OFFERINGS?.[priced] || labCatalog?.OFFERINGS?.canvas?.[priced])?.priceCents + (garment === 'tee' ? 1000 : 0), high = own ? own['cut-sew'] : labCatalog?.OFFERINGS?.['cut-sew']?.[priced]?.priceCents, graphic = FW27_FIRST[garment];
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
     // site/discovery-hero.mjs puts another FW27 graphic on the front each time one comes round.
     items.push(base(item, 'core', 'core', {
-      name: item.title, garment, priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
+      name: item.title, garment, priceRangeCents, priceText: priceRangeCents ? low === high ? money(low) : money(low) + '–' + money(high) : 'Design preview',
       href: '/product?item=' + encodeURIComponent(item.id) + '&art=' + graphic, model: `fw27:${garment}:${graphic}`, poster: `/core-collection/posters/fw27-${garment}.webp`
     }));
   }
@@ -92,7 +92,7 @@ export async function buildDiscoveryCatalog({
     for (const style of styles) {
       const sourceItem = { ...item, hatStyle: style.id, model: style.model, defaultGraphic: 'centaur' };
       items.push(base(item, 'accessory', 'hat', {
-        ...extra, id: item.id + ':' + style.id, name: style.id === 'trucker' ? item.name : item.name.replace(/trucker/i, 'Baseball Cap'),
+        ...extra, id: item.id + ':' + style.id, name: style.id === 'trucker' ? 'Fall Winter 27 Trucker' : 'Fall Winter 27 Baseball Cap',
         href: extra.href + (extra.href.includes('?') ? '&' : '?') + 'hat=' + encodeURIComponent(style.id),
         model: style.model, poster: style.id === 'trucker' ? item.poster : style.poster,
         sourceItem, ink: style.ink || null,
@@ -114,11 +114,11 @@ export async function buildDiscoveryCatalog({
     const priceCents = cents(item.price), media = item.media || '/pendant-collection/media/' + item.slug + '/';
     const id = 'pendant-' + item.slug;
     items.push(base({ ...item, id }, 'necklace', 'pendant', {
-      name: item.name + ' Necklace', description: 'Pendant and chain included.',
+      name: item.name, description: 'Pendant and chain included.',
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(id),
-      poster: media + item.slug + '-big-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
+      poster: media + item.slug + '-hung-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
       presentation: 'pendant', cameraElevationDegrees: 4,
-      media: { src: media + item.slug + '-full-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
+      media: { src: media + item.slug + '-hung-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
       priceIncludes: item.priceIncludes
     }));
   }

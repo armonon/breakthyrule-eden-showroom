@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { shippingCents } from '../../labkit/shipping.mjs';
+import { shippingCents, nothingToShip } from '../../labkit/shipping.mjs';
 import { CURRENCY, skuFor, slotFor } from '../../labkit/catalog.mjs';
 import { withOpened } from './opened-slots.mjs';
 import { describeItem, unitsFor, expectedUnitsFor } from '../../labkit/pricing.mjs';
@@ -85,7 +85,7 @@ export function createSquareOrders({ store, env, square, now, LabError, notify =
         pricing_options: { auto_apply_discounts: false, auto_apply_taxes: false }
       },
       checkout_options: {
-        redirect_url: successUrl, ask_for_shipping_address: true, allow_tipping: false, enable_coupon: false, enable_loyalty: false,
+        redirect_url: successUrl, ask_for_shipping_address: order.shipping.mode !== 'none', allow_tipping: false, enable_coupon: false, enable_loyalty: false,
         ...(order.shipping.amountCents > 0 ? { shipping_fee: { name: order.shipping.label, charge: { amount: order.shipping.amountCents, currency } } } : {})
       }
     };
@@ -130,7 +130,7 @@ export function createSquareOrders({ store, env, square, now, LabError, notify =
   }
   async function checkout({ priced, note, idempotencyKey, shippingRegion }) {
     if (!square) fail(503, 'checkout_unavailable', 'Square payments are not connected yet.');
-    const policy = configuration.shippingPolicy;
+    const policy = nothingToShip(priced.items) ? { mode: 'none', amountCents: 0, label: '' } : configuration.shippingPolicy;
     if (policy.mode === 'regional' && !['us', 'international'].includes(shippingRegion)) fail(400, 'shipping_region_required', 'Choose United States or international shipping before checkout.');
     const shipping = { mode: policy.mode, region: policy.mode === 'regional' ? shippingRegion : null, amountCents: shippingCents(policy, shippingRegion, priced.items), label: policy.label };
     const customerNote = cleanNote(note), fingerprint = digest(JSON.stringify({ items: priced.items, customerNote, shipping }));
@@ -265,7 +265,9 @@ export function createSquareOrders({ store, env, square, now, LabError, notify =
       order.payment = { ...order.payment, status: cumulativeRefund >= expected ? 'refunded' : cumulativeRefund > 0 ? 'partially_refunded' : 'paid', paymentIntent: payment.id, amountTotal: total, amountRefunded: cumulativeRefund, paidAt: order.payment.paidAt || new Date(now()).toISOString(), reviewReason: null };
       order.customer = customerFrom(payment, recipient);
       order.reservation.state = 'committed';
-      if (!order.production.status) order.production = { status: 'payment_confirmed', history: [{ status: 'payment_confirmed', at: new Date(now()).toISOString(), by: 'payment' }] };
+      // A donation has nothing to make or send, so it never waits in the production list.
+      const first = local.shipping.mode === 'none' ? 'delivered' : 'payment_confirmed';
+      if (!order.production.status) order.production = { status: first, history: [{ status: first, at: new Date(now()).toISOString(), by: 'payment' }] };
       return order;
     });
     return { ok: true, orderId: local.id };

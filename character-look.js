@@ -27,6 +27,10 @@
 	vec3 irradiance = saturate( ( dot( geometryNormal, directLight.direction ) + wrapW ) / ( 1.0 + wrapW ) ) * directLight.color;`));};
   material.customProgramCacheKey=()=>'btr-scatter-'+amount;
  }
+ // Soft card edges by coverage. Such a material also writes its edge alpha into the picture; drawn straight to the page's
+ // canvas (phones, graphics on Low) that made holes the white page showed through, so hair glittered white. The picture's
+ // own alpha is kept instead.
+ function covered(T,m){m.alphaToCoverage=true;m.blending=T.CustomBlending;m.blendEquation=T.AddEquation;m.blendSrc=T.OneFactor;m.blendDst=T.ZeroFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor;}
  // Hair: light catches strands along their length, not across a smooth surface. Two highlights slide along the
  // strand direction (a tight pale one and a broad one in the hair's own colour), light wraps round the volume, and
  // on strand cards the roots sit darker than the lengths.
@@ -204,15 +208,15 @@
   }else if(/^(Hair|Beard|Facial hair|Buzz cut|Braids)/i.test(name)||/hair|beard|brow|lash/i.test(name)){
    m.roughness=Math.max(m.roughness??.6,.62);m.metalness=0;m.envMapIntensity=.45;
    const shell=name.match(/^Hair wild curl shell (\d)/),strands=/^Hair wild (strand|spike)|^Hair( spikes)?$|^Beard$/.test(name);
-   if(shell){m.alphaTest=[.3,.46,.62,.78][shell[1]-1];m.alphaToCoverage=true;m.side=T.FrontSide;}
-   if(/^Hair wild strand/.test(name)){m.alphaTest=.4;m.alphaToCoverage=true;m.side=T.DoubleSide;m.roughness=1;m.envMapIntensity=.06;if(m.normalMap)m.normalScale.setScalar(.35);}
+   if(shell){m.alphaTest=[.3,.46,.62,.78][shell[1]-1];covered(T,m);m.side=T.FrontSide;}
+   if(/^Hair wild strand/.test(name)){m.alphaTest=.4;covered(T,m);m.side=T.DoubleSide;m.roughness=1;m.envMapIntensity=.06;if(m.normalMap)m.normalScale.setScalar(.35);}
    // Dark hair must stay dark: a broad white shine over it reads as grey, or as white edges on ribbons of hair.
    if(/^Hair wild spike/.test(name)){m.roughness=Math.max(m.roughness,.9);m.envMapIntensity=.08;if(m.normalMap)m.normalScale.setScalar(.4);}
    if(/^Hair$/.test(name)){m.roughness=Math.max(m.roughness,.85);m.envMapIntensity=.12;}
    if(strands&&m.map){m.roughness=Math.max(m.roughness,.8);m.envMapIntensity=Math.min(m.envMapIntensity,.2);strandLight(m,/^Hair wild strand/.test(name));}
-   if(/^Hair$/.test(name)&&!m.transparent){m.alphaToCoverage=true;if(m.alphaTest)m.alphaTest=Math.min(m.alphaTest,.3);}
+   if(/^Hair$/.test(name)&&!m.transparent){covered(T,m);if(m.alphaTest)m.alphaTest=Math.min(m.alphaTest,.3);}
    // Cropped hair is a matt nap on the scalp: single hairs must not catch the light as bright or dark flecks.
-   if(name==='Buzz cut'){m.roughness=1;m.envMapIntensity=0;m.alphaToCoverage=true;}
+   if(name==='Buzz cut'){m.roughness=1;m.envMapIntensity=0;covered(T,m);}
    if(/brow/i.test(name)){m.opacity=1;m.color.multiplyScalar(.7);}
    m.needsUpdate=true;
   }else if(/^Sheepskin boot/.test(name)){

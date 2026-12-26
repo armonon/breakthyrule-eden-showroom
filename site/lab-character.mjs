@@ -338,13 +338,13 @@ function stylesheet(href) {
   if (document.querySelector(`link[data-lab-character="${href}"]`)) return;
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.labCharacter = href; document.head.append(l);
 }
-export async function openCreator({ onSaved } = {}) {
+export async function openCreator({ onSaved, wearLabel = '' } = {}) {
   await loadCharacterSystem();
-  stylesheet('/character-creator.css');
+  stylesheet('/character-creator.css?v=maker-1');
   if (!window.lucide) await script('/assets/lucide.min.js');
-  if (!window.createCharacterEditor) await script('/character-creator.js');
+  if (!window.createCharacterEditor) await script('/character-creator.js?v=maker-1');
   if (!editor) {
-    editor = window.createCharacterEditor({ T: window.THREE, stopMoving() {}, draftOwner: () => 'guest', preview: false, save: async () => {} });
+    editor = window.createCharacterEditor({ T: window.THREE, stopMoving() {}, draftOwner: () => 'guest', preview: false, wearLabel, save: async () => {} });
     document.getElementById('character-dialog')?.addEventListener('close', () => {
       const c = savedCharacter(), key = c && JSON.stringify(c);
       if (c && key !== editor.lastKey) { editor.lastKey = key; editor.onSaved?.(c); }

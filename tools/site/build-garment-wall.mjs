@@ -23,19 +23,23 @@ for(const g of window.showroomCollection||[]){
  seenThumb.add(thumb);seenName.add(g.name.toLowerCase());
  items.push({thumb,src:thumb.replace('/thumb/','/web/'),name:g.name,price:usd(g.price),href:'/product?item='+encodeURIComponent(g.slug),alt:g.imageAlt||g.name,...still(g.remade)});if(g.remade)shown.add(g.remade);
 }
+// Taken off the wall at the owner's request (26 December 2026); still in the gallery.
+const OFF=new Set(['cave-painting-tee']);
+// The shop's pieces go by collection and number now; the gallery's photos are still labelled with the working names (`was`).
+const {PRODUCT_DESIGNS}=await import('../../labkit/product-options.mjs');for(const d of Object.values(PRODUCT_DESIGNS))if(d.was)seenName.add(d.was.toLowerCase());
 const gallery=JSON.parse(read('site/data/product-gallery.json')).items||[];
 for(const it of gallery){
  if(it.category!=='garments'||!it.thumb?.startsWith('/products/thumb/')||seenThumb.has(it.thumb))continue;
- const piece=remade.find(r=>r.photos.includes(it.id));if(piece&&shown.has(piece.id))continue;
+ const piece=remade.find(r=>r.photos.includes(it.id));if(piece&&shown.has(piece.id))continue;if(piece&&OFF.has(piece.id))continue;
  const g=byKey.get(key(it.src));if(g)continue; // the other side of a store garment already on the wall
  if(key(it.thumb)==='083-img_5474')continue; // the Bulletproof Tee again, black on black: it is already on the wall
  const named=/^(.*?) original product photograph$/.exec(it.alt||'')?.[1]||'';
  if(named&&seenName.has(named.toLowerCase()))continue;
  seenThumb.add(it.thumb);if(named)seenName.add(named.toLowerCase());
- items.push({thumb:it.thumb,src:it.src,name:named,price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive',...still(piece?.id)});if(piece)shown.add(piece.id);
+ items.push({thumb:it.thumb,src:it.src,name:'',price:'',href:'',alt:named?named+' from the Break Thy Rule archive':'A Break Thy Rule garment from the archive',...still(piece?.id)});if(piece)shown.add(piece.id);
 }
 // The gallery's other remade garments, which have no cut-out of their own.
-for(const r of remade)if(!shown.has(r.id)){const s=still(r.id);if(s.still)items.push({thumb:s.still,src:s.still,name:'',price:'',href:'',alt:'A Break Thy Rule garment from the archive',...s});}
+for(const r of remade)if(!shown.has(r.id)&&!OFF.has(r.id)){const s=still(r.id);if(s.still)items.push({thumb:s.still,src:s.still,name:'',price:'',href:'',alt:'A Break Thy Rule garment from the archive',...s});}
 // Shop garments first, then the archive's; within each, what has a 3D version before what has only a photo.
 const place=it=>(it.href?0:2)+(it.piece?0:1);items.sort((a,b)=>place(a)-place(b));
 // Pieces photographed lying on their side (the neck to the left) are turned upright on the wall: the same photos

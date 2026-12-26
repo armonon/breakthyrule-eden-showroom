@@ -36,6 +36,8 @@ export function rewrite(html, item) {
   if (p.plain) html = html.replace('<div class="studio-postcard-stack studio-process-top">', () => '<div class="studio-postcard-stack studio-process-top" hidden>');
   // Belts and accessories put a taller viewer of their own in the garment's place: marked for product-studio.css.
   if (p.own) html = html.replace('<div class="viewer card-media" id="viewer"', () => '<div class="viewer card-media" id="viewer" data-own');
+  // No Random version (the polo): the page goes out without the words about it.
+  if (p.norandom) html = html.replace(/\s*<p data-mode="random">.*?<\/p>/, '');
   if (p.two) html = html.replace('<p class="studio-origin">', () => '<p class="studio-origin" data-two>');
   html = html.replace('<h1 id="name"></h1>', () => '<h1 id="name">' + esc(p.heading || p.name) + '</h1>');
   return html;
