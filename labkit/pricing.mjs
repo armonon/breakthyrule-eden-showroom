@@ -50,7 +50,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
       const c = drawChaos(seed, { construction }, artworkPool);
       garment = c.garment; color = c.color; fit = c.fit; artwork = 'random-experimental'; art = c.art;
     } else if (artwork === 'random-experimental' && isSeed(seed)) art = drawArt(seed, artworkPool);
-    const offering = offeringFor({ construction, garment, labMode });
+    const offering = offeringFor({ construction, garment, labMode, ...(raw.artwork === 'product-design' && typeof raw.productDesign?.id === 'string' ? { productDesign: { id: raw.productDesign.id } } : {}) });
     if (Object.hasOwn(CONSTRUCTIONS, construction) && !offering) errors.push('That garment is not offered in ' + CONSTRUCTIONS[construction].name + '.');
     const size = raw.size;
     if (!garmentSizes({ construction, garment, labMode }).includes(size)) errors.push(construction === 'canvas' ? 'Choose a Shaka Wear size from S to XXL.' : 'Choose a size.');
@@ -66,6 +66,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     if (artwork === 'product-design') {
       const ref = Object.hasOwn(PRODUCT_DESIGNS,raw.productDesign?.id) ? PRODUCT_DESIGNS[raw.productDesign.id] : null;
       if (!ref || ref.available === false) errors.push('Choose an available collection design.');
+      else if (ref.only && labMode !== ref.only) errors.push('This piece is made Cut & Sew only.'); // the FW27 thermal (owner's choice)
       else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[FW27_KINDS[ref.id]] : 'Red', ...(ref.core && typeof raw.productDesign?.ink === 'string' && Object.hasOwn(FW27_INKS, raw.productDesign.ink) && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? { ink: raw.productDesign.ink } : {}) };
     }
     const maxQ = construction === 'cut-sew' ? 1 : MAX_QUANTITY;

@@ -280,6 +280,6 @@ html body.silkroad-product #viewer transparent-spin { filter:var(--metal-filter,
 .fw-ink:hover{border-color:#d9e27a}
 .fw-ink:has(input:checked){outline:3px solid #d9e27a;outline-offset:-1px;z-index:1}
 .fw-ink:has(input:focus-visible){outline:3px solid #fff;outline-offset:1px;z-index:2}
-/* Five FW27 garments: one row; on a phone three and two, as nothing here scrolls sideways. */
-.sv-track:has(.sv-box:nth-child(5):last-child) .sv-box{flex:1 1 0;min-width:0}
-@media (max-width:520px){.sv-track:has(.sv-box:nth-child(5):last-child){flex-wrap:wrap;overflow:visible}.sv-track:has(.sv-box:nth-child(5):last-child) .sv-box{flex:0 0 calc((100% - 12px)/3)}}
+/* Five or more FW27 garments: one row; on a phone three a row, as nothing here scrolls sideways. */
+.sv-track:has(.sv-box:nth-child(5)) .sv-box{flex:1 1 0;min-width:0}
+@media (max-width:520px){.sv-track:has(.sv-box:nth-child(5)){flex-wrap:wrap;overflow:visible}.sv-track:has(.sv-box:nth-child(5)) .sv-box{flex:0 0 calc((100% - 12px)/3)}}

@@ -10,9 +10,9 @@ export const CUT = {
   hoodie: { body: 'hood', front: [.19, .27, .24], eye: [.12, .42] },
   crewneck: { body: 'crew', front: [.14, .33, .33], eye: [.115, .45] },
   polo: { body: 'polo', front: [.25, .31, .27], eye: [.125, .46] }, // below the placket, and below the collar behind
-  thermal: { body: 'long', front: [.135, .33, .35], eye: [.115, .46] }
+  thermal: { body: 'long', front: [.135, .33, .35], eye: [.115, .46] },
+  longsleeve: { body: 'long', front: [.135, .33, .35], eye: [.115, .46] } // the long sleeve the My Shadows pieces are made on
 };
-Object.defineProperty(CUT, 'longsleeve', { value: CUT.thermal }); // the thermal by its name in the price list (the Garment Lab asks by that), not listed as a sixth piece
 // Artwork kept lying on its side in the archive, and how far to turn it (degrees) so it can be read.
 import { FW27_TURN as TURN, FW27_INKS as INKS } from '/labkit/fw27.mjs';
 const picture = src => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(new Error('Artwork could not load: ' + src)); i.src = src; });
