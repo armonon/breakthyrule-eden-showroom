@@ -115,7 +115,7 @@ html body.lab-flow-build #stage-frame {
   aspect-ratio:auto!important;
   margin:0;
   border:3px solid #596246;
-  background:radial-gradient(circle at 1px 1px,#6a78592b 1px,transparent 1.5px) 0 0/4px 4px,#172217;
+  background:radial-gradient(circle at 1px 1px,#6a78592b 1px,transparent 1.5px) 0 0/4px 4px,radial-gradient(58% 56% at 50% 50%,#5d6a52,#36432f 55%,#172217);/* light behind the piece, so black cloth keeps its outline */
   box-shadow:inset 0 0 0 3px #090d09,inset 0 0 0 4px #88906a;
 }
 html body.lab-flow-build #stage-frame::after { display:none; }
