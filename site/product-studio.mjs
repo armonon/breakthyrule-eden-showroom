@@ -3,7 +3,7 @@ import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { offeringFor, FITS, COLORS, formatCents } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
 import { FW27_GRAPHICS, FW27_FIRST, FW27_TURN } from '/labkit/fw27.mjs';
-import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, HEADWEAR_WEIGHTS, DAILY_APPLE_SIZES, productDesignDefaultColor, secondPrintCents } from '/labkit/product-options.mjs';
+import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, HEADWEAR_WEIGHTS, DAILY_APPLE_SIZES, productDesignDefaultColor, secondPrintCents, designName } from '/labkit/product-options.mjs';
 import { normalizeItem, priceItem, graphicName } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
@@ -66,7 +66,7 @@ function mountOptions(){
  labStatus().then(value=>{status=value;graphicsEditor?.setUploadAvailable(!!value);updatePrice();});
  if(piece)mountVersions();else if(design?.core){mountCore();}
  // The design's name on each garment: "Archive Tank 28" is also an Archive Tee 28, Hoodie 28 and Crewneck 28.
- function versionName(item,kind){const own=PRODUCT_DESIGNS[item.slug];return kind==='longsleeve'||(own&&own.garment===kind&&!own.archiveShape)?item.name:item.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)(?=\s\d\d$)/i,' '+KINDS[kind]);}
+ function versionName(item,kind){return PRODUCT_DESIGNS[item.slug]?designName(item.slug,kind):item.name;}
  async function mountVersions(){
   const {recreations}=await import('/site/recreations.mjs?v=11'),list=await recreations().catch(()=>null);if(!list)return;
   const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+'--'+(kind==='longsleeve'?'own':kind)+'.webp?v=2':null;};

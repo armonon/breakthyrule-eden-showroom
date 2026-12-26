@@ -33,7 +33,8 @@ async function load() {
     return;
   }
   misses = 0; shown = true;
-  const [title, lede] = COPY[o.payment.status] || [o.payment.status, ''];
+  const [title, lede] = o.donation && o.payment.status === 'paid' ? ['Thank you', 'Your donation went through.'] : COPY[o.payment.status] || [o.payment.status, ''];
+  if (o.donation) { $('timeline').closest('aside').hidden = true; $('items-title').textContent = 'Your donation'; }
   $('order-ref').textContent = o.id + (o.mode === 'test' ? ' · test order' : '');
   $('order-title').textContent = title; $('order-lede').textContent = lede;
   try {
@@ -42,7 +43,7 @@ async function load() {
   $('order-items').replaceChildren(...o.items.map((it, i) => { const art = h('div', { className: 'cart-art' }); art.innerHTML = itemSketch(it, { silhouette: GARMENT_TYPES[it.garment]?.silhouette }, 'o' + i);
     return h('li', { className: 'cart-line' }, art, h('div', { className: 'cart-info' }, h('strong', { textContent: it.title + (it.quantity > 1 ? ` × ${it.quantity}` : '') }), h('ul', { className: 'cart-spec' }, ...it.spec.map(s => h('li', { textContent: s })))), h('span', { className: 'cart-price', textContent: money(it.totalCents) })); }));
   const rows = [['Subtotal', o.subtotalCents]];
-  if (o.payment.amountShipping != null) rows.push(['Shipping', o.payment.amountShipping]);
+  if (o.payment.amountShipping != null && !o.donation) rows.push(['Shipping', o.payment.amountShipping]);
   if (o.payment.amountTax != null) rows.push(['Tax', o.payment.amountTax]);
   if (o.payment.amountTotal != null) rows.push(['Total paid', o.payment.amountTotal]);
   $('order-totals').replaceChildren(...rows.map(([k, v]) => h('tr', {}, h('th', { scope: 'row', textContent: k }), h('td', { textContent: money(v) }))));

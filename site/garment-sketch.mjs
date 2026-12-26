@@ -13,6 +13,7 @@ function swatch(item) {
   return COLORS[item.color]?.swatch || '#1d1915';
 }
 export function itemSketch(item) {
+  if (item.productId === 'donation' || item.product === 'studio-product' && item.title === 'Donation') return '<div class="thumb-mark"><img src="/images/donate.svg" alt="Donation" width="58" height="64"></div>';
   if (item.product === 'mystery-pack') {
     const name = esc(MYSTERY_PACKAGES[item.package]?.name || 'Mystery package');
     return `<div class="thumb-mark package-mark" role="img" aria-label="${name}"><span aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 18 32 7l24 11v29L32 59 8 47ZM8 18l24 12 24-12M32 30v29M20 12l24 12v10"/><path d="m15 34 9 4m-9 2 9 4"/></svg></span><b>${name}</b></div>`;
