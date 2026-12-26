@@ -6,7 +6,7 @@
 //   Space        hop
 // Yaw 0 faces -z; forward is (sin yaw, 0, -cos yaw).
 import * as THREE from 'three/webgpu';
-import { uniform, positionGeometry, positionLocal, normalLocal, positionView, normalView, texture, uv, time, sin, max, mix, float, vec3, vec4, smoothstep, mx_noise_float } from 'three/tsl';
+import { uniform, positionGeometry, positionLocal, normalLocal, positionView, normalView, texture, uv, time, sin, max, mix, float, vec3, vec4, smoothstep, mx_noise_float, specularColor, specularColorBlended, specularF90 } from 'three/tsl';
 
 const TUNE = {
   mass: 620, half: [.42, .62, 1.05], rest: .66,
@@ -56,9 +56,25 @@ function buildCow(assets, { tint = null } = {}) {
 // Extra poses layered over the gait: `toss` (0..1) throws the head up and back; `stumble` (0..1) buckles the front
 // legs and drops the head; `recoil` (0..1) rears back from a blow (a gate that held); `dead` (0..1) stiffens the legs
 // out as the body goes over.
-export function animateCow(cow, { gait = 0, run = 0, moving = 1, airborne = false, charge = 0, turn = 0, time = 0, graze = 0, toss = 0, stumble = 0, recoil = 0, dead = 0 } = {}) {
-  if (dead > 0) { for (const [, side, , , front] of LEGS) { if (front) { cow.pose(`fl-shoulder${side}`, .5 * dead); cow.pose(`fl-fore${side}`, .1); cow.pose(`fl-cannon${side}`, -.2 * dead); cow.pose(`fl-hoof${side}`, 0); } else { cow.pose(`bl-thigh${side}`, -.45 * dead); cow.pose(`bl-gaskin${side}`, .1); cow.pose(`bl-cannon${side}`, .15); cow.pose(`bl-hoof${side}`, 0); } }
-    cow.pose('neck', -.25 * dead, 0); cow.pose('head', -.3 * dead, 0); cow.pose('tail1', -.1, 0); return; }
+// How she goes down: the front knees give, then the hind legs, then the weight rolls over her side and the head comes
+// down last, bounces once, and the legs slowly draw out. `t` runs 0..1; whoever owns the cow also moves the whole body
+// by dying(t).
+const ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+export const DYING = 1.9;   // seconds
+export function dying(t) {
+  const front = ramp(t, 0, .2), back = ramp(t, .14, .36), k = Math.max(0, Math.min(1, (t - .34) / .3)), roll = k * k, knock = k >= 1 ? Math.max(0, 1 - (t - .64) / .14) : 0;
+  return { front, back, roll, pitch: -(front - back) * .3, drop: (front + back) * .24 * (1 - roll) - roll * .25, lean: roll * 1.45 - Math.sin(knock * Math.PI) * .07 };
+}
+function die(cow, t) {
+  const { pose } = cow, d = dying(t), slack = ramp(t, .6, 1), hang = Math.sin(Math.min(1, ramp(t, .62, .86)) * Math.PI) * .18, head = ramp(t, .5, .68);
+  for (const [, side, , , front] of LEGS) { const lag = side === 'L' ? 0 : .08, f = (front ? d.front : d.back) * (1 - slack * (.72 - lag));
+    if (front) { pose(`fl-shoulder${side}`, -.5 * f + slack * (.3 + lag)); pose(`fl-fore${side}`, 1.15 * f); pose(`fl-cannon${side}`, -2 * f); pose(`fl-hoof${side}`, -.5 * f - slack * .2); }
+    else { pose(`bl-thigh${side}`, .75 * f - slack * (.28 + lag)); pose(`bl-gaskin${side}`, -1.2 * f); pose(`bl-cannon${side}`, 1.35 * f); pose(`bl-hoof${side}`, -.5 * f - slack * .2); } }
+  pose('chest', -.05 * d.front, 0); pose('pelvis', .05 * d.back, 0);
+  pose('neck', .3 * d.front * (1 - head) - .25 * head + hang, 0); pose('head', .2 * d.front * (1 - head) - .22 * head + hang * .6, 0); pose('tail1', -.1 + d.roll * .2, .15 * d.roll); pose('tail2', 0, 0); pose('tail3', 0, 0);
+}
+export function animateCow(cow, { gait = 0, run = 0, moving = 1, airborne = false, charge = 0, turn = 0, time = 0, graze = 0, toss = 0, stumble = 0, recoil = 0, dead = 0, kick = 0, nuzzle = 0, side = 0 } = {}) {
+  if (dead > 0) return die(cow, dead);
   const { pose } = cow, swing = (.3 + run * .5) * moving, fold = (.45 + run * .75) * moving, gallop = Math.min(1, Math.max(0, (run - .3) / .35));
   for (const [end, side, walkAt, gallopAt, front] of LEGS) {
     const phase = (gait + walkAt + (gallopAt - walkAt) * gallop) * Math.PI * 2, s = Math.sin(phase), lift = Math.max(0, Math.cos(phase)) * fold;
@@ -70,6 +86,9 @@ export function animateCow(cow, { gait = 0, run = 0, moving = 1, airborne = fals
       pose(`fl-shoulder${side}`, s * swing * (1 - stumble) - stumble * .35 + recoil * .9); pose(`fl-fore${side}`, stumble * .9 + recoil * .5); pose(`fl-cannon${side}`, -stumble * 1.4 - recoil * 1.1); pose(`fl-hoof${side}`, -stumble * .3 - recoil * .4);
     } else if (front) {
       pose(`fl-shoulder${side}`, s * swing - lift * .15); pose(`fl-fore${side}`, lift * .45); pose(`fl-cannon${side}`, -lift * 1.35); pose(`fl-hoof${side}`, -lift * .5 + Math.max(0, -s) * swing * .5);
+    } else if (kick > 0) {   // both hind feet: gathered under her, then straight back
+      const cock = Math.sin(Math.min(1, kick / .35) * Math.PI) * (kick < .35), out = kick < .35 ? 0 : Math.sin(Math.min(1, (kick - .35) / .65) * Math.PI) ** .6;
+      pose(`bl-thigh${side}`, cock * .7 - out * 1.25); pose(`bl-gaskin${side}`, -cock * .9 + out * .35); pose(`bl-cannon${side}`, cock * 1.1 - out * .1); pose(`bl-hoof${side}`, -cock * .5 - out * .5);
     } else {
       pose(`bl-thigh${side}`, s * swing + lift * .3); pose(`bl-gaskin${side}`, -lift * .85); pose(`bl-cannon${side}`, lift * 1.05); pose(`bl-hoof${side}`, -lift * .55 + Math.max(0, -s) * swing * .5);
     }
@@ -77,8 +96,8 @@ export function animateCow(cow, { gait = 0, run = 0, moving = 1, airborne = fals
   const beat = gait * Math.PI * 2;
   // The barrel flexes with the gallop; the head drives down in a charge and nods at a walk; the tail streams.
   pose('chest', Math.sin(beat + .6) * .05 * gallop * moving, turn * .12); pose('pelvis', -Math.sin(beat + .6) * .07 * gallop * moving, -turn * .1);
-  pose('neck', -charge * .55 - graze * .9 + toss * .7 - stumble * .5 + recoil * .6 + Math.sin(beat * (gallop > .5 ? 1 : 2)) * (.05 + run * .06) * moving, turn * .35 + Math.sin(time * .5) * .12 * (1 - moving) + toss * Math.sin(time * 9) * .15);
-  pose('head', -charge * .25 - graze * .35 + toss * .45 - stumble * .3 + recoil * .3 + Math.sin(beat * 2 + 1) * .03 * moving, turn * .2);
+  pose('neck', -nuzzle * (.12 + Math.sin(time * 5.2) * .07) - kick * .5 - charge * .55 - graze * .9 + toss * .7 - stumble * .5 + recoil * .6 + Math.sin(beat * (gallop > .5 ? 1 : 2)) * (.05 + run * .06) * moving, turn * .35 + Math.sin(time * .5) * .12 * (1 - moving) * (1 - nuzzle) + nuzzle * (side * .75 + Math.sin(time * 2.6) * .09) + toss * Math.sin(time * 9) * .15);
+  pose('head', -nuzzle * (.2 + Math.sin(time * 5.2 + 1) * .1) - charge * .25 - graze * .35 + toss * .45 - stumble * .3 + recoil * .3 + Math.sin(beat * 2 + 1) * .03 * moving, turn * .2 + nuzzle * side * .45);
   pose('tail1', -(.12 + run * .95) + Math.sin(time * 2.3) * .08, Math.sin(time * 3.1 + gait) * (.18 + run * .1)); pose('tail2', -run * .5, Math.sin(time * 3.1 + gait + .8) * .25); pose('tail3', -run * .35, Math.sin(time * 3.1 + gait + 1.6) * .3);
 }
 
@@ -92,7 +111,10 @@ const sashColor = uniform(new THREE.Color(.42, .018, .012));
 export const SASHES = { red: [.42, .018, .012], green: [.03, .26, .07], white: [.62, .6, .55], violet: [.16, .03, .34], gold: [.62, .36, .03] };
 export const setSash = name => { sashColor.value.setRGB(...(SASHES[name] || SASHES.red), THREE.LinearSRGBColorSpace); };
 function outfit(m) {
-  const n = new THREE.MeshStandardNodeMaterial({ map: m.map, normalMap: m.normalMap, roughness: .92, metalness: 0 }); if (m.normalScale) n.normalScale.copy(m.normalScale).multiplyScalar(.7);
+  const n = new THREE.MeshStandardNodeMaterial({ map: m.map, normalMap: m.normalMap, roughness: .92, metalness: 0 });
+  // Dull black cotton: next to so dark a cloth the usual glint of 4% would turn it grey under the lamps.
+  n.setupSpecular = () => { specularColor.assign(vec3(.014)); specularColorBlended.assign(vec3(.014)); specularF90.assign(.35); };
+  if (m.normalScale) n.normalScale.copy(m.normalScale).multiplyScalar(.7);
   const p = positionGeometry, x = p.x.abs(), y = p.y, between = (v, a, b, s = .006) => smoothstep(float(a - s), float(a + s), v).mul(smoothstep(float(b - s), float(b + s), v).oneMinus());
   const trunk = smoothstep(float(.19), float(.23), x).oneMinus(), legs = smoothstep(float(.9), float(.93), y).oneMinus(), arms = smoothstep(float(.4), float(.42), x).mul(legs.oneMinus());
   const head = smoothstep(float(1.5), float(1.53), y).mul(trunk);
@@ -101,19 +123,22 @@ function outfit(m) {
   // Wrapping: thin darker lines between turns of cloth, slanting round the limb.
   const turns = (along, round) => smoothstep(float(.0), float(.22), along.mul(24).add(round.mul(5)).fract());
   const shin = between(y, .13, .44).mul(legs), wraps = arms.mul(turns(x, p.z)).add(shin.mul(turns(y, p.x.add(p.z)))), wrapped = max(arms, shin);
-  const weave = mx_noise_float(p.mul(vec3(240, 240, 240))).mul(.12).add(1), folds = mx_noise_float(vec3(p.x.mul(9), y.mul(16), p.z.mul(9))).mul(.22).add(1);
+  const weave = mx_noise_float(p.mul(vec3(240, 240, 240))).mul(.12).add(1), folds = mx_noise_float(vec3(p.x.mul(9), y.mul(16), p.z.mul(9))).mul(.3).add(mx_noise_float(vec3(p.x.mul(26), y.mul(44), p.z.mul(26))).mul(.16)).add(1);
+  // The jacket reaches over the hips in a short skirt; its hem, the hood's edge and the shoulder seams are stitched darker.
+  const skirt = between(y, .835, 1.0, .004).mul(smoothstep(float(.27), float(.3), x).oneMinus()), hem = between(y, .838, .85, .003).mul(skirt).add(between(y, 1.462, 1.476, .003).mul(trunk)).add(between(x, .186, .194, .002).mul(legs.oneMinus())).saturate();
+  const jacket = max(trunk.mul(legs.oneMinus()).mul(head.oneMinus()), skirt);
   // The jacket: two lapels crossing on the chest, a darker line along each.
   const lapel = off => smoothstep(float(.006), float(.012), p.x.add(y.sub(1.2).mul(off)).abs()).oneMinus().mul(between(y, 1.06, 1.45)).mul(smoothstep(float(.03), float(.06), p.z)), lapels = max(lapel(-.42), lapel(.42).mul(smoothstep(float(1.2), float(1.22), y)));
-  const cloth = mix(vec3(.017, .017, .02), vec3(.032, .032, .037), wrapped).mul(mix(float(1), mix(float(.2), float(1.5), wraps), wrapped)).mul(weave).mul(folds).mul(lapels.mul(.75).oneMinus());
+  const cloth = mix(mix(vec3(.015, .016, .021), vec3(.024, .023, .025), jacket), vec3(.05, .047, .045), wrapped).mul(mix(float(1), mix(float(.2), float(1.5), wraps), wrapped)).mul(weave).mul(folds).mul(lapels.mul(.75).oneMinus()).mul(hem.mul(.7).oneMinus());
   const red = vec3(sashColor).mul(weave).mul(mix(float(1), turns(p.z.mul(.2), y.mul(6)), .25));
   const skin = m.map ? texture(m.map, uv()).rgb : vec3(.4, .26, .18), eyeShade = between(y, 1.622, 1.652, .006).mul(.45).add(.55);
   n.colorNode = vec4(mix(mix(cloth, red, max(band, sash)), skin.mul(eyeShade), eyes), 1);
   // A little moonlight along the edges, so black cloth still reads against a black yard.
-  const edge = normalView.dot(positionView.normalize().negate()).saturate().oneMinus().pow(3); n.emissiveNode = vec3(.017, .024, .036).mul(edge).mul(eyes.oneMinus());
+  const edge = normalView.dot(positionView.normalize().negate()).saturate().oneMinus().pow(2.6), above = normalView.y.mul(.5).add(.5); n.emissiveNode = vec3(.042, .062, .098).mul(edge).mul(above.mul(.8).add(.2)).mul(folds).mul(eyes.oneMinus());
   // Cloth stands off the skin: the hood most, and the band and sash over it.
   // and loose cloth on the trunk, the upper arms and the thighs, gathered where the wrapping starts.
   const loose = between(y, .47, .97, .05).mul(legs).mul(.026).add(between(y, 1.08, 1.4, .05).mul(trunk).mul(.014)).add(between(x, .2, .39, .04).mul(legs.oneMinus()).mul(.018)).mul(mx_noise_float(vec3(p.x.mul(8), y.mul(7), p.z.mul(8))).mul(.45).add(1));
-  n.positionNode = positionLocal.add(normalLocal.mul(loose.add(head.mul(eyes.oneMinus()).mul(.007)).add(band.mul(.006)).add(sash.mul(.022)).add(shin.mul(.004))));
+  n.positionNode = positionLocal.add(normalLocal.mul(loose.add(head.mul(eyes.oneMinus()).mul(.007)).add(band.mul(.006)).add(sash.mul(.022)).add(skirt.mul(smoothstep(float(.835), float(1.0), y).oneMinus().mul(.024).add(.012))).add(shin.mul(.004))));
   return n;
 }
 export function createNinja() {
@@ -152,7 +177,7 @@ export function createCow({ scene, physics, spawn, assets }) {
   const body = physics.dynamicBox([spawn.x, TUNE.rest + .1, spawn.z], TUNE.half, {
     mass: TUNE.mass, friction: 0, restitution: 0, linearDamping: 0, angularDamping: 0, dofs: physics.DOF.upright,
   });
-  let yaw = spawn.yaw, charge = 0, speed = 0, lateral = 0, skid = 0, airborne = false, gait = 0, clock = 0, lean = 0, pitch = 0, bump = 0, lastVy = 0, shaken = false, stumbleT = 0, nextStumble = 0, toss = 0;
+  let yaw = spawn.yaw, charge = 0, speed = 0, lateral = 0, skid = 0, airborne = false, gait = 0, clock = 0, lean = 0, pitch = 0, bump = 0, lastVy = 0, shaken = false, stumbleT = 0, nextStumble = 0, toss = 0, kickT = 0, buckT = 0;
   const state = { x: spawn.x, y: 0, z: spawn.z, yaw, speed: 0, charge: 0, charging: false, skid: 0, airborne: false, forward: new THREE.Vector3(), velocity: new THREE.Vector3() };
 
   // One physics tick of control. keys: Set of 'w','a','s','d','shift','space'.
@@ -207,7 +232,10 @@ export function createCow({ scene, physics, spawn, assets }) {
     const turning = (lateral * -.05) + skid * Math.sign(lateral || 1) * -.12; lean += (turning - lean) * Math.min(1, dt * 6); model.body.rotation.z = Math.max(-.35, Math.min(.35, lean));
     const stumble = stumbleT > 0 ? Math.sin((1 - stumbleT / .45) * Math.PI) : 0;
     model.body.rotation.x += stumble * .12;
-    animateCow(model, { gait, run, moving, airborne, charge, turn: Math.max(-1, Math.min(1, -lean * 4)), time: clock, toss, stumble });
+    // Kicking out behind, and bucking (hurt, or shaken): the hind end goes up, the head goes down.
+    { const was = kickT; kickT = Math.max(0, kickT - dt / .62); if (was > .5 && kickT <= .5) state.kicked = true; } buckT = Math.max(0, buckT - dt / 1.5); const buck = buckT > 0 ? (1 - buckT) * 2.4 % 1 : 0, out = kickT > 0 ? 1 - kickT : buck, up = Math.sin(out * Math.PI);
+    if (out > 0) { model.body.rotation.x -= up * .3; model.body.position.y += up * .2; }
+    animateCow(model, { kick: airborne ? 0 : out, gait, run, moving, airborne, charge, turn: Math.max(-1, Math.min(1, -lean * 4)), time: clock, toss, stumble });
     if (rider && rider.seat.visible) {
       // He looks where the cow is about to be: into the turn, further round the harder it turns.
       { const R = rider, rate = R.yawWas === undefined || dt <= 0 ? 0 : Math.atan2(Math.sin(yaw - R.yawWas), Math.cos(yaw - R.yawWas)) / dt; R.yawWas = yaw;
@@ -246,8 +274,9 @@ export function createCow({ scene, physics, spawn, assets }) {
     rider.mount = { t: 0, x: dx * c + dz * s2, z: -dx * s2 + dz * c, y: -.75 };
     rider.person.motion?.play?.('pkVault', { fade: .05, speed: 1.5, mask: 'full' });
   }
+  const kick = () => { if (kickT > 0 || airborne || Math.abs(speed) > 9) return false; kickT = 1; return true; }, buck = () => { buckT = 1; };
   const setShaken = on => { shaken = on; if (on) nextStumble = .4; };
-  return { state, control, update, hit, reset, teleport, steerTo, setRider, mountFrom, setShaken, body, model, TUNE };
+  return { state, control, update, hit, kick, buck, reset, teleport, steerTo, setRider, mountFrom, setShaken, body, model, TUNE };
 }
 
 // A herd cow: no physics and no rider, a coat of its own. Used by herd.js.

@@ -133,6 +133,9 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     if (s.w && y1 - y0 > .25 && y0 < 1 && y1 > .3) walls2d.push([x0, x1, z0, z1]);
   }
   for (const r of data.ramps) physics.staticBox(r.c, r.h, r.q);
+  // The country beyond the yard is ground as well: four slabs round the yard's own, level with it (people and cows
+  // only ever fall near the road, where the land is flat), and one far below that nothing should ever reach.
+  for (const [x0, x1, z0, z1] of [[-420, -64, -460, 330], [108, 420, -460, 330], [-64, 108, -460, -70], [-64, 108, 80, 330]]) physics.staticBox([(x0 + x1) / 2, -.75, (z0 + z1) / 2], [(x1 - x0) / 2, .75, (z1 - z0) / 2]);
 
   // ---- helpers for props
   function place(name, x, y, z, { yaw = 0, scale = 1, part = null, pitch = 0, cast = true } = {}) {

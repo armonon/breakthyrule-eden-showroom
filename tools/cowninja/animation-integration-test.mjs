@@ -144,8 +144,9 @@ test('victim stays frozen, shares the attacker clock, and hands its final pose t
   h.s.mergeParts = () => {};   // only the fork's draw calls
   for (const f of ['config.js', 'clock.js']) vm.runInContext(source('cowninja/' + f).replace(/^export (const|let|function)/gm, (m, k) => k === 'function' ? k : 'var'), h.s);
   vm.runInContext(source('cowninja/farmers.js').replace(/^import .*;\n/gm, '').replace('export function createFarmers', 'function createFarmers'), h.s);
+  for (const f of ['tumble.js', 'grip.js']) vm.runInContext(source('cowninja/' + f).replace(/^import .*;\n/gm, '').replace(/^export (const|let|function)/gm, (m, k) => k === 'function' ? k : 'var'), h.s);
   const world = { patrols: [[[0, 0], [3, 0]]], solidAt: () => false, walk(p, x, z) { p.x += x; p.z += z; return true; } };
-  const api = h.s.createFarmers({ scene: new h.T.Group(), physics: { world: {} }, world, cow: { state: { x: 0, z: -1, forward: new h.T.Vector3(), velocity: new h.T.Vector3(), speed: 0 } }, onEvent: e => events.push(e) });
+  const api = h.s.createFarmers({ scene: new h.T.Group(), physics: { world: {}, dynamicBox: () => ({ remove() {}, setVelocity() {}, setSpin() {}, position: () => [0, 0, 0], rotation: () => [0, 0, 0, 1] }) }, tumble: h.s.createTumble({ physics: { world: {} } }), world, cow: { state: { x: 0, z: -1, forward: new h.T.Vector3(), velocity: new h.T.Vector3(), speed: 0 } }, onEvent: e => events.push(e) });
   const farmer = api.farmers[0];
   assert.ok(api.beginTakedown(farmer)); assert.equal(api.beginTakedown(farmer), false);
   api.poseTakedown(farmer, .5); api.update(1 / 30, 1, true);

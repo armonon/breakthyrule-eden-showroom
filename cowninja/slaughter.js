@@ -28,7 +28,7 @@ export function createSlaughter({ scene, world, herd, farmers, leader, onEvent =
 
   const idle = f => !f.ragdoll && !f.takedown && f.state === 'patrol' && !f.job && f.alert < .3 && !(f.stun > 0);
   const holds = f => !f.ragdoll && !f.takedown && f.state === 'patrol' && !(f.stun > 0);
-  const drovers = () => farmers.farmers.filter(f => f.role === 'drover' && !f.ragdoll);
+  const drovers = () => farmers.farmers.filter(f => f.role === 'drover' && (!f.ragdoll || f.floored));
   const away = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
 
   function next() {   // whose turn it is: the hall's cows first, then whichever pen is the shortest walk

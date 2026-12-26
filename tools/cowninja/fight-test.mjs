@@ -12,7 +12,8 @@ function stage() {
   vm.runInContext(read('melee-core.js'), s); inner('config.js'); inner('fight.js');
   const state = { active: true, busy: false, climbing: false, airborne: false, hidden: false, crouched: false, x: 0, y: 0, z: 0, yaw: 0, velocity: { x: 0, y: 0, z: 0 } }, log = { knocks: [], hurts: [], stuns: [], planted: 0, dashes: [] };
   const man = (x, z, extra = {}) => ({ p: { x, z }, state: 'chase', hp: 400, role: 'guard', stun: 0, ...extra }), people = [];
-  const farmers = { farmers: people, knock(f, x, z, by) { f.ragdoll = true; log.knocks.push({ f, x, z, by }); }, hurt(f, d) { f.hp -= d; log.hurts.push({ f, d }); return { ko: false }; }, stun: (f, t) => log.stuns.push(t) };
+  const farmers = { farmers: people, knock(f, x, z, by) { f.ragdoll = true; log.knocks.push({ f, x, z, by }); }, hurt(f, d) { f.hp -= d; log.hurts.push({ f, d }); return { ko: false }; },
+    fell(f, d, x, z, by) { f.ragdoll = true; f.hp -= d; f.floored = f.hp > 0; log.knocks.push({ f, x, z, by, d }); return { ko: f.hp <= 0 }; }, finish(f, d) { f.hp -= d; log.stamps = (log.stamps || 0) + 1; return { ko: f.hp <= 0 }; }, floored: () => people.filter(f => f.floored), stun: (f, t) => log.stuns.push(t) };
   let held = null; const foot = { state, play() {}, face() {}, plant() { log.planted++; }, planted: () => false, dash(x, z, t) { held = { x, z, until: time + t }; log.dashes.push({ x, z }); } };
   const fight = s.createFight({ foot, farmers, hooks: { yaw: () => state.yaw, blocked: () => log.wall === true } });
   const step = n => { for (let i = 0; i < n; i++) { time += 1 / 60; if (held && time < held.until) { state.x += held.x / 60; state.z += held.z / 60; } else { state.x += state.velocity.x / 60; state.z += state.velocity.z / 60; } fight.update(1 / 60); } };

@@ -14,7 +14,7 @@
 // The herd needs you: sent somewhere, it stops and waits once you are more than TUNE.herd.leash metres away, and left
 // on its own it opens one pen at most. Cows on a rope ('led', slaughter.js) are out of the herd until cut loose. Each
 // cow has a name and a temper (names.js) that changes its speed, its weight on a gate and its nerve.
-import { buildHerdCow, animateCow } from '/cowninja/cow.js';
+import { buildHerdCow, animateCow, dying, DYING } from '/cowninja/cow.js';
 import { TUNE } from '/cowninja/config.js';
 import { createNav } from '/cowninja/nav.js';
 import { cowIdentity, temperOf } from '/cowninja/names.js';
@@ -181,6 +181,11 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     return near ? best : null;
   }
 
+  // Who stands within reach of a cow's hind feet, and what they get.
+  let fond = null, fondWas = null;
+  const behind = (x, z, yaw, reach) => farmers.standing().filter(p => { const dx = p.p.x - x, dz = p.p.z - z, back = -(dx * Math.sin(yaw) - dz * Math.cos(yaw)), across = Math.abs(dx * Math.cos(yaw) + dz * Math.sin(yaw)); return !p.held && back > .5 && back < reach && across < .85 && (p.p.y || 0) < 1; });
+  function kickOut(x, z, yaw, reach = 2.7) { const hit = behind(x, z, yaw, reach); for (const p of hit) farmers.knock(p, -Math.sin(yaw) * 7.5, Math.cos(yaw) * 7.5, 'hooves'); onEvent({ type: 'kick', hit: hit.length, x: x - Math.sin(yaw) * 1.6, z: z + Math.cos(yaw) * 1.6 }); return hit.length; }
+
   function update(dt, wallTime, focus = null, eye = null) {   // eye: where the camera is (detail that cannot be seen from there is left out)
     // The herd keeps its own clock (game time from its own steps), so a pause or a test harness can't skew its timers.
     clock += dt; frameNo++; const time = clock;
@@ -242,11 +247,13 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     let nearCount = 0, astray = 0, fleeing = 0;
     const rush = charging ? order : null;   // the order may change mid-loop (the gate gives): this charge's own data
 
+    fond = lead.resting ? nearest(lead.x, lead.z, 3.2) : null; if (fond && (fond.stun > 0 || fond.flee && time < fond.flee.until)) fond = null;
+    if (fond !== fondWas) { fondWas = fond; if (fond) onEvent({ type: 'nuzzle', cow: fond }); }
     for (const c of cows) {
       let ax = 0, az = 0, cap = 1.1, turnRate = 2, graze = 0;
       const T = temperOf(c); if (c.stun > 0) c.stun -= dt;
       if (c.state === 'lost') {   // going over: a short fall onto its side, legs stiffening; then it lies there
-        if (c.dying != null && c.dying < 1) { c.dying = Math.min(1, c.dying + dt / .7); const k = c.dying * c.dying; c.model.group.rotation.z = c.side * k * 1.45; c.model.group.position.y = Math.sin(c.dying * Math.PI) * .15 + k * .25; animateCow(c.model, { dead: c.dying }); }
+        if (c.dying != null && c.dying < 1) { const was = c.dying; c.dying = Math.min(1, was + dt / DYING); const d = dying(c.dying), g = c.model.group, x = c.side * d.roll * .55; g.rotation.set(d.pitch, -c.yaw, c.side * d.lean, 'YXZ'); g.position.set(c.p.x + Math.cos(c.yaw) * x, -d.drop, c.p.z + Math.sin(c.yaw) * x); animateCow(c.model, { dead: c.dying }); if (was < .64 && c.dying >= .64) onEvent({ type: 'cow-down', x: c.p.x, z: c.p.z }); }
         continue;
       }
       if (c.state === 'penned' || c.state === 'saved') {   // mill about: in the pen, or on the grass once safe
@@ -283,6 +290,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
         { const ox = c.p.x - lead.x, oz = c.p.z - lead.z, d = Math.hypot(ox, oz); if (d < 2.2 && d > .001) { sx += ox / d * (2.2 - d) * 1.5; sz += oz / d * (2.2 - d) * 1.5; } }
         ax += sx * 3; az += sz * 3;
       }
+      if (c === fond && !charging) ax = az = 0;   // she stays with you
       const target = Math.min(cap, Math.hypot(ax, az));
       if (charging && c.state === 'free' && target > c.speed) c.speed = Math.min(target, c.speed + H.chargeAccel * dt);
       else c.speed += (target - c.speed) * Math.min(1, dt * 3);
@@ -319,6 +327,11 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
           }
         } else c.since = null;
       }
+      // A free cow kicks out at a man who comes up behind her; and one left in peace beside you puts her nose to you.
+      if (c.kick > 0) { const was = c.kick; c.kick = Math.min(1, was + dt / .62); if (was < .5 && c.kick >= .5) kickOut(c.p.x, c.p.z, c.yaw); if (c.kick >= 1) { c.kick = 0; c.kickAt = clock; } }
+      else if (c.state === 'free' && c.speed < 3 && !(clock - c.kickAt < 4) && behind(c.p.x, c.p.z, c.yaw, 2.5).some(p => p.state === 'chase')) c.kick = .01;
+      { const d = Math.hypot(c.p.x - lead.x, c.p.z - lead.z), still = !!lead.resting && c === fond; c.nuzzle = Math.max(0, Math.min(1, (c.nuzzle || 0) + (still ? dt * 1.6 : -dt * 2.5)));
+        if (still) { const to = Math.atan2(lead.x - c.p.x, -(lead.z - c.p.z)), off = Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)); if (Math.abs(off) > .55) c.yaw += Math.sign(off) * dt * .9; c.fondSide = Math.max(-1, Math.min(1, -off)); if (d > 1.75) { c.p.x += Math.sin(to) * dt * .5; c.p.z -= Math.cos(to) * dt * .5; } } }
       if (c.state === 'free' && c.speed > H.knockSpeed) for (const p of farmers.standing()) if (Math.hypot(p.p.x - c.p.x, p.p.z - c.p.z) < 1.2) farmers.knock(p, vx, vz, 'herd');
       if (c.state === 'free' && Math.hypot(c.p.x - exit.x, c.p.z - exit.z) < exit.radius) { c.state = 'saved'; saved++; onEvent({ type: 'saved', saved, count, name: c.name }); }
       // Draw. Far from the action a cow only keeps its place.
@@ -330,7 +343,8 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
       if (c.model.eyes?.length) { const ex = eye ? c.p.x - eye.x : 0, ez = eye ? c.p.z - eye.z : 0, shown = eye ? ex * ex + ez * ez < 2025 : far < 45; for (const m of c.model.eyes) m.visible = shown; }
       // Far off (not animated), a cow's matrices are brought up to date every fourth frame, staggered across the herd.
       grp.matrixWorldAutoUpdate = far < 70; if (far >= 70 && grp.visible && (frameNo + c.slot) % 4 === 0) grp.updateMatrixWorld(true);
-      if (far < 70) animateCow(c.model, { gait: c.gait, run, moving, charge: charging && c.state === 'free' ? 1 : 0, time: time + c.slot * 1.7, graze: graze * (1 - moving), turn: c.turn || 0, recoil: c.stun > 0 && c.hitGate ? Math.sin(Math.min(1, c.stun / H.bounceStun) * Math.PI) : 0, toss: c.state === 'penned' && Math.sin(time * .7 + c.slot * 3.1) > .985 ? 1 : 0, stumble: c.flee && time < c.flee.until && c.speed > 3 ? Math.max(0, Math.sin(time * 5 + c.slot)) * .5 : 0 });
+      if (c.kick > 0) { const up = Math.sin(c.kick * Math.PI); grp.rotation.set(-up * .3, -c.yaw, grp.rotation.z, 'YXZ'); grp.position.y += up * .2; } else if (grp.rotation.x) grp.rotation.x = 0;
+      if (far < 70) animateCow(c.model, { kick: c.kick || 0, nuzzle: c.nuzzle || 0, side: c.fondSide || 0, gait: c.gait, run, moving, charge: charging && c.state === 'free' ? 1 : 0, time: time + c.slot * 1.7, graze: graze * (1 - moving), turn: c.turn || 0, recoil: c.stun > 0 && c.hitGate ? Math.sin(Math.min(1, c.stun / H.bounceStun) * Math.PI) : 0, toss: c.state === 'penned' && Math.sin(time * .7 + c.slot * 3.1) > .985 ? 1 : 0, stumble: c.flee && time < c.flee.until && c.speed > 3 ? Math.max(0, Math.sin(time * 5 + c.slot)) * .5 : 0 });
     }
     // The ridden cow counts against a gate like any other.
     if (cow.state.mounted !== false && Math.abs(cow.state.speed) > 3 && time - (cow.herdHitAt || -9) > 1) {
@@ -400,7 +414,7 @@ export function createHerd({ scene, world, cow, farmers, assets, leader, onEvent
     saved = 0; lost = 0; order = { type: 'follow' }; field = null; fieldAt = -9; fieldCell = -2; status = 'penned'; navDirty = true;
     series.clear(); lostSince = null; lastSeen = null; calledUntil = -1; autoTried.clear(); autoDone = false; waiting = false; crouchSince = null; events.length = 0;
   }
-  return { events, reset, restoreTally, snapshot, restore, kill, rope, cut, get led() { return cows.filter(c => c.state === 'led').length; }, get waiting() { return waiting; }, get atRisk() { return lostSince != null || waiting; }, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
+  return { events, reset, kickOut, restoreTally, snapshot, restore, kill, rope, cut, get led() { return cows.filter(c => c.state === 'led').length; }, get waiting() { return waiting; }, get atRisk() { return lostSince != null || waiting; }, update, nearest, swap, release, recall, command, check, assess, blast, cows, nav, count, get lost() { return lost; }, get onTheirOwn() { return lostSince != null; },
     get order() { return order; }, get status() { return status; }, get freeCount() { return cows.filter(c => c.state === 'free').length; },
     get penned() { return cows.filter(c => c.state === 'penned').length; },
     get free() { return cows.some(c => c.state !== 'penned'); }, get saved() { return saved; } };

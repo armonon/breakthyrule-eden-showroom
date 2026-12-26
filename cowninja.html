@@ -60,7 +60,7 @@
     ]
   }
   </script>
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="stylesheet" href="/loading-apple.css?v=1"><link rel="stylesheet" href="/cowninja/cowninja.css?v=13"><link rel="stylesheet" href="/game-type.css?v=1"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=1"></script><link rel="stylesheet" href="/pad-buttons.css?v=1">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><link rel="stylesheet" href="/loading-apple.css?v=1"><link rel="stylesheet" href="/cowninja/cowninja.css?v=14"><link rel="stylesheet" href="/game-type.css?v=1"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=1"></script><link rel="stylesheet" href="/pad-buttons.css?v=1">
   <script type="importmap">
   {
     "imports": {
@@ -105,6 +105,7 @@
       <p id="cn-count" hidden></p>
     </section>
     <p id="cn-caption" hidden><span></span><cite></cite></p>
+    <p id="cn-lesson" role="status" hidden><strong></strong><span></span></p>
     <p id="cn-toast" role="status" aria-live="polite"></p>
     <footer class="cn-keys compact" id="cn-keys-text" data-mode="ride">
       <span class="ride core"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span class="ride core"><kbd>SHIFT</kbd> charge</span><span class="ride"><kbd>S</kbd>+turn skid</span><span class="ride"><kbd>SPACE</kbd> hop</span><span class="ride core"><kbd>E</kbd> get off</span>
@@ -176,6 +177,7 @@
             <label class="cn-check"><input type="checkbox" name="invertY"> Invert vertical look</label>
             <label>Field of view <input type="range" name="fov" min="50" max="85" step="1"><output for="fov"></output></label>
             <label class="cn-check"><input type="checkbox" name="shake"> Camera shake</label>
+            <label class="cn-check"><input type="checkbox" name="haptics"> Vibration (phones that have it)</label>
             <label>Volume <input type="range" name="volume" min="0" max="1" step=".05"><output for="volume"></output></label>
             <label>Music <input type="range" name="music" min="0" max="1" step=".05"><output for="music"></output></label>
             <label>Narrator <input type="range" name="narrator" min="0" max="1" step=".05"><output for="narrator"></output></label>
@@ -194,9 +196,9 @@
           <div class="cn-controls">
             <section><h3>On foot</h3><dl>
               <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd><dt><kbd>MOUSE</kbd></dt><dd>Look</dd>
-              <dt><kbd>SHIFT</kbd></dt><dd>Freerun: vault, climb, jump gaps by itself</dd><dt><kbd>SPACE</kbd></dt><dd>Jump · on a wall: kick off</dd>
-              <dt><kbd>C</kbd></dt><dd>Crouch on/off · in the air: flip · climbing: let go</dd><dt><kbd>LMB</kbd> / <kbd>J</kbd></dt><dd>Punch (hold: haymaker)</dd>
-              <dt><kbd>RMB</kbd> / <kbd>K</kbd></dt><dd>Block · in time: parry</dd><dt><kbd>E</kbd></dt><dd>Use: lever, ride, take down, cut a rope, drag a body, get in a box</dd>
+              <dt><kbd>SHIFT</kbd></dt><dd>Freerun: vault, climb, jump gaps by itself · into a man: tackle</dd><dt><kbd>SPACE</kbd></dt><dd>Jump · on a wall: kick off</dd>
+              <dt><kbd>C</kbd></dt><dd>Crouch on/off · in the air: flip · climbing: let go</dd><dt><kbd>LMB</kbd> / <kbd>J</kbd></dt><dd>Punch (hold: haymaker) · in the air: a flying kick · over a man who is down: a stamp</dd>
+              <dt><kbd>RMB</kbd> / <kbd>K</kbd></dt><dd>Block · in time: parry</dd><dt><kbd>E</kbd></dt><dd>Use: lever, ride, take down, cut a rope, drag a body, get in a box · on a man who sees you: throw him where you push · above him: drop on him</dd>
               <dt><kbd>X</kbd></dt><dd>Dodge: nothing hits you in the roll</dd>
               <dt><kbd>G</kbd></dt><dd>Throw a stone (draws a guard)</dd></dl></section>
             <section><h3>Riding</h3><dl>
@@ -210,8 +212,9 @@
               <dt><kbd>ESC</kbd></dt><dd>Pause</dd><dt><kbd>V</kbd></dt><dd>Camera: auto · herd · close</dd><dt><kbd>WHEEL</kbd></dt><dd>Zoom</dd>
               <dt><kbd>H</kbd></dt><dd>All key hints</dd><dt><kbd>P</kbd></dt><dd>Settings</dd><dt><kbd>R</kbd></dt><dd>Restart (asks first)</dd></dl></section>
             <section><h3>Controller</h3><p class="cn-small">Left stick moves, right stick looks. A jump · B crouch · X use · Y dodge · RT punch (riding: charge) · LT block · RB run · LB hold to aim the herd, let go to send it · D-pad up calls the herd, left throws a stone, right changes the camera · Menu pauses.</p></section>
-            <section><h3>Touch</h3><p class="cn-small">Left stick moves; drag anywhere else to look; rest a finger on the screen and he stops dead until you lift it; tap the ground to send the herd. Hold RUN and run into somebody to tackle him. With somebody on you, a tap anywhere punches. Buttons: RUN, USE, JUMP, LOW (crouch), CALL, THROW; HIT, BLOCK and DODGE appear when somebody is on you; II pauses.</p></section>
+            <section><h3>Touch</h3><p class="cn-small">Put your thumb anywhere on the left: the stick appears under it. A little is a walk, all the way is a run, and a run vaults, climbs and tackles by itself. Drag anywhere else to look; rest a finger on the screen and he stops dead until you lift it; tap the ground to send the herd. The three big buttons change with the moment: JUMP, USE and LOW when it is quiet; HIT, DODGE and GRAB with somebody on you, when a tap anywhere punches too. The small ones: CALL (the herd to you), STONE (draws a guard), BLOCK.</p></section>
           </div>
+          <button type="button" id="cn-teach" class="cn-ghost">TEACH ME THE FIRST FIGHT AGAIN</button>
         </div>
         <div data-panel="credits" hidden>
           <h2>CREDITS</h2>

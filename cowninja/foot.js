@@ -12,7 +12,7 @@ const CLIMBS = new Set(['pipe', 'rope', 'climb', 'hang', 'scramble']);
 const BIT = { w: 1, s: 2, a: 4, d: 8, shift: 16, space: 32, crouch: 64 };
 const ease = (a, b, n) => { const t = Math.max(0, Math.min(1, (n - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function createFoot({ scene, world, moves = null, onEffect }) {
+export function createFoot({ scene, world, moves = null, tumble = null, onEffect }) {
   const G = window;
   const ready = !!(G.createExpeditionController && G.createParkour && G.createPlayerMovement && G.playerBodyProfile);
   // This yard has no pyramid: movement is only held inside the map's edge.
@@ -37,10 +37,10 @@ export function createFoot({ scene, world, moves = null, onEffect }) {
 
   function enter(x, z, yaw) {
     if (!controller) return false;
-    cancelAction(); wallClimb = null; mantle = null; releasePose = null; state.busy = false;
+    cancelAction(); endFall(); wallClimb = null; mantle = null; releasePose = null; pounce = null; state.busy = false;
     controller.reset({ x, z, y: 0, yaw, nextTick: controller.tick }); bodyYaw = yaw; state.active = true; holder.visible = true; read(); return true;
   }
-  function leave() { cancelAction(); state.active = false; state.busy = false; holder.visible = false; wallClimb = null; mantle = null; releasePose = null; ninja?.person.motion.traversal?.(null); }
+  function leave() { cancelAction(); endFall(); pounce = null; state.active = false; state.busy = false; holder.visible = false; wallClimb = null; mantle = null; releasePose = null; ninja?.person.motion.traversal?.(null); }
   function read() {
     const p = controller.readPose(), v = controller.velocity;
     state.x = p.x; state.y = p.y; state.z = p.z; state.yaw = p.yaw; state.movement = p.movement; state.speed = Math.hypot(v.x, v.z);
@@ -196,6 +196,7 @@ export function createFoot({ scene, world, moves = null, onEffect }) {
     if (planted() && !action && !mantle && !wallClimb && !state.airborne && !CLIMBS.has(state.movement)) {
       PLANTED.clear(); for (const k of keys) if (k !== 'w' && k !== 'a' && k !== 's' && k !== 'd' && k !== 'shift' && k !== 'space') PLANTED.add(k); keys = PLANTED;
     }
+    if (fallen) { stepFallen(); return; }
     stepFlip();
     traversalRate = 1;
     if (action) { stepAction(keys); return; }
@@ -220,6 +221,8 @@ export function createFoot({ scene, world, moves = null, onEffect }) {
     }
     if (leap && leap !== 'none') held &= ~(BIT.w | BIT.s | BIT.a | BIT.d | BIT.shift);   // committed to the leap: the fall is steered, not run
     if (dashing && tick < dashing.until) { if (state.airborne && !dashing.air) dashing = null; else { controller.velocity.x = dashing.x; controller.velocity.z = dashing.z; } } else dashing = null;
+    // Dropping on somebody (from a ledge, a wall or a jump): the flight is steered onto him.
+    if (pounce) { if (++pounce.t > 90 || (pounce.t > 4 && !state.airborne)) pounce = null; else { held &= ~(BIT.w | BIT.s | BIT.a | BIT.d | BIT.shift); const dx = pounce.at.x - state.x, dz = pounce.at.z - state.z, d = Math.hypot(dx, dz) || 1, v = Math.min(10, d * 5.5); controller.velocity.x = dx / d * v; controller.velocity.z = dz / d * v; faceYaw = Math.atan2(dx, dz); if (d > .4) faceUntil = tick + 3; } }
     let wrapped = yaw % (Math.PI * 2); if (wrapped > Math.PI) wrapped -= Math.PI * 2; if (wrapped < -Math.PI) wrapped += Math.PI * 2;
     try { controller.step({ heldMask: held, edges, yaw: wrapped, pitch: Math.max(-1.3, Math.min(1.3, pitch)) });
       // Mantles and ledge moves keep COWNinja's quicker pace. Pipe and rope ascent use the shared controller pace
@@ -281,6 +284,39 @@ export function createFoot({ scene, world, moves = null, onEffect }) {
   const shove = (vx, vz, seconds = .16) => { if (controller) { shoveUntil = tick + Math.round(seconds * 60); controller.velocity.x += vx; controller.velocity.z += vz; } };
   const setGuard = w => { guardWeight = w; if (w && tick >= faceUntil) { faceYaw = state.yaw; faceUntil = tick + 2; } };
   const facing = () => bodyYaw ?? state.yaw;
+  // Onto somebody below or just ahead: he leaves the wall or the ledge (or carries on through the air) towards `at`.
+  let pounce = null;
+  function pounceOn(at, up = 3.4) {
+    if (!controller || !state.active || state.busy || fallen) return false;
+    if (wallClimb) endClimb(state.x + wallClimb.nx * .5, state.y, state.z + wallClimb.nz * .5, Math.atan2(at.x - state.x, at.z - state.z), true);
+    else if (!state.airborne) { let floor = 0; try { floor = controller.parkour.supportAt(state.x, state.z, state.y + .25, .26); } catch { /* ground */ } controller.motion.set(Math.max(.02, state.y - floor), up); read(); state.airborne = true; }
+    leap = 'none'; pounce = { at, t: 0 }; return true;
+  }
+  // Knocked off his own feet (a blast, the truck, thrown from the cow, the last blow): the physics has him until he has
+  // come to rest, and then he gets up from where he lies. `stay`: he does not.
+  let fallen = null;
+  function fall({ x = 0, y = 1.5, z = 0, tip = 1.6, wild = 1.2, stay = false, wait = .25 } = {}) {
+    const person = ninja?.person; if (!tumble || !person?.skeleton || !state.active) return false;
+    if (fallen) { if (stay) { fallen.stay = true; if (fallen.rise) { fallen.rise = null; tumble.fall(person, { velocity: { x, y, z }, tip, wild }); } } return true; }
+    cancelAction(); state.busy = false; if (wallClimb || mantle) { wallClimb = null; mantle = null; } releasePose = null; dashing = null; flip = null; leap = null; pounce = null; guardWeight = 0; state.flipping = false;
+    const motion = person.motion; motion.traversal?.(null); motion.stop?.(null, .1); motion.cnMove = null; motion.cnSoft = false; motion.touch?.('L', null, null, 0); motion.touch?.('R', null, null, 0); handsOn = false;
+    tumble.fall(person, { velocity: { x, y, z }, tip, wild }); fallen = { t: 0, rest: 0, stay, wait, rise: null, from: { x: state.x, z: state.z } }; state.busy = state.fallen = true; holder.visible = true; return true;
+  }
+  function endFall() { if (!fallen) return; if (!fallen.rise) tumble.rigOf(ninja.person).end(); fallen = null; state.busy = state.fallen = false; ninja.person.root.rotation.set(0, bodyYaw ?? 0, 0); }
+  function stepFallen(dt = 1 / 60) {
+    const F = fallen, person = ninja.person; F.t += dt; tick++;
+    const hold = (x, y, z, yaw) => { controller.reset({ x, y, z, yaw, nextTick: controller.tick + 1 }); read(); state.busy = state.fallen = true; state.airborne = false; state.climbing = false; state.movement = 'fallen'; state.noise = .2; };
+    if (F.rise) {
+      hold(state.x, state.y, state.z, bodyYaw); if (!tumble.rising(person, F.rise, dt)) { fallen = null; state.busy = state.fallen = false; person.motion.cnMove = null; climbAt = tick + 20; } return;
+    }
+    const rig = tumble.rigOf(person); rig.apply(); const t = rig.pelvis(), v = rig.velocity(), moving = Math.hypot(v.x, v.y, v.z);
+    let floor = 0; try { floor = controller.parkour.supportAt(t.x, t.z, t.y + .3, .2); } catch { /* ground */ } if (!(floor > -1)) floor = 0;
+    if (!world.solidAt(t.x, t.y + .1, t.z, 0)) { state.x = t.x; state.z = t.z; } hold(state.x, Math.max(0, Math.min(floor, t.y)), state.z, state.yaw); state.speed = Math.hypot(v.x, v.z);
+    if (F.t > .15 && !F.thud && v.y > -1 && t.y - floor < .6) { F.thud = true; onEffect?.({ kind: 'footstep:land', args: ['stone', 1] }); }
+    F.rest = moving < 1.1 ? F.rest + dt : 0; if (F.stay || F.t < .55 || (F.rest < F.wait && F.t < 2.6)) return;
+    let spot = [state.x, state.z]; for (const [x, z] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4], [.8, 0], [-.8, 0], [0, .8], [0, -.8]]) if (!world.solidAt(state.x + x, state.y + .9, state.z + z, .3)) { spot = [state.x + x, state.z + z]; break; }
+    F.rise = tumble.rise(person, (x, z, yaw) => { person.root.position.set(spot[0], state.y, spot[1]); person.root.rotation.set(0, yaw, 0); bodyYaw = yaw; state.x = spot[0]; state.z = spot[1]; }, { speed: 1.7 });
+  }
   // Paired actions use one movement clock. A small collision-checked alignment happens before either clip starts.
   function beginAction({ x, z, yaw, duration, sourceStart = 0, sourceEnd = G.GardenAnim?.duration('stealthAssassin'), onProgress, onFinish, onCancel, valid }) {
     if (!controller || !ninja || !state.active || state.airborne || state.climbing || action || mantle || !G.GardenAnim?.has('stealthAssassin')) return false;
@@ -312,5 +348,5 @@ export function createFoot({ scene, world, moves = null, onEffect }) {
     scriptedPose(null, dt); lastJump = keys.has('space'); lastCrouch = keys.has('crouch');
     if (progress >= 1) { action = null; state.busy = false; ninja.person.motion.stop?.('stealthAssassin', .2); a.onFinish?.(); }
   }
-  return { state, enter, leave, step, plant, planted, flipJump, play, face, shove, dash, setGuard, facing, beginAction, cancelAction, available: !!controller, controller, ninja, holder };
+  return { state, enter, leave, step, plant, planted, flipJump, play, face, shove, dash, setGuard, facing, fall, pounceOn, settle() { if (fallen) stepFallen(); }, get fallen() { return !!fallen; }, get pouncing() { return !!pounce; }, beginAction, cancelAction, available: !!controller, controller, ninja, holder };
 }

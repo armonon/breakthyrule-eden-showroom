@@ -34,7 +34,7 @@ export const TUNE = {
   rider: { throwDamage: 14, recoverGrace: 1.4, boltDistance: 13, boltSeconds: 2.4 },   // a hit this hard throws you; then a moment's grace, and the cow bolts
   // Until the first pen is open: guards take longer to be sure of you (their `alert` rises at this share), and blows
   // and shots do this share of their damage. Walking straight in used to end the first run in half a minute.
-  opening: { alert: .7, damage: .4 },
+  opening: { alert: .7, damage: .4, windup: 1.45 },
   // Who works here. Roles are dealt to the site's patrols in this order (and round again): workers flee and report,
   // guards come at you with a fork, gunners are guards with a pistol.
   staff: {
@@ -57,7 +57,18 @@ export const TUNE = {
     ],
     pistol: { min: 3, range: 24, standoff: 11, aim: 1, cooldown: 1.7, accuracy: .88, dodge: .072, damageFoot: 12, damageRide: 9 },
     // Fair fights: however many are on you, only this many shoot, and only this many stab, at the same time.
-    shooters: 3, stabbers: 1, stabGap: .55, stabFoot: 16, stabRide: 11,
+    shooters: 3, stabbers: 1, stabGap: .55, stabFoot: 19, stabRide: 11, ring: 2.5,   // ring: where the ones waiting their turn circle
+    // Hand to hand (farmers.js): `from`/`to` how far off you are when he chooses it, `windup` seconds of drawing back,
+    // `reach` and `cone` who it catches (cone: cosine off his nose), `low` passes under a jump, `run` seconds of charge
+    // at `speed` (and `miss` seconds of stumbling if you step aside), `damage` a share of stabFoot, `rest` before his next.
+    attacks: {
+      thrust: { roles: ['guard'], from: 0, to: 2.1, odds: 3, windup: .5, reach: 2.4, cone: .75, damage: 1, tier: 'light', push: 3, rest: 1.5, back: 'thrustBack', hit: 'thrustHit', move: 'thrust' },
+      slam: { roles: ['guard'], from: 0, to: 2, odds: 1.6, windup: .85, reach: 2.2, cone: .7, damage: 1.5, tier: 'heavy', push: 5, rest: 1.9, back: 'slamBack', hit: 'slamHit', move: 'thrust' },
+      sweep: { roles: ['guard'], from: 0, to: 2.3, odds: 2, windup: .65, reach: 2.6, cone: -.15, damage: .8, tier: 'light', push: 4.5, low: true, rest: 1.6, back: 'sweepBack', hit: 'sweepHit', move: 'sweep' },
+      shove: { roles: ['guard'], from: 0, to: 1.62, odds: 2, windup: .34, reach: 1.75, cone: .5, damage: .35, tier: 'light', push: 8, rest: 1, back: 'shoveBack', hit: 'shoveHit', move: 'shoveMan' },
+      charge: { roles: ['guard'], from: 3.2, to: 6.5, odds: 1, windup: .6, reach: 1.6, cone: .5, damage: 1.2, tier: 'heavy', push: 9, run: .95, speed: 7.6, miss: 1.3, rest: 2.2, back: 'thrustBack', hit: 'thrustHit', move: 'taunt' },
+      whip: { roles: ['gunner', 'police', 'heavy'], from: 0, to: 1.8, odds: 1, windup: .5, reach: 2, cone: .5, damage: .7, tier: 'light', push: 5, rest: 1.6, back: 'whipBack', hit: 'whipHit', move: 'brawl' },
+    },
     heavy: { min: 7, range: 34, standoff: 18, aim: 1.1, cooldown: 4.5, lead: .9 },
   },
   // The slaughter line (slaughter.js). Every `every` seconds a drover takes one penned cow, the hall's first, on a rope
@@ -83,9 +94,15 @@ export const TUNE = {
   stop: { release: .84, plant: .7, hold: .16, still: 12 },
   // Fists (fight.js): a blow finds anyone within `reach`, whichever way you look (those in front first), and steps you
   // to him; a press during a blow is kept for `buffer` seconds and follows on. `pace` shortens every blow's recovery.
-  fists: { reach: 3.6, buffer: .32, pace: .78, stun: 1.35, near: 6 },
+  fists: { reach: 3.6, buffer: .32, pace: .78, stun: 1.35, near: 6, fly: 4.6, stamp: 26, floorAt: 18 },
+  // Knocked down but not out: seconds he lies there, how many times he gets up again, what he has left when he does,
+  // what being bowled over by somebody else and being stopped dead by a wall cost him.
+  floored: { lie: .9, ups: 2, left: 12, bowled: 14, slam: 16 },
   // Running into somebody at a sprint takes him down (main.js): from `speed` up, within `reach`, in front of you.
-  tackle: { speed: 5.2, reach: 1.55, aim: 3.4, wait: .55, throw: 7.5, heavy: 26 },
+  tackle: { speed: 5.2, reach: 1.55, aim: 3.4, wait: .55, throw: 7.5, heavy: 26, damage: 28 },
+  drop: { reach: 6 },   // how far out from a wall or a ledge you can drop on somebody
+  // Taking hold of somebody and throwing him: how close, how long he is held, how fast he goes, whom he is aimed at.
+  grab: { reach: 2.1, seconds: .42, speed: 8, aim: 6.5, damage: 18 },
   dodge: { safe: .42, wait: .85, push: 9.5 }, heart: { fists: 14, finisher: 22 },
   // How hard the night is (SETTINGS): multipliers on sight, how fast they are sure of you, damage, the line's clock.
   difficulty: { gentle: { sight: .8, mind: .6, damage: .55, clock: 1.45 }, night: { sight: 1, mind: 1, damage: 1, clock: 1 }, butcher: { sight: 1.15, mind: 1.35, damage: 1.35, clock: .75 } },

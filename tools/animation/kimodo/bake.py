@@ -42,15 +42,15 @@ def study(group, z):   # -> dict(a, b, hit, turn, score)
             q = p[:, at(l)] - hips; v = speed(p[:, at(l)] - hips * [1, 0, 1]); reach = np.linalg.norm(q[:, [0, 2]], axis=1); k = {'LeftFoot': 1.15, 'RightFoot': 1.15}.get(l, .75 if 'ForeArm' in l or 'Shin' in l or l == 'Head' else 1)
             for f in range(4, n - 5): 
                 if reach[f] >= reach[max(0, f - 2):f + 3].max(): best = max(best, (reach[f] * (3 + v[max(0, f - 6):f + 1].max()) * k, f, l))
-        score, h, l = best; d = p[h, at(l)] - hips[h]; r |= dict(a=max(0, h - 11), b=min(n, h + 15), hit=h, turn=-np.arctan2(d[0], d[2]), score=score)
+        score, h, l = best; d = p[h, at(l)] - hips[h]; w = {'throwMan': (15, 17), 'thrust': (14, 14), 'sweep': (14, 16), 'shoveMan': (12, 14), 'airAttack': (12, 12)}.get(group, (11, 15)); r |= dict(a=max(0, h - w[0]), b=min(n, h + w[1]), hit=h, turn=-np.arctan2(d[0], d[2]), score=score)
         if hips[r['b'] - 1, 1] < .55: r['score'] *= .4   # a strike that ends on the floor is no use
     elif kind == 'run':
         drive = np.array([run[f] + 2.2 * max(0, (head[f] - hips[f])[2]) + .6 * max(0, (p[f, [at('LeftHand'), at('RightHand')]] - hips[f])[:, 2].mean()) for f in range(n)]); h = int(np.argmax(drive[8:n - 6])) + 8
         d = hips[min(n - 1, h + 2)] - hips[max(0, h - 4)]; r |= dict(a=max(0, h - 11), b=min(n, h + 20), hit=h, turn=-np.arctan2(d[0], d[2]), score=drive[h])
-    elif group in ('hurtLight', 'hurtHeavy', 'startled'):
+    elif group in ('hurtLight', 'hurtHeavy', 'startled', 'hurtBack', 'hurtGut'):
         v = speed(head) + .6 * speed(p[:, at('Chest')]); h = int(np.argmax(v[2:int(n * .75)])) + 2; s = h
         while s > 0 and v[s] > v[h] * .3: s -= 1
-        r |= dict(a=max(0, s), b=min(n, s + {'hurtLight': 20, 'hurtHeavy': 34, 'startled': 40}[group]), score=v[h])
+        r |= dict(a=max(0, s), b=min(n, s + {'hurtLight': 20, 'hurtHeavy': 34, 'startled': 40, 'hurtBack': 30, 'hurtGut': 30}[group]), score=v[h])
     elif group == 'dodge':   # from the dip to standing (or crouching) again
         s = int(np.argmax(hips[:, 1] < hips[0, 1] - .08)) or 3; low = s + int(np.argmin(hips[s:, 1])); up = z['rot'][:, 0, 1, 1]
         e = next((f for f in range(low, n) if up[f] > .75 and hips[f, 1] > hips[0, 1] * .72), None); r |= dict(a=max(0, s - 3), b=min(n, (e or n - 1) + 4), score=(up.min() < 0) * 2 + (e is not None) * 3 + run.mean() * .3)
@@ -64,7 +64,19 @@ def study(group, z):   # -> dict(a, b, hit, turn, score)
         while e < n - 1 and up[e] < .85: e += 1
         if e - s < 10: s, e = max(0, m - 9), min(n - 1, m + 9)
         lift = p[m, [at('LeftHand'), at('RightHand')], 1].min(); r |= dict(a=max(0, s - 3), b=min(n, e + 3), score=(1 - up.min()) + (up[e] > .8) * 1.5 + min(.8, max(0, lift)) + hips[m, 1])
-    else: r |= dict(a=0, b=n, score=float(speed(p[:, at('RightHand')]).max()))
+    elif group in ('getUpBack', 'getUpFront'):   # from lying to standing; a take that never lies down, or never stands, is no use
+        low = (head[:, 1] < .42) & (hips[:, 1] < .42); f0 = int(np.nonzero(low)[0].max()) if low.any() else 0; tall = [f for f in range(f0, n) if hips[f, 1] > HIP * .88 and head[f, 1] > HIP * 1.5]; e = tall[0] if tall else n - 1
+        front = z['rot'][f0, 0, 1, 2]; right = front > .35 if group == 'getUpBack' else front < -.35; r |= dict(a=max(0, f0 - 3), b=min(n, e + 6), score=bool(low.any()) * 2 + bool(tall) * 3 + right * 4 - (e - f0) / 90)
+    elif group == 'stomp':   # the foot at the end of its drop
+        best = (-1, 8, 0)
+        for l in ('LeftFoot', 'RightFoot'):
+            y = p[:, at(l), 1]
+            for f in range(6, n - 5):
+                top = y[max(0, f - 9):f].max(); best = max(best, (top - y[f] - 4 * max(0, y[f] - .12), f))[:2] if y[f] <= y[f:f + 3].min() + .01 else best
+        h = best[1]; r |= dict(a=max(0, h - 13), b=min(n, h + 14), hit=h, score=best[0]); d = z['rot'][h, 0] @ [0, 0, 1]; r['turn'] = -np.arctan2(d[0], d[2])
+    elif group == 'startRun':
+        s = int(np.argmax(run > .5)); r |= dict(a=max(0, s - 4), b=min(n, s + 26), score=run[s:s + 26].max())
+    else: r |= dict(a=0, b=min(n, 110), score=float(speed(p[:, at('RightHand')]).max()))
     return r
 
 clips, report = {}, []

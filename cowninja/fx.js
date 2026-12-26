@@ -57,7 +57,7 @@ export function createFx({ scene, camera, quality = 0, rain = false }) {
   function muzzle(x, y, z, dx, dz) { emit('flash', x + dx * .5, y, z + dz * .5, { size: .5, grow: .8, life: .06 }); emit('smoke', x + dx * .6, y, z + dz * .6, { vx: dx * .8, vz: dz * .8, vy: .4, size: .25, grow: 1.1, life: .9, alpha: .3, drag: 1 }); }
   function hoofDust(x, z, speed) { emit('dust', x + rnd(-.4, .4), .55, z + rnd(-.4, .4), { vy: rnd(.2, .6), vx: rnd(-.3, .3), vz: rnd(-.3, .3), size: .4 + speed * .03, grow: 1.4 + speed * .08, life: rnd(.9, 1.5), alpha: Math.min(.5, .12 + speed * .025), drag: 1 }); }
   function breath(x, y, z, dx, dz) { emit('breath', x, y, z, { vx: dx * .5, vz: dz * .5, vy: .15, size: .12, grow: .55, life: 1.3, alpha: .22, drag: .8 }); }
-  function puff(x, y, z, n = 8, color) { for (let i = 0; i < n; i++) emit('dust', x + rnd(-.3, .3), y, z + rnd(-.3, .3), { vx: rnd(-1.5, 1.5), vz: rnd(-1.5, 1.5), vy: rnd(.3, 1.2), size: .5, grow: rnd(1.6, 2.4), life: rnd(.8, 1.4), alpha: .4, drag: 1.6, color }); }
+  function puff(x, y, z, n = 8, color) { for (let i = 0; i < n; i++) emit('dust', x + rnd(-.3, .3), y, z + rnd(-.3, .3), { vx: rnd(-1.5, 1.5), vz: rnd(-1.5, 1.5), vy: rnd(.3, 1.2), size: .5, grow: rnd(1.6, 2.4), life: rnd(.8, 1.4), alpha: .2, drag: 1.6, color }); }
 
   // Ground mist that stays round the camera: big faint sheets drifting at knee height, recycled as you move.
   const mistOn = quality < 3;

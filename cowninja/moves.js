@@ -10,7 +10,7 @@ const FALLBACK = {
   hurtLight: [['hitChest', 0], ['hitPunched', 0]], hurtHeavy: [['hitHead', 0], ['hitKicked', 0]], dodge: [['cnRoll', 0]],
 };   // the rest (stop, land, flip, cheer, restless, bored, startled, call, throw, pull) have no stand-in: `play` says null
 // Kinds that own the legs too: kicks, dives, staggers. For the others the planted feet stay the game's own.
-const LEGS = new Set(['heavy', 'tackle', 'shoulder', 'hurtHeavy', 'dodge', 'stop', 'land', 'flip', 'cheer', 'restless', 'startled', 'pull']);
+const LEGS = new Set(['heavy', 'tackle', 'shoulder', 'hurtHeavy', 'dodge', 'stop', 'land', 'flip', 'cheer', 'restless', 'startled', 'pull', 'getUpBack', 'getUpFront', 'throwMan', 'shoveMan', 'airAttack', 'stomp', 'brawl', 'thrust', 'sweep', 'searchAct', 'fear', 'turnBack', 'startRun', 'mount', 'dismount', 'victory', 'pet', 'taunt', 'dizzy', 'hurtBack', 'hurtGut', 'reachUp']);
 const FILE = '/assets/anim/cowninja.json?v=3';
 
 export function createMoves() {
@@ -49,5 +49,5 @@ export function createMoves() {
   // The same for something nobody waits for (a stretch, a yawn, a skid): `settle` lets go of it the moment he moves on.
   function idle(motion, group, options = {}) { if (!ready) return null; const id = play(motion, group, { speed: 1, fade: .25, ...options }); if (id) motion.cnSoft = true; return id; }
   function settle(motion, fade = .16) { if (motion?.cnSoft) { motion.stop?.(motion.cnMove, fade); motion.cnSoft = false; motion.cnMove = null; } }
-  return { load, pick, play, idle, settle, groups, get ready() { return ready; }, count: () => Object.values(groups).reduce((n, l) => n + l.filter(m => has(m.id)).length, 0) };
+  return { has: group => (groups[group] || []).some(m => has(m.id)), load, pick, play, idle, settle, groups, get ready() { return ready; }, count: () => Object.values(groups).reduce((n, l) => n + l.filter(m => has(m.id)).length, 0) };
 }
