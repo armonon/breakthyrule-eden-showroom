@@ -2099,7 +2099,7 @@
    for(const [data,k] of kept)delete data[k];try{return model.clone(true);}finally{for(const [data,k,part] of kept)data[k]=part;}
   }
   return {
-   equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,update,render,preRender,syncAim,freeAimOn:()=>free.on,
+   equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,slot:()=>current?.slot||0,update,render,preRender,syncAim,freeAimOn:()=>free.on,
    // Free aim as it stands: on, the muzzle's angle off the look (radians), where it sits on screen (-1..1) and the dead zone.
    freeAim:()=>({on:free.on,x:+free.x.toFixed(4),y:+free.y.toFixed(4),screen:{x:+free.screen.x.toFixed(3),y:+free.screen.y.toFixed(3)},zone:{x:FREE_ZONE.x*freeZone(),y:FREE_ZONE.y*freeZone()},look:{yaw:+yaw.toFixed(4),pitch:+pitch.toFixed(4)}}),aimDirection:v=>aimForward(v),remoteShot,hurt,arsenal:arsenalApi,weapons:WEAPONS,variants:VARIANTS,
    // Loot label for a class and variant (vid null: the class's own gun), independent of what the player carries.

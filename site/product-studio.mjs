@@ -1,4 +1,4 @@
-import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=4';
+import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=5';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { offeringFor, FITS, COLORS, formatCents } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
@@ -168,7 +168,7 @@ function mountOptions(){
   }
   const viewer=media.viewer;if(!viewer)return;media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';const caption=$('viewer').querySelector('.core-caption');if(caption)caption.textContent=keep?'Complete logo embroidery · left chest':chosen.artwork==='pick'?'Custom graphics · drag to place':'Studio chooses the print';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-6');
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-7');
   // The piece as remade from its photographs, when the page shows it (site/product.js); your own graphics go on the same garment with nothing on it.
   const remade=media.remade?.();if(remade&&currentURL===design.model)currentURL='remade:'+garment;
   const url=remade?(keep?'remade:':'plain:')+chosen.garment:keep?design.model:graphicBaseURL(design.model);
