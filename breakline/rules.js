@@ -49,7 +49,7 @@ more('verdict', 'warden', { name: 'VERDICT', role: 'SERVICE PISTOL', mag: 7, res
 more('pip', 'warden', { name: 'PIP', role: 'POCKET PISTOL', mag: 8, reserve: 40, rate: .17, dmg: 11, recoil: .014, pitch: 1.16, range: 50, falloff: 28, weight: .06, draw: .24, ads: .14 });
 more('cinder', 'hornet', { name: 'CINDER', role: 'SPRAY PISTOL', grip: 'pistol', mag: 32, reserve: 96, rate: .062, dmg: 5.1, pitch: 1.08, spread: .027, adsSpread: .018 });
 more('tallow', 'stinger', { name: 'TALLOW', role: 'SLOW SMG', mag: 30, reserve: 90, rate: .13, dmg: 9, pitch: .78, spread: .018, adsSpread: .009, range: 42, falloff: 16, recoil: .009 });
-more('moth', 'vesper', { name: 'MOTH', role: 'LIGHT SMG', mag: 32, reserve: 128, rate: .075, dmg: 5.2, pitch: 1.2, spread: .019, adsSpread: .009 });
+more('moth', 'vesper', { sighted: true, name: 'MOTH', role: 'LIGHT SMG', mag: 32, reserve: 128, rate: .075, dmg: 5.2, pitch: 1.2, spread: .019, adsSpread: .009 });
 more('harrow', 'lancer', { name: 'HARROW', role: 'AUTO RIFLE', burst: 0, mag: 30, reserve: 60, rate: .105, dmg: 8.6, thermal: false, zoom: 1.45, spread: .006, adsSpread: .0026, bloom: .003, pitch: .9, recoil: .013, rec: 2.5, botRange: 16 });
 more('evensong', 'halflight', { name: 'EVENSONG', role: 'HEAVY LONG RIFLE', mag: 5, reserve: 10, rate: 1.15, zoom: 6, pitch: .9, ads: .46 });
 more('bramble', 'breach', { name: 'BRAMBLE', role: 'TRENCH SHOTGUN', mag: 5, reserve: 10, pellets: 9, dmg: 12.5, spread: .07, adsSpread: .06, range: 16, falloff: 6.5, pitch: .92 });
@@ -140,8 +140,42 @@ export function makeFighter({ id, name, team, bot, rules }) {
   };
 }
 
-export function arm(f, kinds) {
-  f.weapons = kinds.map(k => ({ kind: k, mag: WEAPONS[k].mag, reserve: WEAPONS[k].reserve, cool: 0, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false }));
+// Attachments: what is fitted to one gun, as one number on it (`w.att`): sight (bits 0-1), muzzle (2-3), under the
+// barrel (4-5), magazine (6). A gun is given its fittings when it comes into the game (a kit, a pad, one lying about)
+// and keeps them when dropped. `ATT` names them in order, `FITS` says what a gun takes, `mods` what they change.
+export const ATT = { optic: ['', 'reflex', 'holo', 'prism'], muzzle: ['', 'suppressor', 'brake'], under: ['', 'grip', 'laser'], mag: ['', 'extended'] };
+export const ATT_NAME = { reflex: 'REFLEX SIGHT', holo: 'WINDOW SIGHT', prism: 'PRISM SCOPE', suppressor: 'SUPPRESSOR', brake: 'MUZZLE BRAKE', grip: 'FOREGRIP', laser: 'LASER', extended: 'LONG MAGAZINE' };
+export const attOf = a => ({ optic: ATT.optic[a & 3], muzzle: ATT.muzzle[a >> 2 & 3] || '', under: ATT.under[a >> 4 & 3] || '', mag: ATT.mag[a >> 6 & 1] });
+export const attCode = o => ATT.optic.indexOf(o.optic || '') | ATT.muzzle.indexOf(o.muzzle || '') << 2 | ATT.under.indexOf(o.under || '') << 4 | ATT.mag.indexOf(o.mag || '') << 6;
+export function fitsOf(kind) {
+  const W = WEAPONS[kind], b = W?.like || kind;
+  if (!W || W.hammer || b === 'maul' || b === 'cleaver' || b === 'drifter') return { optic: [], muzzle: [], under: [], mag: [] };
+  if (W.zoom >= 4) return { optic: [], muzzle: ['suppressor', 'brake'], under: [], mag: ['extended'] };
+  if (W.pellets) return { optic: ['reflex', 'holo'], muzzle: ['brake'], under: [], mag: [] };
+  if (W.grip === 'pistol') return { optic: ['reflex'], muzzle: ['suppressor', 'brake'], under: ['laser'], mag: ['extended'] };
+  return { optic: W.sighted ? [] : ['reflex', 'holo', 'prism'], muzzle: ['suppressor', 'brake'], under: ['grip', 'laser'], mag: ['extended'] };   // sighted: its model carries a sight of its own
+}
+// A draw: about two guns in three carry something, seldom everything.
+export function attFor(kind, rand) {
+  const F = fitsOf(kind), o = {};
+  for (const [slot, chance] of [['optic', .45], ['muzzle', .35], ['under', .35], ['mag', .25]]) { const r = rand(), list = F[slot]; if (list.length && r < chance) o[slot] = list[Math.min(list.length - 1, (r / chance * list.length) | 0)]; }
+  return attCode(o);
+}
+const MODS = new Map();
+export function mods(att) {
+  att |= 0; let m = MODS.get(att); if (m) return m;
+  const a = attOf(att); m = { up: 1, side: 1, hip: 1, ads: 1, zoom: 1, mag: 1, loud: 1, flash: 1, trace: 1 };
+  if (a.optic === 'reflex') m.ads *= .9; else if (a.optic === 'holo') { m.ads *= .82; m.zoom *= 1.1; } else if (a.optic === 'prism') { m.ads *= .7; m.zoom *= 1.5; }
+  if (a.muzzle === 'suppressor') { m.up *= .9; m.side *= .9; m.loud = .4; m.flash = .2; m.trace = 0; } else if (a.muzzle === 'brake') { m.up *= .74; m.side *= .86; m.loud = 1.1; m.flash = 1.25; }
+  if (a.under === 'grip') { m.up *= .88; m.side *= .78; } else if (a.under === 'laser') m.hip *= .6;
+  if (a.mag) m.mag = 1.4;
+  MODS.set(att, m); return m;
+}
+export const magOf = w => { const n = WEAPONS[w.kind].mag; return w.att >> 6 & 1 ? Math.max(n + 1, Math.round(n * 1.4)) : n; };
+export const gunOf = (k, att = 0) => { const w = { kind: k, att, mag: 0, reserve: WEAPONS[k].reserve, cool: 0, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false }; w.mag = magOf(w); return w; };
+
+export function arm(f, kinds, rand) {
+  f.weapons = kinds.map(k => gunOf(k, rand ? attFor(k, rand) : 0));
   // The starting gun is the one in hand; the sidearm is the backup (a kit with no starting gun starts on its first).
   f.slot = Math.max(0, kinds.findIndex(k => WEAPONS[k]?.tier === 'main'));
 }

@@ -18,7 +18,7 @@
 //   ctx.fx.light(x, y, z, reach, hex, power, life)   add one
 //   ctx.fx.smoke / dust / sparks / glow / flash / tracer / blast     see below
 //   ctx.fx.hold(true)        freezes the effects' clock (pictures)
-import { rayBoxes, floorAt, TEAM } from './arena.js?v=6947e3c7221b';
+import { rayBoxes, floorAt, TEAM } from './arena.js?v=cca123a31514';
 
 export function install(ctx) {
   const { THREE, hooks, scene, game } = ctx;
@@ -332,7 +332,8 @@ export function install(ctx) {
   // ---------------------------------------------------------------- what the game reports
   hooks.on('fire', (f, w, W) => {
     if (ctx.feel?.replaying?.() || W.hammer) return;
-    const me = f === game.me, scale = W.pellets ? 1.5 : W.zoom >= 4 ? 1.35 : W.auto ? .85 : 1.05;
+    const quiet = (w.att >> 2 & 3) === 1, me = f === game.me, scale = (W.pellets ? 1.5 : W.zoom >= 4 ? 1.35 : W.auto ? .85 : 1.05) * ((w.att >> 2 & 3) === 2 ? 1.2 : 1);
+    if (quiet) return;   // a suppressed gun shows no flash
     if (me) {
       const [ox, oy, oz] = ctx.eyeOf(f), [bx, by, bz] = ctx.dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
       flash(ox + bx * .75 - rx * .14, oy - .12 + by * .75, oz + bz * .75 - rz * .14, bx, by, bz, scale, false);

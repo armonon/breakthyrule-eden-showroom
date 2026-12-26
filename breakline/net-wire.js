@@ -4,7 +4,7 @@
 //           128 interact, 256 click, 512 assist, bits 10-11 swap+1, bits 12-13 jump and crouch edges
 //   fighter [x*100, y*100, z*100, yaw*1000, pitch*1000, vx*10, vz*10, flags, shield*10, health*10, slot, kind0, kind1, frags,
 //           smokes, kills, deaths, damage, caps, vy*10, 0 or [vault/climb kind, style, progress*100, top x y z *100, way x z *100]]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
-import { WEAPONS } from './rules.js?v=6947e3c7221b';
+import { WEAPONS } from './rules.js?v=cca123a31514';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];
@@ -83,7 +83,7 @@ export const EVENTS = {
   // What a blast cut out of a map of boxes (breach.js), flat: per box whole, tag, material, kind, the hole's six numbers, the box's six before.
   breach: [(list, x, y, z, kind) => [r2(x), r2(y), r2(z), kind || '', packBreach(list)], a => [unpackBreach(a[4]), a[0], a[1], a[2], a[3]]],
   smoke: [(x, y, z, by, cloud) => [r2(x), r2(y), r2(z), id(by), cloud], (a, g) => { g.lastCloud = a[4]; return [a[0], a[1], a[2], F(g, a[3])]; }],
-  pickupAdd: [p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1], a => [{ id: a[0], kind: a[1], x: a[2], y: a[3], z: a[4], ready: true, ammo: a[5] >= 0 ? { mag: a[5], reserve: a[6] } : null, dropped: a[5] >= 0 }]],
+  pickupAdd: [p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1, p.att | 0], a => [{ id: a[0], kind: a[1], x: a[2], y: a[3], z: a[4], ready: true, ammo: a[5] >= 0 ? { mag: a[5], reserve: a[6], att: a[7] | 0 } : null, dropped: a[5] >= 0, att: a[7] | 0 }]],
   pickupGone: [p => [p.id], (a, g) => [g.pickups.find(p => p.id === a[0]) || { id: a[0] }]],
   pickups: [() => [], () => []],
   pickup: [(f, p) => [f.id, p.id], (a, g) => [g.fighters[a[0]], g.pickups.find(p => p.id === a[1]) || { kind: 'frag', x: 0, y: 0, z: 0 }]],

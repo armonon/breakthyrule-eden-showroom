@@ -9,7 +9,7 @@
 //
 // Events (hooks): broke(list) cells lost, as [cell, material, ...] · falling(group) · landed(group) · shake(kind) 'warn' 'quake'
 // 'end' · leak(pool, x, z) water has found a way out · splash(f, x, y, z, how hard) · slam(f, x, y, z) · spring(f, spring) · rebuilt()
-import { WEAPONS } from './rules.js?v=6947e3c7221b';
+import { WEAPONS } from './rules.js?v=cca123a31514';
 
 export const REACHES = [15, 11, 10, 9];        // how far a span may reach: normally, and in the first, second and later quakes
 const G = 18;

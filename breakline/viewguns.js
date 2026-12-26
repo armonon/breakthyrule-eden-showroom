@@ -14,7 +14,8 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=6947e3c7221b';
+import { createGunsmith } from './gunsmith.js?v=cca123a31514';
+import { attOf } from './rules.js?v=cca123a31514';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -285,42 +286,193 @@ export function install(ctx) {
     for (let i = 0; i < n; i++) { c[i * 3] = color.r; c[i * 3 + 1] = color.g; c[i * 3 + 2] = color.b; glow[i] = tone === 'glow' ? 1 : 0; }
     g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('glow', new T.BufferAttribute(glow, 1)); g.userData.tone = tone; return g;
   }
+  // ------------------------------------------------------------ attachments
+  // What a gun carries (rules.js `w.att`) as modelled parts: rounded housings pushed out of outlines, tubes turned on the
+  // barrel's line, glass with a lit dot. Each is built once about its own mounting point (the rail under a sight, the
+  // muzzle's face, the underside) and hung on the gun by `fit`, which measures the gun's own model for where they go.
+  const inked = (g, hex, glow = 0) => { const flat = g.index ? g.toNonIndexed() : g; if (flat !== g) g.dispose(); flat.deleteAttribute('uv'); return tintHex(flat, hex, glow); };
+  function tintHex(g, hex, glow) {
+    const n = g.attributes.position.count, c = new Float32Array(n * 3), gl = new Float32Array(n); color.setHex(hex);
+    for (let i = 0; i < n; i++) { c[i * 3] = color.r; c[i * 3 + 1] = color.g; c[i * 3 + 2] = color.b; gl[i] = glow; }
+    g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('glow', new T.BufferAttribute(gl, 1)); return g;
+  }
+  const INK = { body: 0x23262c, edge: 0x34383f, black: 0x08090b, knob: 0x2b2e35, dot: 0xff3a22, green: 0x5dff6a, lens: 0x0a1218 };
+  const round = (w, h, r) => { const s = new T.Shape(), x = w / 2, y = h / 2; r = Math.min(r, x, y); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; };
+  // A block w wide, h tall, d deep with rounded corners and a small bevel, standing on y = 0, centred on x and z.
+  function block(w, h, d, r = .003, bev = .0009, hex = INK.body) {
+    const g = new T.ExtrudeGeometry(round(w - bev * 2, d - bev * 2, r), { depth: h - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 5 });
+    g.rotateX(-PI / 2); g.translate(0, bev, 0); return inked(g, hex);
+  }
+  // A window frame facing the eye: outer w x h, wall t thick, d deep, its foot on y = 0.
+  function hoodOf(w, h, t, d, r, hex = INK.body) {
+    const s = round(w, h, r); s.holes.push(round(w - t * 2, h - t * 2, Math.max(.0005, r - t)));
+    const g = new T.ExtrudeGeometry(s, { depth: d - .0012, bevelEnabled: true, bevelThickness: .0006, bevelSize: .0006, bevelSegments: 1, curveSegments: 6 });
+    g.translate(0, h / 2, -d / 2 + .0006); return inked(g, hex);
+  }
+  // A shape turned about the barrel's line: [radius, distance back from its front face] pairs, front first.
+  function turned(profile, sides = 22, hex = INK.body) {
+    const g = new T.LatheGeometry(profile.map(p => new T.Vector2(Math.max(.00001, p[0]), p[1])), sides); g.rotateX(PI / 2);
+    const flat = g.toNonIndexed(); g.dispose(); flat.computeVertexNormals();
+    // Faces must look outwards whichever way the profile ran: test one against the way out from the line.
+    const P = flat.attributes.position, N = flat.attributes.normal; let out = 0;
+    for (let i = 0; i < P.count; i += 3) out += N.getX(i) * P.getX(i) + N.getY(i) * P.getY(i);
+    if (out < 0) { const a = P.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } flat.computeVertexNormals(); }
+    return inked(flat, hex);
+  }
+  const disc = (r, z, hex, glow = 0, y = 0) => { const g = new T.CircleGeometry(r, 16); g.translate(0, y, z); return inked(g, hex, glow); };
+  const glassMat = new T.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: .1, depthWrite: false, side: T.DoubleSide });
+  const join = list => { const m = U.mergeGeometries(list); for (const g of list) g.dispose(); return m; };
+  // Sights: built with the window's centre `h` above the foot. { geo, glass, h, len }
+  const OPTICS = {
+    reflex: s => {   // a small open sight: a low base, one rounded hood, the emitter behind it
+      const h = .0185 * s, list = [block(.024 * s, .007 * s, .04 * s, .003 * s)];
+      const hood = hoodOf(.027 * s, .023 * s, .0022 * s, .011 * s, .006 * s); hood.translate(0, .0065 * s, -.012 * s); list.push(hood);
+      const em = block(.016 * s, .006 * s, .012 * s, .002 * s, .0006, INK.edge); em.translate(0, .0068 * s, .012 * s); list.push(em);
+      for (const x of [-1, 1]) { const sc = turned([[.0001, 0], [.0022 * s, 0], [.0022 * s, .0012], [.0001, .0012]], 8, INK.black); sc.rotateY(x * PI / 2); sc.translate(x * .0122 * s, .0035 * s, .004 * s); list.push(sc); }
+      list.push(disc(.00075, -.012 * s, INK.dot, 1, h));
+      const glass = new T.PlaneGeometry(.0226 * s, .0186 * s); glass.translate(0, h, -.012 * s);
+      return { geo: join(list), glass, h, len: .04 * s };
+    },
+    holo: s => {   // a boxed window sight: a tall housing with a hooded window, guards either side, a ring and dot
+      const h = .03 * s, list = [block(.032 * s, .014 * s, .062 * s, .003 * s)];
+      const hood = hoodOf(.036 * s, .03 * s, .0026 * s, .026 * s, .0035 * s); hood.translate(0, .0135 * s, -.014 * s); list.push(hood);
+      const roof = block(.04 * s, .003 * s, .034 * s, .0015 * s, .0006, INK.edge); roof.translate(0, .0425 * s, -.014 * s); list.push(roof);
+      const batt = turned([[.0001, 0], [.0075 * s, 0], [.0082 * s, .001], [.0082 * s, .03 * s], [.0075 * s, .031 * s], [.0001, .031 * s]], 12, INK.knob); batt.rotateY(PI / 2); batt.translate(-.0155 * s, .008 * s, .022 * s); list.push(batt);
+      for (const z of [-.02, .016]) { const lug = block(.036 * s, .006 * s, .008 * s, .0015, .0006, INK.edge); lug.translate(0, -.001 * s, z * s); list.push(lug); }
+      const ring = new T.TorusGeometry(.0042 * s, .00028, 4, 28); ring.translate(0, h, -.014 * s); list.push(inked(ring, INK.dot, 1));
+      list.push(disc(.0006, -.0139 * s, INK.dot, 1, h));
+      for (const a of [0, 1, 2, 3]) { const t = new T.PlaneGeometry(.0005, .0022 * s); t.translate(0, .0055 * s, 0); t.rotateZ(a * PI / 2); t.translate(0, h, -.014 * s); list.push(inked(t, INK.dot, 1)); }
+      const glass = new T.PlaneGeometry(.0306 * s, .0246 * s); glass.translate(0, h, -.014 * s);
+      return { geo: join(list), glass, h, len: .062 * s };
+    },
+    prism: s => {   // a short tube on a clamp: bells at both ends, two capped turrets, a dot in the middle
+      const r = .0172 * s, h = .013 * s + r, L = .082 * s, list = [block(.022 * s, .012 * s, .046 * s, .003 * s)];
+      const ri = r - .0022 * s, tube = turned([[ri, 0], [r + .0018 * s, 0], [r + .0018 * s, .012 * s], [r, .016 * s], [r, L - .016 * s], [r + .0012 * s, L - .012 * s], [r + .0012 * s, L], [ri, L], [ri, 0]], 26);
+      tube.translate(0, h, -L / 2); list.push(tube);
+      const clamp = hoodOf(.041 * s, .041 * s, .0035 * s, .016 * s, .0195 * s, INK.edge); clamp.translate(0, h - .0205 * s, 0); list.push(clamp);
+      for (const [ax, sg] of [['y', 1], ['x', 1]]) { const k = turned([[.0001, 0], [.0062 * s, 0], [.0068 * s, .001], [.0068 * s, .008 * s], [.0001, .008 * s]], 12, INK.knob); if (ax === 'y') { k.rotateX(PI / 2); k.translate(0, h + r + .008 * s, -.004 * s); } else { k.rotateY(-PI / 2); k.translate(sg * (r + .008 * s), h, -.004 * s); } list.push(k); }
+      list.push(disc(.0007, 0, INK.dot, 1, h));
+      const glass = U.mergeGeometries([new T.CircleGeometry(ri, 20).translate(0, h, -L / 2 + .004), new T.CircleGeometry(ri, 20).translate(0, h, L / 2 - .004)]);
+      return { geo: join(list), glass, h, len: L };
+    },
+  };
+  // Muzzle pieces: the front face at z = 0, running back along +z over the barrel's end. { geo, len, over }
+  const MUZZLES = {
+    suppressor: s => {
+      const r = .0172 * s, L = (s < .9 ? .125 : .168), list = [];
+      const p = [[.0042, .002], [.0042, 0], [r - .0018, 0], [r, .0018]]; for (const z of [.022, .03, .038]) p.push([r, z - .0012], [r - .0009, z], [r, z + .0012]);
+      p.push([r, L - .03], [r - .0012, L - .028], [r - .0012, L - .004], [r - .004, L], [.0075, L]);
+      list.push(turned(p, 24)); list.push(disc(.0042, -.0015, INK.black).rotateY(PI));
+      return { geo: join(list), len: L, over: .03 };
+    },
+    brake: s => {
+      const r = .0128 * s, L = .05 * s, list = [turned([[.0045, .002], [.0045, 0], [r - .0015, 0], [r, .0015], [r, L - .01], [r - .003, L - .006], [r - .003, L], [.006, L]], 16, INK.edge)];
+      for (const z of [.01, .022, .034]) for (const x of [-1, 1]) { const port = block(.004, .009 * s, .007 * s, .0012, .0004, INK.black); port.translate(x * (r - .0012), -.0045 * s, z * s); list.push(port); }
+      for (const z of [.012, .026]) { const port = block(.008 * s, .003, .006 * s, .0012, .0004, INK.black); port.translate(0, r - .0022, z * s); list.push(port); }
+      list.push(disc(.0045, -.0015, INK.black).rotateY(PI));
+      return { geo: join(list), len: L, over: .014 };
+    },
+  };
+  // Under the barrel: hung from y = 0 (the underside), z = 0 at its middle.
+  const UNDERS = {
+    grip: s => {   // an angled hand stop: a rail clamp and a raked, ribbed foot
+      const side = new T.Shape(); for (const [i, q] of [[0, 0], [.078, 0], [.074, -.007], [.05, -.012], [.03, -.03], [.014, -.036], [.004, -.03], [0, -.012]].entries()) i ? side.lineTo(q[0] * s, q[1] * s) : side.moveTo(q[0] * s, q[1] * s);
+      const g = new T.ExtrudeGeometry(side, { depth: .02 * s, bevelEnabled: true, bevelThickness: .0016, bevelSize: .0016, bevelSegments: 2 }); g.translate(-.039 * s, 0, -.01 * s); g.rotateY(PI / 2);
+      const list = [inked(g, INK.body)];
+      for (let i = 0; i < 4; i++) { const rib = block(.0245 * s, .0014, .0035 * s, .0006, .0003, INK.edge); rib.rotateX(-.62); rib.translate(0, (-.016 - i * .0042) * s, (.004 + i * .0058) * s); list.push(rib); }
+      return { geo: join(list), drop: .036 * s };
+    },
+    laser: s => {   // a small boxed unit with a lens and a switch
+      const list = [block(.018 * s, .017 * s, .046 * s, .003 * s).translate(0, -.0185 * s, 0), block(.02 * s, .004 * s, .03 * s, .0012, .0005, INK.edge).translate(0, -.0035 * s, 0)];
+      const lens = turned([[.0001, .002], [.0048 * s, .002], [.0048 * s, 0], [.0062 * s, 0], [.0062 * s, .006], [.0001, .006]], 14, INK.knob); lens.translate(0, -.0105 * s, -.026 * s); list.push(lens);
+      list.push(disc(.0026 * s, .0262 * s, INK.dot, 1, -.0105 * s).rotateY(PI));
+      const sw = block(.008 * s, .003, .01 * s, .001, .0004, INK.knob); sw.translate(0, -.0215 * s, .014 * s); list.push(sw);
+      return { geo: join(list), drop: .02 * s };
+    },
+  };
+  const attCache = new Map();
+  const part = (table, name, s) => { const key = name + ':' + s; let a = attCache.get(key); if (!a) { a = table[name](s); attCache.set(key, a); } return a; };
+  // Where the old box sights stood on four of the guns: the same line of sight, now a modelled sight that is always there.
+  const OWN_SIGHT = { lancer: { kind: 'reflex', y: .188, z: -.06 }, hornet: { kind: 'reflex', y: .178, z: -.06 }, vesper: { kind: 'reflex', y: .208, z: -.09 }, sentry: { kind: 'prism', y: .162, z: .01 } };
+  // The gun's own shape, read off its model: the highest and lowest point near the middle plane over a stretch of z.
+  function span(kind, z0, z1, half = .012, names = ['body', 'mov']) {
+    const scan = scans.get(kind); if (!scan) return null; let top = -9, bot = 9, wide = 0;
+    for (const n of names) for (const p of scan.parts[n] || []) { const a = p.geo.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const z = a[i + 2]; if (z < z0 || z > z1) continue; const x = Math.abs(a[i]); if (x > wide) wide = x; if (x > half) continue; const y = a[i + 1]; if (y > top) top = y; if (y < bot) bot = y; } }
+    return top > -9 ? { top, bot, wide } : null;
+  }
+  // Fit a held gun with what `att` names. Sets g.view (the sight line and muzzle with these parts on) and g.loud etc.
+  function fit(g, att) {
+    att |= 0; g.fitKey = att; const kind = g.kind, v = VIEW[kind], a = attOf(att), own = OWN_SIGHT[kind], pistol = !!v.pistol, s = pistol ? .82 : 1;
+    for (const h of g.fits || []) h.parent?.remove(h); g.fits = []; g.view = null;
+    if (!SCAN || !scans.get(kind)) return;
+    const hang = (host, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); host.add(m); g.fits.push(m); return m; };
+    let sight = v.sight, muzzleZ = v.muzzle[2];
+    const optic = a.optic || (own && own.kind);
+    if (optic) {
+      const o = part(OPTICS, optic, optic === 'reflex' ? (pistol ? .8 : 1) : 1), z = own ? own.z : pistol ? v.sightZ + .075 : v.sightZ - .035;
+      const host = pistol && baseOf(kind) !== 'maul' && scans.get(kind).parts.mov?.length ? g.mov : g.body;
+      const here = span(kind, z - o.len / 2, z + o.len / 2), rail = here ? here.top : v.sight - o.h;
+      // On a gun that had its own box sight the dot stays on that line; elsewhere it must clear the gun's own sights.
+      const ahead = own && a.optic ? span(kind, v.muzzle[2], z - o.len * .6, .004) : null;
+      const line = own && !a.optic ? own.y : Math.max(rail + o.h, own ? (ahead ? ahead.top + .004 : 0) : v.sight + .011), foot = line - o.h;
+      if (foot - rail > .0015) hang(host, part({ riser: () => ({ geo: block(.02, 1, Math.min(.05, o.len * .8), .002, .0006, INK.edge) }) }, 'riser', 1).geo, heldPaint, 0, rail - .0008, z).scale.y = foot - rail + .0016;
+      hang(host, o.geo, heldPaint, 0, foot, z); hang(host, o.glass, glassMat, 0, foot, z).renderOrder = 2;
+      sight = line;
+    }
+    if (a.muzzle) { const m = part(MUZZLES, a.muzzle, pistol ? .82 : 1); muzzleZ = v.muzzle[2] + m.over - m.len; hang(g.body, m.geo, heldPaint, 0, v.muzzle[1], muzzleZ); }
+    if (a.under) {
+      const u = part(UNDERS, a.under, s), lz = HOLD[kind].left?.pos?.[2], z = pistol ? v.muzzle[2] * .5 : Math.max(v.muzzle[2] + .09, (lz ?? v.muzzle[2] * .5) - .085), here = span(kind, z - .02, z + .02, .012, ['body']);
+      if (here) hang(g.body, u.geo, heldPaint, 0, here.bot + .001, z);
+    }
+    if (a.mag) {
+      const scan = scans.get(kind); let lo = 9, hi = -9; for (const p of scan.parts.mag || []) { const q = p.geo.attributes.position.array; for (let i = 1; i < q.length; i += 3) { if (q[i] < lo) lo = q[i]; if (q[i] > hi) hi = q[i]; } }
+      if (hi > lo && baseOf(kind) !== 'maul') {
+        let x0 = 9, x1 = -9, z0 = 9, z1 = -9; const cut = lo + (hi - lo) * .14;
+        for (const p of scan.parts.mag) { const q = p.geo.attributes.position.array; for (let i = 0; i < q.length; i += 3) if (q[i + 1] <= cut) { x0 = Math.min(x0, q[i]); x1 = Math.max(x1, q[i]); z0 = Math.min(z0, q[i + 2]); z1 = Math.max(z1, q[i + 2]); } }
+        const tall = Math.max(.018, (hi - lo) * .34), m = hang(g.mag, part({ ext: () => ({ geo: block(1, 1, 1, .12, .03, INK.body) }) }, 'ext', 1).geo, heldPaint, (x0 + x1) / 2, lo - tall + .004, (z0 + z1) / 2);
+        m.scale.set((x1 - x0) * 1.12 + .002, tall, (z1 - z0) * 1.08 + .002);
+      }
+    }
+    if (sight !== v.sight || muzzleZ !== v.muzzle[2]) g.view = { ...v, sight, muzzle: [v.muzzle[0], v.muzzle[1], muzzleZ] };
+  }
   // The original pieces, per gun and moving part, in weapon space.
   function addons(kind, team) {
     const body = [], mov = [], mag = [], cyl = [], lev = [], brk = [];
     const b = (list, shape, size, pos, tone, rot) => {
       // On the real models the added pieces are plain gunmetal: no pale shrouds, team tabs or lit strips (a sight's dot stays lit).
-      if (!REFINISH) tone = tone === 'team' || tone === 'pale' ? 'mid' : tone === 'glow' && Math.max(size[0], size[1] || 0, size[2] || 0) > .01 ? 'dark' : tone;
+      // On the real models nothing stylised is added: no pale shrouds, plates, team tabs or lit strips (a sight's dot stays lit).
+      if (!REFINISH && (tone === 'team' || tone === 'pale' || (tone === 'glow' && Math.max(size[0], size[1] || 0, size[2] || 0) > .01))) return;
       const g = solid(shape, size, pos, tone === 'team' ? 'pale' : tone, rot); if (tone === 'team') tint(g, 'team', team); list.push(g); };
+    const old = REFINISH;   // box-built optics and muzzle blocks belong to the pale re-finish only; the real models take modelled attachments (fit, below)
     const strip = (x, y, z, len, h = .0045) => { for (const s of [-1, 1]) b(body, 'box', [.0016, h, len], [s * x, y, z], 'glow'); };
     const tab = (x, y, z, d = .03) => { for (const s of [-1, 1]) b(body, 'box', [.003, .016, d], [s * x, y, z], 'team'); };
     if (kind === 'warden') {
       // A squared compensator, a notch-and-post sight and a keel under the frame.
-      b(body, 'box', [.034, .04, .028], [0, .067, -.19], 'mid'); b(body, 'box', [.036, .012, .01], [0, .055, -.206], 'pale'); b(body, 'cyl', [.0065, .0065, .004, 10], [0, .07, -.205], 'black');
+      if (old) { b(body, 'box', [.034, .04, .028], [0, .067, -.19], 'mid'); b(body, 'box', [.036, .012, .01], [0, .055, -.206], 'pale'); b(body, 'cyl', [.0065, .0065, .004, 10], [0, .07, -.205], 'black'); }
       b(body, 'box', [.02, .012, .07], [0, .034, -.125], 'pale'); strip(.0185, .046, -.115, .075); tab(.0175, .045, .02, .022);
       b(mov, 'box', [.0035, .014, .006], [0, .093, -.155], 'dark'); b(mov, 'box', [.0016, .0016, .001], [0, .0985, -.1515], 'glow');
       for (const s of [-1, 1]) b(mov, 'box', [.005, .014, .008], [s * .0068, .093, .032], 'dark');
       b(mag, 'box', [.022, .085, .03], [0, -.004, .04], 'mid', [.22, 0, 0]); b(mag, 'box', [.028, .012, .042], [0, -.05, .051], 'pale', [.22, 0, 0]);
     } else if (kind === 'stinger') {
       // A slotted octagonal shroud over the barrel jacket, a ring sight and a pale drum face.
-      b(body, 'cyl', [.029, .029, .05, 8], [0, .133, -.505], 'pale'); b(body, 'cyl', [.026, .026, .03, 8], [0, .133, -.405], 'mid'); b(body, 'cyl', [.026, .026, .03, 8], [0, .133, -.3], 'mid');
+      if (old) { b(body, 'cyl', [.029, .029, .05, 8], [0, .133, -.505], 'pale'); b(body, 'cyl', [.026, .026, .03, 8], [0, .133, -.405], 'mid'); b(body, 'cyl', [.026, .026, .03, 8], [0, .133, -.3], 'mid');
       for (const a of [0, PI / 2, PI, -PI / 2]) b(body, 'box', [.007, .007, .2], [Math.sin(a) * .025, .133 + Math.cos(a) * .025, -.385], 'dark');
-      b(body, 'cyl', [.009, .009, .004, 10], [0, .133, -.532], 'black');
+      b(body, 'cyl', [.009, .009, .004, 10], [0, .133, -.532], 'black'); }
       b(body, 'box', [.012, .022, .016], [0, .165, -.505], 'dark'); b(body, 'box', [.003, .016, .004], [0, .182, -.505], 'dark'); b(body, 'box', [.0016, .0016, .001], [0, .19, -.5025], 'glow');
       b(body, 'box', [.014, .022, .022], [0, .167, .03], 'dark'); b(body, 'ring', [.0095, .0024], [0, .19, .03], 'mid');
       strip(.0215, .128, -.02, .2); tab(.0215, .11, .03, .025);
       for (const s of [-1, 1]) b(mag, 'cyl', [.046, .046, .004, 16], [s * .069, .05, -.167], 'pale', [0, PI / 2, 0]);
     } else if (kind === 'lancer') {
       // A two-plate handguard, a squared muzzle device and an open reflex sight.
-      for (const s of [-1, 1]) { b(body, 'box', [.007, .046, .2], [s * .028, .092, -.33], 'pale'); b(body, 'box', [.008, .012, .2], [s * .026, .062, -.33], 'dark'); b(body, 'box', [.0016, .0045, .15], [s * .0325, .098, -.33], 'glow'); }
+      if (old) { for (const s of [-1, 1]) { b(body, 'box', [.007, .046, .2], [s * .028, .092, -.33], 'pale'); b(body, 'box', [.008, .012, .2], [s * .026, .062, -.33], 'dark'); b(body, 'box', [.0016, .0045, .15], [s * .0325, .098, -.33], 'glow'); }
       b(body, 'box', [.05, .012, .2], [0, .06, -.33], 'mid'); b(body, 'box', [.03, .032, .05], [0, .093, -.615], 'mid'); b(body, 'box', [.032, .006, .02], [0, .112, -.62], 'pale'); b(body, 'cyl', [.007, .007, .004, 10], [0, .093, -.642], 'black');
       b(body, 'box', [.028, .014, .07], [0, .156, -.05], 'mid'); b(body, 'box', [.03, .006, .03], [0, .166, -.06], 'dark');
       for (const s of [-1, 1]) b(body, 'box', [.004, .034, .012], [s * .017, .186, -.06], 'dark'); b(body, 'box', [.038, .004, .012], [0, .205, -.06], 'dark');
-      b(body, 'box', [.0022, .0022, .001], [0, .188, -.06], 'glow'); b(body, 'box', [.0008, .018, .001], [0, .176, -.06], 'dark');
+      b(body, 'box', [.0022, .0022, .001], [0, .188, -.06], 'glow'); b(body, 'box', [.0008, .018, .001], [0, .176, -.06], 'dark'); }
       tab(.0165, .075, -.02, .035); b(mag, 'box', [.024, .014, .05], [0, -.104, -.162], 'pale', [-.2, 0, 0]);
     } else if (kind === 'breach') {
       // A heavy muzzle collar, a bead, and spare shells carried on the receiver.
-      b(body, 'box', [.052, .066, .04], [0, .09, -.63], 'pale'); b(body, 'box', [.056, .02, .012], [0, .066, -.652], 'dark'); b(body, 'cyl', [.011, .011, .004, 10], [0, .1, -.652], 'black');
+      b(body, 'box', [.052, .066, .04], [0, .09, -.63], 'pale'); if (old) { b(body, 'box', [.056, .02, .012], [0, .066, -.652], 'dark'); b(body, 'cyl', [.011, .011, .004, 10], [0, .1, -.652], 'black'); }
       b(body, 'box', [.005, .02, .006], [0, .13, -.63], 'dark'); b(body, 'ball', [.0036], [0, .142, -.63], 'glow');
       for (const s of [-1, 1]) b(body, 'box', [.005, .013, .014], [s * .0072, .1365, 0], 'dark');
       b(body, 'box', [.005, .04, .1], [-.021, .085, -.03], 'mid');
@@ -342,41 +494,41 @@ export function install(ctx) {
       b(mov, 'cyl', [.006, .006, .036, 8], [.018, .134, .03], 'mid', [0, PI / 2, -.4]); b(mov, 'ball', [.0095], [.036, .126, .03], 'pale');
     } else if (kind === 'hornet') {
       // A squared compensator, a small open reflex on the rail, a pale floor plate.
-      b(body, 'box', [.03, .032, .045], [0, .111, -.172], 'pale'); b(body, 'box', [.034, .008, .012], [0, .131, -.186], 'dark'); b(body, 'cyl', [.007, .007, .004, 10], [0, .111, -.196], 'black');
+      if (old) { b(body, 'box', [.03, .032, .045], [0, .111, -.172], 'pale'); b(body, 'box', [.034, .008, .012], [0, .131, -.186], 'dark'); b(body, 'cyl', [.007, .007, .004, 10], [0, .111, -.196], 'black');
       for (const s of [-1, 1]) b(body, 'box', [.034, .004, .006], [0, .111 + s * .009, -.16], 'black');
       b(body, 'box', [.026, .01, .04], [0, .159, -.06], 'mid'); for (const s of [-1, 1]) b(body, 'box', [.004, .028, .01], [s * .013, .177, -.06], 'dark');
-      b(body, 'box', [.03, .004, .01], [0, .192, -.06], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .178, -.06], 'glow');
+      b(body, 'box', [.03, .004, .01], [0, .192, -.06], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .178, -.06], 'glow'); }
       strip(.0225, .1, -.05, .12); tab(.0215, .05, -.005, .025);
       b(mag, 'box', [.03, .012, .042], [0, -.122, -.018], 'pale');
     } else if (kind === 'vesper') {
       // Pale handguard plates with the lit strip, a hooded reflex on the claw rail, a collar at the muzzle.
       for (const s of [-1, 1]) { b(body, 'box', [.006, .03, .15], [s * .032, .132, -.23], 'pale'); b(body, 'box', [.0016, .0045, .12], [s * .0355, .132, -.23], 'glow'); }
-      b(body, 'box', [.028, .012, .06], [0, .196, -.09], 'mid'); for (const s of [-1, 1]) b(body, 'box', [.004, .03, .04], [s * .016, .215, -.09], 'dark');
-      b(body, 'box', [.036, .004, .04], [0, .232, -.09], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .208, -.09], 'glow');
+      if (old) { b(body, 'box', [.028, .012, .06], [0, .196, -.09], 'mid'); for (const s of [-1, 1]) b(body, 'box', [.004, .03, .04], [s * .016, .215, -.09], 'dark');
+      b(body, 'box', [.036, .004, .04], [0, .232, -.09], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .208, -.09], 'glow'); }
       b(body, 'cyl', [.017, .017, .03, 8], [0, .13, -.35], 'pale'); tab(.022, .15, .07, .03);
       b(mag, 'box', [.026, .012, .036], [0, -.072, -.19], 'pale', [.5, 0, 0]);
     } else if (kind === 'quill') {
       // A weighted squared muzzle, a lit front post and a notch at the back, a magazine down the raked grip.
-      b(body, 'box', [.022, .026, .04], [0, .074, -.17], 'mid'); b(body, 'box', [.024, .006, .012], [0, .062, -.178], 'pale'); b(body, 'cyl', [.0055, .0055, .004, 10], [0, .074, -.191], 'black');
+      if (old) { b(body, 'box', [.022, .026, .04], [0, .074, -.17], 'mid'); b(body, 'box', [.024, .006, .012], [0, .062, -.178], 'pale'); b(body, 'cyl', [.0055, .0055, .004, 10], [0, .074, -.191], 'black'); }
       b(body, 'box', [.004, .012, .008], [0, .092, -.165], 'dark'); b(body, 'box', [.0018, .0018, .001], [0, .098, -.161], 'glow');
       for (const s of [-1, 1]) b(mov, 'box', [.005, .012, .008], [s * .0062, .094, .002], 'dark');
       strip(.0135, .058, -.08, .07); tab(.016, .0, .035, .02);
       b(mag, 'box', [.019, .095, .026], [0, -.012, .028], 'mid', [-.55, 0, 0]); b(mag, 'box', [.024, .01, .036], [0, -.054, .053], 'pale', [-.55, 0, 0]);
     } else if (kind === 'maul') {
       // A heavy pale compensator, a vented top rib with a ramp post and a notched block, the lit strip down the barrel.
-      b(body, 'box', [.028, .032, .032], [0, .079, -.224], 'pale'); for (const s of [-1, 1]) b(body, 'box', [.03, .004, .007], [0, .092, -.224 + s * .008], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .075, -.241], 'black');
+      if (old) { b(body, 'box', [.028, .032, .032], [0, .079, -.224], 'pale'); for (const s of [-1, 1]) b(body, 'box', [.03, .004, .007], [0, .092, -.224 + s * .008], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .075, -.241], 'black'); }
       b(body, 'box', [.012, .008, .19], [0, .1, -.115], 'mid'); b(body, 'box', [.004, .016, .02], [0, .108, -.205], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .114, -.2], 'glow');
       for (const s of [-1, 1]) b(body, 'box', [.005, .01, .012], [s * .0065, .099, -.012], 'dark');
       strip(.0135, .072, -.15, .13); tab(.0135, .07, -.13, .02);
       for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6; b(mag, 'cyl', [.0058, .0058, .004, 8], [Math.sin(a) * .0165, .059 + Math.cos(a) * .0165, .0005], 'brass'); }
     } else if (kind === 'sentry') {
       // An open prism sight with a lit cross, a muzzle brake, a pale floor plate and a knob on the operating rod.
-      b(body, 'box', [.026, .016, .07], [0, .126, .01], 'mid');
+      if (old) { b(body, 'box', [.026, .016, .07], [0, .126, .01], 'mid');
       for (const s of [-1, 1]) b(body, 'box', [.003, .032, .06], [s * .0155, .162, .01], 'dark');
       b(body, 'box', [.034, .003, .06], [0, .1795, .01], 'dark'); b(body, 'box', [.034, .004, .06], [0, .1445, .01], 'dark');
       for (const z of [-.02, .04]) b(body, 'box', [.036, .005, .006], [0, .182, z], 'pale');
       b(body, 'box', [.0008, .026, .001], [0, .162, -.02], 'dark'); b(body, 'box', [.026, .0008, .001], [0, .162, -.02], 'dark'); b(body, 'box', [.0022, .0022, .001], [0, .162, -.0195], 'glow');
-      b(body, 'box', [.03, .028, .05], [0, .1, -.64], 'mid'); for (const z of [-.63, -.65]) b(body, 'box', [.034, .006, .008], [0, .1, z], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .1, -.666], 'black');
+      b(body, 'box', [.03, .028, .05], [0, .1, -.64], 'mid'); for (const z of [-.63, -.65]) b(body, 'box', [.034, .006, .008], [0, .1, z], 'black'); b(body, 'cyl', [.0075, .0075, .004, 10], [0, .1, -.666], 'black'); }
       strip(.025, .07, -.2, .2); tab(.026, .03, .13, .03);
       b(mag, 'box', [.03, .01, .07], [0, -.056, .01], 'pale'); b(mov, 'box', [.01, .012, .016], [.03, .1, -.06], 'pale');
     } else if (kind === 'drifter') {
@@ -551,7 +703,7 @@ export function install(ctx) {
       for (const [m, list] of groups) g[name].add(new T.Mesh(shift(list.length > 1 ? U.mergeGeometries(list) : list[0]), m));
       if (add[name].length) g[name].add(new T.Mesh(shift(U.mergeGeometries(add[name])), heldPaint));
     }
-    g.built = true;
+    g.built = true; fit(g, g.fitKey | 0);
   }
   // Until a model arrives, the box gun stands in (turned to weapon space).
   function placeholder(g) { const box = boxGun(T, g.kind, .9); box.rotation.y = PI; box.position.y = VIEW[g.kind].muzzle[1]; g.body.add(box); }
@@ -744,7 +896,7 @@ export function install(ctx) {
     if (f !== ctx.game.me) return;
     const k = VIEW[w.kind]; if (!k) return;
     A.sinceFire = 0; A.glint = 1; A.idle = 0; if (sheet) { tile(sheetA, Math.random() * 4 | 0, 0); tile(sheetB, Math.random() * 4 | 0, 1); }
-    A.heat = Math.min(2, A.heat + (W.auto && !W.burst ? .07 : W.burst ? .09 : .3)); A.flash = .045;
+    A.heat = Math.min(2, A.heat + (W.auto && !W.burst ? .07 : W.burst ? .09 : .3)); A.flash = (w.att >> 2 & 3) === 1 ? 0 : .045; if (!A.flash) A.glint = .15;
     A.kickV += k.kick[0] * 22; A.riseV += k.kick[1] * 18;
     flash.rotation.z = Math.random() * 6.28; flash.scale.setScalar((k.flash || 1) * (.85 + Math.random() * .3));
     const gun = guns.get(A.kind);
@@ -764,7 +916,8 @@ export function install(ctx) {
     for (const c of cases) if (c.life > 0) { c.life -= dt; c.v.y -= 3.6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; c.m.rotation.z += c.spin.z * dt; if (c.life <= 0) c.m.visible = false; }
     for (const q of puffs) if (q.life > 0) { q.life -= dt; q.s.position.y += .09 * dt; q.s.scale.setScalar(.05 + (1 - q.life / .9) * .2); q.s.material.opacity = Math.max(0, q.life / .9) * .8; if (q.life <= 0) q.s.visible = false; }
     if (!gun || !f.alive) return;
-    const W = ctx.WEAPONS[A.kind], v = VIEW[A.kind], hold = HOLD[A.kind];
+    { const g = guns.get(A.kind), w = ctx.game.me?.weapons?.[ctx.game.me.slot]; if (g && g.built && w && w.kind === A.kind && g.fitKey !== (w.att | 0)) fit(g, w.att); }
+    const W = ctx.WEAPONS[A.kind], v = guns.get(A.kind)?.view || VIEW[A.kind], hold = HOLD[A.kind];
     A.t += dt; A.sinceFire += dt; A.pumpT += dt; A.throwT += dt;
     A.draw = Math.max(0, A.draw - dt / .3);
     // Under the realistic rules (rules.sim) the sim owns how far the sights are up (f.ads, in the gun's own time) and how

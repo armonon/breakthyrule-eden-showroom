@@ -12,7 +12,7 @@
 // whole. A big one gets a hole: the core, cut to the box and pushed out to any face it nearly reaches, taken out of the
 // box, which is left as up to six slabs. The outer walls (the edge of the world) only take a recess EDGE deep, and no
 // hole comes within GUARD of a barrier, so nobody leaves a bay round the side of one.
-import { BOUNDS, floorAt } from './arena.js?v=6947e3c7221b';
+import { BOUNDS, floorAt } from './arena.js?v=cca123a31514';
 
 export const BREACH = { rocket: 1.3, frag: .9, small: 5, snap: .3, edge: .6, guard: 1.2, sliver: .12, max: 120 };
 const KEEP = new Set(['roofdeck', 'barrier']);
