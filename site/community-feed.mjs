@@ -100,18 +100,9 @@ export function cleanGuestName(value) { return String(value ?? '').replace(/[\u0
 function readName(storage) { try { return cleanGuestName(storage?.getItem('btr-forum-name')); } catch { return ''; } }
 function saveName(storage, name) { try { if (name) storage?.setItem('btr-forum-name', name); else storage?.removeItem('btr-forum-name'); } catch {} }
 
-// Three pages from our own books to talk about, new every day, so nobody has to start from a blank box. They are
-// shown as what they are, pages from books; only what a person publishes becomes a conversation.
-const withoutCite = text => { const at = text.search(/(?<=[.!?”"’)] )(?:Pt\.? |Ch(?:s|aps?|apters?)?\.? |Book |Letters? |Lectures? |Introd|Preface|Append|Note |Vol\.? |pp?\. |[IVXLC]+(?:[.,] |\.\d))[^]{0,70}$/); return (at > 30 ? text.slice(0, at) : text).trim(); };
-async function pagesForToday() {
-  const get = async file => { const response = await fetch('/site/data/reading/' + file); if (!response.ok) throw new Error('unavailable'); return response.json(); };
-  const [daily, shelf] = await Promise.all([get('daily.json'), get('index.json')]);
-  const day = Math.floor((Date.now() - (Date.parse(daily.epoch) || 0)) / 86400000), total = daily.pages.length;
-  return [0, 71, 143].map(step => daily.pages[(day + step) % total]).flatMap(page => { const book = shelf.books.find(item => item.slug === page.s); return book ? [{ title: page.t, text: withoutCite(page.x), book: book.title, author: book.author, link: `/archive#read/${page.s}/${page.c + 1}/b${page.b}` }] : []; });
-}
 // A greeting nobody has answered yet: kept, but folded together under the conversations.
 const isHello = post => !post.comments && post.body.trim().length < 40 && /^(?:hi|hey|hello|yo|sup|test|good (?:morning|evening)|is any(?:one|body)|any(?:one|body))\b/i.test(post.body.trim());
-export function mountCommunityFeed(mount, { starters = globalThis.location?.hostname ? pagesForToday : null, fetchFeed = globalThis.fetch.bind(globalThis), storage = draftStorage(), makeRequestId = () => globalThis.crypto.randomUUID() } = {}) {
+export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(globalThis), storage = draftStorage(), makeRequestId = () => globalThis.crypto.randomUUID() } = {}) {
   const client = createCommunityClient({ fetchImpl: fetchFeed });
   let posts = [], loaded = false, busy = false, nextCursor = null, hasMore = false, category = 'all', changesDuringLoad = null;
   let threadId = null, threadGeneration = 0, threadOpener = null, threadPost = null, replies = [], replyComposer = null, knownGuestName = '';
@@ -142,23 +133,7 @@ export function mountCommunityFeed(mount, { starters = globalThis.location?.host
   closeComposer.addEventListener('click', () => { composer.form.hidden = true; start.setAttribute('aria-expanded', 'false'); start.focus(); });
   composer.tools.prepend(closeComposer);
   const toolbar = node('div', { className: 'forum-toolbar' }, node('div', {}, node('p', { className: 'forum-eyebrow', textContent: 'THE CONVERSATIONS' }), heading), node('div', { className: 'forum-toolbar-actions' }, refresh, start));
-  const ideas = node('section', { className: 'forum-starters', hidden: true, ariaLabel: 'Pages to talk about today' });
-  feedView.append(toolbar, composer.form, ideas, feedStatus, listHeading, feedList, more);
-  // The list under today's pages is kept out of sight until they are in (or two seconds have gone), so it does not
-  // show first and then drop down the page.
-  const settle = () => feedView.classList.remove('is-waiting');
-  if (starters) { feedView.classList.add('is-waiting'); globalThis.setTimeout?.(settle, 2000); }
-  starters?.().then(pages => {
-    if (!pages.length) return;
-    ideas.append(node('div', { className: 'forum-starters-head' }, node('h3', { textContent: 'Three pages to talk about today' }), node('p', { textContent: 'From the books on our shelf. Pick one and say what you make of it.' })), node('ul', {}, pages.map(page => {
-      const talk = action('Say something about it', 'forum-button');
-      talk.setAttribute('aria-label', 'Say something about: ' + page.title);
-      talk.addEventListener('click', () => { composer.fill(`${page.title}\n${page.text}\n${page.book}, ${page.author}\nhttps://breakthyrule.com${page.link}\n\n`, 'reading'); start.click(); });
-      return node('li', {}, node('strong', { textContent: page.title }), node('p', { textContent: page.text }), node('span', { className: 'forum-starter-book', textContent: page.book }), node('div', { className: 'forum-starter-actions' }, talk, node('a', { href: page.link, textContent: 'Read the page' })));
-    })));
-    showIdeas();
-  }).catch(() => {}).finally(settle);
-  function showIdeas() { ideas.hidden = !ideas.childElementCount || !['all', 'reading'].includes(category); }
+  feedView.append(toolbar, composer.form, feedStatus, listHeading, feedList, more);
   const main = node('div', { className: 'forum-main' }, feedView, threadView);
   for (const item of COMMUNITY_CATEGORIES) {
     const button = node('button', { type: 'button', className: 'forum-category' }, node('span', { className: 'forum-category-icon', textContent: item.icon, ariaHidden: 'true' }), node('span', { textContent: item.label }));
@@ -247,8 +222,7 @@ export function mountCommunityFeed(mount, { starters = globalThis.location?.host
         submit.textContent = kind === 'post' ? 'Publish conversation' : 'Publish reply';
       }
     });
-    const fill = (body, to) => { if (sending || textarea.value.trim() && !/^[^]*archive#read\/\S+\s*$/.test(textarea.value)) return; textarea.value = body; select.value = to; persist(); textarea.setSelectionRange?.(body.length, body.length); };
-    return { form, textarea, select, tools, identity, showIdentity, fill };
+    return { form, textarea, select, tools, identity, showIdentity };
   }
 
   function card(post, full = false) {
@@ -276,7 +250,6 @@ export function mountCommunityFeed(mount, { starters = globalThis.location?.host
     heading.textContent = COMMUNITY_CATEGORIES.find(item => item.id === category).label;
     const shown = posts.filter(post => category === 'all' || categoryFor(post.category).id === category);
     const hellos = shown.filter(isHello), talks = hellos.length > 1 ? shown.filter(post => !hellos.includes(post)) : shown;
-    showIdeas();
     feedList.replaceChildren(...talks.map(post => node('li', {}, card(post))));
     if (hellos.length > 1) feedList.append(node('li', { className: 'forum-hellos' }, node('details', {}, node('summary', { textContent: `${hellos.length} people said hello` }), node('ol', {}, hellos.map(post => node('li', {}, card(post)))))));
     if (!shown.length && loaded) feedList.append(node('li', { className: 'forum-empty' }, node('span', { textContent: '↳', ariaHidden: 'true' }), node('h3', { textContent: posts.length ? 'A little room for your idea.' : 'The table is open.' }), node('p', { textContent: posts.length ? 'No conversations in this corner among the posts loaded so far. Start one' + (nextCursor ? ', or load more below.' : '.') : 'No public conversations to show yet. Start one above.' })));
