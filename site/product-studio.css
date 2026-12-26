@@ -23,7 +23,7 @@ html body.silkroad-product .studio-config-title > span { font:10px/1.4 'Courier 
 html body.silkroad-product .studio-config-fields { display:grid;gap:18px; }
 html body.silkroad-product .studio-config fieldset { border:0;padding:0;margin:0;min-width:0; }
 html body.silkroad-product .studio-config legend { font:700 10px/1.5 'Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;color:#4c5b3e!important; }
-html body.silkroad-product .studio-mode-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px; }
+html body.silkroad-product .studio-mode-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(30%,120px),1fr));gap:5px; }
 html body.silkroad-product .studio-color-grid,html body.silkroad-product .studio-art-grid { display:flex;flex-wrap:wrap;gap:6px; }
 html body.silkroad-product .studio-choice { position:relative;display:block;cursor:pointer;min-width:0;flex:1; }
 html body.silkroad-product .studio-choice input { position:absolute;width:1px;height:1px;opacity:0; }

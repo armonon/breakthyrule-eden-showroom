@@ -39,7 +39,7 @@ test('FW27 labels show the canonical Random to Cut and Sew ranges',()=>{
   for(const item of core){
     const kind=item.sourceId.replace('core-','');
     assert.match(item.name,/^FW27/);
-    assert.deepEqual(item.priceRangeCents,[labCatalog.RANDOM_OFFERINGS[kind].priceCents+(kind==='tee'?1000:0),labCatalog.OFFERINGS['cut-sew'][kind].priceCents]);
+    assert.deepEqual(item.priceRangeCents,[(labCatalog.RANDOM_OFFERINGS[kind]||labCatalog.OFFERINGS.canvas[kind]).priceCents+(kind==='tee'?1000:0),labCatalog.OFFERINGS['cut-sew'][kind].priceCents]);
     assert.match(item.priceText,/^\$\d+–\$\d+$/);
   }
 });
