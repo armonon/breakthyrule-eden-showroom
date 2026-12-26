@@ -96,11 +96,12 @@ async function boot() {
   const say = (text, seconds = 2.6) => { message = text; messageUntil = gameNow() + seconds * 1000; $('cn-toast').textContent = text; $('cn-toast').classList.toggle('long', text.length > 20); $('cn-toast').classList.add('show'); };
 
   const cow = createCow({ scene, physics, spawn: world.cowSpawn, assets }); cow.setRider(false);
-  const foot = createFoot({ scene, world, onEffect: e => { if (e.kind === 'footstep:step') audio.hoof(...e.args); else if (e.kind === 'footstep:land') { audio.land(...e.args); if (foot.state.velocity.y < -6) fx.puff(foot.state.x, .1, foot.state.z, 6); } else if (e.kind === 'leap-of-faith') { say('LEAP OF FAITH', 1.4); audio.land('grass', 1); } } });
+  const moves = createMoves(); moves.load();   // a few hundred body movements (moves.js); the game starts without waiting for them
+  const foot = createFoot({ scene, world, moves, onEffect: e => { if (e.kind === 'footstep:step') audio.hoof(...e.args); else if (e.kind === 'footstep:land') { audio.land(...e.args); if (foot.state.velocity.y < -6) fx.puff(foot.state.x, .1, foot.state.z, 6); } else if (e.kind === 'leap-of-faith') { say('LEAP OF FAITH', 1.4); audio.land('grass', 1); } } });
   // Whoever the yard is reacting to: the cow while you ride it, the ninja while you are on foot.
   const actor = () => mode === 'foot' ? foot.state : cow.state;
   function damage(amount, dx, dz, push) {
-    if (phase !== 'play' || window.cowNinja?.god || gameNow() < graceUntil) return; amount *= hardness().damage; if (!world.gates.some(g => g.open)) amount *= TUNE.opening.damage; health = Math.max(0, health - amount); kick(dx || 0, dz || 0, Math.min(.6, amount * .02)); if (mode === 'foot' && !foot.state.busy && !foot.state.climbing) foot.play(amount > 15 ? 'hitHead' : 'hitChest', { fade: .04, speed: 1.4, mask: 'upper' }); stats.hits++; hurtAt = gameNow(); hurtFlash = 1; shake = Math.max(shake, .5);
+    if (phase !== 'play' || window.cowNinja?.god || gameNow() < graceUntil) return; amount *= hardness().damage; if (!world.gates.some(g => g.open)) amount *= TUNE.opening.damage; health = Math.max(0, health - amount); kick(dx || 0, dz || 0, Math.min(.6, amount * .02)); if (mode === 'foot' && !foot.state.busy && !foot.state.climbing) moves.play(foot.ninja?.person.motion, amount > 15 ? 'hurtHeavy' : 'hurtLight', { fade: .05, speed: 1.5, mask: 'upper' }); stats.hits++; hurtAt = gameNow(); hurtFlash = 1; shake = Math.max(shake, .5);
     if (pulling?.crank) pulling.at += TUNE.locks.hitCosts * 1000;
     if (mode === 'foot') foot.cancelAction();
     const a = actor(); if (mode === 'ride') cow.hit(dx, dz, push); blood.burst(a.x, 1.2, a.z, dx * 4, dz * 4, 6); audio.hit('body', a.x, a.z, 1);
@@ -164,7 +165,7 @@ async function boot() {
   function dodge() {
     const now = gameNow(), p = foot.state, D = TUNE.dodge; if (phase !== 'play' || paused || mode !== 'foot' || boxed || dragging || p.busy || p.climbing || p.airborne || now - dodgeAt < D.wait * 1000) return false;
     const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0), fwd = f || r ? f : -1, l = Math.hypot(fwd, r) || 1, dx = (Math.sin(camYaw) * fwd - Math.cos(camYaw) * r) / l, dz = (Math.cos(camYaw) * fwd + Math.sin(camYaw) * r) / l;
-    dodgeAt = now; crouchOn = false; graceUntil = Math.max(graceUntil, now + D.safe * 1000); fight.cancel(); foot.face?.(Math.atan2(dx, dz), .45); foot.shove?.(dx * D.push, dz * D.push); foot.play('cnRoll', { fade: .04, speed: 1.9, mask: 'full', arms: true }); audio.land?.('grass', .4); fx.puff(p.x, .1, p.z, 3); return true;
+    dodgeAt = now; crouchOn = false; graceUntil = Math.max(graceUntil, now + D.safe * 1000); fight.cancel(); foot.face?.(Math.atan2(dx, dz), .45); foot.shove?.(dx * D.push, dz * D.push); moves.play(foot.ninja?.person.motion, 'dodge', { fade: .05, speed: 1.6 }); audio.land?.('grass', .4); fx.puff(p.x, .1, p.z, 3); return true;
   }
   let bodyAlarm = null;
   function raiseAlarm(why, theirs = true) { if (alarm) return; if (theirs) stats.heard = true; alarm = true; alarmAt = 0; { const a = actor(); hunt.x = a.x; hunt.z = a.z; hunt.next = gameNow() + 1500; } response.calledAt = gameNow(); truck.start(); audio.siren(6); narrator.say('alarm'); if (why) say(why, 3); }
@@ -207,7 +208,7 @@ async function boot() {
   const hearNarrator = () => { audio.voiceVolume(settings.narrator); narrator.enable(settings.narrator > 0); }; hearNarrator();
   const nearFloor = a => { return TUNE.line.stations.some(([x, z]) => Math.hypot(a.x - x, a.z - z) < 14); };
   const fx = createFx({ scene, camera, quality: Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (matchMedia?.('(pointer: coarse)').matches ? 3 : 0))), rain: query.get('rain') === '1' || STYLE === 'rain' });
-  const farmers = createFarmers({ scene, physics, world, cow, blood, onEvent, target: actor });
+  const farmers = createFarmers({ scene, physics, world, cow, blood, moves, onEvent, target: actor });
   const truck = createTruck({ scene, physics, world, cow, blood, onEvent, assets, target: actor });
   // The herd reports what happens to it: cows freed, blows on a gate, a gate that gives or holds, cows made safe.
   let cine = null, lastSaveAt = 0, commandAt = -1e9;
@@ -273,7 +274,7 @@ async function boot() {
     ray.setFromCamera({ x: 0, y: 0 }, camera); const p = foot.state; let tx, tz;
     if (atX != null) { tx = atX; tz = atZ; } else if (ray.ray.intersectPlane(ground, hitPoint)) { tx = hitPoint.x; tz = hitPoint.z; } else { tx = p.x + Math.sin(camYaw) * 18; tz = p.z + Math.cos(camYaw) * 18; }
     const d = Math.hypot(tx - p.x, tz - p.z), far = Math.min(24, Math.max(4, d)); tx = p.x + (tx - p.x) / (d || 1) * far; tz = p.z + (tz - p.z) / (d || 1) * far;
-    throwAt = now; foot.face?.(Math.atan2(tx - p.x, tz - p.z), .4); foot.play('throw', { fade: .06, speed: 1.6, mask: 'upper' });
+    throwAt = now; foot.face?.(Math.atan2(tx - p.x, tz - p.z), .4); if (!(moves.ready && moves.play(foot.ninja?.person.motion, 'throw', { at: .16, fade: .05, mask: 'upper' }))) foot.play('throw', { fade: .06, speed: 1.6, mask: 'upper' });
     flight = { x0: p.x, z0: p.z, y0: p.y + 1.6, x1: tx, z1: tz, t: 0, T: .35 + far * .03 };
   }
   // Cardboard boxes (config.js lists where they lie). In one you creep at a crouch and cannot run, jump, climb or
@@ -348,7 +349,6 @@ async function boot() {
   // Aiming a herd order: hold F, a cursor shows where it will land and what it will do; let go to give it.
   const aim = { on: false, at: 0, x: 0, z: 0, check: null, checkedAt: 0 };
   // Fists (Break Thy Rule's melee core): hit-stop freezes the game for a few frames, slow motion stretches a finisher.
-  const moves = createMoves(); moves.load();
   const fight = createFight({ foot, farmers, moves, hooks: { yaw: () => camYaw, blocked: (x0, z0, x1, z1) => !!world.sightBlocked(x0, z0, x1, z1),
     onDive: ({ seconds }) => { graceUntil = Math.max(graceUntil, gameNow() + seconds * 1000); }, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
     onHit: ({ farmer }) => { audio.hit('body', farmer.p.x, farmer.p.z, 1); farmers.noise(farmer.p.x, farmer.p.z, 9, .35); } } });
@@ -484,7 +484,7 @@ async function boot() {
   }
   // The whistle: on foot it brings the cow to you. Anyone close enough hears it too.
   function whistle() {
-    const now = gameNow(); if (phase !== 'play' || now - whistleAt < 1500) return; whistleAt = now; audio.whistle();
+    const now = gameNow(); if (phase !== 'play' || now - whistleAt < 1500) return; whistleAt = now; audio.whistle(); if (mode === 'foot') moves.idle(foot.ninja?.person.motion, 'call', { mask: foot.state.speed > .5 ? 'upper' : 'full', speed: 1.2, fade: .12 });
     const a = actor(); farmers.noise(a.x, a.z, 15, .55);
     const n = herd.recall(); if (mode === 'foot') calling = 14; else audio.moo(.2);
     say(n ? `HERD · TO ME (${n})` : mode === 'foot' ? 'CALLING YOUR COW' : 'NO FREE COWS YET', 1.4);

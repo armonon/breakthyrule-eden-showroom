@@ -1,0 +1,88 @@
+"""Takes from generate.py -> assets/anim/cowninja.json, the moves cowninja/moves.js loads.
+
+  python bake.py <models> <takes folder> [--report]
+
+Finds where each take does its thing (the instant a fist or foot reaches furthest, a tackle's drive, a body's jolt),
+keeps the better try of each move, trims it to what the game shows, and turns it so that a blow points straight ahead.
+SOMA stands in a T-pose with every bone unrotated and x = left, y = up, z = forward, which is the library's own frame,
+so world rotations go in as they are. choices.json: takes picked or dropped by eye ("jab4": 2, "flip3": 0).
+"""
+import base64, json, sys
+from pathlib import Path
+import numpy as np
+
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]; FPS = 30
+models, takes = Path(sys.argv[1]), Path(sys.argv[2])
+sk = json.loads((models / 'm/kimodo_meta.json').read_text())['skeleton30']; names = sk['names']; rest = np.array(sk['neutralJoints']); at = names.index
+spec = json.loads((HERE / 'moves.json').read_text()); chosen = json.loads((HERE / 'choices.json').read_text()) if (HERE / 'choices.json').exists() else {}
+MAP = {'root': 'Hips', 'spine03': 'Spine1', 'spine02': 'Spine2', 'spine01': 'Chest', 'neck01': 'Neck1', 'head': 'Head'}
+CHILD = {'root': 'Spine1', 'spine03': 'Spine2', 'spine02': 'Chest', 'spine01': 'Neck1', 'neck01': 'Head'}
+for s, n in (('L', 'Left'), ('R', 'Right')):
+    MAP |= {f'clavicle.{s}': n + 'Shoulder', f'upperarm01.{s}': n + 'Arm', f'lowerarm01.{s}': n + 'ForeArm', f'wrist.{s}': n + 'Hand', f'upperleg01.{s}': n + 'Leg', f'lowerleg01.{s}': n + 'Shin', f'foot.{s}': n + 'Foot', f'toes.{s}': n + 'ToeBase'}
+    CHILD |= {f'clavicle.{s}': n + 'Arm', f'upperarm01.{s}': n + 'ForeArm', f'lowerarm01.{s}': n + 'Hand', f'wrist.{s}': n + 'HandMiddleEnd', f'upperleg01.{s}': n + 'Shin', f'lowerleg01.{s}': n + 'Foot', f'foot.{s}': n + 'ToeBase'}
+BONES = json.loads((ROOT / 'assets/anim/clips.json').read_text())['bones']; HIP = -rest[at('LeftFoot'), 1] + .079   # the hips' height standing, over the soles (an ankle is 7 cm up; the rest measured on the ninja, view.html)
+
+def quats(m):   # rotation matrices -> [x, y, z, w], without sudden sign flips
+    w = np.sqrt(np.maximum(0, 1 + m[..., 0, 0] + m[..., 1, 1] + m[..., 2, 2])) / 2; x = np.sqrt(np.maximum(0, 1 + m[..., 0, 0] - m[..., 1, 1] - m[..., 2, 2])) / 2
+    y = np.sqrt(np.maximum(0, 1 - m[..., 0, 0] + m[..., 1, 1] - m[..., 2, 2])) / 2; z = np.sqrt(np.maximum(0, 1 - m[..., 0, 0] - m[..., 1, 1] + m[..., 2, 2])) / 2
+    c = np.stack([np.stack([4 * x * x, m[..., 0, 1] + m[..., 1, 0], m[..., 0, 2] + m[..., 2, 0], m[..., 2, 1] - m[..., 1, 2]], -1), np.stack([m[..., 0, 1] + m[..., 1, 0], 4 * y * y, m[..., 1, 2] + m[..., 2, 1], m[..., 0, 2] - m[..., 2, 0]], -1),
+                  np.stack([m[..., 0, 2] + m[..., 2, 0], m[..., 1, 2] + m[..., 2, 1], 4 * z * z, m[..., 1, 0] - m[..., 0, 1]], -1), np.stack([m[..., 2, 1] - m[..., 1, 2], m[..., 0, 2] - m[..., 2, 0], m[..., 1, 0] - m[..., 0, 1], 4 * w * w], -1)], -2)
+    k = np.argmax(np.stack([x, y, z, w], -1), -1); q = np.take_along_axis(c, k[..., None, None], -2)[..., 0, :]; q /= np.linalg.norm(q, axis=-1, keepdims=True)
+    q[0] *= np.where(q[0, ..., 3:] < 0, -1, 1)
+    for f in range(1, len(q)): q[f] *= np.where((q[f] * q[f - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+    return q
+yaw = lambda a: np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+speed = lambda p: np.r_[0, np.linalg.norm(np.diff(p, axis=0), axis=-1)] * FPS
+
+def study(group, z):   # -> dict(a, b, hit, turn, score)
+    p, n = z['pos'], len(z['pos']); hips = p[:, 0]; kind = spec['groups'][group].get('strike'); head = p[:, at('Head')]; run = speed(hips[:, [0, 2]]); r = dict(hit=None, turn=0)
+    if kind in ('hand', 'any'):
+        limbs = ['LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm'] + (['LeftFoot', 'RightFoot', 'LeftShin', 'RightShin', 'Head'] if kind == 'any' else []); best = (-1,)
+        for l in limbs:
+            q = p[:, at(l)] - hips; v = speed(p[:, at(l)] - hips * [1, 0, 1]); reach = np.linalg.norm(q[:, [0, 2]], axis=1); k = {'LeftFoot': 1.15, 'RightFoot': 1.15}.get(l, .75 if 'ForeArm' in l or 'Shin' in l or l == 'Head' else 1)
+            for f in range(4, n - 5): 
+                if reach[f] >= reach[max(0, f - 2):f + 3].max(): best = max(best, (reach[f] * (3 + v[max(0, f - 6):f + 1].max()) * k, f, l))
+        score, h, l = best; d = p[h, at(l)] - hips[h]; r |= dict(a=max(0, h - 11), b=min(n, h + 15), hit=h, turn=-np.arctan2(d[0], d[2]), score=score)
+        if hips[r['b'] - 1, 1] < .55: r['score'] *= .4   # a strike that ends on the floor is no use
+    elif kind == 'run':
+        drive = np.array([run[f] + 2.2 * max(0, (head[f] - hips[f])[2]) + .6 * max(0, (p[f, [at('LeftHand'), at('RightHand')]] - hips[f])[:, 2].mean()) for f in range(n)]); h = int(np.argmax(drive[8:n - 6])) + 8
+        d = hips[min(n - 1, h + 2)] - hips[max(0, h - 4)]; r |= dict(a=max(0, h - 11), b=min(n, h + 20), hit=h, turn=-np.arctan2(d[0], d[2]), score=drive[h])
+    elif group in ('hurtLight', 'hurtHeavy', 'startled'):
+        v = speed(head) + .6 * speed(p[:, at('Chest')]); h = int(np.argmax(v[2:int(n * .75)])) + 2; s = h
+        while s > 0 and v[s] > v[h] * .3: s -= 1
+        r |= dict(a=max(0, s), b=min(n, s + {'hurtLight': 20, 'hurtHeavy': 34, 'startled': 40}[group]), score=v[h])
+    elif group == 'dodge':
+        s = int(np.argmax(hips[:, 1] < hips[0, 1] - .08)) or 3; r |= dict(a=max(0, s - 3), b=min(n, s + 25), score=run.mean() + (hips[0, 1] - hips[:, 1].min()))
+    elif group == 'stop':
+        top = run[2:].max(); s = 2 + int(np.argmax(run[2:])); e = next((f for f in range(s, n) if run[f] < top * .75), s); r |= dict(a=max(0, e - 2), b=min(n, e + 22), score=top - run[-6:].mean() * 2)
+    elif group == 'land':
+        h = int(np.argmin(hips[:, 1])); r |= dict(a=max(0, h - 5), b=min(n, h + 20), score=1)
+    elif group == 'flip':
+        h = int(np.argmax(hips[:, 1])); turn = 1 - z['rot'][:, 0, 1, 1].min(); r |= dict(a=max(0, h - 11), b=min(n, h + 13), score=turn + hips[h, 1] * .3)
+    else: r |= dict(a=0, b=n, score=float(speed(p[:, at('RightHand')]).max()))
+    return r
+
+clips, report = {}, []
+for group, g in spec['groups'].items():
+    for i, line in enumerate(g['lines']):
+        name = f'{group}{i + 1}'; tries = []
+        for seed in range(1, g.get('takes', 2) + 1):
+            f = takes / f'{name}.{seed}.npz'
+            if f.exists(): z = np.load(f); tries.append((seed, z, study(group, z)))
+        want = chosen.get(name)
+        if not tries or want == 0: report.append((name, 'dropped' if tries else 'missing')); continue
+        seed, z, r = next((t for t in tries if t[0] == want), None) or max(tries, key=lambda t: t[2]['score'])
+        a, b = r['a'], r['b']; pick = z['rot'][a:b][:, [at(MAP[o]) for o in BONES]].astype(float); hip = z['pos'][a:b, 0, 1] - HIP
+        if r['hit'] is None: d = pick[0, 0] @ [0, 0, 1]; r['turn'] = -np.arctan2(d[0], d[2])   # begins facing ahead
+        q = quats(yaw(r['turn']) @ pick)
+        if group == 'flip': hip *= 0   # the jump itself carries him
+        q[1:-1] = (q[:-2] + q[1:-1] * 2 + q[2:]) / 4 if group in ('restless', 'bored') else q[1:-1]; q /= np.linalg.norm(q, axis=-1, keepdims=True)
+        enc = lambda v: base64.b64encode(np.round(v).astype('<i2').tobytes()).decode()
+        clips['n' + name[0].upper() + name[1:]] = dict(src='soma', loop=False, fps=FPS, n=b - a, duration=round((b - a - 1) / FPS, 3), phase0=0, q=enc(q * 32767), hip=enc(np.clip(hip / HIP, -3, 3) * 10000), group=group, **({'hit': round((r['hit'] - a) / FPS, 3)} if r['hit'] is not None else {}), take=f'{name}.{seed}')
+        report.append((name, f"take {seed} frames {a}-{b}" + (f" lands {(r['hit'] - a) / FPS:.2f}s" if r['hit'] is not None else '') + f" score {r['score']:.1f}"))
+dirs = {}
+for o, c in CHILD.items(): v = rest[at(c)] - rest[at(MAP[o])]; dirs[o] = [round(float(x), 4) for x in v / np.linalg.norm(v)]
+out = ROOT / 'assets/anim/cowninja.json'
+out.write_text(json.dumps(dict(version=1, bones=BONES, credits='Made with NVIDIA Kimodo (SOMA-RP v1.2) from sentences: tools/animation/kimodo', sources=dict(soma=dict(dirs=dirs)), clips=clips), separators=(',', ':')))
+if '--report' in sys.argv: print('\n'.join(f'{a:14}{b}' for a, b in report))
+print(len(clips), 'clips,', round(out.stat().st_size / 1e6, 2), 'MB')

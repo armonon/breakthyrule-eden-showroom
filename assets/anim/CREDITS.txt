@@ -55,3 +55,7 @@ Runtime clips.json SHA-256: acf7d46e325e5ad37773e95089275ce0b685fbde2950c60a9044
 
 The original portable source/build kit is retained separately (not a runtime download):
 animation-build-kit.tar.gz SHA-256 f3160519e8c4085e22b4a0670f82783c1430d0759db5edbab22b421ee1c04899.
+
+cowninja.json: COWNinja's fighting, tackling, hit, dodge and idle moves, generated for this game from written sentences
+with NVIDIA Kimodo-SOMA-RP v1.2 (NVIDIA Open Model License: commercial use allowed, no claim on the output).
+How: tools/animation/kimodo/README.md

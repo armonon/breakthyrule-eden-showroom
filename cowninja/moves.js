@@ -7,8 +7,10 @@
 // the fist arrives when the rules say the blow does.
 const FALLBACK = {
   jab: [['jab', .14]], cross: [['cross', .2]], heavy: [['hook', .3]], tackle: [['cnRoll', .12]], shoulder: [['cnRoll', .12]],
-  hurtLight: [['hitChest', 0], ['hitPunched', 0]], hurtHeavy: [['hitHead', 0], ['hitKicked', 0]], dodge: [['cnRoll', 0]], stop: [], taunt: [],
-};
+  hurtLight: [['hitChest', 0], ['hitPunched', 0]], hurtHeavy: [['hitHead', 0], ['hitKicked', 0]], dodge: [['cnRoll', 0]],
+};   // the rest (stop, land, flip, cheer, restless, bored, startled, call, throw, pull) have no stand-in: `play` says null
+// Kinds that own the legs too: kicks, dives, staggers. For the others the planted feet stay the game's own.
+const LEGS = new Set(['heavy', 'tackle', 'shoulder', 'hurtHeavy', 'dodge', 'stop', 'land', 'flip', 'cheer', 'restless', 'startled', 'pull']);
 const FILE = '/assets/anim/cowninja.json?v=1';
 
 export function createMoves() {
@@ -39,8 +41,13 @@ export function createMoves() {
   function play(motion, group, { at = 0, speed = 1.35, fade = .06, mask = 'full', max = 2.4, ...options } = {}) {
     const m = pick(group); if (!m || !motion?.play) return null;
     let start = 0, rate = speed; if (m.hit && at) { rate = Math.min(max, Math.max(speed, m.hit / at * .7)); start = Math.max(0, m.hit - at * rate); }
-    motion.play(m.id, { fade, speed: rate, start: Math.min(start, Math.max(0, length(m.id) - .1)), mask, arms: true, ...options });
-    return m.id;
+    if (motion.cnMove && motion.cnMove !== m.id) motion.stop?.(motion.cnMove, Math.max(.08, fade));   // one of these at a time
+    const layer = motion.play(m.id, { fade, speed: rate, start: Math.min(start, Math.max(0, length(m.id) - .1)), mask, arms: true, ...options });
+    if (layer && ready && LEGS.has(group)) layer.legs = true;
+    motion.cnMove = m.id; motion.cnSoft = false; return m.id;
   }
-  return { load, pick, play, groups, get ready() { return ready; }, count: () => Object.values(groups).reduce((n, l) => n + l.filter(m => has(m.id)).length, 0) };
+  // The same for something nobody waits for (a stretch, a yawn, a skid): `settle` lets go of it the moment he moves on.
+  function idle(motion, group, options = {}) { if (!ready) return null; const id = play(motion, group, { speed: 1, fade: .25, ...options }); if (id) motion.cnSoft = true; return id; }
+  function settle(motion, fade = .16) { if (motion?.cnSoft) { motion.stop?.(motion.cnMove, fade); motion.cnSoft = false; motion.cnMove = null; } }
+  return { load, pick, play, idle, settle, groups, get ready() { return ready; }, count: () => Object.values(groups).reduce((n, l) => n + l.filter(m => has(m.id)).length, 0) };
 }

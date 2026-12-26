@@ -12,7 +12,7 @@ const CLIMBS = new Set(['pipe', 'rope', 'climb', 'hang', 'scramble']);
 const BIT = { w: 1, s: 2, a: 4, d: 8, shift: 16, space: 32, crouch: 64 };
 const ease = (a, b, n) => { const t = Math.max(0, Math.min(1, (n - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function createFoot({ scene, world, onEffect }) {
+export function createFoot({ scene, world, moves = null, onEffect }) {
   const G = window;
   const ready = !!(G.createExpeditionController && G.createParkour && G.createPlayerMovement && G.playerBodyProfile);
   // This yard has no pyramid: movement is only held inside the map's edge.
@@ -154,17 +154,32 @@ export function createFoot({ scene, world, onEffect }) {
   // One 60 Hz tick. keys: Set of 'w','a','s','d','shift','space','crouch'; yaw/pitch: where the camera looks.
   // A flip: C in the air. The authored flip clips over the jump (start, tuck loop, landing), and a little more carry.
   let flip = null;
+  // Little things between the big ones, all from the move library: a skid when he pulls up out of a run, a landing by
+  // height, and something to do with himself when he has stood still for a while. Any step lets go of them.
+  let ran = 0, fell = 0, stood = 0, wasAir = false, restAt = 6;
+  function smallMoves(held) {
+    const motion = ninja?.person.motion; if (!motion || !moves?.ready) return;
+    const quiet = !state.airborne && !state.climbing && !state.busy && !guardWeight && !dashing && tick >= faceUntil, v = Math.hypot(controller.velocity.x, controller.velocity.z);
+    if (held || state.airborne || state.climbing || guardWeight) { moves.settle(motion, .12); stood = 0; restAt = 6; }
+    if (state.airborne) fell = Math.max(fell, -(state.velocity.y || 0));
+    else { if (wasAir && fell > 6.5 && quiet && !held && !state.hidden) moves.idle(motion, 'land', { speed: 1.35, fade: .06 }); fell = 0; }
+    wasAir = state.airborne;
+    if (quiet && !held && ran > 5.5 && !state.crouched) { moves.idle(motion, 'stop', { speed: 1.25, fade: .08 }); ran = 0; }
+    ran = held && !state.airborne ? Math.max(v, ran * .97) : ran * .8;
+    if (quiet && !held && v < .2 && !state.crouched && !state.hidden) { stood += 1 / 60; if (stood > restAt) { moves.idle(motion, 'restless', { fade: .35 }); restAt = stood + 9 + (tick % 7); } } else if (!held) stood = 0;
+  }
   function flipJump() {
     const motion = ninja?.person.motion;
     if (!controller || !state.active || !state.airborne || state.climbing || state.busy || flip || !motion || !hasClip('flipStart')) return false;
-    flip = { t: 0, loop: false }; motion.play('flipStart', { fade: .05, speed: 1.35, mask: 'full', arms: true });
+    const own = moves?.ready && moves.play(motion, 'flip', { speed: 1.2, fade: .06 });
+    flip = { t: 0, loop: !!own, own }; if (!own) motion.play('flipStart', { fade: .05, speed: 1.35, mask: 'full', arms: true });
     controller.velocity.x *= 1.12; controller.velocity.z *= 1.12; state.flipping = true;
     return true;
   }
   function stepFlip() {
     if (!flip) return; flip.t += 1 / 60; const motion = ninja?.person.motion;
     if (!state.airborne || state.climbing || flip.t > 2.5) {
-      motion?.stop?.('flipStart', .1); motion?.stop?.('flipLoop', .12);
+      motion?.stop?.('flipStart', .1); motion?.stop?.('flipLoop', .12); if (flip.own) motion?.stop?.(flip.own, .14);
       if (!state.climbing && !state.airborne && hasClip('flipLand')) once('flipLand', { fade: .06, speed: 1.5 });
       flip = null; state.flipping = false; return;
     }
@@ -233,7 +248,7 @@ export function createFoot({ scene, world, onEffect }) {
     { const on = !hasClip('pkLadder') && state.movement === 'pipe' && hasClip('cnLadder') && (keys.has('w') || keys.has('s'));
       if (on && !pipeClip) { pipeClip = true; ninja?.person.motion.play?.('cnLadder', { loop: true, fade: .12, speed: 1.6, mask: 'full' }); }
       else if (!on && pipeClip) { pipeClip = false; ninja?.person.motion.stop?.('cnLadder', .15); } }
-    pose(1 / 60);
+    smallMoves(held & (BIT.w | BIT.a | BIT.s | BIT.d)); pose(1 / 60);
   }
   // The body follows the way he is moving (not the camera), and takes its traversal poses from the movement state.
   function pose(dt) {
