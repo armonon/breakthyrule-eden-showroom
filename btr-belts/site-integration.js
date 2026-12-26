@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),baseURL=new URL('/btr-belts/',location.href);
  window.renderBeltProduct=function(belt){
-  const index=BTR_BELTS.indexOf(belt);document.title='BREAKTHYRULE — '+belt.name;
+  const index=BTR_BELTS.indexOf(belt);document.title=belt.name+' | Break Thy Rule';
   document.body.classList.add('belt-product');$('numeral').textContent=window.siteRoman(index+1);$('chapter').textContent='Metalwork / Belt '+String(index+1).padStart(2,'0');
   $('name').textContent=belt.name;$('price').textContent=new Intl.NumberFormat('en-US',{style:'currency',currency:belt.currency,maximumFractionDigits:0}).format(belt.price)+' USD';
   $('description').textContent='';

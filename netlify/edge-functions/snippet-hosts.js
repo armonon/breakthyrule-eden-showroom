@@ -25,8 +25,18 @@ export function brand(html) {
   return out;
 }
 
-export function rewrite(html, origin) {
-  html = brand(html);
+// The Knowledge Tree's pages are wiped and written again by its own builder, so what search engines need is added here:
+// one address for each page, and the second, frank reading (18+) kept out of the results.
+export function indexing(html, pathname) {
+  if (!pathname.startsWith('/knowledge/')) return html;
+  if (/^\/knowledge\/(?:adult\/|search(?:\.html)?$)/.test(pathname)) return /<meta name="robots"/i.test(html) ? html : html.replace(/<\/head>/i, () => '<meta name="robots" content="noindex"></head>');
+  if (/rel=["']?canonical/i.test(html)) return html;
+  const page = pathname.replace(/index\.html$/, ''), address = page.endsWith('/') || page.endsWith('.html') ? page : page + '.html';
+  return /^[\w\-/.]+$/.test(address) ? html.replace(/<\/head>/i, () => '<link rel="canonical" href="https://breakthyrule.com' + address + '"></head>') : html;
+}
+
+export function rewrite(html, origin, pathname = '/') {
+  html = indexing(brand(html), pathname);
   if (!html.includes('--breakthyrule-eden-showroom.netlify.app')) return html;
   return html
     .replace(OLD_GALLERY, '')
@@ -50,7 +60,7 @@ export default async (request, context) => {
   // 404 too: the not-found page carries the same snippets.
   if ((response.status !== 200 && response.status !== 404) || !(response.headers.get('content-type') || '').includes('text/html')) return response;
   const html = await response.text();
-  const out = rewrite(html, new URL(request.url).origin);
+  const out = rewrite(html, new URL(request.url).origin, response.status === 200 ? new URL(request.url).pathname : '/');
   const headers = new Headers(response.headers);
   headers.delete('content-length'); headers.delete('etag');
   return new Response(out, { status: response.status, headers });

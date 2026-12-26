@@ -26,6 +26,9 @@ for attempt in 1 2 3 4;do
  git add -A site/data/reading
  # Check collections, chapters, museum catalogs and media against the complete release baseline.
  node tools/release/check-release.mjs --require-tracked
+ # The guide pages (/clothing, /library, /make, /games) are written in the Netlify build: make sure they can be.
+ node tools/seo/build.mjs --check
+ node --test tools/seo/*.test.mjs >/dev/null
  # Syntax-check every top-level script the game pages load.
  node tools/release/check-game-scripts.mjs
  bad=0

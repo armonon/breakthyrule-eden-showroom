@@ -88,7 +88,7 @@ html body :is(#product-config,#step-art,.ge-drawer) :is(button,input,select,summ
  html body.lab-graphics-editing #step-art .ge-controls { grid-template-columns:1fr; }
 }
 
-html body.lab-graphics-editing #stage-frame > .ge-viewer-button {position:absolute;top:12px;right:12px;z-index:5;}
+html body #build #stage-frame > .ge-viewer-button {position:absolute;top:12px;left:12px;right:auto;z-index:9;}
 html body.lab-graphics-editing #step-art #lab-graphic-editor {background:#142010;padding:12px;border:1px solid #64764c;}
 
 .graphics-editing #photos{display:none}
@@ -148,3 +148,6 @@ html body .ge-is-editing[data-graphics-mode=place] :is(.core-stage,.stage,#stage
 html body .garment-graphics-editor .ge-area[hidden] { display:none!important; }
 html body .garment-graphics-editor .ge-area { margin:6px 0 2px; }
 html body .garment-graphics-editor .ge-area button { flex:1; }
+/* Start over: shown once there is a design of your own on the garment. */
+html body #build #stage-frame > #design-over.ge-viewer-button {top:auto!important;right:auto!important;bottom:30px!important;left:8px!important;}
+html body #build #stage-frame > #design-over[hidden] {display:none!important;}
