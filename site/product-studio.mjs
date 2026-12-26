@@ -24,7 +24,7 @@ if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 const origin=info.querySelector(':scope > .studio-origin'),seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):origin||h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});if(origin&&origin!==seal)origin.replaceWith(seal);else if(!seal.isConnected)info.prepend(seal);
 mountGarmentWall($('product-gallery'));
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
-if(design||product)mountOptions();
+try{if(design||product)mountOptions();}finally{info.dataset.set='1';}// the photographs' row shows once the options stand over it (product-studio.css), so it is never seen to move
 function mountOptions(){
  let edit=params.get('edit'),saved=edit&&cart.get(edit)?.config;if(!saved)edit=null;
  // Every design remade in 3D comes as a tee, a hoodie and a crewneck (its own garment first when it is none of those): the boxes over the options.
@@ -60,7 +60,7 @@ function mountOptions(){
  // The design's name on each garment: "Spiritual Warfare Tank" is also a Spiritual Warfare Tee, Hoodie and Crewneck.
  function versionName(item,kind){const own=PRODUCT_DESIGNS[item.slug];return kind==='longsleeve'||(own&&own.garment===kind&&!own.archiveShape)?item.name:item.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i,'')+' '+KINDS[kind];}
  async function mountVersions(){
-  const {recreations,familyOf}=await import('/site/recreations.mjs?v=5'),list=await recreations().catch(()=>null);if(!list)return;
+  const {recreations,familyOf}=await import('/site/recreations.mjs?v=6'),list=await recreations().catch(()=>null);if(!list)return;
   const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+(kind==='longsleeve'||familyOf(p)===kind?'':'--'+kind)+'.webp?v=1':null;};
   const others=window.siteGarments().filter(x=>x.remade&&x.slug!==id&&Object.hasOwn(PRODUCT_DESIGNS,x.slug)&&PRODUCT_DESIGNS[x.slug].available!==false&&list.some(i=>i.id===x.remade));
   const picture=()=>h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136});
@@ -166,7 +166,7 @@ function mountOptions(){
   }
   const viewer=media.viewer;if(!viewer)return;media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';const caption=$('viewer').querySelector('.core-caption');if(caption)caption.textContent=keep?'Complete logo embroidery · left chest':chosen.artwork==='pick'?'Custom graphics · drag to place':'Studio chooses the print';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-5');
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-6');
   // The piece as remade from its photographs, when the page shows it (site/product.js); your own graphics go on the same garment with nothing on it.
   const remade=media.remade?.();if(remade&&currentURL===design.model)currentURL='remade:'+garment;
   const url=remade?(keep?'remade:':'plain:')+chosen.garment:keep?design.model:graphicBaseURL(design.model);

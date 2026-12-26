@@ -13,3 +13,7 @@
 .size-chart-scroll th,.size-chart-scroll td{padding:12px 14px;text-align:left;border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
 .size-chart-scroll th{font-weight:700}
 .size-chart-scroll thead{background:color-mix(in srgb,currentColor 7%,transparent)}
+
+/* Lines of even length: with ordinary wrapping a word changed lines when the web font arrived at 8 of 13 phone widths
+   tried, with this at 2. */
+.size-guide-main>.lede,.size-guide-main>p:not(.kicker){text-wrap:balance}

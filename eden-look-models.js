@@ -241,7 +241,8 @@
     IncidentLight lookL;lookL.direction=lv/ld;lookL.color=lookLampColor*lp.w*getDistanceAttenuation(ld,lookLampRange[li].x,lookLampRange[li].y);lookL.visible=true;
     RE_Direct(lookL,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
   #endif`;
-  function one(T,m){if(!m||done.has(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return;done.add(m);
+  // A view of a material (static-freeze.js splitKinds, Object.create) already carries its base's lamp: twice does not compile.
+  function one(T,m){if(!m||done.has(m)||m.btrLookLamp||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return;done.add(m);m.btrLookLamp=true;
    const before=m.onBeforeCompile,key=m.customProgramCacheKey,base=key!==T.Material.prototype.customProgramCacheKey?()=>key.call(m):()=>before.toString();
    m.onBeforeCompile=function(shader,r){before.call(this,shader,r);Object.assign(shader.uniforms,uniforms(T));
     if(shader.fragmentShader.includes('#include <lights_fragment_maps>'))shader.fragmentShader=HEAD+shader.fragmentShader.replace('#include <lights_fragment_maps>',BODY);};

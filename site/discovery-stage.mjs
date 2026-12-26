@@ -127,7 +127,7 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
       else {
         // 'remade:<piece>[:<kind>]': a garment remade in 3D, or the same design on a tee, hoodie or crewneck (site/recreations.mjs).
         const made = key.startsWith('remade:') ? key.split(':') : null;
-        const source = made ? await (await import('./recreations.mjs?v=5')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
+        const source = made ? await (await import('./recreations.mjs?v=6')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
         const rawSize = new T.Box3().setFromObject(source).getSize(new T.Vector3());
         // Gloves are authored flat on the X/Z plane. Stand them up so their painted faces are readable.
         if (/glove/i.test(descriptor.sourceItem?.family || descriptor.sourceItem?.slug || descriptor.id || '') && rawSize.y < Math.max(rawSize.x, rawSize.z) * .2) source.rotation.x += Math.PI / 2;

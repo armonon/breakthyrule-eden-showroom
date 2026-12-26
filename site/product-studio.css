@@ -234,3 +234,7 @@ html body.silkroad-product .sv-arrow[hidden] { display:none; }
 html body.silkroad-product .sv-next { right:-6px; }
 html body.silkroad-product .sv-prev { left:-6px; }
 @media (max-width:560px){ html body.silkroad-product .sv-box { flex-basis:calc((100% - 50px)/3.3); } }
+/* The options are put in above the photographs' row after the page has drawn: the row waits unseen until then (at most
+   five seconds, should the script never come). */
+.product-info:not([data-set]) > #thumbs{visibility:hidden;animation:thumbs-late 0s 5s forwards}
+@keyframes thumbs-late{to{visibility:visible}}

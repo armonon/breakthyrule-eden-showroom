@@ -120,6 +120,8 @@ export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hoo
 const FAMILY = { tee: 'tee', 'tee-boxy': 'tee', hood: 'hoodie', 'hood-up': 'hoodie', crew: 'crewneck' }, BODY = { tee: 'tee', hoodie: 'hood', crewneck: 'crew' };
 export const familyOf = piece => FAMILY[piece.body] || null;
 export const version = (piece, kind) => !BODY[kind] || FAMILY[piece.body] === kind ? piece : { ...piece, body: BODY[kind], tall: null, versionOf: piece.id };
+// One of our bodies as an undyed blank, for the Garment Lab.
+export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };
 
 // One wearer per viewer. show(piece) resolves true once the garment stands there, false when a newer one took over.
 export function createWearer(viewer) {
@@ -137,6 +139,8 @@ export function createWearer(viewer) {
     dye(mesh, piece, body, parts); worn = { mesh, piece, body, own: { front: parts.front, back: parts.back }, dark: {} };
     for (const t of prints) t.dispose(); prints = mine; viewer.stand(); viewer.redraw(); return true;
   }
+  // Fetch a piece's body and cloth ahead of time, so show() is quick.
+  async function preload(piece) { const body = (await bodies())[piece.body]; await Promise.all([viewer.preload(body.url + '?v=' + V), pictures(plain(piece), body, keep)]); }
   function tint(choice, custom) { if (!worn) return; const w = worn, { piece, mesh } = w, m = mesh.material, u = m.userData.u, hex = clothFor(piece, choice, custom), was = new window.THREE.Color(piece.cloth);
     w.hex = hex; colour(m, hex);
     const lay = (side, print, art) => { u[side === 'front' ? 'uFront' : 'uBack'].value = art; u[side === 'front' ? 'uFrontBox' : 'uBackBox'].value.copy(boxOf(print.box, w.body)); if (side === 'front') u.uSheer.value.set(was.r, was.g, was.b, print.sheer && hex !== piece.cloth ? 1 : 0); };
@@ -150,5 +154,5 @@ export function createWearer(viewer) {
   function zoom(w, h, foot = 0) { if (!size) return 1.25; const tall = Math.max(2.358, 1.833 * h / w); return Math.min(tall * (1 - foot / h) * .84 / (size.y * 1.05), tall * w / h * .90 / (size.x * 1.03)); }
   // As large as its still on the wall of shirts (tools/site/build-remade-stills.cjs): 97% of the stage, whichever way it meets first.
   function fill(w, h) { if (!size) return 1.25; const tall = Math.max(2.358, 1.833 * h / w); return Math.min(tall * .955 / size.y, tall * w / h * .952 / size.x); }
-  return { show, tint, zoom, fill, stop() { token++; } };
+  return { show, preload, tint, zoom, fill, stop() { token++; } };
 }
