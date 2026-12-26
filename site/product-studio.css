@@ -242,3 +242,21 @@ html body.silkroad-product .sv-prev { left:-6px; }
    turns the piece (the wheel scrolls too; a pinch zooms). While a print is being placed the finger belongs to it. */
 html body.silkroad-product #viewer,html body.silkroad-product #viewer .stage-3d{touch-action:pan-y}
 html body.silkroad-product #viewer.ge-is-editing[data-graphics-mode=place]{touch-action:none}
+
+/* FW27: which garment (links in the boxes above) and which graphic on the front */
+html body.silkroad-product a.sv-box[aria-current] .sv-face { border-color:#b9c878;background:#27391e;color:#f0efd9;box-shadow:inset 0 -3px 0 #b9c878; }
+html body.silkroad-product .fw-front[hidden] { display:none; }
+html body.silkroad-product .fw-name { color:#f0efd9;text-transform:none; }
+html body.silkroad-product .fw-graphics { display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;padding:3px; }
+html body.silkroad-product .fw-graphics:not(.is-open) { grid-template-rows:auto auto;grid-auto-rows:0;row-gap:0;overflow:hidden;clip-path:inset(0 0 5px);margin-bottom:-5px; }
+html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic { margin-bottom:6px;overflow:hidden; }
+html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic:has(input:checked) { order:-1; }
+html body.silkroad-product .fw-all { min-height:44px;width:100%;margin-top:6px;border:1px solid #566344;background:transparent;color:#d7ddc7;font:600 13px/1 'DM Sans',sans-serif;cursor:pointer; }
+html body.silkroad-product .fw-all:hover { border-color:#d9e27a; }
+html body.silkroad-product .fw-graphic { position:relative;display:block;aspect-ratio:1;cursor:pointer;background:#cfc9b8;border:1px solid #566344; }
+html body.silkroad-product .fw-graphic input { position:absolute;width:1px;height:1px;opacity:0; }
+html body.silkroad-product .fw-graphic img { position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain; }
+html body.silkroad-product .fw-graphic:hover { border-color:#d9e27a; }
+html body.silkroad-product .fw-graphic:has(input:checked) { outline:3px solid #d9e27a;outline-offset:-1px;z-index:1; }
+html body.silkroad-product .fw-graphic:has(input:focus-visible) { outline:3px solid #fff;outline-offset:1px;z-index:2; }
+html body.silkroad-product .product-info .fw-front { margin-top:16px; }

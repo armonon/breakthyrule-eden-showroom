@@ -1,6 +1,7 @@
+import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=remade-1';
-import { createDiscoveryStage } from './discovery-stage.mjs?v=remade-2';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=fw27-1';
+import { createDiscoveryStage } from './discovery-stage.mjs?v=fw27-2';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
 import { newSeed, isSeed } from '/labkit/random.mjs';
@@ -59,9 +60,9 @@ function generated({ sequence = 1, random = Math.random, garment = ['tee', 'tee'
 }
 function prepareDescriptor(descriptor) {
   if (descriptor.origin === 'generated') return descriptor;
-  if (descriptor.renderKind === 'core' && window.BTRCoreCycle?.palette?.length) {
-    const palette = window.BTRCoreCycle.palette, graphicIndex = Math.floor(Math.random() * palette.length);
-    return { ...descriptor, colorway: { ...descriptor.colorway, graphicIndex, name: descriptor.colorway.name + ' fabric / ' + palette[graphicIndex].name.toLowerCase() + ' artwork' } };
+  if (descriptor.renderKind === 'core') {
+    const graphic = FW27_GRAPHICS[Math.floor(Math.random() * FW27_GRAPHICS.length)];
+    return { ...descriptor, model: `fw27:${descriptor.garment}:${graphic}`, href: '/product?item=' + descriptor.sourceId + '&art=' + graphic };
   }
   // A design remade in 3D also comes as a tee, a hoodie and a crewneck (the boxes on its product page): half the time one of those is shown.
   if (descriptor.remade && Math.random() < .5) {

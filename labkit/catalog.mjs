@@ -33,12 +33,12 @@ export const GARMENT_TYPES = {
 // A Random base is the starting price. Blank adds $20; Cut & Sew has an
 // absolute garment price, represented as a surcharge above the same base.
 export const RANDOM_OFFERINGS = {
-  tee: { name: 'T-shirt', priceCents: 3000 },
-  hoodie: { name: 'Hoodie', priceCents: 5000 },
-  crewneck: { name: 'Crewneck', priceCents: 4000 },
-  sweatpants: { name: 'Sweatpants', priceCents: 5000 },
-  longsleeve: { name: 'Long sleeve', priceCents: 3500 },
-  shorts: { name: 'Shorts', priceCents: 5000 }
+  tee: { name: 'T-shirt', priceCents: 3500 },
+  hoodie: { name: 'Hoodie', priceCents: 5500 },
+  crewneck: { name: 'Crewneck', priceCents: 4500 },
+  sweatpants: { name: 'Sweatpants', priceCents: 5500 },
+  longsleeve: { name: 'Long sleeve', priceCents: 4000 },
+  shorts: { name: 'Shorts', priceCents: 5500 }
 };
 export const BLANK_ADD_CENTS = 2000;
 
@@ -48,12 +48,12 @@ export const OFFERINGS = {
   canvas: Object.fromEntries(Object.entries(RANDOM_OFFERINGS).map(([id, offering]) =>
     [id, { ...offering, priceCents: offering.priceCents + BLANK_ADD_CENTS }])),
   'cut-sew': {
-    tee: { name: 'T-shirt', priceCents: 8500 },
-    hoodie: { name: 'Heavyweight hoodie', priceCents: 18000 },
-    sweatpants: { name: 'Sweatpants', priceCents: 18000 },
-    crewneck: { name: 'Crewneck', priceCents: 15000 },
-    longsleeve: { name: 'Lightweight long sleeve / thermal', priceCents: 12000 },
-    shorts: { name: 'Shorts', priceCents: 15000 }
+    tee: { name: 'T-shirt', priceCents: 9000 },
+    hoodie: { name: 'Heavyweight hoodie', priceCents: 18500 },
+    sweatpants: { name: 'Sweatpants', priceCents: 18500 },
+    crewneck: { name: 'Crewneck', priceCents: 15500 },
+    longsleeve: { name: 'Lightweight long sleeve / thermal', priceCents: 12500 },
+    shorts: { name: 'Shorts', priceCents: 15500 }
   }
 };
 
@@ -144,15 +144,15 @@ export const MYSTERY_FITS = [
 export const MYSTERY_PREFERENCES_MAX = 280;
 export const MYSTERY_PACKAGES = {
   'one-tee': {
-    id: 'one-tee', name: 'One Tee', priceCents: 3000, units: 1, countLabel: '1 tee',
+    id: 'one-tee', name: 'One Tee', priceCents: 3500, units: 1, countLabel: '1 tee',
     blurb: '1 tee, chosen by us.'
   },
   outerwear: {
-    id: 'outerwear', name: 'Outerwear', priceCents: 4000, units: 1, countLabel: '1 piece',
+    id: 'outerwear', name: 'Outerwear', priceCents: 4500, units: 1, countLabel: '1 piece',
     blurb: '1 outerwear piece, chosen by us.'
   },
   'light-pack': {
-    id: 'light-pack', name: 'Light Pack', priceCents: 8000, units: 3, countLabel: '3 pieces',
+    id: 'light-pack', name: 'Light Pack', priceCents: 8500, units: 3, countLabel: '3 pieces',
     blurb: '3 pieces, chosen by us.'
   },
   'heavy-pack': {
@@ -175,8 +175,8 @@ export const RELIC_BOX = {
   preferencesMax: 280
 };
 export const TRINITY = {
-  id: 'trinity', name: 'The Trinity', priceCents: 6000, units: 3,
-  blurb: 'Three tees for $60.',
+  id: 'trinity', name: 'The Trinity', priceCents: 6500, units: 3,
+  blurb: 'Three tees for $65.',
   variants: [
     { id: 'curated', name: 'Curated', note: 'Three designs picked by the house.' },
     { id: 'surprise', name: 'Surprise', note: 'Three random designs.' }

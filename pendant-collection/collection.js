@@ -9,7 +9,7 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const price = item => new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency, maximumFractionDigits: 0}).format(item.price) + ' USD';
-const url = (item, view, suffix) => `${item.media}${item.slug}-${view}-${suffix}`;
+const url = (item, view, suffix) => `${item.media}${item.slug}-${view === 'full' ? 'big' : view}-${suffix}`;
 const spin = (item, view, autoplay = true) => {
   const node = document.createElement('transparent-spin');
   node.setAttribute('src', url(item, view, 'packed.mp4'));

@@ -54,7 +54,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 82336,
     "qualityRevision": 3,
-    "price": "$60"
+    "price": "$65"
   },
   {
     "slug": "headband-white",
@@ -83,7 +83,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 82336,
     "qualityRevision": 3,
-    "price": "$60"
+    "price": "$65"
   },
   {
     "slug": "gloves-white",
@@ -109,7 +109,7 @@ window.BTR_ACCESSORIES = [
     "description": "White cotton gloves with the original red and blue Apple Gloves artwork.",
     "triangles": 235786,
     "qualityRevision": 3,
-    "price": "$35"
+    "price": "$40"
   },
   {
     "slug": "skully-black",
@@ -138,7 +138,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 215024,
     "qualityRevision": 3,
-    "price": "$50"
+    "price": "$55"
   },
   {
     "slug": "skully-white",
@@ -167,7 +167,7 @@ window.BTR_ACCESSORIES = [
     "stitchSegments": 1918,
     "triangles": 215024,
     "qualityRevision": 3,
-    "price": "$50"
+    "price": "$55"
   },
   {
     "slug": "trucker-cherry",
@@ -197,7 +197,7 @@ window.BTR_ACCESSORIES = [
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$50"
   },
   {
     "slug": "trucker-pink",
@@ -227,7 +227,7 @@ window.BTR_ACCESSORIES = [
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$50"
   },
   {
     "slug": "trucker-lime",
@@ -257,7 +257,7 @@ window.BTR_ACCESSORIES = [
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$50"
   },
   {
     "slug": "trucker-sunset",
@@ -287,7 +287,7 @@ window.BTR_ACCESSORIES = [
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$50"
   },
   {
     "slug": "trucker-lilac",
@@ -317,7 +317,7 @@ window.BTR_ACCESSORIES = [
     "qualityRevision": 4,
     "hatStyle": "trucker",
     "meshFinish": "Open alpha-tested mesh",
-    "price": "$45"
+    "price": "$50"
   },
   {
     "slug": "daily-apple-3-pack",
@@ -328,7 +328,7 @@ window.BTR_ACCESSORIES = [
     "poster": "/accessory-collection/posters/daily-apple-3-pack.webp?v=retail-bag-3",
     "id": "daily-apple-3-pack",
     "href": "/product?item=daily-apple-3-pack",
-    "price": "$45",
+    "price": "$50",
     "packSize": 3,
     "tagline": "",
     "description": "Three white Hanes tees with a red bitmap apple on the chest, packed together in a bag. Choose one size for all three tees.",

@@ -72,7 +72,7 @@ test('Square runtime checkout uses canonical prices, shipping and a stable idemp
   const f = await fixture(), first = await f.checkout();
   assert.equal(first.status, 200);
   const body = f.calls.find(c => c.body?.order).body;
-  assert.equal(body.order.line_items[0].base_price_money.amount, 7000);
+  assert.equal(body.order.line_items[0].base_price_money.amount, 7500);
   assert.equal(body.order.line_items[0].quantity, '1');
   assert.equal(body.checkout_options.shipping_fee.charge.amount, 500);
   assert.equal(body.checkout_options.ask_for_shipping_address, true);
@@ -121,7 +121,7 @@ test('webhook requires exact URL/body signature; ignores browser-supplied paymen
   assert.equal((await f.http('square-webhook', event)).status, 400);
   assert.equal((await f.http('square-webhook', event, 'POST', { 'x-square-hmacsha256-signature': signature })).status, 200);
   const order = (await f.store.get('orders/' + result.body.orderId)).value;
-  assert.equal(order.payment.status, 'paid'); assert.equal(order.payment.amountTotal, 7500);
+  assert.equal(order.payment.status, 'paid'); assert.equal(order.payment.amountTotal, 8000);
 });
 
 test('pending and foreign payments cannot fulfill; amount mismatch goes to review', async () => {
@@ -190,10 +190,10 @@ test('expiry cancels abandoned links but preserves asynchronous payments', async
 
 test('refund reconciliation also handles provider totals net of completed refunds', async () => {
   const f = await fixture(), result = await f.checkout(); const payment = f.pay(); await f.webhook('evt_net_paid');
-  payment.total_money = {amount:6500,currency:'USD'}; payment.refunded_money = {amount:1000,currency:'USD'};
+  payment.total_money = {amount:7000,currency:'USD'}; payment.refunded_money = {amount:1000,currency:'USD'};
   await f.webhook('evt_net_partial');
   const order = (await f.store.get('orders/' + result.body.orderId)).value;
-  assert.equal(order.payment.status,'partially_refunded'); assert.equal(order.payment.amountTotal,7500);
+  assert.equal(order.payment.status,'partially_refunded'); assert.equal(order.payment.amountTotal,8000);
   assert.equal(order.payment.amountRefunded,1000);
 });
 
@@ -206,7 +206,7 @@ test('Square refund requests retry idempotently and completed refunds update onc
   await f.http('square-webhook', event, 'POST', { 'x-square-hmacsha256-signature': sign(JSON.stringify(event), f.env) });
   let order = (await f.store.get('orders/' + result.body.orderId)).value;
   assert.equal(order.payment.status, 'partially_refunded'); assert.equal(order.payment.amountRefunded, 1000);
-  payment.refunded_money.amount = 7500; await f.webhook('evt_full_refund');
+  payment.refunded_money.amount = 8000; await f.webhook('evt_full_refund');
   order = (await f.store.get('orders/' + result.body.orderId)).value; assert.equal(order.payment.status, 'refunded');
   await assert.rejects(() => f.lab.refund(owner, result.body.orderId, { amountCents: 1 }));
   assert.equal((await f.store.get('capacity')).value.slots['canvas:hoodie'].used, 1);
@@ -269,7 +269,7 @@ test('regional shipping uses authoritative $10 US and $25 international rates', 
   assert.equal(body.checkout_options.shipping_fee.charge.amount,1000);
   assert.equal(body.checkout_options.shipping_fee.name,'First-class shipping');
   assert.equal(body.pre_populated_data.buyer_address.country,'US');
-  assert.equal((await us.store.get('orders/'+result.body.orderId)).value.payment.expectedTotal,8000);
+  assert.equal((await us.store.get('orders/'+result.body.orderId)).value.payment.expectedTotal,8500);
   assert.equal((await us.http('checkout',{...request,shippingRegion:'international'})).body.code,'checkout_changed');
   us.pay(); await us.webhook('evt_region_us');
   assert.equal((await us.store.get('orders/'+result.body.orderId)).value.payment.status,'paid');
@@ -300,7 +300,7 @@ test('full refund of a reviewed shipping mismatch releases held capacity without
   const payment=f.pay('ADDRESS_REVIEW',{shipping_address:{country:'CA'}});
   await f.webhook('evt_address_review','ADDRESS_REVIEW');
   await f.lab.refund(owner,result.body.orderId,{});
-  payment.refunded_money={amount:8000,currency:'USD'};
+  payment.refunded_money={amount:8500,currency:'USD'};
   await f.webhook('evt_address_refunded','ADDRESS_REVIEW');
   await f.webhook('evt_address_refunded_duplicate','ADDRESS_REVIEW');
   const order=(await f.store.get('orders/'+result.body.orderId)).value;
@@ -405,7 +405,7 @@ test('a payment whose order record is missing is kept for the studio', async () 
   const quiet = console.error; console.error = () => {};
   try { assert.equal((await f.webhook('evt_lost')).status, 200); } finally { console.error = quiet; }
   const [lost] = await f.lab.unmatchedPayments(owner);
-  assert.equal(lost.orderId, result.body.orderId); assert.equal(lost.amountCents, 7500); assert.equal(lost.email, 'buyer@example.test');
+  assert.equal(lost.orderId, result.body.orderId); assert.equal(lost.amountCents, 8000); assert.equal(lost.email, 'buyer@example.test');
 });
 
 test('a sold-out checkout leaves no order behind and can be retried with the same key', async () => {
@@ -461,11 +461,11 @@ test('an order of masks only ships within the United States for $5; anything els
   const a = await fixture(env); await open(a);
   assert.equal((await a.http('checkout',{items:[mask('mask-pair')],idempotencyKey:'mask_pair_us_checkout_key_1',shippingRegion:'us'})).status,200);
   assert.equal(fee(a).checkout_options.shipping_fee.charge.amount,500);
-  assert.equal(fee(a).order.line_items[0].base_price_money.amount,4000);
+  assert.equal(fee(a).order.line_items[0].base_price_money.amount,4500);
   const b = await fixture(env); await open(b);
   assert.equal((await b.http('checkout',{items:[mask('lion-mask'),mask('jesus-rules-america-mask')],idempotencyKey:'mask_two_intl_checkout_key_1',shippingRegion:'international'})).status,200);
   assert.equal(fee(b).checkout_options.shipping_fee.charge.amount,2500);
-  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[3000,3000]);
+  assert.deepEqual(fee(b).order.line_items.map(l=>l.base_price_money.amount),[3500,3500]);
   const c = await fixture(env); await open(c);
   assert.equal((await c.http('checkout',{items:[mask('lion-mask'),item],idempotencyKey:'mask_mixed_us_checkout_key_1',shippingRegion:'us'})).status,200);
   assert.equal(fee(c).checkout_options.shipping_fee.charge.amount,1000);
@@ -480,8 +480,8 @@ test('a paid order emails the owner once, without the customer\'s details; no se
   assert.equal(f.mail.length, 1);
   const [m] = f.mail;
   assert.equal(m.url, 'https://api.resend.com/emails'); assert.equal(m.key, 'Bearer mail-key-fixture'); assert.deepEqual(m.to, ['owner@example.test']);
-  assert.equal(m.subject, 'New order ' + result.body.orderId + ' · $75');
-  assert.match(m.text, /is paid\./); assert.match(m.text, /Paid: \$75/); assert.match(m.text, /https:\/\/shop\.example\.test\/lab-admin/);
+  assert.equal(m.subject, 'New order ' + result.body.orderId + ' · $80');
+  assert.match(m.text, /is paid\./); assert.match(m.text, /Paid: \$80/); assert.match(m.text, /https:\/\/shop\.example\.test\/lab-admin/);
   assert.doesNotMatch(m.text, /buyer@example\.test|Fixture address/);
 });
 test('a failed email never fails the payment and is tried again on the next event; a held payment asks for review', async () => {

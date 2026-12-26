@@ -21,8 +21,8 @@ test('facts come from the pattern: area counts copies and mirrored pairs, facing
 test('only cotton patterns are sold through the cart; colours other than black and white are custom', () => {
   const base = { product: 'made', design: 'D-ABCDEFGHJKLM', kind: 'hoodie', size: 'L', pieces: 5, seams: 6, areaM2: 1.6 };
   assert.equal(normalizeItem({ ...base, fabric: 'Silk charmeuse', color: '#000000' }).ok, false);
-  assert.equal(priceItem(normalizeItem({ ...base, fabric: 'Cotton jersey', color: '#f2efe6' }).item).unitCents, 18000);
-  assert.equal(priceItem(normalizeItem({ ...base, fabric: 'Cotton jersey', color: '#415b79' }).item).unitCents, 22000);
+  assert.equal(priceItem(normalizeItem({ ...base, fabric: 'Cotton jersey', color: '#f2efe6' }).item).unitCents, 18500);
+  assert.equal(priceItem(normalizeItem({ ...base, fabric: 'Cotton jersey', color: '#415b79' }).item).unitCents, 22500);
   assert.equal(normalizeItem({ ...base, fabric: 'Cotton jersey', quantity: 2 }).ok, false, 'one of one');
 });
 
@@ -34,7 +34,7 @@ test('checkout prices the saved pattern, not what the browser says, and freezes 
   const r = await lab.checkout({ items: [lie], idempotencyKey: key(), origin: 'https://fixture.invalid' });
   const order = await lab.customerOrder(r.orderId, new URL(r.url).searchParams.get('key'));
   const it = order.items[0];
-  assert.equal(it.kind, 'hoodie'); assert.equal(it.unitCents, 18000 + 4000, 'hoodie price plus the custom colour');
+  assert.equal(it.kind, 'hoodie'); assert.equal(it.unitCents, 18500 + 4000, 'hoodie price plus the custom colour');
   assert.notEqual(it.design, saved.id, 'the order keeps its own copy');
   assert.ok(it.spec.some(s => s.includes('/lab#make=' + it.design)));
   const frozen = await lab.designs.get(it.design);

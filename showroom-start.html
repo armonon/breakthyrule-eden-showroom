@@ -60,7 +60,7 @@
    <div class="brand"><img src="/assets/og-default.jpg" alt="" width="34" height="34">Break Thy Rule</div>
   </header>
   <h1 class="gt-script">Choose a game</h1>
-  <p class="lead">Eight free games in your browser. You play alone, on a computer or a phone.</p>
+  <p class="lead">Ten free games in your browser. You play alone, on a computer or a phone.</p>
   <nav class="doors" id="product-portals" aria-label="Places" data-apple="/site/netlify-snippets/apple-leaf-optimized.glb" data-garments="3" data-distance="1.2">
    <a class="door" data-portal="eden" href="/showroom.html"><span data-portal-stage aria-hidden="true"><img src="/site/portals/eden.webp?v=2" width="477" height="240" alt="" decoding="async"><canvas data-portal-canvas></canvas></span><strong>Eden</strong></a>
    <a class="door" data-portal="lab" href="/lab#make"><span data-portal-stage aria-hidden="true"><img src="/site/portals/lab.webp?v=2" width="477" height="240" alt="" decoding="async"><canvas data-portal-canvas></canvas></span><strong>Garment Lab</strong></a>
@@ -80,6 +80,14 @@
    <a class="choice" id="hoops" href="/showroom.html?play=hoops">
     <img src="/images/games/orchard-court.webp" alt="" width="720" height="450" decoding="async">
     <div class="text"><strong>The Orchard Court</strong><span>Pickup basketball in the garden, two or three a side, alone with bots. First to eleven.</span></div>
+   </a>
+   <a class="choice" id="jester" href="/showroom.html?play=jester">
+    <img src="/images/games/jester.webp" alt="" width="720" height="450" decoding="async">
+    <div class="text"><strong>Fight the Jester</strong><span>Three rounds of boxing against the Violet Trickster at the garden theatre.</span></div>
+   </a>
+   <a class="choice" id="range" href="/showroom.html?play=range">
+    <img src="/images/games/firing-range.webp" alt="" width="720" height="450" decoding="async">
+    <div class="text"><strong>Firing Range</strong><span>Forty seconds, one lit target at a time. Beat your best with every gun.</span></div>
    </a>
    <a class="choice" id="breakline" href="/breakline.html">
     <img src="/images/games/breakline.webp" alt="" width="720" height="450" decoding="async">
@@ -114,7 +122,7 @@
   // only reloaded the picker. A script's text is not rewritten, so the garden's real address is set here.
   for (const a of document.querySelectorAll('#multi,[data-portal=eden]')) a.setAttribute('href', '/showroom.html');
   const q = location.search;
-  if (q) for (const a of document.querySelectorAll('a.choice,[data-portal=eden]')) a.href = a.getAttribute('href') + q;
+  if (q) for (const a of document.querySelectorAll('a.choice,[data-portal=eden]')) { const h = a.getAttribute('href'); a.href = h + (h.includes('?') ? q.replace('?', '&') : q); }
 
   // The products page's spinning icons (site/product-portals.mjs). Their still pictures are in the page; the 3D is
   // fetched once the page has settled, and not with Save-Data, reduced motion or without a real GPU.
@@ -122,8 +130,8 @@
   async function icons() {
    if (navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
    await add('/site/gpu.js?v=1'); if (window.btrSoftwareGL?.()) return;
-   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=collection-eye-2', '/garment-catalog.js?v=remade-1']) await add(src);
-   await add('/site/product-portals.mjs?v=remade-2', 'module');
+   for (const src of ['/assets/three.min.js?v=187', '/asset-loader.js?v=big-1', '/garment-catalog.js?v=prices-3']) await add(src);
+   await add('/site/product-portals.mjs?v=fw27-2', 'module');
   }
   const start = () => (window.requestIdleCallback || setTimeout)(() => icons().catch(() => {}));
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });

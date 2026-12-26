@@ -1,24 +1,11 @@
-import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=3';
+import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=5';
+import {FW27_GRAPHICS as GRAPHICS} from '/labkit/fw27.mjs';
 
 // The three FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
-// be read on; the back is always the eye sun. To add a graphic, put its archive id (images/breakthyrule/graphics/) in this list.
-// Taken out at the owner's request: House of Horus, the crosses (nu-cross, cross-2, cross-of-avalon) and Defy Gravity (gravity).
-const GRAPHICS = [
-  'illuminti diamond-body divide war god-loves-u american-flagger angel-copy angel-crying angel-patch app avant-garde bad-angels',
-  'baphomet black-nuns buzzin-like-a-bee cool-stuff casting-spells centaur chrism crazy-face cult-leader destroy devoted dove',
-  'dreams-r-nitemares-2 everything-pada explore-1 eye-see-you faith feel-the-flame flowers-1 flowers-of-avalon-1 fruit',
-  'gatekeeper-green glory god-is-a-tree gods-chariot grace head i-am-light i-speak-desire i-stand-with-the-people',
-  'jester-of-avalon jesus-and-birds jesus-pass-it-on keep-going-png layer-3 lets-make lion logic love-doves love-doves-1',
-  'love-gives-wings mind-control mirrors momentous music-is-my-savior no-satan nomad owl-of-avalon pari peace-p2 prem-chaos',
-  'primal-mystical project-project quartine red-heart red-squaler repent-copy sara-la-kali satan-has-no-rights',
-  'save-it-for-a-sunny-day see-through-stay-quiet shhh shoota-clean silver-angel spiritual-athlete spiritual-scientist-1',
-  'spiritual-warfare star-of-judah star-power stay-weird the-hand-of-god the-haze-of-love the-walker the-work-force they-all-p-2',
-  'this-is-love to-avalon underground-market walk-on-water war-lord what-in-the-world white-dove world-wide-connection',
-  'world-wide-spirtual'
-].join(' ').split(' ');
+// be read on; the back is always the eye sun. The graphics are listed in labkit/fw27.mjs.
 const KINDS = ['tee','hoodie','crewneck'];
 const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck'};
-const PRICES = {tee:'$30–$85',hoodie:'$50–$180',crewneck:'$40–$150'};
+const PRICES = {tee:'$35–$90',hoodie:'$55–$185',crewneck:'$45–$155'};
 const COLORS = ['#f2efe7','#35353b','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
 const TURN_SECONDS = 4.8, TRANSITION_SECONDS = 1.2, TAU = Math.PI * 2;
 const sample = list => list[Math.floor(Math.random()*list.length)];
@@ -55,11 +42,12 @@ function mount() {
   function publish(){
     for(const card of cards){
       const label=LABELS[card.kind],url='/product?item=core-'+card.kind;
-      card.host.href=url;
+      const link=card.graphic?url+'&art='+card.graphic.id:url; // the page opens on the graphic the card is showing
+      card.host.href=link;
       card.host.setAttribute('aria-label',`${label}. Explore this garment.`);
       Object.assign(card.host.dataset,{featuredKind:card.kind,featuredGraphic:card.graphic?.id||'',featuredTurn:String(pass),featuredColor:card.to.getHexString()});
       const title=card.article.querySelector('h3 a'),price=card.article.querySelector('.core-card-price');
-      if(title){title.textContent=label; title.href=url;}
+      if(title){title.textContent=label; title.href=link;}
       if(price){price.textContent=PRICES[card.kind];price.setAttribute('aria-label',`${PRICES[card.kind]}, Random to Cut and Sew`);}
       const fallback=card.host.querySelector('img');
       if(fallback) fallback.alt=label+' garment preview';

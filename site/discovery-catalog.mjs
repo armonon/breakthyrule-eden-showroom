@@ -1,12 +1,12 @@
 // The discovery hero reads the same catalog and price sources as the product pages.
 // Existing products keep their artwork. Unpriced concepts stay unpriced.
+import { FW27_FIRST } from '../labkit/fw27.mjs';
 export { DISCOVERY_GRAPHICS, curatedDiscoveryPicks } from '../labkit/showcase-artwork.mjs';
 
 const MONEY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const BLANKS = { tee: '/models/blanks/tee.glb', hoodie: '/models/blanks/hoodie.glb', crewneck: '/models/blanks/crewneck.glb' };
 // Garments lead; chains, pendants and belts come round often (owner's choice, December 2026).
 export const DISCOVERY_WEIGHTS = Object.freeze({ garments: 10, mystery: 2, accessories: 3, metals: 5 });
-const CORE_NAMES = { 'core-tee': 'FW27 Crew Tee', 'core-hoodie': 'FW27 Crew Hoodie', 'core-crewneck': 'FW27 Crewneck' };
 const currency = 'USD';
 const money = cents => Number.isFinite(cents) ? MONEY.format(cents / 100) : 'Design preview';
 const cents = price => typeof price === 'number' && Number.isFinite(price) ? Math.round(price * 100) : typeof price === 'string' && /^\$\d+(?:\.\d{1,2})?$/.test(price.trim()) ? Math.round(Number(price.trim().slice(1)) * 100) : null;
@@ -29,7 +29,7 @@ export async function buildDiscoveryCatalog({
 } = {}) {
   const sources = [
     ['showroomCollection', '/garment-catalog.js'], ['BTR_CORE', '/core-collection/catalog.js'],
-    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=names-1']
+    ['BTR_ACCESSORIES', '/accessory-collection/catalog.js'], ['BTR_BELTS', '/btr-belts/catalog.js?v=belts-19']
   ];
   await Promise.all(sources.map(async ([key, url]) => {
     if (Array.isArray(scope[key])) return;
@@ -68,17 +68,13 @@ export async function buildDiscoveryCatalog({
       cameraElevationDegrees: accessory ? 15 : 0
     }));
   }
-  for (const item of scope.BTR_CORE || []) for (const fabric of item.colors || Object.keys(item.models || {})) {
-    if (!item.models?.[fabric]) continue;
-    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents, high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents;
+  for (const item of scope.BTR_CORE || []) {
+    const garment = item.id.replace(/^core-/, ''), low = labCatalog?.RANDOM_OFFERINGS?.[garment]?.priceCents, high = labCatalog?.OFFERINGS?.['cut-sew']?.[garment]?.priceCents, graphic = FW27_FIRST[garment];
     const priceRangeCents = Number.isFinite(low) && Number.isFinite(high) ? [low, high] : null;
+    // site/discovery-hero.mjs puts another FW27 graphic on the front each time one comes round.
     items.push(base(item, 'core', 'core', {
-      id: item.id + ':' + fabric, name: (CORE_NAMES[item.id] || item.name) + ' · ' + fabric,
-      description: 'Logo embroidered on the chest, eye artwork on the back.',
-      priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
-      href: '/product?item=' + encodeURIComponent(item.id) + '&color=' + encodeURIComponent(fabric),
-      model: item.models[fabric], poster: item.posters?.[fabric]?.front || null,
-      colorway: { ...publishedColor(fabric === 'black' ? 'Black' : 'White', fabric === 'black' ? '#141414' : '#f4f1ea'), fabric, graphicIndex: item.colorOffset || 0 }
+      name: item.title, garment, priceRangeCents, priceText: priceRangeCents ? money(low) + '–' + money(high) : 'Design preview',
+      href: '/product?item=' + encodeURIComponent(item.id) + '&art=' + graphic, model: `fw27:${garment}:${graphic}`, poster: `/core-collection/posters/fw27-${garment}.webp`
     }));
   }
   for (const item of accessories) {
@@ -120,7 +116,7 @@ export async function buildDiscoveryCatalog({
     items.push(base({ ...item, id }, 'necklace', 'pendant', {
       name: item.name + ' Necklace', description: 'Pendant and chain included.',
       priceCents, priceText: money(priceCents), href: '/product?item=' + encodeURIComponent(id),
-      poster: media + item.slug + '-full-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
+      poster: media + item.slug + '-big-poster.webp', model: '/pendant-collection/models/' + item.slug + '-discovery.glb',
       presentation: 'pendant', cameraElevationDegrees: 4,
       media: { src: media + item.slug + '-full-packed.mp4', width: 640, height: 900, packedAlpha: true, durationSeconds: 10 },
       priceIncludes: item.priceIncludes
@@ -149,7 +145,7 @@ function shuffled(values, random) {
 const groupOf = item => item.category === 'mystery' ? 'mystery' : item.category === 'belt' || item.category === 'necklace' ? 'metals' : item.category === 'accessory' ? 'accessories' : 'garments';
 
 /** Real catalog offers only (the generated Lab designs left the rotation at the owner's request, December 2026).
- * Category and item shuffle bags prevent starvation, while weighted mystery bags favor the $30 tee.
+ * Category and item shuffle bags prevent starvation, while weighted mystery bags favor the $35 tee.
  */
 export function createDiscoveryScheduler(items, { random = Math.random, makeGenerated } = {}) {
   if (!Array.isArray(items) || !items.length) throw new Error('Discovery needs at least one catalog item');

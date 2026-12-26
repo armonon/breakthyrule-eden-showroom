@@ -86,14 +86,14 @@ test('mystery stage creates a real cube and five depth-aware 3D question glyphs'
 });
 
 
-test('a complete turn takes 6.5 seconds and pausing prevents automatic turns', async () => {
+test('a complete turn takes 4.2 seconds and pausing prevents automatic turns', async () => {
   const h=harness();await h.stage.show(h.descriptor('tee'));
-  assert.equal(h.mount.dataset.turnSeconds,'6.5');
-  await h.advance(6400);assert.equal(h.turns.length,0);
+  assert.equal(h.mount.dataset.turnSeconds,'4.2');
+  await h.advance(4100);assert.equal(h.turns.length,0);
   await h.advance(250);assert.equal(h.turns.length,1);
   h.stage.setAuto(false);const yaw=h.stage.yaw();await h.advance(9000);
   assert.equal(h.stage.yaw(),yaw);assert.equal(h.turns.length,1);
-  h.stage.setAuto(true);await h.advance(6600);assert.equal(h.turns.length,2);h.stage.destroy();
+  h.stage.setAuto(true);await h.advance(4300);assert.equal(h.turns.length,2);h.stage.destroy();
 });
 
 test('Daily Apple keeps clear-plastic exposure and other products restore normal lighting', async () => {
