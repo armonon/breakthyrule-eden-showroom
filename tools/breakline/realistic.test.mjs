@@ -311,3 +311,12 @@ test('a slide: crouch out of a sprint carries you along the floor, low, and ends
   const e = createWalker(yard()); e.reset({ x: 0, z: -16 }); go(e, 2, { heldMask: W | SHIFT }); go(e, .2, { heldMask: W | SHIFT | C }); go(e, 1 / 60, { heldMask: W | SHIFT | C, edges: 1 });
   assert.ok(e.state.air === 1 && e.state.sl === 0, 'a jump out of it');
 });
+
+test('a blast you live through: close in it floors you for a moment, further out it only shoves and shakes', () => {
+  const d = live(); const { me, foe, game } = d; d.place(0, 0); d.run(.05);
+  me.shield = 70; game.grenades.push({ id: 991, f: foe, m: { position: { x: 1.5, y: .2, z: 0 } }, vx: 0, vy: 0, vz: 0, t: .02, bounces: 9 });
+  d.run(.1); assert.ok(me.alive, 'the shield takes it'); assert.ok(me.down > .8, 'floored: ' + me.down); assert.ok(me.busy, 'hands off');
+  const x0 = d.ctl.state.x; me.in.held = 1; d.run(.5); assert.ok(Math.abs(d.ctl.state.vx) + Math.abs(d.ctl.state.vz) < .5, 'no walking while down'); d.run(2.5); assert.equal(me.down, 0);
+  d.place(0, 0); d.run(.05); me.health = 70; me.shield = 0; game.grenades.push({ id: 992, f: foe, m: { position: { x: 4, y: .2, z: 0 } }, vx: 0, vy: 0, vz: 0, t: .02, bounces: 9 });
+  d.run(.1); assert.ok(me.alive && !(me.down > 0), 'a stumble only'); assert.ok(me.flinch > .2, 'shaken: ' + me.flinch);
+});

@@ -7,9 +7,9 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=e40ea75b9dd1';
-import { blankInput } from './sim.js?v=e40ea75b9dd1';
-import { setBarrier } from './arena.js?v=e40ea75b9dd1';
+import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=10683ad11e6e';
+import { blankInput } from './sim.js?v=10683ad11e6e';
+import { setBarrier } from './arena.js?v=10683ad11e6e';
 
 // HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
 // what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top
@@ -212,6 +212,7 @@ export function createNet(ctx) {
     // A vault or climb as the server has it, so the body goes over the cover and not through it.
     const m = a.mv || (t > .5 ? b.mv : 0);
     if (m) { const n = a.mv && b.mv && b.mv[0] === a.mv[0] && b.mv[2] >= a.mv[2] ? b.mv : m; o.mk = m[0]; o.mv = m[1]; o.mp = lerp(m[2], n[2], m === a.mv ? t : 0) / 100; o.mx = m[3] / 100; o.my = m[4] / 100; o.mz = m[5] / 100; o.mdx = m[6] / 100; o.mdz = m[7] / 100; } else o.mk = 0;
+    o.slide = b.slide; if (o !== game.me) o.down = b.down;   // a slide and a knockdown, as the server has them
     o.alive = b.alive;
     if (o.alive === false && o.fig?.root) { /* the death animation is the server's 'kill' event */ }
   }
