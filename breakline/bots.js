@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS, SIM } from './rules.js?v=c80dc72931a2';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=c80dc72931a2';
+import { WEAPONS, SIM } from './rules.js?v=79ff75d19368';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=79ff75d19368';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -421,7 +421,7 @@ export function createBrain(f, game) {
       const padGun = k => WEAPONS[k]?.tier === 'pad' || WEAPONS[k]?.tier === 'power';
       const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && p !== B.noFetch && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
       // A shield lying near, and none on: go and get it.
-      const armour = f.shield <= 0 && game.pickups.find(p => p.ready && p.kind === 'shield' && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'anchor' ? 9 : 16));
+      const armour = f.shield <= 0 && game.pickups.find(p => p.ready && p.kind === 'shield' && Math.abs(p.y - f.y) < 2 && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'anchor' ? 9 : 16));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       f.wantFlag = runner;   // only the one sent for it picks it up; the rest walk past
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }

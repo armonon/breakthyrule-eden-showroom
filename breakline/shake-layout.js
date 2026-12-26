@@ -7,9 +7,9 @@
 // Every height is a move: 1 m is vaulted (and crouched behind), 2 m is climbed (and stood behind), 3 m is a deck, a flight
 // of stairs or two moves, 6 m is the next storey. Gaps a body goes through are 1.5 m or more. The plan is point-symmetric:
 // `both` builds a piece and its twin turned about the centre.
-import { BAY_X, BOUNDS } from './arena.js?v=c80dc72931a2';
-import { createWorld, MAT, PITCH, SLAB, S, NX, NZ, cx, cz, REACH } from './shake-world.js?v=c80dc72931a2';
-import { shakeRules } from './shake-sim.js?v=c80dc72931a2';
+import { BAY_X, BOUNDS } from './arena.js?v=79ff75d19368';
+import { createWorld, MAT, PITCH, SLAB, S, NX, NZ, cx, cz, REACH } from './shake-world.js?v=79ff75d19368';
+import { shakeRules } from './shake-sim.js?v=79ff75d19368';
 
 export const STOREYS = [
   { name: 'THE STREET', built: true }, { name: 'THE EMPORIUM', built: true }, { name: 'THE HOTEL', built: true },
@@ -182,5 +182,6 @@ export function shakeLayout() {
     }
     return out.sort((a, b) => a[1] - b[1]);
   });
-  return { id: 'shake', boxes, barriers, spawns, landings, pickups, springs, lamps, labels, world: W, arc: 1.9, menuView: [30, 32, 26, 9, 56], flag: { x: 0, y: F2, z: 0 }, rules: shakeRules, reach: REACH, storeys: STOREYS, floors, pools };
+  return { id: 'shake', boxes, barriers, spawns, landings, pickups, springs, lamps, labels, world: W, arc: 1.9, menuView: [30, 32, 26, 9, 56], flag: { x: 0, y: F2, z: 0 }, rules: shakeRules, reach: REACH, storeys: STOREYS, floors, pools,
+    shields: [{ x: -12, y: 0, z: 4 }, { x: 12, y: 0, z: -4 }, { x: -6, y: F3, z: 3 }, { x: 6, y: F3, z: -3 }] };   // the shield pickup (rules.pickShield): two on the ground, two on the third storey
 }

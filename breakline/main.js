@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=c80dc72931a2';
-import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=c80dc72931a2';
-import { createFigure, gunMesh } from './fighters.js?v=c80dc72931a2';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c80dc72931a2';
-import { createSim, findHolds } from './sim.js?v=c80dc72931a2';
-import { installMovement, makeMover } from './sim-move.js?v=c80dc72931a2';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=79ff75d19368';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=79ff75d19368';
+import { createFigure, gunMesh } from './fighters.js?v=79ff75d19368';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=79ff75d19368';
+import { createSim, findHolds } from './sim.js?v=79ff75d19368';
+import { installMovement, makeMover } from './sim-move.js?v=79ff75d19368';
 
-import { createHooks } from './hooks.js?v=c80dc72931a2';
-import { install as installBodies } from './bodies.js?v=c80dc72931a2';
-import { install as installViewGuns } from './viewguns.js?v=c80dc72931a2';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=c80dc72931a2';
-import { install as installThermal } from './thermal.js?v=c80dc72931a2';
-import { install as installFeel } from './feel.js?v=c80dc72931a2';
-import { install as installImpacts } from './impacts.js?v=c80dc72931a2';
-import { install as installStyles } from './styles.js?v=c80dc72931a2';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=c80dc72931a2';
-import { install as installReverb } from './reverb.js?v=c80dc72931a2';
-import { install as installFx } from './fx.js?v=c80dc72931a2';
-import { install as installShake } from './shake-feel.js?v=c80dc72931a2';
-import { install as installCues } from './cues.js?v=c80dc72931a2';
-import { install as installReport } from './report.js?v=c80dc72931a2';
-import { install as installCoach } from './coach.js?v=c80dc72931a2';
-import { install as installOptions, applyPalette } from './options.js?v=c80dc72931a2';
+import { createHooks } from './hooks.js?v=79ff75d19368';
+import { install as installBodies } from './bodies.js?v=79ff75d19368';
+import { install as installViewGuns } from './viewguns.js?v=79ff75d19368';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=79ff75d19368';
+import { install as installThermal } from './thermal.js?v=79ff75d19368';
+import { install as installFeel } from './feel.js?v=79ff75d19368';
+import { install as installImpacts } from './impacts.js?v=79ff75d19368';
+import { install as installStyles } from './styles.js?v=79ff75d19368';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=79ff75d19368';
+import { install as installReverb } from './reverb.js?v=79ff75d19368';
+import { install as installFx } from './fx.js?v=79ff75d19368';
+import { install as installShake } from './shake-feel.js?v=79ff75d19368';
+import { install as installCues } from './cues.js?v=79ff75d19368';
+import { install as installReport } from './report.js?v=79ff75d19368';
+import { install as installCoach } from './coach.js?v=79ff75d19368';
+import { install as installOptions, applyPalette } from './options.js?v=79ff75d19368';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -416,8 +416,8 @@ hooks.on('round', n => {
   if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
   const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
-  if (rules.ffa) banner('FREE FOR ALL', `FIRST TO ${rules.toWin} · NO SHIELDS · EVERYTHING BREAKS`, 2.6);
-  else banner(`ROUND ${n}`, (!rules.shield ? 'NO SHIELDS · EVERYTHING BREAKS' : 'ONE LIFE · HEALTH COMES BACK · A SHIELD IS ON THE MAP') + (kit ? ` · ${kit}` : ''), 2.6);
+  if (rules.ffa) banner('FREE FOR ALL', `FIRST TO ${rules.toWin} · EVERYTHING BREAKS · SHIELDS ARE ON THE MAP`, 2.6);
+  else banner(`ROUND ${n}`, (!rules.shield ? 'EVERYTHING BREAKS · SHIELDS ARE ON THE MAP' : 'ONE LIFE · HEALTH COMES BACK · A SHIELD IS ON THE MAP') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
@@ -528,7 +528,7 @@ function ffaScore(f) {
 }
 function drawHud(dt) {
   const f = game.me, w = f.weapons[f.slot];
-  const sh = rules.shield ? f.shield / rules.shield : 0, hp = f.health / rules.health;
+  const cap = rules.shield || rules.pickShield, sh = cap ? f.shield / cap : 0, hp = f.health / rules.health;
   put(hud.shield, 'transform', `scaleX(${sh.toFixed(3)})`); put(hud.health, 'transform', `scaleX(${hp.toFixed(3)})`);
   put(hud.shield.parentElement, 'opacity', sh > 0 ? '1' : '.22');
   const out = false; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
@@ -853,7 +853,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=c80dc72931a2').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=79ff75d19368').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -868,7 +868,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=c80dc72931a2'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=79ff75d19368'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
