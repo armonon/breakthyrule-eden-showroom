@@ -49,7 +49,7 @@ export async function renderPendantProduct(slug) {
   buy.parentElement.querySelector('a[href="/showroom"]')?.remove();
   const loading = element('p', 'pendant-product-status', 'Loading necklace…');
   loading.setAttribute('role', 'status');
-  viewer.replaceChildren(loading);
+  viewer.replaceChildren(loading); window.btrApple?.(loading);
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     showMessage(viewer, 'Product not found', 'This necklace is not in the collection.');

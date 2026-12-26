@@ -999,13 +999,14 @@ html.bkv-open{overflow:hidden}
 .pb-front.is-whole::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0007,#fff3 2.5%,#0004 6%,#0000 10%)}
 .pb-sheen{position:absolute;inset:0;background:linear-gradient(105deg,#fff0 38%,#fff5e033 50%,#fff0 62%) 0 0/300% 100%;animation:pb-sheen 1.9s ease-in-out infinite}
 @keyframes pb-sheen{from{background-position:130% 0}to{background-position:-30% 0}}
+:is(.pb-lid-front,.pb-closed-book)>.btr-apple.over{top:auto;bottom:11%}
 .pb-say{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:italic 16px/1.4 "Goudy Bookletter 1911",Georgia,serif;color:#eadfc4;text-shadow:0 1px 4px #000;pointer-events:none}
 .pb-nav{position:absolute;z-index:20;top:50%;translate:0 -50%;display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid #dcc27c66;border-radius:50%;background:#1a130cd9;color:#eadfc4;box-shadow:none;cursor:pointer}
 .pb-nav[hidden]{display:none}
 .pb-nav.pb-l{left:10px}.pb-nav.pb-r{right:10px}
 .pb-nav:hover:not(:disabled){background:#3b2d1b}.pb-nav:disabled{opacity:.3;cursor:default}.pb-nav:focus-visible{outline:3px solid #dcc27c;outline-offset:2px}
 @media(max-width:700px){.pb-nav{top:auto;bottom:12px;translate:none}.pb-desk:not(.is-tall):not(.is-wide){padding-bottom:62px}.pb-say{bottom:24px}}
-.pb-closed{display:grid;justify-items:center;gap:26px;padding-top:8vh}
+.pb-closed{display:grid;justify-items:center;align-content:start;gap:26px;padding-top:8vh}
 .pb-closed-book{--pw:230px;position:relative;width:230px;aspect-ratio:.68;border-radius:3px 7px 7px 3px;background:var(--cloth);overflow:hidden;box-shadow:0 26px 60px #000a,0 6px 14px #0008;animation:pb-rise .42s cubic-bezier(.2,.8,.3,1)}
 .pb-closed-book::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 38%,#fff5e033 50%,#fff0 62%) 0 0/300% 100%;animation:pb-sheen 1.9s ease-in-out infinite}
 .pb-closed .rdr-loading{margin:0}

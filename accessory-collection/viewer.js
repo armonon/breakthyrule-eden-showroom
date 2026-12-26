@@ -56,13 +56,13 @@
  }
  // options.keep: at most this many models stay loaded; one that leaves the screen beyond that gives its memory back and shows its picture again.
  window.createAccessoryCarousel=function(cards,options={}){
-  if(!T||!window.ShowroomGLTFLoader||!cards.length)return null;
+  if(!T||!window.ShowroomGLTFLoader||!cards.length||window.btrSoftwareGL?.())return null;
   let r=null;const previewWidth=innerWidth<=700?480:640,previewHeight=previewWidth*.75;
   function ensureRenderer(){if(r)return true;try{r=renderer(document.createElement('canvas'));r.setPixelRatio(1);r.setSize(previewWidth,previewHeight,false);return true;}catch{return false;}}
   const scene=new T.Scene();lighting(scene);const camera=new T.PerspectiveCamera(30,4/3,.01,30);
   let frame=0,last=0,auto=!reduced.matches&&!window.btrSoftwareGL?.(),dead=false;const visible=new Set(),queue=[],loading=new Set();
   const states=cards.map((c,i)=>({...c,index:i,root:null,angle:.25,colorTurns:0,colorPublish:0,ctx:c.canvas.getContext('2d'),failed:false}));
-  function pump(){if(!dead&&pageActive()&&queue.length&&!ensureRenderer())return;while(!dead&&pageActive()&&loading.size<2&&queue.length){const s=queue.shift();if(s.root||s.failed||loading.has(s)||!visible.has(s))continue;loading.add(s);(s.make?s.make().then(scene=>({scene})).catch(()=>showroomAssets.model(s.url,{priority:'low'})):showroomAssets.model(hatStyle(s.item)?.model||s.url,{priority:'low'})).then(async g=>{prepareMaterials(g.scene,r);s.root=center(g.scene);setInkArea(s.root,hatStyle(s.item));setColors(s.root,{front:s.item.frontColor,brim:s.item.brimColor,mesh:s.item.meshColor});await window.decorateAccessoryModel?.(s.root,s.item.family==='trucker'?{...s.item,defaultGraphic:'centaur'}:s.item);await window.applyAccessoryBackWordmark(s.root,s.item);s.bounds=bounds(s.root);if(s.colorCycle){s.dye=previewColors(s.root,s.family,s.index);s.canvas.dataset.colorCycle='true';s.canvas.dataset.previewColor=s.dye(0);}if(dead){dispose(s.root);return;}s.canvas.parentElement.classList.add('has-live-accessory');s.canvas.dataset.modelReady='true';request();}).catch(()=>s.failed=true).finally(()=>{loading.delete(s);pump();});}}
+  function pump(){if(!dead&&pageActive()&&queue.length&&!ensureRenderer())return;while(!dead&&pageActive()&&loading.size<2&&queue.length){const s=queue.shift();if(s.root||s.failed||loading.has(s)||!visible.has(s))continue;loading.add(s);(s.make?s.make().then(scene=>({scene})).catch(()=>showroomAssets.model(s.url,{priority:'low'})):showroomAssets.model(hatStyle(s.item)?.model||s.url,{priority:'low'})).then(async g=>{prepareMaterials(g.scene,r);s.root=center(g.scene);setInkArea(s.root,hatStyle(s.item));setColors(s.root,{front:s.item.frontColor,brim:s.item.brimColor,mesh:s.item.meshColor});await window.decorateAccessoryModel?.(s.root,s.item.family==='trucker'?{...s.item,defaultGraphic:'centaur'}:s.item);await window.applyAccessoryBackWordmark(s.root,s.item);const root=s.root;await window.btrWarm3D?.(r,root,camera,scene,()=>!dead&&s.root===root);if(!dead&&s.root!==root)return;s.bounds=bounds(s.root);if(s.colorCycle){s.dye=previewColors(s.root,s.family,s.index);s.canvas.dataset.colorCycle='true';s.canvas.dataset.previewColor=s.dye(0);}if(dead){dispose(s.root);return;}s.canvas.parentElement.classList.add('has-live-accessory');s.canvas.dataset.modelReady='true';request();}).catch(()=>s.failed=true).finally(()=>{loading.delete(s);pump();});}}
   const observer=new IntersectionObserver(entries=>{for(const e of entries){const s=states[Number(e.target.dataset.accessoryIndex)];if(e.isIntersecting){visible.add(s);if(!s.root&&!s.failed&&!loading.has(s)&&!queue.includes(s))queue.push(s);}else{visible.delete(s);if(options.keep&&s.root&&states.filter(x=>x.root).length>options.keep){dispose(s.root);s.root=null;s.bounds=null;s.canvas.parentElement.classList.remove('has-live-accessory');delete s.canvas.dataset.modelReady;}}}pump();last=0;request();},{rootMargin:'100px'});
   for(const s of states){s.canvas.width=previewWidth;s.canvas.height=previewHeight;s.canvas.dataset.accessoryIndex=s.index;observer.observe(s.canvas);}
   function request(){if(!dead&&!frame&&visible.size&&pageActive())frame=requestAnimationFrame(draw);}
@@ -99,7 +99,7 @@
   // Each load is independently parsed by showroomAssets, so every style owns its materials.
   async function loadStyle(style){
    const token=++loadToken,url=style?.model||item.model;let next=null;
-   stage.setAttribute('aria-busy','true');stage.dataset.loadingStyle=style?.id||'';status.hidden=false;status.textContent='Loading '+(style?.name||item.name)+'…';
+   stage.setAttribute('aria-busy','true');stage.dataset.loadingStyle=style?.id||'';status.hidden=false;status.textContent='Loading '+(style?.name||item.name)+'…';window.btrApple?.(status);
    try{
     const g=await showroomAssets.model(url);prepareMaterials(g.scene,r);next=center(g.scene);setInkArea(next,style);
     if(!artwork)await window.decorateAccessoryModel?.(next,item);

@@ -536,7 +536,7 @@ if(!document.querySelector("script[data-breakthyrule-instagram-gallery]")){
       const entry = entryAt(state.viewer);
       if (!entry) return false;
       const item = entry.item;
-      image.src = item.src;
+      image.src = item.src; window.btrApple?.image(image);
       image.dataset.rotation = clockwisePhotos.has(item.id) ? '90' : '0';
       image.alt = item.alt || 'Breakthyrule photograph';
       image.width = Number(item.width) || 1000;

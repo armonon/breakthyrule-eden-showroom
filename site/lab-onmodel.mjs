@@ -129,9 +129,9 @@ export async function showOnModel(on) {
   if (!on) { room?.stop(); return; }
   if (!mounted) {
     mounted = true;
-    $('stage-model-status').textContent = 'Opening the fitting room…';
+    $('stage-model-status').textContent = 'Opening the fitting room…'; window.btrApple?.($('stage-model-status'));
     F = await loadFabric();
-    room = createFittingRoom($('stage-model-3d'), { onStatus: (t, err) => { $('stage-model-status').textContent = t; $('stage-model-status').classList.toggle('is-error', !!err); }, onLabel: t => { $('stage-model-label').textContent = t; }, size: () => SIZE[design?.size] || 'M', frameLift: .1 });
+    room = createFittingRoom($('stage-model-3d'), { onStatus: (t, err) => { $('stage-model-status').textContent = t; window.btrApple?.($('stage-model-status')); $('stage-model-status').classList.toggle('is-error', !!err); }, onLabel: t => { $('stage-model-label').textContent = t; }, size: () => SIZE[design?.size] || 'M', frameLift: .1 });
     const select = $('stage-model-select'), yours = select.querySelector('[value=yours]');
     if (!room.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; select.value = 'random'; $('stage-model-edit').textContent = 'Create your character'; }
     else select.value = 'yours';

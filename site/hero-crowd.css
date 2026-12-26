@@ -37,6 +37,8 @@
    stand over all of it (.is-over in discovery-hero.css). The look is data-people on #wearer-hero;
    site/people-looks.mjs says which one visitors get and shows them side by side with /?people. */
 #wearer-hero{--back:#0b0b0b;--film:.5;--people-opacity:.7}
+/* the film's own words are only measured (the people stand on their line); hidden, their late changes of type are no jump for anybody */
+body[data-page="home"] main #photo-story #wearer-hero .wearer-content{visibility:hidden}
 html[data-btr-theme] body[data-page="home"] main #photo-story #wearer-hero[data-people]{background:linear-gradient(180deg,#0b0b0b,transparent 24%,transparent 62%,#0b0b0b 97%),var(--back)!important}
 #wearer-hero .wearer-scenes{opacity:var(--film);mix-blend-mode:var(--film-blend,normal)}
 #wearer-hero .hero-crowd{mix-blend-mode:var(--people-blend,normal)}

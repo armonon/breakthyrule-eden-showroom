@@ -73,7 +73,8 @@ const fontLink = url => `<link rel="stylesheet" href="${url.replace(/&(?!amp;)/g
 function css(name, fonts, seen = []) {
   if (seen.includes(name)) throw new Error('stylesheets import each other: ' + name);
   let text = files.get(name).replace(/^\uFEFF/, '').replace(/@charset\s+[^;]+;/gi, '');
-  text = text.replace(/url\(\s*(["']?)(?!data:|#|[a-z]+:|\/)([^"')]+)\1\s*\)/gi, (_, quote, ref) => { const url = new URL(ref, new URL(name, 'https://site.invalid/')); return `url(${quote}${url.pathname}${url.search}${url.hash}${quote})`; });
+  // A quoted address is taken whole, so what an embedded picture (data:image/svg+xml,… filter='url(%23n)') says inside itself is left alone.
+  text = text.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi, (whole, a, b, c) => { const ref = a ?? b ?? c; if (!ref || /^(?:data:|#|%23|[a-z][a-z\d+.-]*:|\/)/i.test(ref)) return whole; const url = new URL(ref, new URL(name, 'https://site.invalid/')), quote = a !== undefined ? '"' : b !== undefined ? "'" : ''; return `url(${quote}${url.pathname}${url.search}${url.hash}${quote})`; });
   text = text.replace(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+(?:;[\d,]+[^"')\s]*)*)["']?\s*\)?\s*([^;]*);/gi, (whole, ref, media) => {
     if (media.trim()) throw new Error(`@import with conditions in ${name}`);
     if (/^https:\/\/fonts\.googleapis\.com\//.test(ref)) { fonts.add(ref); return ''; }

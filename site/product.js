@@ -69,7 +69,7 @@
  photos.forEach((src,i)=>{const b=el('button',{type:'button'},el('img',{alt:(g.photoViews?.[i]||'Photo '+(i+1)),loading:'lazy',decoding:'async',src}));b.onclick=()=>photoMode(true,src);$('thumbs').append(b);});
  // A piece with openOn 'photo' (the masks) opens on its photographs; its 3D model is fetched the first time Spin, Front or Back is pressed.
  const start3d=()=>{
-  $('viewer-status').textContent='Loading 3D…';
+  $('viewer-status').textContent='Loading 3D…';window.btrApple?.($('viewer-status'));
   modelTask=(remade?wear().catch(error=>{if(core)throw error;return viewer.load(g.model);}):viewer.load(g.model)).then(committed=>{if(committed===false)return;modelReady=true;for(const id of ['spin','front','back'])$(id).disabled=false;$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));$('viewer-status').textContent='3D / drag to turn';photoMode(false);if(archiveModel){if(!wearer){const T=window.THREE,size=new T.Box3().setFromObject(viewer.model()).getSize(new T.Vector3()),aspect=$('viewer').clientWidth/$('viewer').clientHeight,d=Math.max(4.4,2.2/Math.tan(Math.PI/12)/aspect/2.4);viewer.setZoom(Math.min(2,.76*2*d*Math.tan(Math.PI/12)/Math.max(size.y,Math.hypot(size.x,size.z)/aspect)));}if(g.defaultView==='back'||plainFront){viewer.view('back');viewer.setAuto(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.btrSoftwareGL?.());}$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));}})
    .catch(()=>{$('viewer-status').textContent='3D unavailable — photographs shown';photoMode(true);});
   return modelTask;

@@ -1229,7 +1229,7 @@ async function send(e) {
   const form = $('make-send'), msg = $('make-send-status'), button = form.querySelector('button[type=submit]');
   if (!project.pieces.length) { msg.textContent = 'Draw or choose a garment first.'; return; }
   if (!project.seams.length) { msg.textContent = 'Sew the pieces together first (Auto-sew).'; return; }
-  button.disabled = true; msg.textContent = 'Sending your pattern to the studio…';
+  button.disabled = true; msg.textContent = 'Sending your pattern to the studio…'; window.btrApple?.(msg);
   try {
     const res = await fetch('/api/lab/commissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       name: form.elements.name.value, email: form.elements.email.value, phone: form.elements.phone.value, size: orderSize(), note: form.elements.note.value,
@@ -1289,7 +1289,7 @@ async function addToCart() {
   if (opening) return;
   const btn = $('make-add-cart'), msg = $('make-buy-status');
   const { facts, n } = buyItem(); if (!n.ok) { msg.textContent = n.errors[0]; return; }
-  btn.disabled = true; msg.textContent = 'Saving your pattern…';
+  btn.disabled = true; msg.textContent = 'Saving your pattern…'; window.btrApple?.(msg);
   try {
     const [res, thumb] = await Promise.all([fetch('/api/lab/designs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: F.serializeGarment(project) }) }), thumbOf()]);
     const data = await res.json().catch(() => ({}));
@@ -1305,7 +1305,7 @@ async function addToCart() {
   renderBuy();
 }
 
-function status(text, error = false) { const el = $('make-status'); el.textContent = text; el.classList.toggle('is-error', error); }
+function status(text, error = false) { const el = $('make-status'); el.textContent = text; window.btrApple?.(el); el.classList.toggle('is-error', error); }
 
 // ---------------------------------------------------------------- mount
 let mounted = false, pendingHandoff = null, pendingSize = null;
