@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=3df16067c7e1';
+import { createGunsmith } from './gunsmith.js?v=793952dc6341';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -776,6 +776,9 @@ export function install(ctx) {
     // On a vault or a climb the gun goes down and across the body, out of the way of the hand on the cover.
     { A.climb = (A.climb || 0) + ((real && f.mk ? 1 : 0) - (A.climb || 0)) * Math.min(1, dt * 12); const c = A.climb;
       if (c > .001) { const lift = Math.sin((f.mp || 0) * Math.PI); pos.y -= (.09 + .04 * lift) * c; pos.x += .07 * c; pos.z += .04 * c; rot.z += .5 * c; rot.x -= .25 * c; } }
+    // A run along a wall: the gun is canted off the wall and rides the strides; a wall brushed at a run, a little.
+    { const want = real ? (f.wall | 0) + (f.air ? 0 : (f.brush | 0) * .3) : 0; A.wall = (A.wall || 0) + (want - (A.wall || 0)) * Math.min(1, dt * 10); const wl = A.wall * hip;
+      if (Math.abs(wl) > .001) { rot.z += .3 * wl; pos.x -= .03 * wl; pos.y -= .02 * Math.abs(wl) - Math.sin(A.t * 11) * .006 * Math.abs(wl); } }
     // A slide: the gun comes in and is canted over the lead knee, and shakes with the floor.
     { A.slide = (A.slide || 0) + ((real && f.slide ? 1 : 0) - (A.slide || 0)) * Math.min(1, dt * 11); const sl = A.slide * hip;
       if (sl > .001) { pos.x -= .05 * sl; pos.y += .028 * sl + Math.sin(A.t * 41) * .0028 * sl; pos.z += .03 * sl; rot.z += .36 * sl + Math.sin(A.t * 33) * .012 * sl; rot.y += .08 * sl; } }
@@ -945,16 +948,17 @@ export function install(ctx) {
     if (real && A.kind !== 'flag') {
       const mp = f.mp || 0, c = A.climb || 0, busy = 1 - Math.max(lMag, lRack), ph = Math.sin(P.bob);
       const kS = (A.slide || 0) * (1 - ads), kL = clamp01(((f.landT || 0) - .2) / .22) * (1 - ads), kP = v.pistol ? A.sprint : 0;
-      let k = 0, fist = false;
+      let k = 0, fist = false, onWall = false; const kW = clamp01(-(A.wall || 0) * (f.air ? 1 : 3.3)) * (1 - ads);   // a wall on the left: the palm is on it
       if (c > .01) { k = c;
         if (f.mk === 1 && f.mv === 3) { freeP.set(-.14, -.06 - .2 * mp, -.7 + .4 * mp); freeF.set(-.2, .1, -1); freeC = FLAT; }                     // a dive: the arm goes first
         else if (f.mk === 1) { freeP.set(-.2 - .04 * mp, -.17 - .13 * mp, -.58 + .38 * mp); freeF.set(-.25, .05, -1); freeC = FLAT; }     // the palm on the top; the body passes over it
         else if (f.mk) { const u = ease(clamp01(mp / .75)); freeP.set(-.2, .16 - .5 * u, -.55 + .2 * u); freeF.set(-.15, .15 - .3 * u, -1); freeC = mp < .5 ? HOOK : FLAT; } }   // fingers over the edge, then pressing it down
+      else if (kW > .01) { k = kW; onWall = true; freeP.set(-.37, -.09 + Math.sin(A.t * (f.air ? 11 : 7)) * .02, -.56 + Math.cos(A.t * (f.air ? 11 : 7)) * .04); freeF.set(-.25, .3, -.92); freeC = FLAT; }
       else if (kS > .01 && kS >= kL) { k = kS; freeP.set(-.36, -.24 + Math.sin(A.t * 37) * .004, -.5); freeF.set(-.55, -.05, -.83); freeC = FLAT; }
       else if (kL > .01) { k = kL; freeP.set(-.24, -.25, -.48); freeF.set(-.2, 0, -1); freeC = FLAT; }
       else if (kP > .01) { k = kP; fist = true; freeP.set(-.21, -.33 + .1 * ph, -.3 - .13 * ph); freeF.set(.1, .45 + .3 * ph, -.85); freeC = FIST; }
       k = ease(clamp01(k)) * busy;
-      if (k > .001) { freeF.normalize(); if (fist) freeT.set(.35, 1, .1); else freeT.set(0, 1, 0).cross(freeF).negate();   // palm down: the thumb to the inside
+      if (k > .001) { freeF.normalize(); if (fist) freeT.set(.35, 1, .1); else if (onWall) freeT.set(.25, .95, .2); else freeT.set(0, 1, 0).cross(freeF).negate();   // palm down: the thumb to the inside
         Lh.p.lerp(freeP, k); Lh.f.lerp(freeF, k); Lh.t.lerp(freeT, k); if (k > .5) { Lh.curl = freeC; Lh.thumbCurl = fist ? THUMB_IN : THUMB_OUT; } }
     }
     nade.visible = false;
