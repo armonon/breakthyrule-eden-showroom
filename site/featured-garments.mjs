@@ -4,7 +4,7 @@ import {FW27_GRAPHICS as GRAPHICS} from '/labkit/fw27.mjs';
 // The four FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
 // be read on; the back is always the eye sun. The graphics are listed in labkit/fw27.mjs.
 const KINDS = ['tee','hoodie','crewneck','polo'];
-const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck',polo:'FW27 Polo'};
+const LABELS = {tee:'Fall Winter 27 Tee',hoodie:'Fall Winter 27 Hoodie',crewneck:'Fall Winter 27 Crewneck',polo:'Fall Winter 27 Polo'};
 const PRICES = {tee:'$45–$90',hoodie:'$55–$185',crewneck:'$45–$155',polo:'$65–$155'};
 const COLORS = ['#f2efe7','#35353b','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
 const TURN_SECONDS = 4.8, TRANSITION_SECONDS = 1.2, TAU = Math.PI * 2;

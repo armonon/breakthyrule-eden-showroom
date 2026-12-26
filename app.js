@@ -164,9 +164,9 @@ function updateProduct(side='front'){
  ++productGeneration;wants3D=false;
  spinViewer?.reset();
  const item=collection[state.selected];
- $('collection-select').replaceChildren(...collection.flatMap((entry,index)=>{if(shop.isOpen()&&!(entry.images||[]).some(src=>src.startsWith('/products/')))return [];const option=document.createElement('option');option.value=index;option.textContent=entry.id+' / '+entry.name;return [option];}));
+ $('collection-select').replaceChildren(...collection.flatMap((entry,index)=>{if(shop.isOpen()&&!(entry.images||[]).some(src=>src.startsWith('/products/')))return [];const option=document.createElement('option');option.value=index;option.textContent=entry.name;return [option];}));
  $('collection-select').value=String(state.selected);
- $('product-title').textContent=item.name;$('piece-number').textContent='PIECE '+item.id+' / '+collection.length+' GARMENTS';
+ $('product-title').textContent=item.name;$('piece-number').textContent='PIECE '+(state.selected+1)+' / '+collection.length;
  document.querySelector('.product-description').textContent=item.description||'';
  $('model-status').textContent=item.modelNote||'';
  $('retry-model').hidden=true;$('show-3d').disabled=!spinViewer||!item.model;
@@ -179,7 +179,7 @@ function updateProduct(side='front'){
 function inspect(side='front',index=state.selected){
  keys.clear();state.selected=index;if(!dialog.open)dialog.showModal();updateProduct(side);
 }
-$('collection-select').replaceChildren(...collection.map((item,index)=>{const option=document.createElement('option');option.value=index;option.textContent=item.id+' / '+item.name;return option;}));
+$('collection-select').replaceChildren(...collection.map((item,index)=>{const option=document.createElement('option');option.value=index;option.textContent=item.name;return option;}));
 $('collection-select').onchange=event=>inspect('front',Number(event.target.value));
 $('retry-model').onclick=request3D;
 $('product-buy').onclick=()=>shop.openPiece(state.selected);

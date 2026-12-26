@@ -29,7 +29,7 @@ window.BTR_HAT_STYLES = [
 window.BTR_ACCESSORIES = [
   {
     "slug": "headband-black",
-    "name": "Black Headband",
+    "name": "Fall Winter 27 Black Headband",
     "family": "headband",
     "color": "#121315",
     "model": "/accessory-collection/models/headband-black.glb?v=quality-3",
@@ -58,7 +58,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "headband-white",
-    "name": "White Headband",
+    "name": "Fall Winter 27 White Headband",
     "family": "headband",
     "color": "#f4f1e8",
     "model": "/accessory-collection/models/headband-white.glb?v=quality-3",
@@ -87,7 +87,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "gloves-white",
-    "name": "White Apple Gloves",
+    "name": "Fall Winter 27 Gloves",
     "family": "gloves",
     "color": "#f2efe6",
     "pair": true,
@@ -113,7 +113,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "skully-black",
-    "name": "Black Skully",
+    "name": "Fall Winter 27 Black Skully",
     "family": "skully",
     "color": "#131417",
     "model": "/accessory-collection/models/skully-black.glb?v=quality-3",
@@ -142,7 +142,7 @@ window.BTR_ACCESSORIES = [
   },
   {
     "slug": "skully-white",
-    "name": "White Skully",
+    "name": "Fall Winter 27 White Skully",
     "family": "skully",
     "color": "#f4f1e9",
     "model": "/accessory-collection/models/skully-white.glb?v=quality-3",

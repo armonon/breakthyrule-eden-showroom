@@ -13,7 +13,7 @@
   }
   const media=window.mountAccessoryMedia($('viewer'),item);window.BTRProductMedia={...media,item};
   $('viewer').setAttribute('aria-label','Interactive 3D '+item.name);
-  if(item.family==='trucker'){document.body.classList.add('hat-product');$('name').textContent='Trucker Hat';document.title='BREAKTHYRULE — Trucker Hat';$('description').textContent='Mesh trucker. Choose the panel colors.';const customizer=document.createElement('section');$('description').after(customizer);window.mountHatCustomizer(customizer,item,media);}$('showcase')?.closest('section')?.remove();
+  if(item.family==='trucker'){document.body.classList.add('hat-product');$('name').textContent='Fall Winter 27 Trucker';document.title='BREAKTHYRULE — Fall Winter 27 Trucker';$('description').textContent='Mesh trucker. Choose the panel colors.';const customizer=document.createElement('section');$('description').after(customizer);window.mountHatCustomizer(customizer,item,media);}$('showcase')?.closest('section')?.remove();
   const nav=document.createElement('div');nav.className='accessory-downloads';const index=list.findIndex(x=>x.slug===item.slug);
   for(const [step,label] of [[-1,'← Previous'],[1,'Next →']]){const n=list[(index+step+list.length)%list.length],a=document.createElement('a');a.className='ghost';a.href=n.href;a.textContent=label;nav.append(a);}
   $('model-note').after(nav);

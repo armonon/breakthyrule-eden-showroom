@@ -5,13 +5,13 @@
 // The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrbcc9bdfbb8';
-import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrbcc9bdfbb8';
-import { createBook } from '/site/book-pages.mjs?v=rrbcc9bdfbb8';
-import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrbcc9bdfbb8';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrbcc9bdfbb8';
-import * as store from '/site/reading-store.mjs?v=rrbcc9bdfbb8';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrbcc9bdfbb8';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrf0404ea56f';
+import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrf0404ea56f';
+import { createBook } from '/site/book-pages.mjs?v=rrf0404ea56f';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrf0404ea56f';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrf0404ea56f';
+import * as store from '/site/reading-store.mjs?v=rrf0404ea56f';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrf0404ea56f';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -588,7 +588,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrbcc9bdfbb8');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrf0404ea56f');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });

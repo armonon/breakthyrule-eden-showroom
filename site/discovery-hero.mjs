@@ -1,7 +1,7 @@
 import { heroWords, breakWords } from './hero-words.mjs?v=1';
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=metal-1';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=names-1';
 import { createDiscoveryStage } from './discovery-stage.mjs?v=change-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { METAL_COLORS } from '/labkit/product-options.mjs';
@@ -62,13 +62,15 @@ function generated({ sequence = 1, random = Math.random, garment = ['tee', 'tee'
     mystery: { questionMarks: true, offerOnly: false }
   };
 }
+// The header names the collection and the kind of piece; the design's number is left to the product page, the bag and the order (owner's choice, 26 December 2026).
+const headline = name => name.replace(/\s\d\d$/, '');
 function prepareDescriptor(descriptor) {
   if (descriptor.origin === 'generated') return descriptor;
   // Belts and necklaces: silver three times in four, else one solid colour, which costs more and opens the page in that colour.
   if (descriptor.category === 'belt' || descriptor.category === 'necklace') {
     const metal = pickMetal(); if (metal === 'silver') return { ...descriptor, metal };
     const priceCents = descriptor.priceCents + METAL_COLOR_ADD_CENTS;
-    return { ...descriptor, id: descriptor.id + ':' + metal, metal, name: descriptor.name + ' in ' + METAL_COLORS[metal].name, priceCents, priceText: money(priceCents), href: descriptor.href + '&metal=' + metal };
+    return { ...descriptor, id: descriptor.id + ':' + metal, metal, name: headline(descriptor.name) + ' in ' + METAL_COLORS[metal].name, priceCents, priceText: money(priceCents), href: descriptor.href + '&metal=' + metal };
   }
   if (descriptor.renderKind === 'core') {
     const graphic = FW27_GRAPHICS[Math.floor(Math.random() * FW27_GRAPHICS.length)];
@@ -76,11 +78,11 @@ function prepareDescriptor(descriptor) {
   }
   // A design remade in 3D also comes as a tee, a hoodie and a crewneck (the boxes on its product page): half the time one of those is shown.
   if (descriptor.remade && Math.random() < .5) {
-    const kind = ['tee', 'hoodie', 'crewneck'][Math.floor(Math.random() * 3)], own = /hoodie/i.test(descriptor.name) ? 'hoodie' : /crewneck/i.test(descriptor.name) ? 'crewneck' : / tee$/i.test(descriptor.name) ? 'tee' : null;
+    const kind = ['tee', 'hoodie', 'crewneck'][Math.floor(Math.random() * 3)], own = /hoodie/i.test(descriptor.name) ? 'hoodie' : /crewneck/i.test(descriptor.name) ? 'crewneck' : / tee \d\d$/i.test(descriptor.name) ? 'tee' : null;
     if (kind !== own) {
       const priceCents = OFFERINGS.canvas[kind].priceCents + secondPrintCents(new URLSearchParams(descriptor.href.split('?')[1]).get('item'), kind, 'blank');
       return { ...descriptor, id: descriptor.id + ':' + kind, model: 'remade:' + descriptor.remade + ':' + kind, priceCents, priceText: money(priceCents), href: descriptor.href + '&g=' + kind,
-        name: descriptor.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i, '') + ' ' + OFFERINGS.canvas[kind].name.replace('T-shirt', 'Tee') };
+        name: descriptor.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)(?=\s\d\d$)/i, ' ' + OFFERINGS.canvas[kind].name.replace('T-shirt', 'Tee')) };
     }
   }
   if (descriptor.mystery?.visualization === 'garment') {
@@ -126,7 +128,7 @@ function labels(item, manual) {
   section.dataset.discoveryRainbow = String(!!item.rainbow);
   say('discovery-category', categoryNames[item.category] || 'The collection');
   say('discovery-number', String(++sequence).padStart(2, '0'));
-  say('discovery-name', item.name);
+  say('discovery-name', headline(item.name));
   say('discovery-description', item.description);
   say('discovery-price', item.priceText);
   say('discovery-price-note', item.priceRangeCents ? 'USD · Random to Cut & Sew' : Number.isFinite(item.priceCents) ? 'USD' : 'Explore available options');
