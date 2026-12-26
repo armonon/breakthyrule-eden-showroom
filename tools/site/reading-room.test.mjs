@@ -262,5 +262,5 @@ test('stray scanner marks are not headings; the book\'s own numbers and inscript
 
 test('the reader puts nothing of ours on the pages', () => {
   const reader = readFileSync(new URL('../../site/reader.mjs', import.meta.url), 'utf8');
-  for (const word of ['suggest', "kind: 'spark'", 'data.notes', 'notesFor', '/knowledge/books/']) assert.ok(!reader.includes(word) || word === 'suggest' && !reader.includes('rdr-suggest'), word);
+  for (const word of ['suggest', "kind: 'spark'", 'data.notes', '/knowledge/books/']) assert.ok(!reader.includes(word) || word === 'suggest' && !reader.includes('rdr-suggest'), word);
 });

@@ -291,9 +291,9 @@
  .rdr-note-quote{font:italic 12.5px/1.5 var(--face);color:var(--soft)}
  .rdr-note-src{font-size:11.5px;color:var(--soft)}
  .rdr-note-src a{color:var(--accent)}
- .rdr-note-mine{border-left-color:#8a2d1c}
- .rdr-note-mine .rdr-note-kind{color:#8a2d1c}
- .rdr[data-look=night] .rdr-note-mine .rdr-note-kind{color:#f0a493}
+ .rdr-note-reader,.rdr-note-mine{border-left-color:#8a2d1c}
+ .rdr-note-reader .rdr-note-kind,.rdr-note-mine .rdr-note-kind{color:#8a2d1c}
+ .rdr[data-look=night] :is(.rdr-note-reader,.rdr-note-mine) .rdr-note-kind{color:#f0a493}
  .rdr[data-look=bitmap] .rdr-note{border:2px solid #000;font-size:16px}
  .rdr[data-look=bitmap] .rdr-note-kind{color:#000!important;font-size:14px}
  /* the end of a chapter */
@@ -949,3 +949,4 @@ html.bkv-open{overflow:hidden}
 #btr-reader .rdr-large-foot p{margin:0;min-width:0;flex:1 1 260px}#btr-reader .rdr-large-foot p :is(strong,span){display:block}#btr-reader .rdr-large-foot p span{color:#cdbf9d;font-size:14px}
 #btr-reader .rdr-large-foot div{display:flex;flex-wrap:wrap;gap:8px}#btr-reader .rdr-large-foot button{min-height:44px}
 @media(prefers-reduced-motion:reduce){#btr-reader .rdr-fig img,#btr-reader .rdr-large-stage img{transition:none}}
+#btr-reader#btr-reader#btr-reader .rdr-note .rdr-note-src a{color:inherit!important;font-weight:bold}
