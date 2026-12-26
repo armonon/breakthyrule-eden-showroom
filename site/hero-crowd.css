@@ -52,3 +52,6 @@ html[data-btr-theme] body[data-page="home"] main #photo-story #wearer-hero[data-
 .people-looks button{pointer-events:auto;min-height:44px;padding:8px 14px;border:1px solid #f1e9d655;background:#0b0b0bd9;color:#f1e9d6;font:15px/1.2 'Special Elite','Courier New',monospace;cursor:pointer}
 .people-looks button[aria-pressed=true]{background:#f1e9d6;color:#0b0b0b}
 @media(max-width:700px){.people-looks{gap:4px}.people-looks button{padding:6px 9px;font-size:13px}}
+@media(min-width:701px){.people-looks{right:auto;top:0;bottom:0;left:14px;padding:0;flex-flow:column;justify-content:center;align-items:stretch}}
+/* Whoever climbs in over the front edge comes out of the dark, so the piece's name and price stay easy to read. */
+#wearer-hero .hero-crowd{-webkit-mask-image:linear-gradient(#000 calc(100% - 190px),transparent calc(100% - 95px));mask-image:linear-gradient(#000 calc(100% - 190px),transparent calc(100% - 95px))}
