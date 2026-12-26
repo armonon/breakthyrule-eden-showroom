@@ -1,13 +1,13 @@
-import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=4';
+import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=5';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { offeringFor, FITS, COLORS, formatCents } from '/labkit/catalog.mjs';
 import { garmentSizes, garmentSizeGuide } from '/labkit/sizing.mjs';
-import { FW27_GRAPHICS, FW27_FIRST } from '/labkit/fw27.mjs';
+import { FW27_GRAPHICS, FW27_FIRST, FW27_TURN } from '/labkit/fw27.mjs';
 import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, HEADWEAR_WEIGHTS, DAILY_APPLE_SIZES, productDesignDefaultColor } from '/labkit/product-options.mjs';
 import { normalizeItem, priceItem, graphicName } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
-import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=eyes-1';
+import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=eyes-2';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
@@ -45,12 +45,14 @@ function mountOptions(){
  const editorHost=h('section',{className:'studio-graphics-pane'}),artMode=h('div',{className:'studio-art-mode'}),settingsSummary=h('summary',{textContent:'Garment options'}),settings=h('details',{className:'studio-garment-settings',open:true},settingsSummary,fields);
  const total=h('div',{className:'studio-checkout'},h('div',{},h('span',{className:'studio-eyebrow',textContent:product?.packSize?'Your 3-pack / USD':'Your piece / USD'}),subtotal),save);
  const versionHost=h('div',{className:'studio-versions-host'});
- form.append(h('div',{className:'studio-config-title'},h('h2',{textContent:'Make it yours'}),h('span',{textContent:design?'Garment Lab':'Studio options'})), ...(design?[versionHost,artMode,settings,editorHost]:[fields]),previewNote,retryPreview,breakdown,availabilityNote,total,feedback);
+ form.append(h('div',{className:'studio-config-title'},h('h2',{textContent:design?'Options':'Make it yours'}),h('span',{textContent:design?'':'Studio options'})), ...(design?[versionHost,artMode,settings,editorHost]:[fields]),previewNote,retryPreview,breakdown,availabilityNote,total,feedback);
  $('tagline').after(form);
  const buyBar=mountBuyBar();
  const existingHat=document.querySelector('.hat-customizer');
  if(existingHat){form.insertBefore(existingHat,previewNote);existingHat.addEventListener('btr:hat-design',e=>{state.options={...state.options,...e.detail};updatePrice();});new MutationObserver(()=>{save.disabled=!!existingHat.querySelector('.hat-shape-options[aria-busy=true]');}).observe(existingHat,{attributes:true,subtree:true,attributeFilter:['aria-busy']});}
- if(design)graphicsEditor=createGarmentGraphicsEditor({host:editorHost,viewerHost:$('viewer'),getState:()=>state,getViewer:()=>window.BTRProductMedia?.viewer,getPrinter:()=>printer,
+ // Designing your own on a product page was taken out at the owner's request (December 2026): only a bag item saved with its own graphics still opens the editor.
+ const designing=!!design&&state.artwork!=='product-design';
+ if(designing)graphicsEditor=createGarmentGraphicsEditor({host:editorHost,viewerHost:$('viewer'),getState:()=>state,getViewer:()=>window.BTRProductMedia?.viewer,getPrinter:()=>printer,
   onActivate(){state.artwork='pick';render();schedulePreview();},
   onChange(next){state.picks=next.picks;state.graphicLayout=next.graphicLayout;state.artwork='pick';updatePrice();schedulePreview();},
   onUpload(asset){if(!state.uploads.some(a=>a.id===asset.id))state.uploads.push(asset);},
@@ -63,8 +65,8 @@ function mountOptions(){
  // The design's name on each garment: "Spiritual Warfare Tank" is also a Spiritual Warfare Tee, Hoodie and Crewneck.
  function versionName(item,kind){const own=PRODUCT_DESIGNS[item.slug];return kind==='longsleeve'||(own&&own.garment===kind&&!own.archiveShape)?item.name:item.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i,'')+' '+KINDS[kind];}
  async function mountVersions(){
-  const {recreations,familyOf}=await import('/site/recreations.mjs?v=8'),list=await recreations().catch(()=>null);if(!list)return;
-  const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+(kind==='longsleeve'||familyOf(p)===kind?'':'--'+kind)+'.webp?v=1':null;};
+  const {recreations}=await import('/site/recreations.mjs?v=9'),list=await recreations().catch(()=>null);if(!list)return;
+  const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+'--'+(kind==='longsleeve'?'own':kind)+'.webp?v=2':null;};
   const others=window.siteGarments().filter(x=>x.remade&&x.slug!==id&&Object.hasOwn(PRODUCT_DESIGNS,x.slug)&&PRODUCT_DESIGNS[x.slug].available!==false&&list.some(i=>i.id===x.remade));
   const picture=()=>h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136});
   const boxes=kinds.map(kind=>{const img=picture(),price=h('span',{className:'sv-price'});img.src=still(piece,kind);return {kind,price,el:h('label',{className:'sv-box'},h('input',{type:'radio',name:'version',value:kind,ariaLabel:versionName(piece,kind)}),h('span',{className:'sv-face'},img,h('strong',{textContent:KINDS[kind]}),price))};});
@@ -89,11 +91,13 @@ function mountOptions(){
  function mountCore(){
   const kinds=[['core-tee','Tee'],['core-hoodie','Hoodie'],['core-crewneck','Crewneck']],garments=kinds.map(([to,name])=>h('a',{className:'sv-box sv-other'},h('span',{className:'sv-face'},h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136,src:'/core-collection/posters/fw27-'+to.slice(5)+'.webp'}),h('strong',{textContent:name}))));
   garments[kinds.findIndex(k=>k[0]===id)].setAttribute('aria-current','page');
-  const name=h('span',{className:'fw-name'}),inputs=new Map(),grid=h('div',{className:'fw-graphics',role:'radiogroup',ariaLabel:'Front graphic'},...FW27_GRAPHICS.map(g=>{const input=h('input',{type:'radio',name:'graphic',value:g,ariaLabel:graphicName(g)});inputs.set(g,input);return h('label',{className:'fw-graphic'},input,h('img',{loading:'lazy',decoding:'async',alt:'',src:'/images/breakthyrule/graphics/thumb/'+g+'.webp'}));}));
-  const graphics=h('fieldset',{className:'fw-front'},h('legend',{},'Front graphic: ',name),grid);
+  const name=h('span',{className:'fw-name'}),inputs=new Map(),grid=h('div',{className:'fw-graphics',role:'radiogroup',ariaLabel:'Front graphic'},...FW27_GRAPHICS.map(g=>{const input=h('input',{type:'radio',name:'graphic',value:g,ariaLabel:graphicName(g)});inputs.set(g,input);return h('label',{className:'fw-graphic'},input,h('img',{loading:'lazy',decoding:'async',alt:'',...(FW27_TURN[g]&&{style:'transform:rotate('+FW27_TURN[g]+'deg)'}),src:'/images/breakthyrule/graphics/thumb/'+g+'.webp'}));}));
+  // The first rows, the chosen one leading, until all are asked for: nothing on a product page scrolls but the page.
+  const all=h('button',{type:'button',className:'fw-all',textContent:'Show all '+FW27_GRAPHICS.length}),graphics=h('fieldset',{className:'fw-front'},h('legend',{},'Front graphic: ',name),grid,all);
+  const open=on=>{grid.classList.toggle('is-open',on);all.textContent=on?'Show fewer':'Show all '+FW27_GRAPHICS.length;all.setAttribute('aria-expanded',String(on));};open(false);all.addEventListener('click',()=>open(!grid.classList.contains('is-open')));grid.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))open(true);});
   versionHost.append(h('fieldset',{className:'studio-versions'},h('legend',{textContent:'Garment'}),h('div',{className:'sv-row'},h('div',{className:'sv-track'},...garments))),graphics);
   const hold=()=>{held=true;};form.addEventListener('pointerdown',hold);form.addEventListener('focusin',hold);
-  strip={sync(){const g=state.productDesign.graphic,input=inputs.get(g);graphics.hidden=state.artwork!=='product-design';name.textContent=graphicName(g);if(!input.checked){input.checked=true;const box=input.parentElement;if(!held||!grid.scrollTop)grid.scrollTop=Math.max(0,box.offsetTop-grid.offsetTop-box.offsetHeight);}garments.forEach((a,i)=>{a.href='/product?item='+kinds[i][0]+'&art='+g;});}};
+  strip={sync(){const g=state.productDesign.graphic,input=inputs.get(g);graphics.hidden=state.artwork!=='product-design';name.textContent=graphicName(g);input.checked=true;garments.forEach((a,i)=>{a.href='/product?item='+kinds[i][0]+'&art='+g;});}};
   let bag=[];const turnTo=()=>{if(held||printingBusy||state.artwork!=='product-design')return;if(!bag.length)bag=FW27_GRAPHICS.filter(g=>g!==state.productDesign.graphic);state.productDesign={id,graphic:bag.splice(Math.floor(Math.random()*bag.length),1)[0]};strip.sync();updatePreview();};
   if(media)media.onTurn=turnTo;strip.sync();
  }
@@ -115,7 +119,7 @@ function mountOptions(){
    sizeGrid.setAttribute('aria-describedby','product-size-help');
    fields.append(field('Size',sizeGrid,sizeHelp));
    if(state.construction==='cut-sew')fields.append(field('Fit',h('div',{className:'studio-color-grid'},...FITS['cut-sew'].map(f=>radio('fit',f.id,f.name,state.fit===f.id)))));
-   fields.append(field('Artwork',h('div',{className:'studio-art-grid'},radio('artwork','product-design','This design',state.artwork==='product-design'),radio('artwork','artists-choice','Studio surprise',state.artwork==='artists-choice'),radio('artwork','pick','Choose graphics',state.artwork==='pick'))));
+   if(designing)fields.append(field('Artwork',h('div',{className:'studio-art-grid'},radio('artwork','product-design','This design',state.artwork==='product-design'),radio('artwork','artists-choice','Studio surprise',state.artwork==='artists-choice'),radio('artwork','pick','Choose graphics',state.artwork==='pick'))));
    }else{
    if(product.packSize)fields.append(h('p',{className:'studio-small',textContent:product.family==='daily-apple'?'One bag contains three white Hanes tees with a red bitmap apple on the chest. The price is for all three tees.':'One pack includes '+product.packSize+' '+product.packNoun+' in your selected color. The price is for the complete pack.'}));
    if(['headband','skully'].includes(product.family))fields.append(field('Color',h('div',{className:'studio-color-grid'},...['black','white'].map(c=>radio('productColor',c,c==='white'?'White':'Black',state.options.color===c)))));
@@ -180,7 +184,7 @@ function mountOptions(){
   const viewer=media.viewer,free=()=>{printingBusy=false;save.disabled=!!graphicsEditor?.isUploading();};if(!viewer||(design.core&&!media.remade?.()))return free();// no 3D here: the choices can still be saved
   media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-6');
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-7');
   // The piece as remade from its photographs, when the page shows it (site/product.js); your own graphics go on the same garment with nothing on it.
   const remade=media.remade?.();const front=design.core?':'+chosen.productDesign.graphic:'';if(remade&&currentURL===design.model)currentURL='remade:'+garment+(design.core?':'+openOn:'');
   const url=remade?(keep?'remade:':'plain:')+chosen.garment+(keep?front:''):keep?design.model:graphicBaseURL(design.model);

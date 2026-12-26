@@ -25,14 +25,17 @@ window.createPlayMenu=function({nav,after,stage,items,graphics=null,context=()=>
   <footer><button type="button" class="play-controls">CONTROLS <kbd>?</kbd></button><span><kbd>P</kbd> opens the menu while you play. <kbd>Esc</kbd> leaves any game.</span></footer>`;
  document.body.append(menu);
  const list=menu.querySelector('.play-items');
+ // The one list of games: Eden's MENU (eden-menu.js) shows the same entries, so a game added to app.js's items is in both.
+ const shown=()=>items.filter(item=>!(item.online&&window.btrSolo)); // btrSolo: online play is switched off (play-online.js)
+ window.edenGames=()=>shown().map(item=>({id:item.id,title:displayTitle(item.title),text:item.text,note:item.note,ok:item.available?.()??true,run:item.run}));
  // Titles are written in capitals; the menu sets them in the book face as title case.
  const small=new Set(['a','an','and','at','by','for','in','of','on','or','the','to','vs']);
  function displayTitle(title=''){
-  if(title!==title.toUpperCase())return title;
+  if(title!==title.toUpperCase()||title==='BREAKLINE')return title;
   return title.toLowerCase().split(' ').map((w,i)=>i&&small.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
  }
  function render(){
-  list.replaceChildren(...items.filter(item=>!(item.online&&window.btrSolo)).map(item=>{ // btrSolo: online play is switched off (play-online.js)
+  list.replaceChildren(...shown().map(item=>{
    const ok=item.available?.()??true,card=document.createElement('button');card.type='button';card.className='play-item';card.dataset.id=item.id;card.disabled=!ok;
    card.innerHTML=`<strong></strong><span class="play-text"></span><span class="play-keys"></span>`;
    card.querySelector('strong').textContent=displayTitle(item.title);card.querySelector('.play-text').textContent=ok?item.text:(item.note||item.text);card.querySelector('.play-keys').textContent=ok?item.keys||'':'';

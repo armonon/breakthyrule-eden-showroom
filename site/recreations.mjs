@@ -90,7 +90,7 @@ function dye(mesh, piece, body, { front, back }) {
 
 // One piece on its own, for a scene that is not a viewer (the products page's Garment Lab icon).
 export async function garment(id, kind) {
-  const found = (await recreations()).find(i => i.id === id); if (!found) throw new Error('No piece ' + id); return standing(version(found, kind));
+  const found = (await recreations()).find(i => i.id === id); if (!found) throw new Error('No piece ' + id); return standing(await version(found, kind));
 }
 export async function standing(piece) {
   const body = (await bodies())[piece.body]; if (!body) throw new Error('No body ' + piece.body);
@@ -126,8 +126,19 @@ export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hoo
 const EYE = { tee: [0.1372, 0.1544, 0.8628, 0.7852], hood: [0.2448, 0.3542, 0.7552, 0.8681], crew: [0.1845, 0.1643, 0.8155, 0.8071] };
 const FAMILY = { tee: 'tee', 'tee-boxy': 'tee', hood: 'hoodie', 'hood-up': 'hoodie', crew: 'crewneck' }, BODY = { tee: 'tee', hoodie: 'hood', crewneck: 'crew' };
 export const familyOf = piece => FAMILY[piece.body] || null;
-export const version = (piece, kind) => !BODY[kind] || FAMILY[piece.body] === kind ? piece : { ...piece, body: BODY[kind], tall: null, versionOf: piece.id, ...(piece.back?.eye && { back: eyeOn(piece.back, EYE[BODY[kind]]) }) };
+// A print keeps its own proportions and its share of the trunk's width, made smaller where it would not fit: on a hoodie's front it stays above the pocket.
+const LIMIT = { hood: .53 };
+function refit(print, from, to, bottom, head = .04) {
+  if (!print?.box) return print; const [x0, y0, x1, y1] = print.box, wide = (x1 - x0) * from.w, high = (y1 - y0) * from.h;
+  const k = Math.min(to.w / from.w, .92 * to.w / wide, (bottom - head) * to.h / high), w = wide * k / to.w, h = high * k / to.h;
+  const top = Math.max(head, Math.min(y0, bottom - h)), mid = Math.min(Math.max((x0 + x1) / 2, .04 + w / 2), .96 - w / 2);
+  return { ...print, box: [mid - w / 2, top, mid + w / 2, top + h], ...(print.dark ? { dark: { ...print.dark, box: [mid - w / 2, top, mid + w / 2, top + h] } } : {}) };
+}
 const eyeOn = (back, box) => ({ ...back, box, ...(back.dark && { dark: { ...back.dark, box } }), ...(back.light && { light: { ...back.light, box } }) });
+export async function version(piece, kind) {
+  if (!BODY[kind] || FAMILY[piece.body] === kind) return piece; const list = await bodies(), from = list[piece.body], to = list[BODY[kind]];
+  return { ...piece, body: BODY[kind], tall: null, versionOf: piece.id, front: piece.front && refit(piece.front, from, to, LIMIT[BODY[kind]] || .95, BODY[kind] === 'hood' ? .13 : .04), back: piece.back?.eye ? eyeOn(piece.back, EYE[BODY[kind]]) : piece.back && refit(piece.back, from, to, .95) };
+}
 // One of our bodies as an undyed blank, for the Garment Lab.
 export const measures = async body => (await bodies())[body];
 export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };

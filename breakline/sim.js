@@ -19,13 +19,13 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=c80dc72931a2';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=c80dc72931a2';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c80dc72931a2';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=e9317c6e00de';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=e9317c6e00de';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e9317c6e00de';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=c80dc72931a2';
+import { NAMES } from './residents.js?v=e9317c6e00de';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -584,7 +584,7 @@ export function createSim(o) {
   function take(f, p) {
     if (p.kind === 'frag') { if (f.frags >= rules.frag.max) return; f.frags = Math.min(rules.frag.max, f.frags + 2); }
     else if (p.kind === 'smoke') { if (!(f.smokes < rules.smoke.max)) return; f.smokes++; }
-    else if (p.kind === 'shield') { if (f.shield >= rules.shield) return; f.shield = rules.shield; emit('recharge', f); }
+    else if (p.kind === 'shield') { const cap = rules.shield || rules.pickShield; if (f.shield >= cap) return; f.shield = cap; emit('recharge', f); }
     else {
       const W = WEAPONS[p.kind], have = f.weapons.find(w => w.kind === p.kind);
       if (have) { if (have.reserve >= W.reserve) return; have.reserve = Math.min(W.reserve * 1.5, have.reserve + (p.ammo ? p.ammo.mag + p.ammo.reserve : W.mag + W.reserve)); }
@@ -605,7 +605,7 @@ export function createSim(o) {
   // The shield pickups: the first a little into the round, again a while after one is taken.
   const startShield = () => Math.min(rules.shield, rules.spawnShield ?? rules.shield);
   function stepShields(dt) {
-    const at = L.shields; if (!at || !rules.shield || startShield() >= rules.shield) return;
+    const at = L.shields, cap = rules.shield || rules.pickShield; if (!at || !cap || startShield() >= cap) return;   // pickShield: a map with no shield of its own (SHAKE IT UP) that still has the pickup
     const T = game.shieldT ||= at.map(() => rules.shieldBack - rules.shieldFirst);
     for (let i = 0; i < at.length; i++) {
       if (game.pickups.some(q => q.ready && q.sh === i)) { T[i] = 0; continue; }

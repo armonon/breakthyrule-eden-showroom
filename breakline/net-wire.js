@@ -4,7 +4,7 @@
 //           128 interact, 256 click, 512 assist, bits 10-11 swap+1, bits 12-13 jump and crouch edges
 //   fighter [x*100, y*100, z*100, yaw*1000, pitch*1000, vx*10, vz*10, flags, shield*10, health*10, slot, kind0, kind1, frags,
 //           smokes, kills, deaths, damage, caps, vy*10, 0 or [vault/climb kind, style, progress*100, top x y z *100, way x z *100]]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
-import { WEAPONS } from './rules.js?v=c80dc72931a2';
+import { WEAPONS } from './rules.js?v=e9317c6e00de';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];

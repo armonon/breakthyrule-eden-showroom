@@ -92,8 +92,10 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     const print = normalizePrint(raw.print);
     // Edge to edge only where the garment has a panel for it (tops); anything else falls back to the usual area.
     const edgeOk = EDGE_SILHOUETTES.has(GARMENT_TYPES[garment]?.silhouette);
-    const backSize = Object.hasOwn(BACK_SIZES, raw.backSize ?? '') && (edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
-    const frontSize = edgeOk && FRONT_SIZES[raw.frontSize]?.edge ? raw.frontSize : null; // only kept when not the standard area
+    // Whole garment: only with placed graphics (a layout), whose positions are then fractions of the whole side.
+    const whole = side => !!graphicLayout?.layout?.[side]?.length;
+    const backSize = Object.hasOwn(BACK_SIZES, raw.backSize ?? '') && (BACK_SIZES[raw.backSize].all ? whole('back') : edgeOk || !BACK_SIZES[raw.backSize].edge) ? raw.backSize : 'full';
+    const frontSize = Object.hasOwn(FRONT_SIZES, raw.frontSize ?? '') && (FRONT_SIZES[raw.frontSize].all ? whole('front') : edgeOk && FRONT_SIZES[raw.frontSize].edge) ? raw.frontSize : null; // only kept when not the standard area
     return { ok: true, item: { product, construction, labMode, garment, size, fit, color, customColor, artwork, chaos, seed: art ? seed : null, art, picks, print, backSize, ...(frontSize ? { frontSize } : {}), quantity, ...(sourceDesign ? { sourceDesign } : {}), ...(graphicLayout ? { graphicLayout: graphicLayout.layout } : {}), ...(productDesign ? { productDesign } : {}), ...(selectedUploads.length ? { uploads: selectedUploads } : {}) } };
   }
 
@@ -191,9 +193,9 @@ export function describeItem(item) {
     ];
     if (item.art) spec.push(`Direction: ${item.art.category} / ${item.art.secondary} · ${item.art.placement} · ${item.art.technique} (seed ${item.seed})`);
     const sides = sidesFor(item);
-    if (sides.front.length) spec.push('Front: ' + sides.front.map(id => graphicName(id, item.uploads)).join(', ') + (FRONT_SIZES[item.frontSize]?.edge ? ' — edge to edge, the whole front panel (side seam to side seam, neckline to hem)' : ''));
+    if (sides.front.length) spec.push('Front: ' + sides.front.map(id => graphicName(id, item.uploads)).join(', ') + (FRONT_SIZES[item.frontSize]?.all ? ' — whole garment: placed anywhere on the front, sleeves, hood and legs included; positions below are fractions of the whole front' : FRONT_SIZES[item.frontSize]?.edge ? ' — edge to edge, the whole front panel (side seam to side seam, neckline to hem)' : ''));
     const bs = BACK_SIZES[item.backSize] || BACK_SIZES.full;
-    if (sides.back.length) spec.push(`Back: ${sides.back.map(id => graphicName(id, item.uploads)).join(', ')} — ` + (bs.edge ? 'edge to edge, the whole back panel (side seam to side seam, collar to hem)' : `${bs.name.toLowerCase()}, ${bs.w} × ${bs.h} in on every size`));
+    if (sides.back.length) spec.push(`Back: ${sides.back.map(id => graphicName(id, item.uploads)).join(', ')} — ` + (bs.all ? 'whole garment: placed anywhere on the back, sleeves, hood and legs included; positions below are fractions of the whole back' : bs.edge ? 'edge to edge, the whole back panel (side seam to side seam, collar to hem)' : `${bs.name.toLowerCase()}, ${bs.w} × ${bs.h} in on every size`));
     if (item.graphicLayout) for (const side of ['front','back']) for (const layer of item.graphicLayout[side]) spec.push(layoutSummary(side, layer));
     if (item.chaos) spec.push('Drawn by Total Chaos');
     if (!isDefaultPrint(item.print)) {

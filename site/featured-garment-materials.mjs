@@ -1,6 +1,6 @@
 // What the three FW27 cards on the products page print on their garments (site/featured-garments.mjs): a graphic from the archive on the
 // front, and the eye sun on every back.
-import { changing, measures } from '/site/recreations.mjs?v=8';
+import { changing, measures } from '/site/recreations.mjs?v=9';
 
 // Our own bodies (models/gallery/) and where the prints go, in metres on the flat pattern: the front's top edge and the most room it may
 // take, and the eye sun's top edge and height (on the hoodie below the lying hood).
@@ -10,7 +10,7 @@ const CUT = {
   crewneck: { body: 'crew', front: [.14, .33, .33], eye: [.115, .45] }
 };
 // Artwork kept lying on its side in the archive, and how far to turn it (degrees) so it can be read.
-export const TURN = { divide: -90 };
+import { FW27_TURN as TURN } from '/labkit/fw27.mjs';
 const picture = src => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(new Error('Artwork could not load: ' + src)); i.src = src; });
 const texture = source => { const T = window.THREE, t = source instanceof HTMLCanvasElement ? new T.CanvasTexture(source) : new T.Texture(source); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; };
 

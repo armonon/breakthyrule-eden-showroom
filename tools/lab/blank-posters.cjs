@@ -16,7 +16,7 @@ const names = ['tee', 'hood', 'crew', 'long', 'pants'];
       const el = document.createElement('div');
       el.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:450px;z-index:99999;background:transparent';
       document.body.append(el);
-      const m = await import('/site/recreations.mjs?v=8'), v = window.createGarmentViewer(el, { ...m.LOOK, wheelZoom: false });
+      const m = await import('/site/recreations.mjs?v=9'), v = window.createGarmentViewer(el, { ...m.LOOK, wheelZoom: false });
       v.setAuto(false);
       if (n === 'pants') await v.load('/models/blanks/pants.glb'); else { const w = m.createWearer(v); await w.show(await m.blank(n)); v.setZoom(w.zoom(360, 450)); }
       v.view('front');

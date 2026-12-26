@@ -183,7 +183,7 @@ export function setupProductPortals(section = document.getElementById('product-p
     resources.forEach(resource => resource.dispose());
   }
   // A garment remade from its photographs (`remade` in garment-catalog.js) comes from site/recreations.mjs, any other from its model file.
-  const garmentModel = item => item.remade ? loadModel('remade:' + item.remade, () => import('/site/recreations.mjs?v=8').then(m => m.garment(item.remade))).catch(() => loadModel(item.rackModel)) : loadModel(item.rackModel);
+  const garmentModel = item => item.remade ? loadModel('remade:' + item.remade, () => import('/site/recreations.mjs?v=9').then(m => m.garment(item.remade))).catch(() => loadModel(item.rackModel)) : loadModel(item.rackModel);
   async function loadModel(url, make = () => window.showroomAssets.model(url).then(gltf => gltf.scene)) {
     if (!roots.has(url)) roots.set(url, make().then(scene => {
       let root;

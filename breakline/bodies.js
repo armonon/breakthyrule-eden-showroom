@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=c80dc72931a2';
-import { createFigure as boxFigure } from './fighters.js?v=c80dc72931a2';
-import { createLooks } from './looks.js?v=c80dc72931a2';
+import { TEAM, floorAt } from './arena.js?v=e9317c6e00de';
+import { createFigure as boxFigure } from './fighters.js?v=e9317c6e00de';
+import { createLooks } from './looks.js?v=e9317c6e00de';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -459,6 +459,10 @@ export function install(ctx) {
       const heavy = info.amount > 45;
       tmp.d.set(info.dir[0], 0, info.dir[1]);
       motion.hit(tmp.d, heavy ? 1.3 : .7, { zone: info.head ? 'head' : 'chest', fall: false });
+      // The shove of the round itself (pose(), "hit"): which way it went, how hard, whether it took the head or the shield.
+      const amt = Math.min(1, .45 + (info.amount || 0) / 50) + (info.popped ? .35 : 0);
+      st.hurt = Math.min(1.5, Math.max(st.hurt || 0, amt)); st.hurtX = info.dir[0]; st.hurtZ = info.dir[1]; st.hurtHead = info.head ? 1 : 0;
+      st.hurtSide = (st.hurtN = (st.hurtN | 0) + 1) & 1 ? 1 : -1;   // which knee gives: the other one each time
     }
 
     function freeze() {
@@ -621,6 +625,23 @@ export function install(ctx) {
         // Momentum shows: the runner leans into it.
         if (!air && f.mo > .05 && f.sprinting) { tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, .14 * f.mo); }
       }
+      // ---- hit: the body takes the round. The trunk is thrown the way it went, the shoulder it struck turns away, the
+      // head whips after it, a knee gives and the hips sink; a heavy one is a stumble. A blast near by makes people duck.
+      st.t = (st.t || 0) + step;
+      if (!mk && (st.hurt > .02 || st.brace > .02)) {
+        const h = st.hurt || 0, e = Math.min(1, h) * Math.min(1, h), dx = st.hurtX || 0, dz = st.hurtZ || 0;
+        const fwd = dx * sinY + dz * cosY, side = dx * cosY - dz * sinY, br = st.brace || 0;
+        tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, fwd * .5 * e + .5 * br); worldTurn(joints.neck, tmp.f, ((1 - st.hurtHead) * -fwd * .28 + st.hurtHead * .5 * fwd) * e + .3 * br);   // the head lags the trunk; struck itself, it goes with the round
+        tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, -side * .42 * e); worldTurn(joints.neck, tmp.f, side * .22 * e);
+        tmp.f.set(0, 1, 0); worldTurn(joints.waist, tmp.f, side * .5 * e); if (joints.spine) worldTurn(joints.spine, tmp.f, side * .2 * e);
+        if (!air) { const sink = .13 * e + .18 * br; person.root.position.y = st.baseY - sink; const kR = st.hurtSide > 0 ? 1 : .35, kL = st.hurtSide > 0 ? .35 : 1;
+          tmp.f.set(cosY, 0, -sinY); worldTurn(joints.thighR, tmp.f, -.3 * e * kR - .25 * br); worldTurn(joints.shinR, tmp.f, .55 * e * kR + .5 * br); worldTurn(joints.thighL, tmp.f, -.3 * e * kL - .25 * br); worldTurn(joints.shinL, tmp.f, .55 * e * kL + .5 * br); }
+        st.hurt = h * Math.exp(-step * 4.2); st.brace = br * Math.exp(-step * 2.6);
+      }
+      // ---- wounded: under half health the body shows it. Hunched over the hurt, the head down, breathing hard.
+      if (!mk && !st.double) { const R_ = ctx.rules?.() || {}, frac = R_.health ? Math.max(0, f.health / R_.health) : 1, want = f.alive === false ? 0 : Math.max(0, Math.min(1, (.55 - frac) / .4));
+        st.wound = (st.wound || 0) + (want - (st.wound || 0)) * Math.min(1, step * 3);
+        if (st.wound > .02) { const w = st.wound, br2 = Math.sin(st.t * (4.2 + 2 * w)) * .035 * w; tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, .27 * w + br2); worldTurn(joints.neck, tmp.f, .2 * w - br2 * .6); tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, Math.sin(st.t * 1.3) * .03 * w); } }
       const planted = () => { if (plant > .01) { joints.wrL.getWorldPosition(P1).lerp(st.plantAt, plant); reach(joints.upL, joints.loL, joints.wrL, P1, P2.set(cosY * .8 - sinY * .3, .2, -sinY * .8 - cosY * .3)); } };
 
       const wrap = held();
@@ -740,6 +761,8 @@ export function install(ctx) {
     for (const b of boxes) { if (b.kind === 'barrier') continue; const h = [(b.maxX - b.minX) / 2, (b.maxY - b.minY) / 2, (b.maxZ - b.minZ) / 2]; if (h.every(n => n > 0)) statics.push(jolt.box([b.minX + h[0], b.minY + h[1], b.minZ + h[2]], h)); }
   }
   ctx.hooks.on('match', buildStatics);
+  // A blast near by: everyone who is not thrown by it ducks away from it.
+  ctx.hooks.on('explode', (x, y, z, info) => { const r = (info?.radius || 5) * 2.4; for (const f of ctx.game.fighters) { const s = f.fig?.st; if (!s || !f.alive) continue; const d = Math.hypot(f.x - x, f.z - z); if (d < r) s.brace = Math.max(s.brace || 0, 1 - d / r); } });
   ctx.hooks.on('frame', () => {
     frameNo++; stats.frames++;
     const now = ctx.game.timeIn || 0, dt = lastTime === null ? 0 : Math.max(0, Math.min(.05, now - lastTime)); lastTime = now;

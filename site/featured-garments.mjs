@@ -1,4 +1,4 @@
-import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=4';
+import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=5';
 import {FW27_GRAPHICS as GRAPHICS} from '/labkit/fw27.mjs';
 
 // The three FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
