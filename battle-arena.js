@@ -1522,6 +1522,7 @@
    for(const s of [1,-1]){
     for(const x of [-.715,.715])timber(.15,2.82,x,0,s);for(const [y,h] of [[-1.09,.64],[-.12,.2],[1.29,.24]])timber(1.28,h,0,y,s);
     for(const y of [-.92,1.29]){iron(1.22,.075,.014,side*.17,y,s*.074);iron(.05,.17,.016,-side*.46,y,s*.075);for(let k=0;k<4;k++)iron(.034,.034,.014,side*(.68-k*.33),y,s*.086);}
+    if(side>0)iron(.11,2.8,.014,-.815,0,s*.0735,M.door);// the strip that covers the gap where the leaves meet
     iron(.1,.24,.014,-side*.7,-.12,s*.074);const ring=new T.Mesh(new T.TorusGeometry(.055,.011,6,16),M.brass);ring.position.set(-side*.7,-.15,s*.098);ring.rotation.x=s*.18;leaf.add(ring);iron(.03,.03,.03,-side*.7,-.095,s*.09,M.brass);
    }
   }
@@ -1533,7 +1534,7 @@
      g.traverse(n=>{n.userData.noHit=true;});
      // Panels and straps join their leaf (one or two draws a leaf, not eight); the leaf itself still swings and flies off.
      for(const l of leaves)if(l.leaf)window.mergeStatic?.(T,l.leaf,{into:true});
-      if(window.edenTwins)for(const l of leaves){let i=0;l.pivot.traverse(n=>{if(n.isMesh)window.edenTwins.add('door '+i++,n);});}
+      if(window.edenTwins)for(const l of leaves){let i=0;l.pivot.traverse(n=>{if(n.isMesh)window.edenTwins.add('door '+l.side+' '+i++,n)/* a left and a right leaf are not the same shape */;});}
      doors.push({g,end,lm,leaves,x:lm.x,z,brokenAt:0});}}
   }
   function smashDoor(d,dir,force=6){

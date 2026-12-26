@@ -41,3 +41,10 @@ test('the wall shows every piece in 3D once, by its own still', () => {
   assert.deepEqual([...pieces].sort(), items.map(i => i.id).sort());
   for (const i of wall) if (i.piece) { const f = at(i.still.split('?')[0]); assert.ok(existsSync(f), i.still); assert.ok(statSync(f).size < 120e3, i.still); }
 });
+test('the Garment Lab wears the same pieces as the shop, on bodies that have a still to stand in', async () => {
+  const window = {}; new Function('window', text('garment-catalog.js'))(window); const shop = new Map(window.showroomCollection.map(g => [g.slug, g.remade]));
+  const { PRODUCT_DESIGNS } = await import('../../labkit/product-options.mjs');
+  for (const [id, design] of Object.entries(PRODUCT_DESIGNS)) if (shop.has(id)) assert.equal(design.remade, shop.get(id), id);
+  const list = /const BODIES = \{([^}]*)\}/.exec(text('site/lab.js'))[1], names = [...list.matchAll(/: '([^']+)'/g)].map(m => m[1]); assert.equal(names.length, 4);
+  for (const n of names) { assert.ok(bodies[n], n); assert.ok(existsSync(at(`/models/gallery/still-${n}.webp`)), n); }
+});
