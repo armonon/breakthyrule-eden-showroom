@@ -152,8 +152,8 @@ function torso(t, which) {
       .curve('hem', { x: -E.x * .5, y: hemY - 3 }, { x: E.x * .5, y: hemY - 3 }, E)
       .curve('left-side-lower', E1, H2, H).curve('left-side-middle', H1, W2, W).curve('left-side-upper', W1, U1, U);
   } else {
-    // Straight and boxy; a ribbed body narrows a little into its band.
-    const e = w - (t.knit ? 10 : 2);
+    // Straight and boxy; a ribbed body narrows a little into its band. Cut to somebody whose hips need more room, it widens to them.
+    const e = Math.max(w - (t.knit ? 10 : 2), Math.min(w + 45, t.b.hip / 4 + (t.o.fit === 'slim' ? 20 : 30)));
     o.line('right-side', { x: -e, y: hemY }).line(t.hemRib ? 'band-join' : 'hem', { x: e, y: hemY }).line('left-side', U);
   }
   return o.curve(attach('left'), A2, A1, S).line('shoulder-left', N).curve(neck('left'), B1, B2, { x: 0, y: top - dip }).curve(neck('right'), m(B2), m(B1), m(N)).done();

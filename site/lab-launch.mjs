@@ -20,7 +20,7 @@ export const canLaunch = project => !!project?.draft && project.pieces.every(p =
  *  on Form's own fitting body for the project's measurements. */
 export function bodyOf(F, project, onto = null) { return onto?.field && onto.marks ? characterOf(onto) : formOf(F, project); }
 
-const STEP = .02, HANG = 260;
+const STEP = .02, HANG = 260, HOOD_BACK = 2.5; // how far a hood is laid back, radians
 /** Sections and shoulder height from rows of the trunk (half width, front, back) every 2 cm. */
 function sections(rows) {
   const row = k => { for (let d = 0; d < 12; d++) for (const q of [k - d, k + d]) if (rows.has(q)) return rows.get(q); return { x: .15, y0: -.1, y1: .1 }; };
@@ -29,17 +29,37 @@ function sections(rows) {
 // How far out the trunk may reach at a height before it is the arm.
 const armLine = marks => z => { const s = marks['l-shoulder'], w = marks['l-wrist']; return z > s[2] - .03 ? Infinity : s[0] + (w[0] - s[0]) * clamp((s[2] - z) / (s[2] - w[2]), 0, 1.4) - .055; };
 
+/** A character is several open shells (no skin under the starter top, trouser legs open at the hem), so deep inside it the
+ *  field can call a cell outside. Told again level by level, where those openings do not show: at each height the air
+ *  reaches in from the edge of the grid through every cell clear of a surface; whatever it cannot reach is inside. */
+function told(field, h) {
+  const v = Float32Array.from(field.values), [dx, dy, dz] = field.dimensions, up = dx * dy, skin = .75 * Math.max(...h), air = new Uint8Array(v.length), queue = new Int32Array(v.length); let head = 0, tail = 0;
+  const reach = i => { if (!air[i] && Math.abs(v[i]) >= skin) { air[i] = 1; queue[tail++] = i; } };
+  for (let z = 0; z < dz; z++) for (let y = 0; y < dy; y++) for (let x = 0; x < dx; x++) if (!x || !y || x === dx - 1 || y === dy - 1) reach(x + dx * y + up * z);
+  while (head < tail) { const i = queue[head++], x = i % dx, y = ((i % up) / dx) | 0; if (x) reach(i - 1); if (x < dx - 1) reach(i + 1); if (y) reach(i - dx); if (y < dy - 1) reach(i + dx); }
+  const close = [], round = []; for (let i = 0; i < v.length; i++) { const d = Math.abs(v[i]); if (d >= skin) v[i] = air[i] ? d : -d; else close.push(i); }
+  for (let z = -1; z <= 1; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if (x || y || z) round.push(x + dx * y + up * z);
+  for (let pass = 0; pass < 3; pass++) for (const i of close) { let sum = 0; for (const o of round) sum += v[i + o] ?? 0; if (Math.abs(sum) > 26 * .12 * skin) v[i] = Math.sign(sum) * Math.abs(v[i]); } // right at a surface: with the cells round it
+  return v;
+}
 function characterOf({ field, marks }) {
-  const { min, max, dimensions: [nx, ny, nz], values } = field, h = [0, 1, 2].map(k => (max[k] - min[k]) / Math.max(1, field.dimensions[k] - 1));
+  const { min, max, dimensions: [nx, ny, nz] } = field, h = [0, 1, 2].map(k => (max[k] - min[k]) / Math.max(1, field.dimensions[k] - 1)), values = told(field, h);
   const at = (x, y, z) => { const u = [x, y, z].map((v, k) => clamp((v - min[k]) / h[k], 0, field.dimensions[k] - 1.001)), i = u.map(Math.floor), [a, b, c] = u.map((v, k) => v - i[k]), v = (p, q, r) => values[i[0] + p + nx * (i[1] + q + ny * (i[2] + r))]; const l = (p, q, t) => p + (q - p) * t; return l(l(l(v(0, 0, 0), v(1, 0, 0), a), l(v(0, 1, 0), v(1, 1, 0), a), b), l(l(v(0, 0, 1), v(1, 0, 1), a), l(v(0, 1, 1), v(1, 1, 1), a), b), c); };
   const near = (x, y, z) => { if (x < min[0] || y < min[1] || z < min[2] || x > max[0] || y > max[1] || z > max[2]) return null; const d = at(x, y, z), e = .008; if (!Number.isFinite(d)) return null; const n = [at(x + e, y, z) - at(x - e, y, z), at(x, y + e, z) - at(x, y - e, z), at(x, y, z + e) - at(x, y, z - e)]; return len(n) > 1e-7 ? { d, n: unit(n) } : null; };
   const rows = new Map(), armX = armLine(marks), tops = new Map(), roof = marks['l-shoulder'][2] + .13;
   for (let k = 0; k < nz; k++) { const z = min[2] + k * h[2], lim = armX(z), q = Math.round(z / STEP); let r = null;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (values[i + nx * (j + ny * k)] >= 0) continue; const x = min[0] + i * h[0], y = min[1] + j * h[1], ax = Math.abs(x);
-      if (z < roof) { const c = Math.round(ax / .01), t = tops.get(c); if (!t || z > t.z) tops.set(c, { z, y, n: 1 }); else if (z === t.z) { t.y = (t.y * t.n + y) / (t.n + 1); t.n++; } }
-      if (ax > lim) continue; r ||= rows.get(q) || rows.set(q, { x: 0, y0: 9, y1: -9 }).get(q); r.x = Math.max(r.x, ax + h[0] / 2); r.y0 = Math.min(r.y0, y - h[1] / 2); r.y1 = Math.max(r.y1, y + h[1] / 2); } }
+    for (let j = 0; j < ny; j++) {
+      const y = min[1] + j * h[1], row = nx * (j + ny * k);
+      if (z < roof) for (let i = 0; i < nx; i++) if (values[i + row] < 0) { const c = Math.round(Math.abs(min[0] + i * h[0]) / .01), t = tops.get(c); if (!t || z > t.z) tops.set(c, { z, y, n: 1 }); else if (z === t.z) { t.y = (t.y * t.n + y) / (t.n + 1); t.n++; } }
+      // The trunk (or a leg) runs outwards from the middle without a break; a hand hanging beside it does not count.
+      for (const dir of [1, -1]) for (let i = Math.round(-min[0] / h[0]), inside = false; i >= 0 && i < nx; i += dir) {
+        const ax = Math.abs(min[0] + i * h[0]), hit = values[i + row] < 0; if (ax > lim || (inside && !hit) || (!inside && ax > .14)) break; if (!hit) continue; inside = true;
+        r ||= rows.get(q) || rows.set(q, { x: 0, y0: 9, y1: -9 }).get(q); r.x = Math.max(r.x, ax + h[0] / 2); r.y0 = Math.min(r.y0, y - h[1] / 2); r.y1 = Math.max(r.y1, y + h[1] / 2);
+      }
+    }
+  }
   const topAt = x => { let z = -9, y = 0, n = 0; const c = Math.round(x / .01); for (let d = -1; d <= 1; d++) { const t = tops.get(c + d); if (t) { z = Math.max(z, t.z); y += t.y; n++; } } return { z: z + h[2] / 2, y: n ? y / n : 0 }; };
-  return { marks, near, section: sections(rows), topAt };
+  return { marks, near, section: sections(rows), topAt, values };
 }
 
 function formOf(F, project) {
@@ -219,31 +239,46 @@ export function launchGarment(F, project, onto = null) {
   for (let t = 0; t < tri.length; t += 3) for (const [a, b, o] of [[tri[t], tri[t + 1], tri[t + 2]], [tri[t + 1], tri[t + 2], tri[t]], [tri[t + 2], tri[t], tri[t + 1]]]) { const k = a < b ? a * n + b : b * n + a; if (!seen.has(k)) { seen.add(k); links.push([Math.min(a, b), Math.max(a, b), flat(a, b)]); bends.set(k, [o]); } else bends.get(k).push(o); }
   const G = new Float64Array(n * 3); for (const [g, l] of members) for (let c = 0; c < 3; c++) G[g * 3 + c] = P[l[0] * 3 + c];
   const clear = (i, off, much) => { const q = B.near(G[i * 3], G[i * 3 + 1], G[i * 3 + 2]); if (q && q.d < off) for (let c = 0; c < 3; c++) G[i * 3 + c] += q.n[c] * Math.min(.04, off - q.d) * much; };
-  const heads = [...members.keys()]; for (let k = 0; k < 12; k++) for (const i of heads) if (held[i]) clear(i, .02, .6);
+  const heads = [...members.keys()], belt = new Set(ranges.filter(r => worn.pieces[r.layer].part === 'waistband').flatMap(r => Array.from({ length: r.count }, (_, i) => id[r.offset + i])));
+  for (let k = 0; k < 12; k++) for (const i of heads) if (held[i]) {
+    if (!belt.has(i)) { clear(i, .02, .6); continue; }
+    // A waistband opens out level from the middle until it clears the body, so it stays an even ring.
+    const x = G[i * 3], y = G[i * 3 + 1], z = G[i * 3 + 2], q = B.near(x, y, z); if (!q || q.d >= .014) continue; const cy = B.section(z).cy, l = Math.hypot(x, y - cy) || 1, m = Math.min(.03, .014 - q.d); G[i * 3] += x / l * m; G[i * 3 + 1] += (y - cy) / l * m;
+  }
   const soft = [...bends.values()].filter(o => o.length === 2).map(([a, b]) => [id[a], id[b], flat(a, b)]), stiff = links.map(([a, b, l]) => [id[a], id[b], l]).filter(l => l[0] !== l[1]);
   const pull = (list, k, only) => { for (const [a, b, rest] of list) { if (a === b) continue; const wa = held[a] ? 0 : 1, wb = held[b] ? 0 : 1; if (!wa && !wb) continue; const dx = G[b * 3] - G[a * 3], dy = G[b * 3 + 1] - G[a * 3 + 1], dz = G[b * 3 + 2] - G[a * 3 + 2], d = Math.hypot(dx, dy, dz) || 1e-6; if (only && d > rest) continue; const m = (d - rest) / d * k / (wa + wb); G[a * 3] += dx * m * wa; G[a * 3 + 1] += dy * m * wa; G[a * 3 + 2] += dz * m * wa; G[b * 3] -= dx * m * wb; G[b * 3 + 1] -= dy * m * wb; G[b * 3 + 2] -= dz * m * wb; } };
   const hoods = ranges.filter(r => worn.pieces[r.layer].part === 'hood'), cowl = heads.filter(g => !held[g] && members.get(g).some(i => hoods.some(r => i >= r.offset && i < r.offset + r.count)));
-  if (cowl.length && project.hoodDown !== false) {
-    // Turned back about the nape a few degrees at a time, the cloth following, then let fall on the back.
-    const rim = heads.filter(g => held[g]), hy = Math.max(...rim.map(g => G[g * 3 + 1])) - .01, hz = Math.max(...rim.map(g => G[g * 3 + 2])), steps = 60, isHood = new Set(cowl), own = stiff.filter(l => isHood.has(l[0]) || isHood.has(l[1])), ownSoft = soft.filter(l => isHood.has(l[0]) || isHood.has(l[1]));
-    for (let k = 0; k < steps + 60; k++) {
-      if (k < steps) { const a = 2.7 / steps, ca = Math.cos(a), sa = Math.sin(a); for (const g of cowl) { const u = G[g * 3 + 1] - hy, w = G[g * 3 + 2] - hz; G[g * 3 + 1] = hy + u * ca + w * sa; G[g * 3 + 2] = hz + w * ca - u * sa; } }
-      else for (const g of cowl) G[g * 3 + 2] -= .002;
-      for (let j = 0; j < 4; j++) { pull(own, .8); pull(ownSoft, .1, true); }
-      if (k > steps * .5) for (const g of cowl) if (G[g * 3 + 2] < hz + .02) clear(g, .022, .8);
-    }
-  }
-  for (let it = 0; it < 140; it++) { pull(stiff, .7); pull(soft, .06, true); if (it % 4 === 3) for (const i of heads) if (!held[i]) clear(i, .012, .8); }
+  // The hood's own stiffness: each point leans towards the middle of its neighbours, so it folds broadly instead of crumpling.
+  const round = cowl.map(g => { const l = new Set(); for (const i of members.get(g)) for (const j of near[i]) if (id[j] !== g) l.add(id[j]); return [g, [...l]]; }), ease = k => { for (const [g, l] of round) for (let c = 0; c < 3; c++) { let v = 0; for (const j of l) v += G[j * 3 + c]; G[g * 3 + c] += (v / l.length - G[g * 3 + c]) * k; } };
+  const isHood = new Set(cowl), bodice = cowl.length ? stiff.filter(l => !isHood.has(l[0]) && !isHood.has(l[1])) : stiff, bodiceSoft = cowl.length ? soft.filter(l => !isHood.has(l[0]) && !isHood.has(l[1])) : soft, trunk = heads.filter(g => !isHood.has(g)), start = G.slice(), skin = Math.max(.011, F.garmentSolverProfile(project).collisionThickness * 1.4); // the solver's own distance from the body
+  for (let it = 0; it < 140; it++) { pull(bodice, .7); pull(bodiceSoft, .06, true); if (it % 4 === 3) for (const i of trunk) if (!held[i]) clear(i, .012, .8); }
   // On a character a top is then let go and hung without friction, so the neckline and the hem come to rest where their
   // own lengths let them, and nothing is caught half way down.
-  if (onto && !worn.pieces.some(p => p.part === 'waistband')) { held.fill(0); for (let it = 0; it < HANG; it++) { const g = .0011 * Math.min(1, (HANG - it) / 80); for (const i of heads) G[i * 3 + 2] -= g; for (let j = 0; j < 2; j++) pull(stiff, .7); pull(soft, .05, true); for (const i of heads) clear(i, .011, .7); } }
+  if (onto && !worn.pieces.some(p => p.part === 'waistband')) { held.fill(0); for (let it = 0; it < HANG; it++) { const g = .0006 * clamp((HANG - it) / HANG * 2 - .3, .05, 1); for (const i of trunk) G[i * 3 + 2] -= g; for (let j = 0; j < 3; j++) pull(bodice, .8); pull(bodiceSoft, .05, true); for (const i of trunk) clear(i, skin, .7); } }
+  // The hood goes with the neckline it is sewn to.
+  for (let it = 0; it < 90; it++) for (const [g, l] of round) for (let c = 0; c < 3; c++) { let v = 0; for (const j of l) v += G[j * 3 + c] - start[j * 3 + c]; G[g * 3 + c] = start[g * 3 + c] + v / l.length * .99; }
+  if (cowl.length && project.hoodDown !== false) {
+    // Pushed back off the head: turned about the nape a little at a time, the cloth following, then left to sink.
+    held.fill(0); for (const r of hoods) worn.pieces[r.layer].edgeNames.forEach((name, e) => { if (/^attach-hood/.test(name)) for (const i of bounds[r.pieceId][e]) hold(i); });
+    const rim = heads.filter(g => held[g]), hy = Math.max(...rim.map(g => G[g * 3 + 1])) - .01, hz = Math.max(...rim.map(g => G[g * 3 + 2])), steps = 70, own = stiff.filter(l => isHood.has(l[0]) || isHood.has(l[1])), ownSoft = soft.filter(l => isHood.has(l[0]) || isHood.has(l[1]));
+    for (let k = 0; k < steps + 80; k++) {
+      if (k < steps) { const a = HOOD_BACK / steps, ca = Math.cos(a), sa = Math.sin(a); for (const g of cowl) { const u = G[g * 3 + 1] - hy, w = G[g * 3 + 2] - hz; G[g * 3 + 1] = hy + u * ca + w * sa; G[g * 3 + 2] = hz + w * ca - u * sa; } }
+      else for (const g of cowl) G[g * 3 + 2] -= .0025;
+      for (let j = 0; j < 6; j++) { ease(.3); pull(own, .8); pull(ownSoft, .35, true); }
+      if (k > steps * .4) for (const g of cowl) clear(g, skin + .02, .8);
+    }
+  }
   const positions = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) positions[i * 3 + c] = G[id[i] * 3 + c];
   // The constraints Form's solver works with, resting at the lengths the pieces were cut to.
   const fab = project.fabric, stiffness = s => Math.min(.995, .55 + (1 - clamp(s, 0, 100) / 100) * .44), warp = stiffness(fab.stretchWarp), weft = stiffness(fab.stretchWeft), bias = stiffness(fab.stretchBias), bendK = .04 + fab.bend * .34, constraints = [];
-  const grain = layers.map(l => { const p = worn.pieces[l]; return (p.grainAngle || 0) * Math.PI / 180; });
+  const hooded = i => worn.pieces[layers[i]].part === 'hood', grain = layers.map(l => { const p = worn.pieces[l]; return (p.grainAngle || 0) * Math.PI / 180; });
   for (const [a, b, rest] of links) { const ang = Math.atan2(mat[b * 2 + 1] - mat[a * 2 + 1], mat[b * 2] - mat[a * 2]) - grain[a], c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang)), d = 4 * c * c * s * s; constraints.push({ a, b, rest, stiffness: (weft * c * c + warp * s * s) * (1 - d) + bias * d, kind: 'structural' }); }
-  for (const o of bends.values()) if (o.length === 2) constraints.push({ a: o[0], b: o[1], rest: flat(o[0], o[1]), stiffness: bendK, kind: 'bend' });
+  for (const o of bends.values()) if (o.length === 2) constraints.push({ a: o[0], b: o[1], rest: flat(o[0], o[1]), stiffness: hooded(o[0]) ? .02 : bendK, kind: 'bend' }); // a hood lies folded over: held to its flat shape it would stand up
   for (const [a, b] of pairs) if (a !== b) constraints.push({ a, b, rest: .001, stiffness: .92, kind: 'seam', activationFrames: 1 });
-  const inverseMass = new Float32Array(n); for (let i = 0; i < n; i++) inverseMass[i] = held[id[i]] ? 0 : free;
-  return { positions, triangles: new Uint32Array(tri), materialCoordinates: new Float32Array(mat), inverseMass, layers: new Uint16Array(layers), constraints, capsules: [], seamSamples: pairs.length, pieceParticleRanges: ranges, pieceBoundaries: bounds, solverProfile: F.garmentSolverProfile(project), dressed: true, onto: !!onto };
+  // Links along the free edges, at their own length and marked as sewn: the solver holds a raw edge 10 mm further off the
+  // body than the rest of the cloth, which would flare a hem and push a neckline up the neck.
+  const joined = new Uint8Array(n), rimLinks = []; for (const [a, b] of pairs) joined[a] = joined[b] = 1;
+  for (const [k, o] of bends) if (o.length === 1) { const a = Math.floor(k / n), b = k % n; if (!joined[a] || !joined[b]) rimLinks.push({ a, b, rest: flat(a, b), stiffness: .9, kind: 'seam', activationFrames: 1 }); }
+  const inverseMass = new Float32Array(n); for (let i = 0; i < n; i++) inverseMass[i] = held[id[i]] || (onto && hooded(i) && project.hoodDown !== false) ? 0 : free; // a hood laid back stays as it was laid: the solver has no cloth on cloth, and would sink it into the back
+  return { positions, triangles: new Uint32Array(tri), materialCoordinates: new Float32Array(mat), inverseMass, layers: new Uint16Array(layers), constraints, capsules: [], seamSamples: pairs.length, pieceParticleRanges: ranges, pieceBoundaries: bounds, solverProfile: F.garmentSolverProfile(project), dressed: true, rimLinks: onto ? rimLinks : null, fieldValues: B.values || null, onto: !!onto };
 }

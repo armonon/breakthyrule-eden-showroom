@@ -858,7 +858,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // of the nearest particle (on the flat pattern) of the same piece last time, and the cloth only settles again,
       // in seconds instead of a full dressing. A new piece, another garment or another body drapes from the start.
       const warm = warmStart(topo, project, body);
-      const staged = body.kind === 'real' && !warm, settle = topo.onto ? 4 : 110, morph = topo.onto ? 60 : 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
+      const staged = body.kind === 'real' && !warm, settle = topo.onto ? 0 : 110, morph = topo.onto ? 60 : 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
       // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
       const parent = new Int32Array(count).map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
       for (const c of topo.constraints) if (c.kind === 'seam') { const a = find(c.a), b = find(c.b); if (a !== b) parent[a] = b; }
@@ -992,11 +992,13 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         }
       };
       const { positions, triangles, constraints, capsules, solverProfile } = topo; st.topo = topo;
+      // Dressed on the character already: the cloth only settles, against their field alone (no second body to turn into).
+      const dressed = !!topo.onto, thick = Math.max(solverProfile.collisionThickness * 1.4, .009); if (dressed && topo.fieldValues && field) field = { ...field, values: topo.fieldValues };
       if (warm) positions.set(warm); else if (project.hoodDown !== false && !topo.dressed) hoodDown(positions, topo, project, owner);
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
-      worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
-        config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField || field), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop && !topo.onto ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
+      worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints: topo.rimLinks ? [...constraints, ...topo.rimLinks] : constraints,
+        config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: dressed ? thick : solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: dressed ? 0 : solverProfile.dressingGuide },
+        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField || field), bodyCollider: staged && !dressed ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop && !dressed ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest: dressed ? null : patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: thick });
       worker.postMessage({ type: 'start' });
       if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
     } catch (err) { dropPrev(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
