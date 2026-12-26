@@ -29,6 +29,7 @@ export function productDesignDefaultColor(design, requestedColor) {
  return requestedColor === 'black' || requestedColor === 'white' ? requestedColor : design?.defaultColor === 'white' ? 'white' : 'black';
 }
 const hexColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
+export const DONATION_MAX = 1000;
 export function normalizeStudioProduct(raw, artworkPool = []) {
  // Keep legacy records readable, but new configurations use the available white gloves.
  const productId=raw?.productId==='accessory-apple-gloves-black'?'accessory-gloves-white':raw?.productId;
@@ -37,6 +38,12 @@ export function normalizeStudioProduct(raw, artworkPool = []) {
  const q=raw.quantity??1;
  if (!Number.isInteger(q)||q<1||q>5) return {ok:false,errors:['Quantity must be 1–5.']};
  const source=raw.options||{}, options={};
+ if (p.family==='donation') {
+  // Whole dollars the giver typed, $3 unless changed; the most is $1,000 (owner's choice). One gift at a time.
+  const amount=source.amount??3;
+  if(!Number.isInteger(amount)||amount<1||amount>DONATION_MAX||q!==1)return {ok:false,errors:['Choose a whole dollar amount up to $1,000.']};
+  options.amount=amount;
+ }
  if (p.family==='gloves')options.color='white';
  if (['headband','skully'].includes(p.family)) {
   if (!['black','white'].includes(source.color)) return {ok:false,errors:['Choose black or white.']};
@@ -72,6 +79,7 @@ export function normalizeStudioProduct(raw, artworkPool = []) {
  return {ok:true,item:{product:'studio-product',productId:p.id,options,notes,quantity:q,...(p.packSize?{packSize:p.packSize}:{})}};
 }
 export function priceStudioProduct(item){
+ if(item.productId==='donation'){const cents=(item.options?.amount??3)*100;return {unitCents:cents,totalCents:cents,lines:[{label:'Donation',cents}]};}
  const p=STUDIO_PRODUCTS[item.productId],weight=['headband','skully'].includes(p.family)?HEADWEAR_WEIGHTS[item.options?.weight??'thin']:null;
  const extra=weight?.addCents||0,metal=metalOf(p,item.options),colour=metal?METAL_COLOR_ADD_CENTS:0,unitCents=p.priceCents+extra+colour;
  return {unitCents,totalCents:unitCents*item.quantity,lines:[{label:p.family==='belt'?'Complete belt · buckle + strap':p.family==='necklace'?'Complete necklace · pendant + chain':p.name,cents:p.priceCents},...(extra?[{label:'Heavy fabric',cents:extra}]:[]),...(colour?[{label:'Color: '+METAL_COLORS[metal].name,cents:colour}]:[])]};
