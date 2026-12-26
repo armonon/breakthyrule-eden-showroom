@@ -91,6 +91,7 @@ html body.lab-world.lab-flow-build #build .studio-foot button { min-height:46px;
 html body.lab-world.lab-flow-build #build .studio-foot .solid { background:var(--flow-acid)!important; color:var(--flow-ink)!important; border-color:var(--flow-acid)!important; }
 
 /* On the garment */
+html body.lab-world.lab-flow-build #build .stage-poster { inset:0; margin:auto; width:auto; max-width:none; height:104%; opacity:1; top:-2%; left:50%; right:auto; transform:translateX(-50%); }
 html body.lab-world #stage-3d { touch-action:none; }
 .as-outline { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:2; display:none; }
 .as-outline polygon { fill:none; stroke:#d4e568; stroke-width:1.5; }

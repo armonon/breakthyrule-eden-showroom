@@ -292,7 +292,7 @@ async function ensure3D() {
   three.loading = url; $('stage-loading').hidden = false; window.btrApple?.($('stage-loading'));
   // A still of the blank (tools/lab/blank-posters.cjs) stands in until the model is drawn.
   const poster = $('stage-poster'), still = body ? `/models/gallery/still-${body}.webp` : url === BLANKS.sweatpants ? '/models/blanks/pants.webp' : '';
-  if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) poster.src = still; }
+  if (poster) { poster.hidden = !still || !!three.loaded; if (still && !three.loaded) { poster.src = still; const c = world && fabricColor(), l = c ? c.r * .3 + c.g * .59 + c.b * .11 : 1; poster.style.filter = l < .5 ? `grayscale(1) brightness(${Math.max(.16, Math.sqrt(l)).toFixed(2)})` : ''; } }
   const load = async () => { three.wearer?.stop(); if (!await three.viewer.load(older)) return false; if (bare && reference) prepareGraphicBase(three.viewer.model()); three.worn = null; return true; };
   try {
     let shown;
