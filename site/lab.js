@@ -196,6 +196,7 @@ function sidePlan() {
     const s = sidesFor(itemLike());
     return { front: s.front.length ? { kind: 'refs', ids: s.front, layers:state.artwork==='pick'?state.graphicLayout?.front:null } : null, back: s.back.length ? { kind: 'big', ids: s.back, layers:state.artwork==='pick'?state.graphicLayout?.back:null } : null };
   }
+  if (state.artwork === 'product-design') return { front: null, back: null }; // the design's own prints are on the piece already
   if (state.artwork === 'minimal') return { front: { kind: 'minimal' }, back: null, small: true };
   if (state.artwork === 'expressive') return { front: { kind: 'expressive' }, back: { kind: 'expressive' } };
   return { front: null, back: null, note: "Artist's choice — the artist decides the print. You'll see it when it's made." };
