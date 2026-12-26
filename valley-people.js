@@ -66,7 +66,9 @@
    for(let j=0;j<=R;j++){const t=j/R,y=1.07+(hem-1.07)*t,row=[];for(let k=0;k<=K;k++){const a=k/K*6.28318,fold=1+.055*t*Math.sin(a*9+1)+.03*t*Math.sin(a*5),x=Math.sin(a)*(rx+(.29-rx)*Math.pow(t,.8))*fold,z=zc+Math.cos(a)*(rz+(.27-rz)*Math.pow(t,.8))*fold,s=t*.72*Math.min(1,Math.abs(x)/(.45*rx)),kn=clamp((t-.45)*1.4,0,.62);
      const dr=Math.cos(a*9+1)*.5*t;row.push(add(x,y,z,Math.sin(a)-Math.cos(a)*dr,.14,Math.cos(a)+Math.sin(a)*dr,[RT,x>0?LL:LR,x>0?KL:KR,0],[1-s,s*(1-kn),s*kn,0],1));}rings.push(row);}
    const strip=rows=>{for(let j=0;j<rows.length-1;j++)for(let k=0;k<rows[j].length-1;k++){const a=rows[j][k],b=rows[j+1][k],c=rows[j][k+1],d=rows[j+1][k+1];out.i.push(a,b,c,c,b,d);}};strip(rings);
-   const S1=bi('spine03'),band=[];for(const [y,o] of [[1.115,.012],[1.11,.026],[1.05,.028],[1.045,.012]]){const row=[];for(let k=0;k<=K;k++){const a=k/K*6.28318;row.push(add(Math.sin(a)*(rx+o),y,zc+Math.cos(a)*(rz+o),Math.sin(a),.1,Math.cos(a),[RT,S1,0,0],[.6,.4,0,0],2));}band.push(row);}strip(band);
+   // the waist fills out to the sash, or the sash would stand off like a hoop when somebody leans
+   for(let v=0;v<n;v++){const o=covered[v];if(o<0||arms.has(v)||P[v*3+1]>1.36)continue;const x=out.p[o*3],z=out.p[o*3+2]-zc,l=Math.hypot(x/rx,z/rz)||1,h=clamp((P[v*3+1]-1.1)/.26,0,1),k=1-h*h*(3-2*h),want=1.02;if(l<want&&l>.2){const m=1+(want/l-1)*k;out.p[o*3]=x*m;out.p[o*3+2]=z*m+zc;}}
+   const S1=bi('spine03'),band=[];for(const [y,o] of [[1.115,.012],[1.11,.026],[1.05,.028],[1.045,.012]]){const row=[];for(let k=0;k<=K;k++){const a=k/K*6.28318;row.push(add(Math.sin(a)*(rx+o),y,zc+Math.cos(a)*(rz+o),Math.sin(a),.1,Math.cos(a),[RT,S1,0,0],[.35,.65,0,0],2));}band.push(row);}strip(band);
    // the head: a hood, a head cloth or a straw hat
    let hx=0,hz0=9,hz1=-9,top=0;for(let v=0;v<n;v++){if(!head[v])continue;const x=Math.abs(P[v*3]),y=P[v*3+1],z=P[v*3+2];if(y<1.48||x>.2)continue;hx=Math.max(hx,x);hz0=Math.min(hz0,z);hz1=Math.max(hz1,z);top=Math.max(top,y);}
    const hc=(hz0+hz1)/2,hr=Math.max(hx,(hz1-hz0)/2)+.012,HB=bi('head');
@@ -193,7 +195,7 @@
      if(stride){const g=clamp((v.sp||0)/stride,.45,1.7);if(Math.abs(g-v.gait)>v.gait*.1){const base=p.len/p.period*POSES[name][2]*(f.pace||1),r=base*g,fr=t*v.a[2]+v.a[3];v.a=[v.a[0],v.a[1],r,((fr-t*r)%p.len+p.len)%p.len];v.gait=g;}}}
     v.k=Math.min(1,v.k+dt*4.5);v.dist=Math.hypot(v.x-cam.x,v.y+1-cam.y,v.z-cam.z);v.who=f.id;shown.push(v);
     C.copy(robes[f.tint%robes.length]).lerp(grey,v.col);D.copy(trims[f.tint%trims.length]).lerp(grey,v.col*.8);if(f.god==='raid'){C.set('#6e2f24').offsetHSL(0,0,(f.tint%3-1)*.035);D.set('#2c2420');}if(f.sick>0){C.lerp(colour('#7e8a55'),.35);}v.c=[C.r,C.g,C.b];v.d=[D.r,D.g,D.b];v.tilt+=((f.held?.35:f.fall?.9:0)-v.tilt)*Math.min(1,dt*6);
-    if(name==='sit'&&seats<CAP){M.makeTranslation(v.x-Math.sin(v.yaw)*.02,v.y+.11,v.z-Math.cos(v.yaw)*.02);stools.setMatrixAt(seats++,M);}
+    if(name==='sit'&&seats<CAP){M.makeScale(v.size,v.size,v.size).setPosition(v.x-Math.sin(v.yaw)*.02,v.y+.11*v.size,v.z-Math.cos(v.yaw)*.02);stools.setMatrixAt(seats++,M);}
    }
    stools.count=seats;up(stools.instanceMatrix,seats);
    for(const [id,v] of seen)if(v.at!==t){const a=actors.find(q=>q.who===id);if(a){a.who=0;a.host.visible=false;}seen.delete(id);}
