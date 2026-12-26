@@ -26,6 +26,7 @@ import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=3df16067c7e1';
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
 import { NAMES } from './residents.js?v=3df16067c7e1';
+import { blast as breachBlast, mend as breachMend } from './breach.js?v=3df16067c7e1';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -406,6 +407,8 @@ export function createSim(o) {
         if (floored) o.down = Math.max(o.down || 0, B.down + B.more * near); else o.flinch = Math.min(1.5, (o.flinch || 0) + near * 2);
         emit('figure', 'blast', o, near, { dir: away, down: floored ? o.down : 0 }); }
     }
+    // A map of boxes that breaks (breach.js: Nu Apple). The walking grid follows three ticks on, off the blast's own frame.
+    if (L.breakable && !game.predicting) { const r = breachBlast(L, game, x, y, z, radius, kind, emit); if (r) { (game.navDirty ||= []).push(...r); game.navAt = 3; } }
   }
 
   // ---------------------------------------------------------------- the player's kit on top of the shared movement
@@ -635,6 +638,7 @@ export function createSim(o) {
     for (const f of game.fighters) emit('figure', 'remove', f);
     Object.assign(game, { fighters: [], score: [0, 0], round: 0, roundWins: [], swapped: false, side: [-1, 1], holds: baseHolds, timeIn: 0, hist: null, histAt: 0, firstBlood: false, overtime: false });
     game.grenades.length = 0; emit('pickups'); game.pickups.length = 0;   // the page takes the pictures of the old ones down
+    if (L.breakable) { if (breachMend(L)) nav?.rebuild?.(); game.navDirty = null; game.navAt = 0; }   // what blasts broke stays broken round after round; only a new match mends it
     for (const c of game.clouds) c.on = false;
     rules = game.rules = rulesNow(); if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99;
     if (game.practice) rules.ffa = false;   // the range is the player against three targets everywhere
@@ -670,8 +674,9 @@ export function createSim(o) {
     X?.round();   // the building as new
     // Pickups back on their pads; anything dropped last round is cleared.
     emit('pickups'); game.pickups.length = 0; game.shieldT = null;
-    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, game.round), p.x, p.y, p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
-    for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, p.y, p.z, null);   // a smoke beside each frag pickup
+    const padY = p => L.breach ? floorAt(L.boxes, p.x, p.z, p.y + .1) : p.y;   // on what is left of the thing a pad stood on
+    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, game.round), p.x, padY(p), p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
+    for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, padY(p), p.z, null);   // a smoke beside each frag pickup
     for (const n of game.grenades) n.t = -1; game.grenades.length = 0;
     for (const c of game.clouds) c.on = false;
     resetFlag(false);
@@ -806,6 +811,7 @@ export function createSim(o) {
   }
   function tickInner() {
     game.timeIn = (game.timeIn || 0) + DT;
+    if (game.navAt && !--game.navAt) { nav?.rebuild?.(game.navDirty); game.navDirty = null; }
     for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); if (f.flinch > 0) f.flinch = Math.max(0, f.flinch - DT * SIM.flinch.fade); }
     // Clouds age, and who is scoped is looked at ten times a second.
     for (let i = 0; i < CLOUDS; i++) { const c = game.clouds[i]; if (c.on && (c.age += DT) >= c.life) c.on = false; }

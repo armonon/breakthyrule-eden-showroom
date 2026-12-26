@@ -108,7 +108,8 @@ export function nuAppleLayout() {
     { kind: 'frag', x: -9, z: 1, y: 0 }, { kind: 'frag', x: 9, z: -1, y: 0 },
   ];
   const shields = [{ x: .5, y: 0, z: 12 }, { x: -.5, y: 0, z: -12 }];   // the shield pickups, a mirrored pair by the centre line
-  return { id: 'nuapple', boxes, barriers, spawns, landings, pickups, shields };
+  // breakable: blasts cut these boxes and the cuts stay for the match (breach.js).
+  return { id: 'nuapple', boxes, barriers, spawns, landings, pickups, shields, breakable: true };
 }
 
 export const MAPS = {
