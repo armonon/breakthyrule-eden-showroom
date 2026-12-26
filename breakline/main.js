@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=e9317c6e00de';
-import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=e9317c6e00de';
-import { createFigure, gunMesh } from './fighters.js?v=e9317c6e00de';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e9317c6e00de';
-import { createSim, findHolds } from './sim.js?v=e9317c6e00de';
-import { installMovement, makeMover } from './sim-move.js?v=e9317c6e00de';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=e40ea75b9dd1';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=e40ea75b9dd1';
+import { createFigure, gunMesh } from './fighters.js?v=e40ea75b9dd1';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=e40ea75b9dd1';
+import { createSim, findHolds } from './sim.js?v=e40ea75b9dd1';
+import { installMovement, makeMover } from './sim-move.js?v=e40ea75b9dd1';
 
-import { createHooks } from './hooks.js?v=e9317c6e00de';
-import { install as installBodies } from './bodies.js?v=e9317c6e00de';
-import { install as installViewGuns } from './viewguns.js?v=e9317c6e00de';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=e9317c6e00de';
-import { install as installThermal } from './thermal.js?v=e9317c6e00de';
-import { install as installFeel } from './feel.js?v=e9317c6e00de';
-import { install as installImpacts } from './impacts.js?v=e9317c6e00de';
-import { install as installStyles } from './styles.js?v=e9317c6e00de';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=e9317c6e00de';
-import { install as installReverb } from './reverb.js?v=e9317c6e00de';
-import { install as installFx } from './fx.js?v=e9317c6e00de';
-import { install as installShake } from './shake-feel.js?v=e9317c6e00de';
-import { install as installCues } from './cues.js?v=e9317c6e00de';
-import { install as installReport } from './report.js?v=e9317c6e00de';
-import { install as installCoach } from './coach.js?v=e9317c6e00de';
-import { install as installOptions, applyPalette } from './options.js?v=e9317c6e00de';
+import { createHooks } from './hooks.js?v=e40ea75b9dd1';
+import { install as installBodies } from './bodies.js?v=e40ea75b9dd1';
+import { install as installViewGuns } from './viewguns.js?v=e40ea75b9dd1';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=e40ea75b9dd1';
+import { install as installThermal } from './thermal.js?v=e40ea75b9dd1';
+import { install as installFeel } from './feel.js?v=e40ea75b9dd1';
+import { install as installImpacts } from './impacts.js?v=e40ea75b9dd1';
+import { install as installStyles } from './styles.js?v=e40ea75b9dd1';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=e40ea75b9dd1';
+import { install as installReverb } from './reverb.js?v=e40ea75b9dd1';
+import { install as installFx } from './fx.js?v=e40ea75b9dd1';
+import { install as installShake } from './shake-feel.js?v=e40ea75b9dd1';
+import { install as installCues } from './cues.js?v=e40ea75b9dd1';
+import { install as installReport } from './report.js?v=e40ea75b9dd1';
+import { install as installCoach } from './coach.js?v=e40ea75b9dd1';
+import { install as installOptions, applyPalette } from './options.js?v=e40ea75b9dd1';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -645,7 +645,7 @@ function frameBody(now) {
     f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
     f.fig.hidden = !!sees && f !== game.me && f.alive && !sees(f, f.x, f.y, f.z, camera, dt);
-    if (f === game.me) { f.ownLegs = !!ctx.ownLegs?.() && f.alive && !f.launch && !game.freeCam; if (f.ownLegs) { f.fig.root.position.x -= Math.sin(f.yaw) * .4; f.fig.root.position.z -= Math.cos(f.yaw) * .4; } }
+    if (f === game.me) { f.ownLegs = (!!ctx.ownLegs?.() || (!!f.slide && rules.sim)) && f.alive && !f.launch && !game.freeCam; if (f.ownLegs) { f.fig.root.position.x -= Math.sin(f.yaw) * .4; f.fig.root.position.z -= Math.cos(f.yaw) * .4; } }
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
     if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.air ? 1 : 0, strafe: side });
     else f.fig.update(dt);
@@ -711,13 +711,15 @@ function placeCamera(dt, now, alpha = 1) {
       if (real && !STILL && f.air && !P.airWas && !f.mk && (f.vy || 0) > 2) P.dipV = (P.dipV || 0) - .5;
       P.airWas = !!f.air; }
     ey += P.ad || 0;
+    // A slide: lower still, the head tipped over the hip on the floor, shaking with it.
+    { P.sl = (P.sl || 0) + ((real && f.slide && f.alive ? 1 : 0) - (P.sl || 0)) * Math.min(1, dt * 10); ey -= .13 * P.sl; }
     camera.position.set(ex, ey, ez);
     // Knocked by a hit (springs back), and hurt: under half health the view sways and heaves with the breath.
     { P.hr = (P.hr || 0) * Math.exp(-dt * 7); P.hp = (P.hp || 0) * Math.exp(-dt * 8);
       const hw = real && f.alive && !STILL ? Math.max(0, Math.min(1, (.5 - f.health / rules.health) / .4)) * (settings.shake ?? 1) : 0; P.wound = (P.wound || 0) + (hw - (P.wound || 0)) * Math.min(1, dt * 3);
       const tt = performance.now() / 1000; P.wr = Math.sin(tt * 1.25) * .012 * P.wound; P.wp = Math.sin(tt * 4.6) * .006 * P.wound; }
     { const p2 = p + (P.ap || 0) + (P.hp || 0) + (P.wp || 0); camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p2), ey + Math.sin(p2), ez + Math.cos(y + jx) * Math.cos(p2)); }
-    if (P.ar || P.hr || P.wr) camera.rotateZ((P.ar || 0) + (P.hr || 0) + (P.wr || 0));
+    if (P.ar || P.hr || P.wr || P.sl) camera.rotateZ((P.ar || 0) + (P.hr || 0) + (P.wr || 0) + (P.sl || 0) * (.055 + Math.sin(performance.now() / 23) * .004) * (settings.shake ?? 1));
     if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);
     if (real && f.lean) camera.rotateZ(-f.lean * SIM.lean.roll);   // leaning round a corner tips the head with the body   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
@@ -743,7 +745,7 @@ function placeCamera(dt, now, alpha = 1) {
   }
   if (f.alive) put(hud.spec, 'opacity', '0');
   // Momentum is felt: the view opens a little as it builds (not down the sights).
-  if (f.alive && rules.sim) { P.moS = (P.moS || 0) + ((f.mo || 0) - (P.moS || 0)) * Math.min(1, dt * 4); fov += 5 * P.moS * (1 - (f.ads || 0)); }
+  if (f.alive && rules.sim) { P.moS = (P.moS || 0) + ((f.mo || 0) - (P.moS || 0)) * Math.min(1, dt * 4); fov += (5 * P.moS + 4 * (P.sl || 0)) * (1 - (f.ads || 0)); }
   if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
@@ -860,7 +862,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=e9317c6e00de').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=e40ea75b9dd1').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -875,7 +877,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=e9317c6e00de'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=e40ea75b9dd1'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

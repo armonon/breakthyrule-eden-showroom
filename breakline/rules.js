@@ -54,6 +54,7 @@ export const SIM = {
   accel: 24, build: 4, brake: 30, turn: 38, air: 3,
   // momentum: earned by keeping a sprint going and by clean vaults, spent by stopping, turning hard and running into things
   momentum: { speed: 1.3, jog: .5, fill: 3.2, keep: .35, drop: 1.6, vault: .22, wall: .5 }, gravity: 15, jump: .95, jumpRun: .2, jumpGap: .3, jumpCost: 8, minJump: 8, catch: 2.35,   // jumpRun: how much higher with full momentum; catch: the highest ledge Space held in the air takes hold of
+  slide: { time: .95, least: .3, push: 1.06, drag: 4.4, end: 2.6, steer: .9, cost: 6 },   // a slide out of a sprint: longest, shortest, the push into it, what the floor takes (m/s2), the speed it ends at, steering (rad/s), stamina
   vault: 1.1, mantle: 1.8, vaultTime: .58, vaultFast: .34, mantleTime: 1.05, vaultCost: 4, mantleCost: 12, vaultReach: 2.4,
   stamina: { sprint: 10.5, rest: 14, jog: 7, wait: .9, back: 25, breath: 15 },
   lean: { reach: .3, roll: .13, drop: .04, rate: 5.5 }, crouchTime: .22, eye: 1.62, eyeCrouch: 1.15,

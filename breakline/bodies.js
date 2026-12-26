@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=e9317c6e00de';
-import { createFigure as boxFigure } from './fighters.js?v=e9317c6e00de';
-import { createLooks } from './looks.js?v=e9317c6e00de';
+import { TEAM, floorAt } from './arena.js?v=e40ea75b9dd1';
+import { createFigure as boxFigure } from './fighters.js?v=e40ea75b9dd1';
+import { createLooks } from './looks.js?v=e40ea75b9dd1';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -554,7 +554,7 @@ export function install(ctx) {
       const air = !!o.air, speed = o.speed || 0, crouch = o.crouch || 0, pitch = Math.max(-.9, Math.min(.9, o.pitch || 0));
       st.crouch += (crouch - st.crouch) * Math.min(1, step * 12);
       // A slide is a held crouch that glides: the recorded slide clip lies below the crouched body the game hits.
-      const slide = !air && crouch > .6 && speed > 5.2;
+      const slide = !air && (f.slide ? speed > 2 : crouch > .6 && speed > 5.2);
       motion.airborne(air);
       motion.crouch(air ? .55 : Math.max(crouch, Math.min(.75, (f.landT || 0) * 2.4)));   // a landing folds the knees
       const eye = root.position.y + 1.6 - st.crouch * .4, sinY = Math.sin(yaw), cosY = Math.cos(yaw), cp = Math.cos(pitch);
