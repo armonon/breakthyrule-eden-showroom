@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { shippingCents } from '../../labkit/shipping.mjs';
 import { CURRENCY, skuFor, slotFor } from '../../labkit/catalog.mjs';
+import { withOpened } from './opened-slots.mjs';
 import { describeItem, unitsFor, expectedUnitsFor } from '../../labkit/pricing.mjs';
 import { squareConfiguration } from './square.mjs';
 
@@ -41,7 +42,7 @@ export function createSquareOrders({ store, env, square, now, LabError, notify =
     const group = bucket === 'inventory' ? 'skus' : 'slots', needs = order.reservation.needs[group];
     if (!Object.keys(needs).length) return;
     await store.update(bucket, current => {
-      const record = current || { [group]: {} };
+      const record = bucket === 'capacity' ? withOpened(current) : current || { [group]: {} };
       record.squareReservations ||= {};
       const prior = record.squareReservations[order.id];
       if (operation === 'hold' && ['held', 'committed'].includes(prior) || operation === 'commit' && prior === 'committed' || operation === 'release' && prior !== 'held') return undefined;

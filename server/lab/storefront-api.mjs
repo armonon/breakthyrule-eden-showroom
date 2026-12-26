@@ -6,6 +6,7 @@ import { ARTWORK_POOL } from '../../labkit/artwork-pool.mjs';
 import { createSquare, squareConfiguration, verifySquareSignature } from './square.mjs';
 import { createSquareOrders } from './square-orders.mjs';
 import { createSaleNotifier } from './notify.mjs';
+import { withOpened, OPENED } from './opened-slots.mjs';
 import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
 import { madeFacts } from '../../labkit/made.mjs';
 import { createRequire as __cr } from "node:module";
@@ -287,7 +288,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     return (await store.get("inventory"))?.value || { skus: {} };
   }
   async function capacity() {
-    return (await store.get("capacity"))?.value || { slots: {} };
+    return withOpened((await store.get("capacity"))?.value);
   }
   const skuAvail = (inv, sku) => {
     const s = inv.skus[sku];
@@ -312,7 +313,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       slots[slot] = { available: s.unlimited === true && s.open !== false ? null : slotAvail(cap, slot), unlimited: s.unlimited === true && s.open !== false, leadTimeDays: Number.isInteger(s.leadTimeDays) ? s.leadTimeDays : null };
     }
     for (const { sku } of allSkus()) skus[sku] = { available: inv.skus[sku]?.unlimited === true ? null : skuAvail(inv, sku), unlimited: inv.skus[sku]?.unlimited === true };
-    const availabilityConfigured = Object.keys(slots).some(slot => cap.slots[slot] != null) || Object.keys(skus).some(sku => inv.skus[sku] != null);
+    const availabilityConfigured = Object.keys(slots).some(slot => cap.slots[slot] != null && !OPENED.includes(slot)) || Object.keys(skus).some(sku => inv.skus[sku] != null);
     if (mode === "live" && !availabilityConfigured) reasons.push("Product availability has not been configured yet.");
     return {
       checkout: { available: !reasons.length, provider, mode, reasons },
@@ -344,7 +345,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     });
     try {
       if (Object.keys(needs.slots).length) await store.update("capacity", (cap) => {
-        cap = cap || { slots: {} };
+        cap = withOpened(cap);
         for (const [slot, q] of Object.entries(needs.slots)) if (slotAvail(cap, slot) < q) throw new LabError(409, "at_capacity", "The studio is at capacity for that piece. Join the waitlist.", { slot });
         for (const [slot, q] of Object.entries(needs.slots)) cap.slots[slot].reserved += q;
         return cap;
@@ -365,7 +366,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
       return inv;
     });
     if (!skusOnly && Object.keys(needs.slots).length) await store.update("capacity", (cap) => {
-      cap = cap || { slots: {} };
+      cap = withOpened(cap);
       for (const [slot, q] of Object.entries(needs.slots)) {
         const s = cap.slots[slot] || (cap.slots[slot] = { limit: null, used: 0, reserved: 0, leadTimeDays: null });
         s.reserved = Math.max(0, s.reserved - q);
@@ -921,7 +922,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     if (limit !== void 0 && !okInt(limit)) throw new LabError(400, "bad_request", "Capacity must be a whole number or empty.");
     if (leadTimeDays !== void 0 && !okInt(leadTimeDays)) throw new LabError(400, "bad_request", "Lead time must be whole days or empty.");
     return store.update("capacity", (cap) => {
-      cap = cap || { slots: {} };
+      cap = withOpened(cap);
       const s = cap.slots[slot] || (cap.slots[slot] = { limit: null, used: 0, reserved: 0, leadTimeDays: null, open: true });
       const nextLimit = limit === void 0 ? s.limit : limit;
       if (s.unlimited === true && unlimited === false && (open === void 0 ? s.open : open) !== false && (!Number.isInteger(nextLimit) || nextLimit < (s.used || 0) + (s.reserved || 0))) throw new LabError(409, "below_reserved", "Finite capacity must cover existing production and checkout holds.");

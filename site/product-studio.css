@@ -214,3 +214,7 @@ body:has(#viewer.on-stickerboard) #thumbs button{background:#0b0b0b!important;bo
 @media(max-width:560px){.product-info > .studio-origin[data-two]{min-height:3em}}/* two lines only on a phone */
 /* A belt or accessory swaps in a taller viewer of its own: there the words wait under the kept height as before. */
 @media(max-width:900px){html body.silkroad-product .product-page:has(> #viewer[data-own]){align-content:normal}}
+/* The options are put in above the photographs' row after the page has drawn: the row waits unseen until then (at most
+   five seconds, should the script never come). */
+.product-info:not([data-set]) > #thumbs{visibility:hidden;animation:thumbs-late 0s 5s forwards}
+@keyframes thumbs-late{to{visibility:visible}}
