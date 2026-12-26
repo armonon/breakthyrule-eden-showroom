@@ -1,0 +1,152 @@
+/* The Garment Lab's Design studio (site/art-studio.mjs), on /lab only: body.lab-world. The garment on the left, what
+   can be done to it on the right, prices only under Get it made (body[data-order=open]). */
+html:has(body.lab-world.lab-flow-build:not([data-studio=pattern])) { height:100%; overflow:hidden; }
+html body.lab-world:not([data-order=open]) #build :is(.lab-steps,.lab-flow-footer), html body.lab-world[data-order=open] #build :is(#art-studio,.studio-foot), html body.lab-world[data-studio=pattern] #build :is(#art-studio,.studio-foot), html body:not(.lab-world) :is(#art-studio,.studio-foot,.order-head) { display:none!important; }
+html body.lab-world.lab-flow-build:not([data-studio=pattern]) { height:100dvh; min-height:0; overflow:hidden; }
+html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) > main { height:calc(100dvh - var(--btr-header-height,62px))!important; min-height:0; overflow:hidden; }
+html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build { height:100%; min-height:0; grid-template-columns:minmax(0,1fr) minmax(360px,410px); grid-template-rows:auto minmax(0,1fr) auto; gap:10px 14px; width:calc(100% - 40px); max-width:none; overflow:hidden; padding:8px 0 10px!important; }
+html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build .lab-stage { position:relative!important; top:auto!important; grid-column:1; grid-row:2/4; height:auto!important; min-height:0; }
+html body.lab-world.lab-flow-build #build .stage-tools .zoom, html body.lab-world.lab-flow-build #build :is(#flow-placement,.ge-viewer-button#design-over) { display:none!important; }
+html body.lab-world.lab-flow-build #build #stage-frame > #design-over#design-over.ge-viewer-button:not([hidden]) { display:block!important; position:absolute!important; inset:auto 12px 12px auto!important; min-height:40px; margin:0!important; z-index:3; font:700 12.5px/1.2 var(--flow-font)!important; }
+html body.lab-world::after { display:none; } html body.lab-world::before { opacity:.12; } /* the paper's stains would dim the controls */
+html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-steps,#art-studio) { grid-column:2; grid-row:2; min-height:0; }
+html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-flow-footer,.studio-foot) { grid-column:2; grid-row:3; }
+
+html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-stage,#art-studio,.lab-steps) { align-self:stretch; height:100%!important; }
+html body.lab-world.lab-flow-build:not([data-studio=pattern]) #build .stage-tools { position:absolute; left:12px; right:12px; bottom:12px; z-index:3; pointer-events:none; } html body.lab-world.lab-flow-build:not([data-studio=pattern]) #build .stage-tools button { pointer-events:auto; }
+
+/* The panel */
+html body.lab-world #art-studio { display:flex; flex-direction:column; gap:8px; color:var(--flow-bone); font:13px/1.35 var(--flow-font); border:2px solid #4c5940; background:#121b12; }
+html body.lab-world #art-studio .as-panel { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#6f7f52 #121b12; padding:12px; }
+html body.lab-world #art-studio .as-main { display:grid; gap:16px; }
+html body.lab-world #art-studio .as-block { display:grid; gap:9px; min-width:0; }
+html body.lab-world #art-studio .as-block:not([hidden]) + .as-block { border-top:1px solid #3a4631; padding-top:14px; }
+html body.lab-world #art-studio h2 { margin:0; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--flow-bone)!important; font:700 15px/1.3 var(--flow-font)!important; letter-spacing:0; text-transform:none; }
+html body.lab-world #art-studio .as-head { display:flex; align-items:center; gap:5px; min-height:34px; }
+html body.lab-world.lab-flow-build #build #art-studio button, html body.lab-world.lab-flow-build #build .studio-foot button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:6px 9px; border:1px solid #56654a!important; box-shadow:none!important; background:#1d2a1c!important; font:700 12.5px/1.2 var(--flow-font)!important; }
+html body.lab-world.lab-flow-build #build #art-studio button:hover:not(:disabled) { border-color:#a9b98a!important; background:#273625!important; }
+html body.lab-world.lab-flow-build #build #art-studio button:is([aria-pressed=true],[aria-checked=true],[aria-selected=true]) { background:var(--flow-acid)!important; border-color:var(--flow-acid)!important; color:var(--flow-ink)!important; }
+html body.lab-world #art-studio svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+html body.lab-world.lab-flow-build #build #art-studio .as-icon { width:34px; min-height:34px; padding:0; flex:none; }
+html body.lab-world #art-studio .as-garments { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+html body.lab-world #art-studio .as-cloths { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; }
+html body.lab-world.lab-flow-build #build #art-studio .as-cloths button, html body.lab-world #art-studio .as-any { aspect-ratio:1; width:100%; min-height:0!important; padding:0; border:2px solid #56654a!important; border-radius:50%!important; background:var(--c)!important; cursor:pointer; }
+html body.lab-world.lab-flow-build #build #art-studio .as-cloths button[aria-checked=true], html body.lab-world #art-studio .as-any.is-on { border-color:#121b12!important; background:var(--c)!important; outline:3px solid var(--flow-acid)!important; outline-offset:0; }
+html body.lab-world #art-studio .as-any { position:relative; overflow:hidden; background:conic-gradient(#e4483b,#e9c33e,#4aa35c,#3b87c9,#7a4bb5,#e4483b)!important; }
+html body.lab-world #art-studio .as-any input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+html body.lab-world #art-studio .as-any:has(:focus-visible) { outline:2px solid var(--flow-acid); outline-offset:2px; }
+html body.lab-world #art-studio .as-add { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+html body.lab-world.lab-flow-build #build #art-studio .as-add button { flex-direction:column; gap:5px; min-height:62px; background:#2a3a24!important; border-color:#8c9d69!important; }
+html body.lab-world #art-studio .as-add svg { width:22px; height:22px; }
+html body.lab-world #art-studio .as-sides { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+html body.lab-world #art-studio .as-layers { display:grid; gap:4px; margin:0; padding:0; list-style:none; }
+html body.lab-world #art-studio .as-layers:empty { display:none; }
+html body.lab-world #art-studio .as-layers li { position:relative; display:flex; align-items:center; gap:6px; min-width:0; padding:4px; border:1px solid #3a4631; background:#18231a; }
+html body.lab-world #art-studio .as-layers li.is-on { border-color:var(--flow-acid); background:#25331f; }
+html body.lab-world #art-studio .as-layers li.is-hidden :is(.as-thumb,.as-name) { opacity:.4; }
+html body.lab-world #art-studio .as-layers li.is-moving { opacity:.55; }
+html body.lab-world #art-studio .as-layers li.is-over::before, html body.lab-world #art-studio .as-layers.is-end li:last-child::after { content:''; position:absolute; left:0; right:0; top:-4px; height:3px; background:var(--flow-acid); }
+html body.lab-world #art-studio .as-layers.is-end li:last-child::after { top:auto; bottom:-4px; }
+html body.lab-world #art-studio .as-grip { display:grid; place-items:center; width:20px; height:36px; cursor:grab; touch-action:none; color:#8b9874; }
+html body.lab-world #art-studio .as-grip svg { stroke-width:3; }
+html body.lab-world #art-studio .as-thumb { display:grid; place-items:center; width:38px; height:38px; flex:none; background:repeating-conic-gradient(#8f9288 0 25%,#7d8077 0 50%) 0 0/10px 10px; }
+html body.lab-world #art-studio .as-thumb :is(img,canvas) { max-width:36px; max-height:36px; width:auto; height:auto; object-fit:contain; background:none; }
+html body.lab-world.lab-flow-build #build #art-studio .as-name { flex:1 1 0; min-width:0; justify-content:flex-start; display:block; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-color:transparent!important; background:none!important; color:var(--flow-bone)!important; font-weight:400!important; }
+html body.lab-world.lab-flow-build #build #art-studio#art-studio :is(.as-rename,.as-words,.as-search input,.as-search select) { width:100%; min-width:0; min-height:36px; padding:7px 8px; border:1px solid #6d7c57!important; border-radius:0; background:#0d140d!important; color:var(--flow-bone)!important; font:13px/1.35 var(--flow-font)!important; color-scheme:dark; }
+html body.lab-world #art-studio .as-rename { flex:1 1 0; }
+html body.lab-world.lab-flow-build #build #art-studio#art-studio .as-words { font-size:16px!important; resize:vertical; }
+html body.lab-world #art-studio .as-edit { display:grid; gap:10px; }
+html body.lab-world #art-studio :is(.as-empty,.as-note,.as-status) { margin:0; color:#c3cba8; font:12.5px/1.45 var(--flow-font); }
+html body.lab-world #art-studio .as-status { padding:0 12px 9px; min-height:27px; }
+html body.lab-world #art-studio .as-note:empty { display:none; }
+html body.lab-world #art-studio .as-dpi[data-level=fair] { color:#e8cf7a; } html body.lab-world #art-studio .as-dpi[data-level=low] { color:#ffa58f; }
+html body.lab-world.lab-flow-build #build #art-studio .as-link { display:inline; min-height:0; padding:0; border:0!important; background:none!important; text-decoration:underline; }
+html body.lab-world #art-studio .as-slider { display:grid; grid-template-columns:92px minmax(0,1fr) 92px; align-items:center; gap:8px; min-height:30px; }
+html body.lab-world #art-studio .as-slider input { width:100%; min-width:0; accent-color:var(--flow-acid); }
+html body.lab-world #art-studio .as-slider output { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-size:12px; }
+html body.lab-world #art-studio .as-chips { display:flex; flex-wrap:wrap; gap:5px; }
+html body.lab-world.lab-flow-build #build #art-studio .as-chips button { flex:1 1 auto; min-height:34px; }
+html body.lab-world #art-studio .as-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+html body.lab-world #art-studio .as-colour { display:flex; align-items:center; gap:9px; min-height:36px; cursor:pointer; }
+html body.lab-world #art-studio .as-colour input { width:44px; height:34px; padding:2px; border:1px solid #6d7c57; background:#0d140d; cursor:pointer; }
+html body.lab-world #art-studio .as-fonts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; max-height:138px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#6f7f52 #121b12; }
+html body.lab-world.lab-flow-build #build #art-studio .as-fonts button { min-height:42px; padding:4px; font-size:16px!important; font-weight:400!important; overflow:hidden; white-space:nowrap; }
+html body.lab-world.lab-flow-build #build #art-studio .as-fonts :is([data-font=press-start-2p],[data-font=nosifer]) { font-size:10px!important; }
+html body.lab-world #art-studio details { border-top:1px solid #3a4631; }
+html body.lab-world #art-studio summary { padding:9px 0; cursor:pointer; font-weight:700; }
+html body.lab-world #art-studio .as-fold { display:grid; gap:9px; padding-bottom:6px; }
+html body.lab-world #art-studio .as-library { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:8px; height:100%; min-height:260px; }
+html body.lab-world #art-studio :is(.as-main,.as-library)[hidden] { display:none!important; }
+html body.lab-world #art-studio .as-search { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:6px; }
+html body.lab-world #art-studio .as-count { font-size:12px; color:#c3cba8; }
+html body.lab-world #art-studio .as-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:118px; gap:6px; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#6f7f52 #121b12; }
+html body.lab-world.lab-flow-build #build #art-studio .as-tile { display:grid; grid-template-rows:minmax(0,1fr) 16px; gap:4px; height:118px; padding:6px; background:#7f8378!important; content-visibility:auto; contain-intrinsic-size:auto 118px; }
+html body.lab-world.lab-flow-build #build #art-studio .as-tile:hover { background:#a3a79a!important; }
+html body.lab-world #art-studio .as-tile img { width:100%; height:100%; min-height:0; object-fit:contain; background:none; }
+html body.lab-world #art-studio .as-tile span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; line-height:16px; color:#0b100b; }
+html body.lab-world #art-studio .as-check { display:flex; align-items:center; gap:7px; font-size:12.5px; } html body.lab-world #art-studio .as-check input { width:18px; height:18px; accent-color:var(--flow-acid); }
+html body.lab-world #art-studio .as-tabs { display:none; }
+html body.lab-world .studio-foot { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+html body.lab-world.lab-flow-build #build .studio-foot button { min-height:46px; font-size:14px!important; }
+html body.lab-world.lab-flow-build #build .studio-foot .solid { background:var(--flow-acid)!important; color:var(--flow-ink)!important; border-color:var(--flow-acid)!important; }
+
+/* On the garment */
+html body.lab-world.lab-flow-build #build .stage-poster { inset:0; margin:auto; width:auto; max-width:none; height:104%; opacity:1; top:-2%; left:50%; right:auto; transform:translateX(-50%); }
+html body.lab-world #stage-3d { touch-action:none; }
+.as-outline { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:2; display:none; }
+.as-outline polygon { fill:none; stroke:#d4e568; stroke-width:1.5; }
+.as-outline line { stroke:#d4e568; stroke-width:1.5; } .as-outline .as-mid { stroke:#ff6f91; stroke-dasharray:5 5; }
+.as-outline circle { fill:#0b100b; stroke:#d4e568; stroke-width:2; } .as-outline .as-grab { fill:transparent; stroke:none; pointer-events:all; cursor:nwse-resize; } .as-outline .as-grab[data-knob=turn] { cursor:grab; }
+.as-outline.is-locked { opacity:.5; } .as-outline.is-locked circle, .as-outline.is-locked line:not(.as-mid) { display:none; }
+html body.lab-world #stage-frame.is-drop::before { content:'Drop it on the garment'; position:absolute; inset:10px; z-index:6; display:grid; place-items:center; border:3px dashed #d4e568; background:#0b100bb8; color:#f1efdc; font:700 20px/1.3 var(--flow-font); pointer-events:none; }
+html body.lab-world #stage-flat { position:absolute; inset:52px 12px 16px; display:grid; place-items:center; touch-action:none; } html body.lab-world #stage-flat canvas { position:absolute; inset:0; margin:auto; max-width:100%; max-height:100%; width:auto; height:auto; }
+html body.lab-world.lab-flat #build .stage-none { position:absolute; inset:0; }
+
+/* Get it made */
+html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .step.is-current { height:auto; min-height:0; overflow:visible; flex:none; } html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .lab-steps { display:flex!important; flex-direction:column; gap:12px; } html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .lab-steps > * { flex:none; }
+html body.lab-world.lab-flow-build[data-order=open] #build :is(#step-garment,#step-color) { display:none!important; }
+html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .lab-steps { overflow-y:auto!important; align-content:start; height:100%; padding-right:4px; scrollbar-width:thin; }
+html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build :is(#flow-browse,#flow-selected-art,#lab-graphic-editor) { display:none!important; }
+html body.lab-world.lab-flow-build.lab-all-options #build .choice-sub { display:block; font-size:12px; line-height:1.35; }
+html body.lab-world .order-head { display:flex; align-items:center; gap:12px; min-width:0; } html body.lab-world .order-head h2 { margin:0; color:var(--flow-bone)!important; font:700 17px/1.2 var(--flow-font)!important; }
+html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build #opt-construction { grid-template-columns:1fr; }
+html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .lab-flow-footer { grid-template-columns:auto minmax(0,1fr); }
+html body.lab-world.lab-flow-build[data-order=open] #build #share-design { display:none!important; }
+html body.lab-world.lab-flow-build.lab-all-options #build .choice-price, html body.lab-world.lab-flow-build.lab-all-options #build :is(.flow-price span,#flow-price-detail,.flow-price-extras,#size-note) { font-size:12px!important; }
+html body.lab-world.lab-flow-build[data-order=open] #build .flow-price-actions { grid-column:1/-1; max-width:none; } html body.lab-world.lab-flow-build[data-order=open] #build #add-to-cart { flex:1; min-height:46px; font-size:14px!important; }
+
+/* The cutter and the Save & share sheet */
+dialog:is(.cut-dialog,.share-dialog) { width:min(1100px,calc(100vw - 24px)); height:min(860px,calc(100dvh - 24px)); max-width:none; max-height:none; margin:auto; padding:14px; border:2px solid #8c9d69; background:#121b12; color:#e3dfc7; font:13px/1.45 'Courier Prime','Courier New',monospace; overflow:hidden; }
+dialog.cut-dialog[open] { display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto; gap:10px; }
+dialog:is(.cut-dialog,.share-dialog)::backdrop { background:#050805d0; }
+dialog:is(.cut-dialog,.share-dialog) :is(header,footer) { display:flex; align-items:center; gap:12px; } html body.lab-world dialog:is(.cut-dialog,.share-dialog) h2 { flex:1; margin:0; color:#e3dfc7!important; font:700 18px/1.2 'Courier Prime','Courier New',monospace!important; letter-spacing:0; }
+dialog:is(.cut-dialog,.share-dialog) :is(button,.share-link) { min-height:38px; padding:7px 12px; border:1px solid #6d7c57; border-radius:0; background:#1d2a1c; color:#e3dfc7; font:700 13px/1.25 'Courier Prime','Courier New',monospace; letter-spacing:0; text-transform:none; cursor:pointer; box-shadow:none; }
+dialog:is(.cut-dialog,.share-dialog) button:hover:not(:disabled) { border-color:#d4e568; } dialog:is(.cut-dialog,.share-dialog) button:disabled { opacity:.45; cursor:default; }
+dialog:is(.cut-dialog,.share-dialog) :is(button.solid,button[aria-pressed=true]) { background:#d4e568; border-color:#d4e568; color:#0b100b; }
+dialog:is(.cut-dialog,.share-dialog) :is(button,input):focus-visible { outline:2px solid #d4e568; outline-offset:2px; }
+.cut-tools,.cut-options { display:flex; flex-wrap:wrap; gap:7px 16px; align-items:center; } .cut-tools { gap:7px; } .cut-options label { display:flex; align-items:center; gap:7px; min-height:32px; } .cut-options label[hidden] { display:none; } .cut-options input { accent-color:#d4e568; } .cut-options input[type=checkbox] { width:18px; height:18px; }
+.cut-pane { min-height:0; overflow:auto; display:grid; place-items:center; background:repeating-conic-gradient(#8f9288 0 25%,#7d8077 0 50%) 0 0/20px 20px; } .cut-view { touch-action:none; cursor:crosshair; } .cut-note { flex:1; margin:0; min-height:2.9em; }
+dialog.share-dialog { width:min(560px,calc(100vw - 24px)); height:auto; max-height:calc(100dvh - 24px); overflow-y:auto; } dialog.share-dialog[open] { display:flex; flex-direction:column; gap:12px; } dialog.share-dialog > * { flex:none; }
+.share-shot { display:grid; place-items:center; min-height:200px; background:#25331f; } .share-shot :is(img,video) { display:block; max-width:100%; max-height:40dvh; } .share-rows { display:grid; gap:8px; } .share-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px; border:1px solid #3a4631; } .share-row p { margin:2px 0 0; color:#c3cba8; } .share-row div:last-child { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; } .share-row strong { font-size:14px; } .share-link { width:100%; min-width:0; font-weight:400; }
+
+@media (max-width:900px) {
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build { width:calc(100% - 16px); grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1.08fr) minmax(0,1fr) auto; gap:7px; padding:6px 0 max(7px,env(safe-area-inset-bottom))!important; }
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build .lab-stage { grid-row:2; }
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-steps,#art-studio) { grid-column:1; grid-row:3; }
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-flow-footer,.studio-foot) { grid-column:1; grid-row:4; }
+ html body.lab-world #art-studio { gap:0; } html body.lab-world #art-studio .as-panel { padding:9px; }
+ html body.lab-world #art-studio .as-tabs { display:grid; grid-template-columns:repeat(3,1fr); flex:none; } html body.lab-world.lab-flow-build #build #art-studio .as-tabs button { min-height:44px; border-width:0 0 2px!important; }
+ html body.lab-world #art-studio[data-tab=garment] .as-block:not([data-tab=garment]), html body.lab-world #art-studio[data-tab=layers] .as-block:not([data-tab=layers]), html body.lab-world #art-studio[data-tab=edit] .as-block:not([data-tab=edit]) { display:none; }
+ html body.lab-world #art-studio .as-block { border:0!important; padding:0!important; } html body.lab-world #art-studio .as-status { padding:4px 9px 6px; min-height:26px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+ html body.lab-world.lab-flow-build #build #art-studio button, html body.lab-world.lab-flow-build #build #art-studio .as-chips button { min-height:44px; } html body.lab-world.lab-flow-build #build #art-studio .as-icon { width:44px; min-height:44px; }
+ html body.lab-world #art-studio :is(.as-slider,.as-colour) { min-height:44px; } html body.lab-world #art-studio .as-slider input { height:36px; } html body.lab-world #art-studio .as-slider { grid-template-columns:84px minmax(0,1fr) 88px; }
+ html body.lab-world.lab-flow-build #build #art-studio#art-studio :is(.as-rename,.as-words,.as-search input,.as-search select) { min-height:44px; font-size:16px!important; } html body.lab-world #art-studio .as-library { min-height:0; } html body.lab-world #art-studio .as-grid { grid-auto-rows:104px; } html body.lab-world.lab-flow-build #build #art-studio .as-tile { height:104px; }
+ html body.lab-world.lab-flow-build:not([data-studio=pattern]) #build .stage-tools button { min-height:40px; }
+ html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .lab-flow-footer { grid-template-columns:auto minmax(0,1fr); } html body.lab-world.lab-flow-build.lab-all-options[data-order=open] #build .flow-price { grid-row:1; grid-column:1; } html body.lab-world.lab-flow-build[data-order=open] #build .flow-price-actions { grid-column:2; grid-row:1; }
+ dialog:is(.cut-dialog,.share-dialog) button { min-height:44px; } dialog.cut-dialog { padding:10px; }
+}
+@media (max-width:900px) and (orientation:landscape) and (max-height:560px) {
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build { grid-template-columns:minmax(0,1fr) minmax(300px,46%); grid-template-rows:auto minmax(0,1fr) auto; }
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build .lab-stage { grid-row:2/4; }
+ html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-steps,#art-studio) { grid-column:2; grid-row:2; } html body.lab-world.lab-flow-build.lab-all-options:not([data-studio=pattern]) #build :is(.lab-flow-footer,.studio-foot) { grid-column:2; grid-row:3; }
+}

@@ -5,7 +5,7 @@ let engine = null, open = null, showing = false, turn = 0;
 const start = () => engine ||= (async () => {
   if (!window.THREE) await script('/assets/three.min.js?v=187');
   if (!window.showroomAssets) await script('/asset-loader.js?v=hung-1');
-  if (!window.createGarmentViewer?.studio) await script('/site/garment-stage.js?v=studio-3');
+  if (!window.createGarmentViewer?.studio) await script('/site/garment-stage.js?v=studio-4');
   return import('/site/recreations.mjs?v=13');
 })().catch(e => { engine = null; throw e; });
 

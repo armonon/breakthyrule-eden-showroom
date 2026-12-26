@@ -8,6 +8,7 @@ import { createSquareOrders } from './square-orders.mjs';
 import { createSaleNotifier } from './notify.mjs';
 import { withOpened, OPENED } from './opened-slots.mjs';
 import { createCommissions, createDesigns, CommissionError } from './commissions.mjs';
+import { createLooks } from './looks.mjs';
 import { madeFacts } from '../../labkit/made.mjs';
 import { createRequire as __cr } from "node:module";
 import crypto3 from "node:crypto";
@@ -104,8 +105,9 @@ function clientNetwork(ip) {
   const full = tail === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
   return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
-var UPLOADS_PER_CLIENT_HOUR = 12;
-var UPLOADS_PER_SITE_DAY = 120;
+// A design's print files and a shared design's pictures are uploads too, so these are higher than one graphic an order needs.
+var UPLOADS_PER_CLIENT_HOUR = 40;
+var UPLOADS_PER_SITE_DAY = 400;
 function inspectArtworkBytes(mime, bytes) {
   let width = 0, height = 0;
   const invalid = () => {
@@ -249,7 +251,8 @@ function createCustomerArtwork({ store, now, LabError: LabError2 }) {
       item.uploads = verified;
     }
   }
-  return { upload, read, validateItems };
+  const check = async (ref) => { const asset = await find(ref.id, ref.key, null); return { ...metadata(asset), key: ref.key }; };
+  return { upload, read, validateItems, check };
 }
 // Product references and prices shared by product pages, the Lab and checkout.
 var LabError = class extends Error {
@@ -823,7 +826,7 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     o.relic[index] = (Array.isArray(contents) ? contents : []).map((c) => clean2(c, 120)).filter(Boolean).slice(0, it.product === "mystery-pack" ? 30 : 20);
   });
   // The shop's records in parts of a few megabytes, for the owner's own backup. Sign-in records, secrets and counters stay out.
-  const BACKUP = ["orders/", "unmatched-payments/", "commissions/", "commission-files/", "designs/", "customer-artwork/", "uploads/", "archive/", "waitlist/", "capacity", "inventory", "settings"];
+  const BACKUP = ["orders/", "unmatched-payments/", "commissions/", "commission-files/", "designs/", "looks/", "customer-artwork/", "uploads/", "archive/", "waitlist/", "capacity", "inventory", "settings"];
   const BACKUP_PART = 2.5 * 1024 * 1024;
   async function backup(staff, after = "") {
     need(staff, "staff:write");
@@ -1025,9 +1028,11 @@ function createLab({ store, env = {}, stripe = null, square = null, artworkPool 
     return publicEntry(e);
   }
   const commissions = createCommissions({ store, now }), designs = createDesigns({ store, now });
+  const looks = createLooks({ store, now, LabError, checkUpload: customerArtwork.check, checkJpeg: (bytes) => inspectArtworkBytes("image/jpeg", bytes) });
   return {
     commissions,
     designs,
+    looks,
     provider,
     mode,
     publicStatus,
@@ -2237,6 +2242,14 @@ function createHandler(getLab, env = process.env) {
         await lab.limitVisitor("designs", clientIP, 120);
         return seg.length === 1 ? json(201, await lab.designs.save(body())) : json(200, await lab.designs.update(seg[1], body()));
       }
+      // Designs shared from the Lab (a link that opens a copy).
+      if (is("POST", "looks")) {
+        if (headers.origin && headers.origin !== url.origin || headers["sec-fetch-site"] === "cross-site") throw new LabError(403, "cross_origin", "Share your design from this shop.");
+        await lab.limitVisitor("looks", clientIP, 40);
+        return json(201, await lab.looks.save(body()));
+      }
+      if (is("GET", "looks", "*")) return json(200, await lab.looks.get(seg[1]));
+      if (is("GET", "looks", "*", "picture")) return { status: 200, headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox", "X-Robots-Tag": "noindex" }, body: await lab.looks.picture(seg[1]) };
       if (is("GET", "designs", "*")) return json(200, await lab.designs.get(seg[1]));
       if (is("GET", "archive")) return json(200, await lab.listArchive(null));
       if (is("GET", "archive", "*")) return json(200, await lab.getArchive(seg[1]));
