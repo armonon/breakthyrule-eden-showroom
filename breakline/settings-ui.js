@@ -1,8 +1,8 @@
 // BREAKLINE settings panels and the controls card, folded away on the menu and the pause screen. Everything is kept
 // in the same store as the rest (breakline-settings-v1).
-import { ACTIONS } from './feel.js?v=10683ad11e6e';
-import { PAD_LAYOUT } from './pad.js?v=10683ad11e6e';
-import { TOUCH_LAYOUT } from './touch.js?v=10683ad11e6e';
+import { ACTIONS } from './feel.js?v=f62f81a2cbde';
+import { PAD_LAYOUT } from './pad.js?v=f62f81a2cbde';
+import { TOUCH_LAYOUT } from './touch.js?v=f62f81a2cbde';
 
 const check = (k, label) => `<label class="check"><input type="checkbox" data-bl="${k}"> ${label}</label>`;
 const pick = (k, label, opts) => `<label>${label}<select data-bl="${k}" data-mode="1">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
@@ -33,7 +33,7 @@ export function installSettings(ctx) {
     // The realistic rules (setting `move`, the default) have their own keys: the thrust and use keys lean, the melee key is use, V is melee.
     const real = [move, ['Left / right click', 'Fire, aim. The gun kicks and stays where it kicked: pull it back down'],
       [L('sprint'), 'Sprint while the stamina lasts (gun down); aimed with a scoped rifle, hold your breath'], [L('jump'), 'A short hop; vault low cover; climb a wall up to head height'], [L('crouch') + ' / CTRL · ' + L('walk'), 'Crouch · walk slowly'],
-      [L('thrust') + ' · ' + L('use'), 'Lean left · lean right'], ['V · ' + L('melee'), 'Melee (from behind, a kill) · take a weapon, take or drop the flag'], [L('grenade'), 'Frag grenade'], [L('smoke'), 'Smoke grenade (one a life); the LANCER and HALFLIGHT scopes see heat through it'],
+      [L('thrust') + ' · ' + L('use'), 'Lean left · lean right; at a weapon or the flag, ' + L('use') + ' picks it up'], ['V · ' + L('melee'), 'Melee (from behind, a kill) · drop the flag, or pick up'], [L('grenade'), 'Frag grenade'], [L('smoke'), 'Smoke grenade (one a life); the LANCER and HALFLIGHT scopes see heat through it'],
       [L('reload'), 'Reload: a round stays in the barrel, an empty gun takes longer'], [`${L('weapon1')} ${L('weapon2')} · wheel`, 'Switch weapon'], [L('scores'), 'Scores']];
     const keyboard = settings.move !== 'arcade' ? real : [move, ['Left / right click', 'Fire, aim (in the air, aiming hovers)'],
       [feel.keyLabel('sprint'), "Sprint (can't shoot while sprinting)"], [feel.keyLabel('jump'), 'Jump; at a ledge, clamber'], [feel.keyLabel('crouch') + ' / CTRL', 'Crouch; slide; high up, ground pound'],

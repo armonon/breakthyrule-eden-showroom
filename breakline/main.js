@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=10683ad11e6e';
-import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=10683ad11e6e';
-import { createFigure, gunMesh } from './fighters.js?v=10683ad11e6e';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=10683ad11e6e';
-import { createSim, findHolds } from './sim.js?v=10683ad11e6e';
-import { installMovement, makeMover } from './sim-move.js?v=10683ad11e6e';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=f62f81a2cbde';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=f62f81a2cbde';
+import { createFigure, gunMesh } from './fighters.js?v=f62f81a2cbde';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=f62f81a2cbde';
+import { createSim, findHolds } from './sim.js?v=f62f81a2cbde';
+import { installMovement, makeMover } from './sim-move.js?v=f62f81a2cbde';
 
-import { createHooks } from './hooks.js?v=10683ad11e6e';
-import { install as installBodies } from './bodies.js?v=10683ad11e6e';
-import { install as installViewGuns } from './viewguns.js?v=10683ad11e6e';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=10683ad11e6e';
-import { install as installThermal } from './thermal.js?v=10683ad11e6e';
-import { install as installFeel } from './feel.js?v=10683ad11e6e';
-import { install as installImpacts } from './impacts.js?v=10683ad11e6e';
-import { install as installStyles } from './styles.js?v=10683ad11e6e';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=10683ad11e6e';
-import { install as installReverb } from './reverb.js?v=10683ad11e6e';
-import { install as installFx } from './fx.js?v=10683ad11e6e';
-import { install as installShake } from './shake-feel.js?v=10683ad11e6e';
-import { install as installCues } from './cues.js?v=10683ad11e6e';
-import { install as installReport } from './report.js?v=10683ad11e6e';
-import { install as installCoach } from './coach.js?v=10683ad11e6e';
-import { install as installOptions, applyPalette } from './options.js?v=10683ad11e6e';
+import { createHooks } from './hooks.js?v=f62f81a2cbde';
+import { install as installBodies } from './bodies.js?v=f62f81a2cbde';
+import { install as installViewGuns } from './viewguns.js?v=f62f81a2cbde';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=f62f81a2cbde';
+import { install as installThermal } from './thermal.js?v=f62f81a2cbde';
+import { install as installFeel } from './feel.js?v=f62f81a2cbde';
+import { install as installImpacts } from './impacts.js?v=f62f81a2cbde';
+import { install as installStyles } from './styles.js?v=f62f81a2cbde';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=f62f81a2cbde';
+import { install as installReverb } from './reverb.js?v=f62f81a2cbde';
+import { install as installFx } from './fx.js?v=f62f81a2cbde';
+import { install as installShake } from './shake-feel.js?v=f62f81a2cbde';
+import { install as installCues } from './cues.js?v=f62f81a2cbde';
+import { install as installReport } from './report.js?v=f62f81a2cbde';
+import { install as installCoach } from './coach.js?v=f62f81a2cbde';
+import { install as installOptions, applyPalette } from './options.js?v=f62f81a2cbde';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -582,10 +582,11 @@ function drawHud(dt) {
   // What E would do here.
   let prompt = '';
   if (f.alive && game.phase === 'live') {
-    const use = `<kbd>${ctx.feel.keyLabel('use')}</kbd>`;
+    // Realistic: E takes what is at your feet and leans anywhere else; dropping the flag stays on F, so a lean never loses it.
+    const by = ctx.feel.input, use = `<kbd>${by === 'pad' ? 'X' : by === 'touch' ? 'USE' : ctx.feel.keyLabel(rules.sim && f.flag ? 'melee' : 'use')}</kbd>`, near = gunAt(f);
     if (f.flag) prompt = `${use} DROP FLAG`;
-    else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = `${use} TAKE THE FLAG`;
-    else { const near = game.pickups.find(p => p.ready && WEAPONS[p.kind] && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
+    else if (flagAt(f)) prompt = `${use} TAKE THE FLAG`;
+    else if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`;
   }
   put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
   const board = P.keys.has('tab') && game.phase !== 'menu';
@@ -760,6 +761,9 @@ addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- input
 const canvas = $('view');
+// What is within reach: the nearest gun on the ground (sim.js takes the same one), and the flag when nobody has it.
+function gunAt(f) { let best = null, d = 1.6; for (const p of game.pickups) { if (!p.ready || !WEAPONS[p.kind] || Math.abs(p.y - f.y) >= 1.4) continue; const r = Math.hypot(p.x - f.x, p.z - f.z); if (r < d) { d = r; best = p; } } return best; }
+function flagAt(f) { const F = game.flag; return F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6; }
 const keyName = e => e.key === ' ' ? ' ' : e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
 addEventListener('keydown', e => {
   if (game.phase === 'menu' || game.phase === 'over') return;
@@ -769,14 +773,15 @@ addEventListener('keydown', e => {
   if (k === 'control') { if (!P.keys.has('c')) P.edges |= 2; P.keys.add('c'); return; }
   if (e.repeat) return;
   if (k === ' ') P.edges |= 1; if (k === 'c') P.edges |= 2;
-  const real = rules.sim;   // realistic: Q and E lean, F is use, V is melee, Z walks
+  const real = rules.sim;   // realistic: Q and E lean, F is use, V is melee, Z walks; E is use too with something at your feet
+  if (real && k === 'e' && game.me?.alive && !game.me.flag && (flagAt(game.me) || gunAt(game.me))) { P.interactHeld = 1; return; }
   if (k === 'q' && !real) P.thrustPressed = true; if (real ? k === 'v' : k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
   if (k === (real ? 'f' : 'e')) P.interactHeld = 1;
   if ((k === '1' || k === '2' || k === 'y') && !game.me.flag) swap(k === '1' ? 0 : k === '2' ? 1 : 1 - game.me.slot);
   if (k === 'shift' && P.keys.has('shift')) return;
   P.keys.add(k);
 });
-addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === (rules.sim ? 'f' : 'e')) P.interactHeld = 0; });
+addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e' || (rules.sim && k === 'f')) P.interactHeld = 0; });
 function swap(i) { const f = game.me; if (!f?.alive) return; if (net?.active) { P.swapWant = i; return; } sim.swap(f, i); }   // online, the server swaps (the key goes in the next input)
 // The wheel swaps guns. A trackpad pinch arrives as a wheel event with ctrlKey set (Chrome, Firefox, Edge) or as gesture
 // events (Safari): pinch out aims down the sights, pinch in lets go, and the page itself never zooms while the game is up.
@@ -867,7 +872,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=10683ad11e6e').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=f62f81a2cbde').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -882,7 +887,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=10683ad11e6e'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=f62f81a2cbde'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
