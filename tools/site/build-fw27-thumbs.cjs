@@ -18,7 +18,7 @@ const base = (process.argv[2] || 'http://127.0.0.1:8791').replace(/\/$/, ''), ro
       const el = document.createElement('div');
       el.style.cssText = 'position:fixed;left:0;top:0;width:240px;height:300px;z-index:99999;background:transparent';
       document.body.append(el);
-      const m = await import('/site/recreations.mjs?v=11'), f = await import('/site/featured-garment-materials.mjs?v=build'), v = window.createGarmentViewer(el, { ...m.LOOK, wheelZoom: false });
+      const m = await import('/site/recreations.mjs?v=12'), f = await import('/site/featured-garment-materials.mjs?v=build'), v = window.createGarmentViewer(el, { ...m.LOOK, wheelZoom: false });
       v.setAuto(false);
       const w = m.createWearer(v), piece = await f.fw27Piece(kind, 'war', 'thumb'), body = await m.measures(f.CUT[kind].body), [y, wide, high] = f.CUT[kind].front;
       const shot = () => new Promise(res => { const off = v.onGraphicsFrame(() => { off(); res(v.graphicsCanvas); }); v.redraw(); });

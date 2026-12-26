@@ -68,7 +68,7 @@ function mountOptions(){
  // The design's name on each garment: "Archive Tank 28" is also an Archive Tee 28, Hoodie 28 and Crewneck 28.
  function versionName(item,kind){return PRODUCT_DESIGNS[item.slug]?designName(item.slug,kind):item.name;}
  async function mountVersions(){
-  const {recreations}=await import('/site/recreations.mjs?v=11'),list=await recreations().catch(()=>null);if(!list)return;
+  const {recreations}=await import('/site/recreations.mjs?v=12'),list=await recreations().catch(()=>null);if(!list)return;
   const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+'--'+(kind==='longsleeve'?'own':kind)+'.webp?v=2':null;};
   const others=window.siteGarments().filter(x=>x.remade&&x.slug!==id&&Object.hasOwn(PRODUCT_DESIGNS,x.slug)&&PRODUCT_DESIGNS[x.slug].available!==false&&list.some(i=>i.id===x.remade));
   const picture=()=>h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136});
@@ -112,7 +112,7 @@ function mountOptions(){
    const g=state.productDesign.graphic,ink=state.productDesign.ink||'',hex=cloth(),key=g+'|'+ink+'|'+hex;if(key===drawn)return;drawn=key;const turn=++drawing;
    try{
     areas ||= fetch('/site/data/fw27-thumbs.json').then(r=>r.json());bare ||= Promise.all(kinds.map(k=>picture('/core-collection/thumbs/fw27-'+k[2]+'.webp')));
-    const [where,bodies,{loadGraphic}]=await Promise.all([areas,bare,import('/site/featured-garment-materials.mjs?v=7')]),art=await loadGraphic(g,'thumb',ink);if(turn!==drawing)return;
+    const [where,bodies,{loadGraphic}]=await Promise.all([areas,bare,import('/site/featured-garment-materials.mjs?v=8')]),art=await loadGraphic(g,'thumb',ink);if(turn!==drawing)return;
     kinds.forEach(([, ,kind],i)=>{const c=faces[i],x=c.getContext('2d'),W=c.width,H=c.height,[ax,ay,aw,ah]=where[kind],k=Math.min(aw*W/art.aspect,ah*H),w=k*art.aspect;
      x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H);x.drawImage(bodies[i],0,0,W,H);x.globalCompositeOperation='multiply';x.fillStyle=hex;x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-in';x.drawImage(bodies[i],0,0,W,H);
      x.globalCompositeOperation='source-over';x.drawImage(art.canvas,(ax+aw/2)*W-w/2,ay*H,w,k);c.classList.add('is-drawn');c.previousElementSibling.hidden=true;});

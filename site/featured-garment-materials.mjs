@@ -1,6 +1,6 @@
 // What the five FW27 cards on the products page print on their garments (site/featured-garments.mjs): a graphic from the archive on the
 // front, and the eye sun on every back.
-import { changing, measures } from '/site/recreations.mjs?v=11';
+import { changing, measures } from '/site/recreations.mjs?v=12';
 
 // Our own bodies (models/gallery/) and where the prints go, in metres on the flat pattern: the front's top edge and the most room it may
 // take, and the eye sun's top edge and height (on the hoodie below the lying hood).
@@ -10,8 +10,8 @@ export const CUT = {
   hoodie: { body: 'hood', front: [.19, .27, .24], eye: [.12, .42] },
   crewneck: { body: 'crew', front: [.14, .33, .33], eye: [.115, .45] },
   polo: { body: 'polo', front: [.25, .31, .27], eye: [.125, .46] }, // below the placket, and below the collar behind
-  thermal: { body: 'long', front: [.135, .33, .35], eye: [.115, .46] },
-  longsleeve: { body: 'long', front: [.135, .33, .35], eye: [.115, .46] } // the long sleeve the My Shadows pieces are made on
+  thermal: { body: 'thermal', front: [.135, .33, .35], eye: [.115, .46] }, // long ribbed cuffs
+  longsleeve: { body: 'long-open', front: [.13, .34, .31], eye: [.11, .43] } // a little cropped, sleeves open at the wrist
 };
 // Artwork kept lying on its side in the archive, and how far to turn it (degrees) so it can be read.
 import { FW27_TURN as TURN, FW27_INKS as INKS } from '/labkit/fw27.mjs';

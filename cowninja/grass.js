@@ -52,32 +52,36 @@ export function createGrass({ scene, world, mask, quality = 0, reach = 40, far =
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
   const step = Math.sqrt((reach * 2) ** 2 / N) * .9;
   let cx = 1e9, cz = 1e9;
-  function rebuild(x, z) {
-    let n = 0;
+  // Laying it all afresh took about 10 ms on a computer, a hitch every few metres of a run: it is worked out behind the scenes
+  // instead, a slice a frame, and shown when it is whole (the fading rim hides the few frames it is behind).
+  const nearBack = new Float32Array(N * 16), farBack = new Float32Array(Math.max(1, NF) * 16); let work = null;
+  function* rebuild(x, z) {
+    let n = 0, until = yield;
     const i0 = Math.floor((x - reach) / step), i1 = Math.ceil((x + reach) / step), j0 = Math.floor((z - reach) / step), j1 = Math.ceil((z + reach) / step);
-    for (let j = j0; j <= j1 && n < N; j++) for (let i = i0; i <= i1 && n < N; i++) {
+    for (let j = j0; j <= j1 && n < N; j++) { if (performance.now() > until) until = yield; for (let i = i0; i <= i1 && n < N; i++) {
       const wx = (i + hsh(i, j, 1)) * step, wz = (j + hsh(i, j, 2)) * step, d = Math.hypot(wx - x, wz - z); if (d > reach) continue;
       const covered = world.inCover?.(wx, wz), green = covered ? 1 : mask.grass(wx, wz);
       if (hsh(i, j, 3) > green * 1.15 - .05 || isBlocked(wx, wz)) continue;
       const fade = Math.min(1, (reach - d) / 8), tall = covered ? 1.05 + hsh(i, j, 4) * .45 : .3 + hsh(i, j, 4) * .45 * (.6 + green * .6);
       q.setFromAxisAngle(up, hsh(i, j, 5) * 6.28); sc.set(.8 + hsh(i, j, 6) * .6, tall * fade, .8 + hsh(i, j, 6) * .6); p.set(wx, world.heightAt ? world.heightAt(wx, wz) : 0, wz);
-      m4.compose(p, q, sc); mesh.setMatrixAt(n++, m4);
-    }
-    mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+      m4.compose(p, q, sc); m4.toArray(nearBack, n++ * 16);
+    } }
     // The far ring: fewer, bigger clumps out to `far` metres, so the meadows stay grassy to the hills.
     let k = 0; const fstep = step * 2.6;
     const fi0 = Math.floor((x - far) / fstep), fi1 = Math.ceil((x + far) / fstep), fj0 = Math.floor((z - far) / fstep), fj1 = Math.ceil((z + far) / fstep);
-    for (let j = fj0; j <= fj1 && k < NF; j++) for (let i = fi0; i <= fi1 && k < NF; i++) {
+    for (let j = fj0; j <= fj1 && k < NF; j++) { if (performance.now() > until) until = yield; for (let i = fi0; i <= fi1 && k < NF; i++) {
       const wx = (i + hsh(i, j, 11)) * fstep, wz = (j + hsh(i, j, 12)) * fstep, d = Math.hypot(wx - x, wz - z); if (d > far || d < reach - 6) continue;
       const green = mask.grass(wx, wz); if (hsh(i, j, 13) > green * 1.1 - .1 || isBlocked(wx, wz)) continue;
       const fade = Math.min(1, (far - d) / 25, (d - reach + 6) / 6); q.setFromAxisAngle(up, hsh(i, j, 15) * 6.28); const sz = (1.6 + hsh(i, j, 16)) * fade;
-      sc.set(sz * 1.4, sz * (.5 + green * .35), sz * 1.4); p.set(wx, world.heightAt ? world.heightAt(wx, wz) : 0, wz); m4.compose(p, q, sc); farMesh.setMatrixAt(k++, m4);
-    }
-    farMesh.count = k; farMesh.instanceMatrix.needsUpdate = true;
+      sc.set(sz * 1.4, sz * (.5 + green * .35), sz * 1.4); p.set(wx, world.heightAt ? world.heightAt(wx, wz) : 0, wz); m4.compose(p, q, sc); m4.toArray(farBack, k++ * 16);
+    } }
+    mesh.instanceMatrix.array.set(nearBack.subarray(0, n * 16)); mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+    if (NF) { farMesh.instanceMatrix.array.set(farBack.subarray(0, k * 16)); farMesh.count = k; farMesh.instanceMatrix.needsUpdate = true; }
   }
   function update(focus) {
     const nx = Math.round(focus.x / cell) * cell, nz = Math.round(focus.z / cell) * cell;
-    if (nx !== cx || nz !== cz) { cx = nx; cz = nz; rebuild(nx, nz); }
+    if (nx !== cx || nz !== cz) { const jump = Math.hypot(nx - cx, nz - cz) > reach / 2; if (jump || !work) { cx = nx; cz = nz; work = rebuild(nx, nz); work.next(); if (jump) { work.next(Infinity); work = null; } } }
+    if (work?.next(performance.now() + 1.2).done) work = null;
   }
   return { update, mesh, get count() { return mesh.count; } };
 }

@@ -45,6 +45,9 @@ export async function loadAssets({ renderer, onProgress, limit = {} } = {}) {
     if (!shrunk.has(key)) shrunk.set(key, createImageBitmap(i, { resizeWidth: Math.max(1, Math.round(w * k)), resizeHeight: Math.max(1, Math.round(h * k)), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { key.data = b; i.close?.(); }).catch(() => {}));
     await shrunk.get(key); t.needsUpdate = true;
   };
+  // Phones take the lighter copies (tools/cowninja/lighten.mjs): about half the download and half the triangles. Should one
+  // be missing, the whole model is fetched instead.
+  const FROM = limit.lite ? BASE + 'lite/' : BASE;
   const gltf = new GLTFLoader(); gltf.setMeshoptDecoder(MeshoptDecoder);
   const textures = new THREE.TextureLoader(), models = new Map(), maps = new Map();
   const anisotropy = Math.min(8, renderer?.getMaxAnisotropy?.() || 4);
@@ -69,21 +72,21 @@ export async function loadAssets({ renderer, onProgress, limit = {} } = {}) {
     return raced.then(v => { if (pending.delete(name)) { done++; report(); } return v; });
   };
   const progress = name => e => { if (e.lengthComputable) { bytes.set(name, [e.loaded, e.total]); report(); } };
-  const load = (name, url, critical = false) => track(gltf.loadAsync(url, progress(name)).catch(() => gltf.loadAsync(url, progress(name))).then(async g => {
+  const load = (name, url, critical = false) => track(gltf.loadAsync(url, progress(name)).catch(() => gltf.loadAsync(url.replace('/lite/', '/'), progress(name))).then(async g => {
     if (limit.props) { const all = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) if (m[k]) all.add(m[k]); }); for (const t of all) await shrink(t, limit.props); }
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = anisotropy; if (m.transparent) { m.transparent = false; m.alphaTest = .45; m.depthWrite = true; m.side = THREE.DoubleSide; } if (/chainlink_fence_wire/.test(m.name)) { m.alphaMap = mesh(); m.alphaTest = .5; m.color.set(0xb8bcc0); m.metalness = .8; m.roughness = .5; } } } });
     models.set(name, g.scene);
   }).catch(error => { if (critical) throw error; console.warn('[cowninja] model missing:', name, error?.message || error); }), name, critical);
-  const map = (name, kind, colour) => track(textures.loadAsync(`${BASE}tex/${name}-${kind}.webp`).then(t => {
+  const map = (name, kind, colour) => track(textures.loadAsync(`${FROM}tex/${name}-${kind}.webp`).then(t => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = anisotropy; if (colour) t.colorSpace = THREE.SRGBColorSpace; maps.set(name + kind, t);
   }).catch(() => {}), name + '-' + kind);
   const jobs = [load('cow', BASE + 'cow.glb'), load('site', BASE + 'site.glb', true)];
   let siteData = null, lightmap = null;
   jobs.push(track(fetch(BASE + 'site.json').then(r => { if (!r.ok) throw Error('site.json ' + r.status); return r.json(); }).then(d => { siteData = d;
     // The generated hero pieces the site places (assets/cowninja/modly/*.glb).
-    for (const name of d.modly || []) jobs.push(load('modly:' + name, `${BASE}modly/${name}.glb`)); }), 'site.json', true));
+    for (const name of d.modly || []) jobs.push(load('modly:' + name, `${FROM}modly/${name}.glb`)); }), 'site.json', true));
   jobs.push(track(textures.loadAsync(BASE + 'site-lightmap.webp').then(t => { t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; lightmap = t; }).catch(() => {}), 'lightmap'));
-  for (const name of PROPS) jobs.push(load(name, `${BASE}props/${name}.glb`));
+  for (const name of PROPS) jobs.push(load(name, `${FROM}props/${name}.glb`));
   // The ground's photo-scanned surfaces, blended at run time (ground.js).
   for (const name of ['aerial_grass_rock', 'dry_ground_01', 'brown_mud_leaves_01', 'gravel_floor_02']) { jobs.push(map('ground/' + name, 'diff', true)); jobs.push(map('ground/' + name, 'nor', false)); }
   for (const name of GAME_PROPS) jobs.push(load(name, `/assets/world-props/${name}.glb`));
