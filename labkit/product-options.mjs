@@ -90,3 +90,10 @@ export function describeStudioProduct(item){const p=STUDIO_PRODUCTS[item.product
  spec.push(p.family==='daily-apple'?'Printed and packed by BreakThyRule.':'Made and shipped from Los Angeles.');
  return {title:p.name,spec,silhouette:p.family==='belt'?'belt':p.family==='necklace'?'pendant':p.family==='trucker'?'cap':p.family==='skully'?'beanie':p.family==='gloves'?'glove':p.family==='daily-apple'?'tee':'headband'};
 }
+
+// A design's name as the garment it is made as: Archive Tee 09 made as a hoodie is Archive Hoodie 09.
+const MADE_AS = { tee: 'Tee', hoodie: 'Hoodie', crewneck: 'Crewneck' };
+export function designName(id, garment, own = PRODUCT_DESIGNS[id]) {
+  return !MADE_AS[garment] || (own.garment === garment && !own.archiveShape) ? own.name
+    : own.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)(?=\s\d\d$)/i, ' ' + MADE_AS[garment]);
+}
