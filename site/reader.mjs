@@ -1,19 +1,19 @@
 // The reader: a whole book opened inside the Library page (archive.html). Address: #read/<book>[/<chapter>[/b<block>]].
 // Text comes from site/data/reading/<book>.json (tools/site/build-reading-room.mjs). The pages hold what the printed book
-// holds and nothing else (owner's choice): no sparks, claims, then-and-now cards, other readers' notes or suggestions.
-// Only the reader's own highlights and notes stand beside the text.
+// holds and nothing else (owner's choice): no sparks, claims, then-and-now cards or suggestions.
+// Beside the text stand only readers' notes: your own, and the ones other readers shared (owner's choice).
 // Select text for highlight / note / quote card / copy. Listen reads aloud sentence by sentence (site/reading-voice.mjs).
 // The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rre1f452d14b';
-import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rre1f452d14b';
-import { createBook } from '/site/book-pages.mjs?v=rre1f452d14b';
-import { closedBook } from '/site/page-book.mjs?v=rre1f452d14b';
-import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rre1f452d14b';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rre1f452d14b';
-import * as store from '/site/reading-store.mjs?v=rre1f452d14b';
-import { shareNote } from '/site/reading-notes.mjs?v=rre1f452d14b';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrce92eb7ce3';
+import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrce92eb7ce3';
+import { createBook } from '/site/book-pages.mjs?v=rrce92eb7ce3';
+import { closedBook } from '/site/page-book.mjs?v=rrce92eb7ce3';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrce92eb7ce3';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrce92eb7ce3';
+import * as store from '/site/reading-store.mjs?v=rrce92eb7ce3';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrce92eb7ce3';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -142,7 +142,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false 
   const saved = store.place(slug);
   if (c === null) { c = -1; }
   c = Math.max(-1, Math.min(data.chapters.length - 1, c));
-  at = { slug, data, entry, list, c, find, total: data.chapters.reduce((n, ch) => n + wordsOf(ch), 0), saved };
+  at = { slug, data, entry, list, c, find, public: [], total: data.chapters.reduce((n, ch) => n + wordsOf(ch), 0), saved };
   root.setAttribute('aria-label', 'Reading ' + data.title);
   ui.title.textContent = data.title;
   store.visit(); root.classList.remove('is-blank');
@@ -195,8 +195,8 @@ function render(b = 0) {
   document.title = (c < 0 ? data.title : shortChapter(data, c) + ' · ' + data.title) + ' — Break Thy Rule';
   ui.scroll.scrollTop = 0; setPages();
   if (ui.book.on) ui.book.show(b === 'end' ? ui.book.count - 1 : 0, true);
-  if (b === 'end') { if (c >= 0) { paint(); } b = 0; }
-  else if (c >= 0) { paint(); if (b) jump(b, Boolean(location.hash.includes('/b')) || Boolean(at.find), true); else store.setPlace(at.slug, c, 0, data.chapters.length); }
+  if (b === 'end') { if (c >= 0) { paint(); loadShared(); } b = 0; }
+  else if (c >= 0) { paint(); loadShared(); if (b) jump(b, Boolean(location.hash.includes('/b')) || Boolean(at.find), true); else store.setPlace(at.slug, c, 0, data.chapters.length); }
   markState(); if (ui.book.on) pageShown(); else track();
   ui.page.focus({ preventScroll: true });
   if (!ui.drawer.hidden && ui.drawer.dataset.mode === 'contents') drawer('contents', true);
@@ -307,10 +307,12 @@ function contentsList(done = new Set(store.place(at.slug)?.done || [])) {
 }
 
 function noteCard(note) {
-  const head = h('summary', {}, h('span', { className: 'rdr-note-kind', textContent: 'Your note' }));
-  const body = h('div', { className: 'rdr-note-body' }, h('p', { className: 'rdr-note-quote', textContent: '“' + note.q + '”' }), h('p', { textContent: note.note }),
-    h('p', { className: 'rdr-note-src' }, note.pub ? 'Also in the Forum · ' : 'Only on this device · ', h('button', { type: 'button', className: 'rdr-link', textContent: 'Edit', onclick: () => noteEditor([{ b: note.b, s: note.s, e: note.e }], note) })));
-  const box = h('details', { className: 'rdr-note rdr-note-mine' }, head, body);
+  const theirs = note.kind === 'reader', quote = theirs ? note.quote : note.q;
+  const head = h('summary', {}, h('span', { className: 'rdr-note-kind', textContent: theirs ? note.name : 'Your note' }));
+  const body = h('div', { className: 'rdr-note-body' }, quote && h('p', { className: 'rdr-note-quote', textContent: '“' + quote + '”' }), h('p', { textContent: theirs ? note.text || '(no comment)' : note.note }),
+    theirs ? h('p', { className: 'rdr-note-src' }, h('a', { href: '#forum', textContent: note.replies ? plural(note.replies, 'reply', 'replies') + ' in the Forum »' : 'Reply in the Forum »' }))
+      : h('p', { className: 'rdr-note-src' }, note.pub ? 'Shared with readers · ' : 'Only on this device · ', h('button', { type: 'button', className: 'rdr-link', textContent: 'Edit', onclick: () => noteEditor([{ b: note.b, s: note.s, e: note.e }], note) })));
+  const box = h('details', { className: 'rdr-note rdr-note-' + (theirs ? 'reader' : 'mine') }, head, body);
   box.open = wide();
   return box;
 }
@@ -330,9 +332,9 @@ function chapterPage() {
     if (block[0] === 'c') { const row = h('p', { className: 'rdr-cap', data: { b }, textContent: block[1] }); at.captions.set(b, row); out.push(row); return; }
     if (block[0] === 'f') { out.push(h('p', { className: 'rdr-fn', data: { b }, textContent: block[1] })); return; }
     if (block[0] === 'n') { out.push(h('details', { className: 'rdr-foot' }, h('summary', { textContent: `Footnotes from the printed pages (${block[1].length})` }), h('ol', {}, ...block[1].map(text => h('li', { textContent: text }))))); return; }
-    const notes = h('aside', { className: 'rdr-notes', ariaLabel: 'Your notes on this passage' });
+    const notes = h('aside', { className: 'rdr-notes', ariaLabel: 'Notes on this passage' });
     const text = h('p', { textContent: block[1] });
-    const tag = h('button', { type: 'button', className: 'bk-tag', title: 'Your notes on this passage', ariaLabel: 'Your notes on this passage', ariaExpanded: 'false', onclick: event => { event.stopPropagation(); openSlip(at.blocks.get(b), tag); } }, icon('note', 15));
+    const tag = h('button', { type: 'button', className: 'bk-tag', title: 'Notes on this passage', ariaLabel: 'Notes on this passage', ariaExpanded: 'false', onclick: event => { event.stopPropagation(); openSlip(at.blocks.get(b), tag); } }, icon('note', 15));
     const row = h('div', { className: 'rdr-blk' + (start ? ' is-start' : '') + (block[3] === 'v' ? ' is-verse' + (chapter.b.slice(0, b).findLast(other => other[0] !== 'x')?.[3] === 'v' && !block[4] ? '' : ' is-verse-1') : '') + (at.blocks.size || !plainStart(block[1]) ? '' : ' is-first'), data: { b } }, tag,
       block[2] && h('span', { className: 'rdr-pg', title: 'Page ' + block[2] + ' of the printed book', textContent: 'p. ' + block[2] }),
       h('button', { type: 'button', className: 'rdr-gut', title: 'Quote, note or highlight this paragraph', ariaLabel: 'Tools for this paragraph', onclick: event => { event.stopPropagation(); const node = text.firstChild; showSel([{ b, s: 0, e: node.length }], row.querySelector('.rdr-gut').getBoundingClientRect()); } }, icon('quote', 15)),
@@ -447,6 +449,17 @@ function lights() {
   for (const row of ui.book.el.querySelectorAll('.bk-face .rdr-blk')) { const b = Number(row.dataset.b), node = row.querySelector(':scope>p')?.firstChild; if (!node || node.data !== at.blocks.get(b)?.text.firstChild?.data) continue; for (const item of mine) if (item.b === b) ranges.push(rangeIn(b, item.s, item.e, node)); if (at.find) found.push(...findIn(b, node)); }
   CSS.highlights.set('rdr-hl', new Highlight(...ranges)); CSS.highlights.set('rdr-find', new Highlight(...found));
 }
+async function loadShared() {
+  const { slug, c } = at;
+  let notes = [];
+  try { notes = await notesFor(slug, c); } catch {}
+  if (!at || at.slug !== slug || at.c !== c || !notes.length) return;
+  at.public = notes;
+  // a note you shared yourself already shows as yours
+  const own = new Set(store.highlights(slug, c).filter(item => item.pub).map(item => item.b + '\n' + item.note));
+  for (const note of notes) { const block = at.blocks.get(placeNow(at.data.chapters[c], note.b)[0]); if (block && !own.has(note.b + '\n' + note.text) && !block.notes.querySelector(`[data-id="${note.id}"]`)) { const card = noteCard({ kind: 'reader', ...note }); card.dataset.id = note.id; block.notes.append(card); block.row.classList.add('has-shared'); } }
+}
+
 // ---------- the passage toolbar ----------
 function selectionParts() {
   const selection = getSelection();
@@ -539,11 +552,12 @@ function noteEditor(parts, existing = null, rect = null) {
     if (share.checked && !pub) return;
     ui.pop.hidden = true; getSelection().removeAllRanges();
     toast(pub && share.checked ? 'Note shared in the Forum’s Reading room and kept beside the page.' : 'Note kept beside the page.');
+    if (pub) loadShared();
   } });
   ui.pop.replaceChildren(
     h('p', { className: 'rdr-pop-quote', textContent: '“' + (text.length > 180 ? text.slice(0, 178).replace(/\s+\S*$/, '') + '…' : text) + '”' }),
     h('label', { className: 'rr-sr', for: 'rdr-note-text', textContent: 'Your note' }), Object.assign(area, { id: 'rdr-note-text' }),
-    !existing?.pub && h('label', { className: 'rdr-pop-share' }, share, h('span', {}, h('strong', { textContent: 'Share with other readers' }), ' Posts it to the Forum’s Reading room.')),
+    !existing?.pub && h('label', { className: 'rdr-pop-share' }, share, h('span', {}, h('strong', { textContent: 'Share with other readers' }), ' Posts to the Forum’s Reading room and shows beside this page for everyone.')),
     nameRow, status,
     h('div', { className: 'rdr-pop-actions' }, existing?.note && button('Delete note', { className: 'rdr-ghost', onclick: () => { store.editHighlight(existing.id, { note: '' }); ui.pop.hidden = true; toast('Note deleted. The highlight stays.'); } }), button('Cancel', { className: 'rdr-ghost', onclick: () => { ui.pop.hidden = true; } }), save));
   ui.pop.hidden = false;
@@ -551,7 +565,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rre1f452d14b');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrce92eb7ce3');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `${location.origin}/archive#read/${slug}/${c + 1}/b${b}` });
@@ -661,4 +675,4 @@ function sayLight() {
 function strayed() { if (!voice.on || !said?.ranges.length) return; const rect = said.ranges[0].getClientRects()[0]; if (!rect) return; const page = ui.book.columnAt(rect.left), last = said.ranges.at(-1).getClientRects(), end = ui.book.columnAt(last[last.length - 1].left), here = end >= ui.book.k && page < ui.book.k + ui.book.n; if (said.own === !here) return; said.own = !here; voice.draw(); }
 
 addEventListener('hashchange', route);
-window.btrReader = { open: openFromPage, close, route, state: () => at ? { slug: at.slug, chapter: at.c, block: topBlock(), look: lookNow(), pages: root.dataset.pages, page: ui.book.on ? [ui.book.k, ui.book.count, ui.book.n] : null, size: prefs.size, listening: voice.state(), drawer: ui.drawer.hidden ? null : ui.drawer.dataset.mode } : null, get voice() { return voice; } };
+window.btrReader = { open: openFromPage, close, route, state: () => at ? { slug: at.slug, chapter: at.c, block: topBlock(), look: lookNow(), pages: root.dataset.pages, page: ui.book.on ? [ui.book.k, ui.book.count, ui.book.n] : null, size: prefs.size, listening: voice.state(), shared: at.public.length, drawer: ui.drawer.hidden ? null : ui.drawer.dataset.mode } : null, get voice() { return voice; } };

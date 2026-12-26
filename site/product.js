@@ -5,7 +5,6 @@
  // The Cross Tee is the back of the Jesus★ Tee (owner, 26 December 2026): its old address opens that shirt.
  if(requestedSlug==='cross-tee'){location.replace('/product?item=jesus-star-tee');return;}
  const slug=requestedSlug==='accessory-apple-gloves-black'?'accessory-gloves-white':requestedSlug;
- if(slug==='core-thermal'){location.replace('/core.html');return;}
  if(slug?.startsWith('pendant-')){
   document.body.classList.add('pendant-product');
   if(!$('name').textContent)$('name').textContent='Loading necklace…';
@@ -29,7 +28,7 @@
  const belt=window.BTR_BELTS?.find(p=>p.id===slug||p.designSlug===slug);
  if(belt){window.renderBeltProduct(belt);return;}
  // FW27: our own bodies with a graphic from the archive on the front (labkit/fw27.mjs; ?art= opens on one) and the eye sun on the back.
- const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art');
+ const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art'),ink=fwKind&&new URLSearchParams(location.search).get('ink')||'';
  const g=core?{slug,name:core.title,price:'',chapter:'C',label:'Fall Winter 27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
  if(!g){
   document.title='BREAKTHYRULE — Product not found';
@@ -59,8 +58,8 @@
  let wearer=null,plainFront=false,kind=new URLSearchParams(location.search).get('g');const wear=async(bare=false)=>{const m=await import('/site/recreations.mjs?v=11');if(core)return wearCore(m,bare);const found=(await m.recreations()).find(i=>i.id===g.remade);if(!found)throw Error('No piece '+g.remade);if(!['tee','hoodie','crewneck'].includes(kind)){const d=(await import('/labkit/product-options.mjs')).PRODUCT_DESIGNS[g.slug];kind=d?.archiveShape?d.garment:null;}const piece=await m.version(found,kind);const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;plainFront=!piece.front;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;};
 
  let best=null;async function wearCore(m,bare){
-  const [f,{FW27_GRAPHICS,FW27_FIRST}]=await Promise.all([import('/site/featured-garment-materials.mjs?v=6'),import('/labkit/fw27.mjs')]);if(!FW27_GRAPHICS.includes(art))art=FW27_FIRST[fwKind];
-  const want=art,piece=await f.fw27Piece(fwKind,want);if(want!==art)return false;
+  const [f,{FW27_GRAPHICS,FW27_FIRST}]=await Promise.all([import('/site/featured-garment-materials.mjs?v=7'),import('/labkit/fw27.mjs')]);if(!FW27_GRAPHICS.includes(art))art=FW27_FIRST[fwKind];
+  const want=art,tone=ink,piece=await f.fw27Piece(fwKind,want,'full',tone);if(want!==art||tone!==ink)return false;
   const w=wearer||m.createWearer(viewer),shown=await w.show(bare?m.plain(piece):piece);if(shown){wearer=w;best=piece.best;viewer.setZoom(w.zoom($('viewer').clientWidth,$('viewer').clientHeight,foot));}return shown;
  }
  // Dark cloth would be lost on the site's dark page: a soft light stands behind it.
@@ -80,10 +79,10 @@
  if(viewer&&g.model&&g.openOn==='photo'){$('viewer-status').textContent='Photographs';photoMode(true);for(const id of ['spin','front','back'])$(id).disabled=false;}
  else if(viewer&&g.model){asked=true;start3d();}
  else{$('viewer-status').textContent='Photographs';photoMode(true);}
- window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop,version:(k,graphic)=>{kind=k;if(graphic)art=graphic;},best:()=>best}};
+ window.BTRProductMedia={viewer,ready:modelTask,item:g,setPhotoMode:photoMode,remade:()=>wearer&&{show:()=>wear(),plain:()=>wear(true),tint:wearer.tint,backdrop,version:(k,graphic,tone)=>{kind=k;if(graphic)art=graphic;if(typeof tone==='string')ink=tone;},best:()=>best}};
  $('spin').onclick=()=>{if(!asked){want3d();return;}photoMode(false);$('spin').setAttribute('aria-pressed',String(viewer?.setAuto(!viewer.isAuto())));};
  $('front').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('front');$('spin').setAttribute('aria-pressed','false');};
  $('back').onclick=()=>{if(!asked){want3d();return;}photoMode(false);viewer?.view('back');$('spin').setAttribute('aria-pressed','false');};
- $('photos').onclick=()=>photoMode(!showingPhoto,photos[0]);
+ $('photos').onclick=()=>photoMode(!showingPhoto,photos[0]);if(core)$('photos').hidden=true;// FW27 has no photographs: its only picture is a still of one graphic
 
 })();

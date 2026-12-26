@@ -250,7 +250,7 @@ html body.silkroad-product .fw-name { color:#f0efd9;text-transform:none; }
 html body.silkroad-product .fw-graphics { display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;padding:3px; }
 html body.silkroad-product .fw-graphics:not(.is-open) { grid-template-rows:auto auto;grid-auto-rows:0;row-gap:0;overflow:hidden;clip-path:inset(0 0 5px);margin-bottom:-5px; }
 html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic { margin-bottom:6px;overflow:hidden; }
-html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic:has(input:checked) { order:-1; }
+html body.silkroad-product .fw-graphics:not(.is-open) .fw-graphic.is-lead{order:-1}
 html body.silkroad-product .fw-all { min-height:44px;width:100%;margin-top:6px;border:1px solid #566344;background:transparent;color:#d7ddc7;font:600 13px/1 'DM Sans',sans-serif;cursor:pointer; }
 html body.silkroad-product .fw-all:hover { border-color:#d9e27a; }
 html body.silkroad-product .fw-graphic { position:relative;display:block;aspect-ratio:1;cursor:pointer;background:#cfc9b8;border:1px solid #566344; }
@@ -266,3 +266,20 @@ html body.silkroad-product .studio-metal-dot { width:16px;height:16px;border-rad
 /* A hat's colourways show their two colours (the page's button rule painted them all dark). */
 html body.silkroad-product #product-config .hat-customizer button.hat-colorway { background:linear-gradient(var(--front) 0 60%,var(--brim) 60%) !important;min-height:0;padding:0; }
 html body.silkroad-product #viewer transparent-spin { filter:var(--metal-filter,none); }
+
+/* FW27: the Garment boxes wear the chosen graphic and cloth (drawn on a canvas over the bare body's picture), and the graphic's ink. */
+.sv-face canvas{display:none;width:100%;height:auto;aspect-ratio:15/17;object-fit:contain}
+.sv-face canvas.is-drawn{display:block}
+.sv-face img[hidden]{display:none}
+.fw-ink-head{margin:18px 0 8px;font:600 11px/1.2 'DM Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#b9c878}
+.fw-inks{display:flex;flex-wrap:wrap;gap:6px}
+.fw-ink{position:relative;display:block;width:44px;height:44px;cursor:pointer;border:1px solid #566344;background:#1e2b19;box-sizing:border-box}
+.fw-ink input{position:absolute;width:1px;height:1px;opacity:0}
+.fw-ink-dot{position:absolute;inset:7px;border-radius:50%;border:1px solid rgba(240,239,217,.35)}
+.fw-ink-dot.is-own{background:conic-gradient(#c8202a,#d0a233,#2f7d45,#2747c7,#7a3fb8,#c8202a)}
+.fw-ink:hover{border-color:#d9e27a}
+.fw-ink:has(input:checked){outline:3px solid #d9e27a;outline-offset:-1px;z-index:1}
+.fw-ink:has(input:focus-visible){outline:3px solid #fff;outline-offset:1px;z-index:2}
+/* Five or more FW27 garments: one row; on a phone three a row, as nothing here scrolls sideways. */
+.sv-track:has(.sv-box:nth-child(5)) .sv-box{flex:1 1 0;min-width:0}
+@media (max-width:520px){.sv-track:has(.sv-box:nth-child(5)){flex-wrap:wrap;overflow:visible}.sv-track:has(.sv-box:nth-child(5)) .sv-box{flex:0 0 calc((100% - 12px)/3)}}
