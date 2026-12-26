@@ -1,18 +1,18 @@
-import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=5';
+import {prepareFeaturedGarment, loadGraphic, reads} from './featured-garment-materials.mjs?v=6';
 import {FW27_GRAPHICS as GRAPHICS} from '/labkit/fw27.mjs';
 
-// The three FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
+// The four FW27 cards: one clock and one renderer. Each turn every piece takes another graphic from the archive on its front and a cloth it can
 // be read on; the back is always the eye sun. The graphics are listed in labkit/fw27.mjs.
-const KINDS = ['tee','hoodie','crewneck'];
-const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck'};
-const PRICES = {tee:'$45–$90',hoodie:'$55–$185',crewneck:'$45–$155'};
+const KINDS = ['tee','hoodie','crewneck','polo'];
+const LABELS = {tee:'FW27 Crew Tee',hoodie:'FW27 Crew Hoodie',crewneck:'FW27 Crewneck',polo:'FW27 Polo'};
+const PRICES = {tee:'$45–$90',hoodie:'$55–$185',crewneck:'$45–$155',polo:'$45–$155'};
 const COLORS = ['#f2efe7','#35353b','#903c48','#4b62a1','#819477','#baa2c9','#bda45c'];
 const TURN_SECONDS = 4.8, TRANSITION_SECONDS = 1.2, TAU = Math.PI * 2;
 const sample = list => list[Math.floor(Math.random()*list.length)];
 
 function mount() {
-  const hosts = [...document.querySelectorAll('[data-featured-garment]')].slice(0,3);
-  if (hosts.length !== 3 || !window.THREE) return;
+  const hosts = [...document.querySelectorAll('[data-featured-garment]')].slice(0,KINDS.length);
+  if (hosts.length !== KINDS.length || !window.THREE) return;
   const T=window.THREE, reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const cards=hosts.map((host,i)=>{
     const canvas=document.createElement('canvas'); canvas.width=480; canvas.height=600;
@@ -101,7 +101,7 @@ function mount() {
         models.set(kind,{model,material,fit:Math.min(2.05/size.y,1.78/Math.max(size.x,size.z))});
         cards[i].to.set(first[i].color);cards[i].from.copy(cards[i].to);wear(cards[i],first[i].art);
       }
-      // One scale for all three (the widest sets it), so the tee is the same size as the hoodie and the crewneck
+      // One scale for all of them (the widest sets it), so the tee is the same size as the hoodie and the crewneck
       // beside it; each fitted to its own frame, the tee came out a third larger.
       const scale=Math.min(...[...models.values()].map(entry=>entry.fit));for(const entry of models.values())entry.model.scale.setScalar(scale);
       ready=true;publish();draw(0);
@@ -121,7 +121,7 @@ function mount() {
       if(angle>=TAU){if(commitLook())angle-=TAU;else angle=TAU;}
     }
     for(const card of cards){
-      // All three state changes happen before any visible card is painted.
+      // All the state changes happen before any visible card is painted.
       const entry=models.get(card.kind);
       entry.material.setColors(card.from,card.to,reduced.matches?1:blend);
       if(!visible.has(card))continue;

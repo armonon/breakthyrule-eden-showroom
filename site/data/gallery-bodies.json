@@ -84,5 +84,14 @@
   "high": 0.02,
   "tall": 1.158,
   "ribbed": true
+ },
+ "polo": {
+  "url": "/models/gallery/polo.glb",
+  "sewing": "/models/gallery/polo.webp",
+  "w": 0.555,
+  "h": 0.735,
+  "half": 0.773,
+  "high": 0.02,
+  "tall": 0.773
  }
 }

@@ -2,7 +2,7 @@
 // (tools/site/garment-bodies/), whose texture coordinates are the flat pattern itself, so a print measured on a photo of the
 // piece lying flat (tools/site/build-recreations.py) lies on the cloth where it is on the real one and follows its folds.
 // Used by the gallery (site/gallery-3d.mjs), the product pages (site/product.js: `remade` in garment-catalog.js), site/product-portals.mjs and Eden (collection.js).
-const V = '5', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
+const V = '6', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
 const once = make => { let p = null; return () => p ||= make().catch(e => { p = null; throw e; }); };
 export const recreations = once(() => json('/site/data/recreations.json?v=' + V).then(d => d.items));
 const bodies = once(() => json('/site/data/gallery-bodies.json?v=' + V));

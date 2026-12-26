@@ -1,13 +1,14 @@
-// What the three FW27 cards on the products page print on their garments (site/featured-garments.mjs): a graphic from the archive on the
+// What the four FW27 cards on the products page print on their garments (site/featured-garments.mjs): a graphic from the archive on the
 // front, and the eye sun on every back.
-import { changing, measures } from '/site/recreations.mjs?v=10';
+import { changing, measures } from '/site/recreations.mjs?v=11';
 
 // Our own bodies (models/gallery/) and where the prints go, in metres on the flat pattern: the front's top edge and the most room it may
 // take, and the eye sun's top edge and height (on the hoodie below the lying hood).
 const CUT = {
   tee: { body: 'tee', front: [.135, .34, .36], eye: [.115, .47] },
   hoodie: { body: 'hood', front: [.125, .30, .26], eye: [.255, .37] },
-  crewneck: { body: 'crew', front: [.14, .33, .33], eye: [.115, .45] }
+  crewneck: { body: 'crew', front: [.14, .33, .33], eye: [.115, .45] },
+  polo: { body: 'polo', front: [.25, .33, .33], eye: [.125, .46] } // below the placket, and below the collar behind
 };
 // Artwork kept lying on its side in the archive, and how far to turn it (degrees) so it can be read.
 import { FW27_TURN as TURN } from '/labkit/fw27.mjs';
@@ -37,7 +38,7 @@ export async function fw27Piece(kind, id, size = 'full') {
   const box = (wide, y, high) => [.5 - wide / 2 / body.w, y / body.h, .5 + wide / 2 / body.w, (y + high) / body.h], best = reads(art.ink, '#151619') > reads(art.ink, '#eeeae0') ? 'black' : 'white';
   return { id: `fw27-${kind}-${id}`, body: cut.body, cloth: best === 'black' ? '#151619' : '#eeeae0', best, tall: null, front: { art: art.canvas, box: box(k * art.aspect, y, k) }, back: { art: '/images/breakthyrule/eye-sun.webp', box: box(tall * 589 / 700, top, tall) }, photos: [] };
 }
-let eye = null; // one copy for the three cards
+let eye = null; // one copy for the four cards
 export async function prepareFeaturedGarment(kind) {
   const cut = CUT[kind], [piece, sun] = await Promise.all([changing(cut.body), eye ||= picture('/images/breakthyrule/eye-sun.webp').then(i => ({ map: texture(i), aspect: i.naturalWidth / i.naturalHeight }))]);
   const [top, tall] = cut.eye, wide = tall * sun.aspect; piece.print('back', sun.map, [-wide / 2, top, wide, tall]);
