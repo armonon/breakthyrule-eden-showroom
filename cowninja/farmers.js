@@ -78,13 +78,13 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
   // Knock a farmer out: his own skeleton goes to the physics engine, thrown with the hitter's velocity plus lift.
   function knock(f, vx, vz, by = 'cow', { settled = false } = {}) {
     if (f.ragdoll) return;
-    const speed = Math.hypot(vx, vz), lift = settled ? 0 : 2.5 + speed * .28;
+    const speed = Math.hypot(vx, vz), tackled = by === 'tackle', lift = settled ? 0 : tackled ? 1.3 : 2.5 + speed * .28, tip = tackled ? 2.2 / (speed || 1) : 0;   // a tackle carries him backwards, off his feet, not into the air
     f.state = 'out'; f.down = 0; f.fork.visible = false; f.ragdoll = true;
     if (f.person?.skeleton) {
       try {
         f.person.motion.update(settled ? 0 : 1 / 60, { velocity: still });
         const rig = createRagdoll(physics.world, THREE, f.person);
-        rig.start({ velocity: { x: vx * 1.1, y: lift, z: vz * 1.1 }, impulse: settled ? () => new THREE.Vector3() : y => new THREE.Vector3((Math.random() - .5) * 2.5, y * (1.2 + Math.random()), (Math.random() - .5) * 2.5) });
+        rig.start({ velocity: { x: vx * 1.1, y: lift, z: vz * 1.1 }, impulse: settled ? () => new THREE.Vector3() : y => new THREE.Vector3((Math.random() - .5) * 2.5 + vx * tip * (y - .9), tackled ? .4 : y * (1.2 + Math.random()), (Math.random() - .5) * 2.5 + vz * tip * (y - .9)) });
         f.ragdoll = rig;   // still culled: bound() follows the hips wherever the body is thrown
       } catch (error) { console.warn('[cowninja] ragdoll', error); f.person.motion.knockdown?.(new THREE.Vector3(vx, 0, vz), 2.2, { stay: true }); }
     } else f.person?.motion.knockdown?.(new THREE.Vector3(vx, 0, vz), 2.2, { stay: true });
@@ -217,12 +217,14 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
       else { f.at %= f.route.length; const w = f.route[f.at]; tx = w[0]; tz = w[1]; pace = f.alert > .3 ? 0 : 1.25; step = homeward(f, tx, tz, time); if (Math.hypot(tx - f.p.x, tz - f.p.z) < .5) {
           // A worker stops at each point of his round and works there for a while before moving on.
           if (f.role === 'worker' && f.route.length > 1) { f.work = (f.work || 0) + dt; pace = 0; if (f.work > .2 && !f.working) { f.working = true; f.person?.motion.play?.('interact', { fade: .2, speed: .8, mask: 'upper' }); } if (f.work > 5.5) { f.work = 0; f.working = false; f.at = (f.at + 1) % f.route.length; } else if (f.working && f.work % 1.8 < dt) f.person?.motion.play?.('interact', { fade: .2, speed: .8, mask: 'upper' }); }
-          else f.at = (f.at + 1) % f.route.length; } }
+          // Anybody else stands a moment at every other point: a yawn, a stretch, a look at his watch (and a chance for you).
+          else if (moves?.ready && f.at % 2 && f.route.length > 1 && f.alert < .1 && (f.rest = (f.rest || 0) + dt) < 3.4) { pace = 0; if (!f.resting) { f.resting = true; moves.idle(f.person?.motion, 'bored', { fade: .35 }); } }
+          else { f.rest = 0; f.resting = false; f.at = (f.at + 1) % f.route.length; } } }
       const routed = step && (step.x || step.z), mx = routed ? step.x : tx - f.p.x, mz = routed ? step.z : tz - f.p.z, md = Math.hypot(mx, mz) || 1;
       if (f.state === 'patrol' && f.route.length === 1 && !f.job && md < .6) pace = 0;   // holding a post
       const atPost = f.state === 'patrol' && f.route.length === 1 && !f.job && md < .6; f.atPost = atPost;
       if (atPost && f.act && f.alert < .3) startAct(f); else if (f.actLayer && !atPost) stopAct(f);
-      if (atPost && !f.act && f.alert < .12 && dist < 45) fidget(f, time); else if (f.person?.motion.cnSoft && (pace || f.alert > .3) && !(f.jumpUntil > time)) moves?.settle(f.person.motion);
+      if (atPost && f.alert < .12 && dist < 45) fidget(f, time); else if (f.person?.motion.cnSoft && (pace || f.alert > .3) && !(f.jumpUntil > time)) moves?.settle(f.person.motion);
       const want = f.state === 'flee' || f.job && f.state === 'patrol' || f.state === 'search' && pace ? Math.atan2(mx, -mz) : atPost && f.alert < .3 ? f.postYaw ?? f.yaw : f.state === 'chase' || f.alert > .3 ? Math.atan2(dx, -dz) : Math.atan2(mx, -mz);
       let turn = want - f.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); f.yaw += turn * Math.min(1, dt * 6);
       let moving = false;

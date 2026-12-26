@@ -171,7 +171,7 @@ export function createFoot({ scene, world, moves = null, onEffect }) {
   function flipJump() {
     const motion = ninja?.person.motion;
     if (!controller || !state.active || !state.airborne || state.climbing || state.busy || flip || !motion || !hasClip('flipStart')) return false;
-    const own = moves?.ready && moves.play(motion, 'flip', { speed: 1.2, fade: .06 });
+    const own = moves?.ready && moves.play(motion, 'flip', { speed: 1.65, fade: .06 });
     flip = { t: 0, loop: !!own, own }; if (!own) motion.play('flipStart', { fade: .05, speed: 1.35, mask: 'full', arms: true });
     controller.velocity.x *= 1.12; controller.velocity.z *= 1.12; state.flipping = true;
     return true;

@@ -70,8 +70,8 @@ export function createFight({ foot, farmers, moves = null, hooks = {} }) {
     const p = foot.state, t = now(), speed = Math.hypot(p.velocity.x, p.velocity.z);
     if (tackling || t - tackleAt < K.wait || speed < K.speed || p.crouched || p.busy || p.climbing || !p.active || foot.planted?.() || (swing && t < swing.until)) return;
     const fx = p.velocity.x / speed, fz = p.velocity.z / speed; let best = null, bd = K.aim;
-    for (const f of standing()) { const dx = f.p.x - p.x, dz = f.p.z - p.z, d = Math.hypot(dx, dz) || .01; if (d < bd && (dx * fx + dz * fz) / d > (d < 1.6 ? .55 : .9) && open(f)) { bd = d; best = f; } }
-    if (!best || (bd > K.reach && bd / speed > .3)) return;
+    for (const f of standing()) { const dx = f.p.x - p.x, dz = f.p.z - p.z, d = Math.hypot(dx, dz) || .01; if (d < bd && (dx * fx + dz * fz) / d > (d < 1.6 ? .5 : .82) && open(f)) { bd = d; best = f; } }
+    if (!best || (bd > K.reach && bd / speed > .36)) return;
     const dx = (best.p.x - p.x) / bd, dz = (best.p.z - p.z) / bd, v = Math.max(speed, K.throw), reach = Math.max(.06, (bd - .55) / v);
     tackleAt = t; tackling = { f: best, x: dx, z: dz, v, landAt: t + reach, done: false, until: t + reach + .34 }; input.cancel(); next = null;
     foot.face?.(Math.atan2(dx, dz), reach + .34); foot.dash(dx * v, dz * v, reach + .12, { air: true });

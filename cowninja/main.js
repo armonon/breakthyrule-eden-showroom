@@ -167,7 +167,7 @@ async function boot() {
   function dodge() {
     const now = gameNow(), p = foot.state, D = TUNE.dodge; if (phase !== 'play' || paused || mode !== 'foot' || boxed || dragging || p.busy || p.climbing || p.airborne || now - dodgeAt < D.wait * 1000) return false;
     const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0), fwd = f || r ? f : -1, l = Math.hypot(fwd, r) || 1, dx = (Math.sin(camYaw) * fwd - Math.cos(camYaw) * r) / l, dz = (Math.cos(camYaw) * fwd + Math.sin(camYaw) * r) / l;
-    dodgeAt = now; crouchOn = false; graceUntil = Math.max(graceUntil, now + D.safe * 1000); fight.cancel(); foot.face?.(Math.atan2(dx, dz), .45); foot.shove?.(dx * D.push, dz * D.push); moves.play(foot.ninja?.person.motion, 'dodge', { fade: .05, speed: 1.6 }); audio.land?.('grass', .4); fx.puff(p.x, .1, p.z, 3); return true;
+    dodgeAt = now; crouchOn = false; graceUntil = Math.max(graceUntil, now + D.safe * 1000); fight.cancel(); foot.face?.(Math.atan2(dx, dz), .45); foot.shove?.(dx * D.push, dz * D.push); moves.play(foot.ninja?.person.motion, 'dodge', { fade: .05, speed: moves.ready ? 2.1 : 1.6 }); audio.land?.('grass', .4); fx.puff(p.x, .1, p.z, 3); return true;
   }
   let bodyAlarm = null;
   function raiseAlarm(why, theirs = true) { if (alarm) return; if (theirs) stats.heard = true; alarm = true; alarmAt = 0; { const a = actor(); hunt.x = a.x; hunt.z = a.z; hunt.next = gameNow() + 1500; } response.calledAt = gameNow(); truck.start(); audio.siren(6); narrator.say('alarm'); if (why) say(why, 3); }

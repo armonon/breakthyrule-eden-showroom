@@ -11,7 +11,7 @@ const FALLBACK = {
 };   // the rest (stop, land, flip, cheer, restless, bored, startled, call, throw, pull) have no stand-in: `play` says null
 // Kinds that own the legs too: kicks, dives, staggers. For the others the planted feet stay the game's own.
 const LEGS = new Set(['heavy', 'tackle', 'shoulder', 'hurtHeavy', 'dodge', 'stop', 'land', 'flip', 'cheer', 'restless', 'startled', 'pull']);
-const FILE = '/assets/anim/cowninja.json?v=2';
+const FILE = '/assets/anim/cowninja.json?v=3';
 
 export function createMoves() {
   const groups = {}, bags = {};
