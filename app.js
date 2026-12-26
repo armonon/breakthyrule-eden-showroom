@@ -11,7 +11,7 @@ function pageActive(){return window.showroomPageActive?.()??!document.hidden;}
 // (watched below), with a half-second safety refresh, instead of every few milliseconds.
 let modalAnswer=false,modalAsked=-1e9,modalDirty=true;
 new MutationObserver(()=>{modalDirty=true;}).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
-function modalOpen(){if(!pageActive())return true;const t=performance.now();if(modalDirty||t-modalAsked>500){modalDirty=false;modalAsked=t;modalAnswer=!!document.querySelector('dialog[open]');}return modalAnswer;}
+function modalOpen(){if(!pageActive())return true;const t=performance.now();if(modalAnswer/* a menu that closes as it starts a game must not still count as open */||modalDirty||t-modalAsked>500){modalDirty=false;modalAsked=t;modalAnswer=!!document.querySelector('dialog[open]');}return modalAnswer;}
 let posterTurns=0,currentPoster=null;
 const posterView=posterDialog.querySelector('.poster-view');
 function fitPoster(){
