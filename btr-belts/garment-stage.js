@@ -148,7 +148,7 @@
   element.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;auto=false;drag={x:e.clientX,y:e.clientY,yaw,pitch};element.setPointerCapture(e.pointerId);});
   element.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.009;pitch=Math.max(-.4,Math.min(.4,drag.pitch+(e.clientY-drag.y)*.006));request();});
   element.addEventListener('pointerup',()=>drag=null);element.addEventListener('pointercancel',()=>drag=null);
-  if(wheelZoom)element.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.8,Math.min(2.4,zoom*(e.deltaY>0?.92:1.08)));request();},{passive:false});
+  if(wheelZoom)element.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;/* a plain wheel scrolls the page; a pinch zooms */e.preventDefault();zoom=Math.max(.8,Math.min(2.4,zoom*(e.deltaY>0?.92:1.08)));request();},{passive:false});
   element.addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();auto=false;yaw+=k*Math.PI/8;request();}});
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(element);
   // Stop spinning while scrolled away or in a background tab.

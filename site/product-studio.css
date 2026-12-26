@@ -238,3 +238,7 @@ html body.silkroad-product .sv-prev { left:-6px; }
    five seconds, should the script never come). */
 .product-info:not([data-set]) > #thumbs{visibility:hidden;animation:thumbs-late 0s 5s forwards}
 @keyframes thumbs-late{to{visibility:visible}}
+/* One thing scrolls: the page. Over the garment a finger moving up or down scrolls the page and one moving sideways
+   turns the piece (the wheel scrolls too; a pinch zooms). While a print is being placed the finger belongs to it. */
+html body.silkroad-product #viewer,html body.silkroad-product #viewer .stage-3d{touch-action:pan-y}
+html body.silkroad-product #viewer.ge-is-editing[data-graphics-mode=place]{touch-action:none}

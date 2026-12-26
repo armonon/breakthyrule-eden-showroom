@@ -103,13 +103,17 @@ export const BACK_SIZES = {
   full: { id: 'full', name: 'Full back', w: 16, h: 20 },
   medium: { id: 'medium', name: 'Medium', w: 12, h: 13 },
   // The whole back panel, seam to seam and collar to hem (tops only); w × h is the canvas's shape, not a fixed size.
-  edge: { id: 'edge', name: 'Edge to edge', w: 20, h: 26, edge: true }
+  edge: { id: 'edge', name: 'Edge to edge', w: 20, h: 26, edge: true },
+  // The whole back of the garment, sleeves, hood and legs included: graphics are placed anywhere on it.
+  all: { id: 'all', name: 'Whole garment', all: true }
 };
 // The front print area: the usual chest area, or the whole front panel, side seam to side seam and neckline to hem
 // (tops only).
 export const FRONT_SIZES = {
   standard: { id: 'standard', name: 'Standard' },
-  edge: { id: 'edge', name: 'Edge to edge', edge: true }
+  edge: { id: 'edge', name: 'Edge to edge', edge: true },
+  // The whole front of the garment, sleeves, hood and legs included: graphics are placed anywhere on it.
+  all: { id: 'all', name: 'Whole garment', all: true }
 };
 // Garment silhouettes with an edge-to-edge panel.
 export const EDGE_SILHOUETTES = new Set(['tee', 'hoodie', 'crewneck', 'longsleeve']);

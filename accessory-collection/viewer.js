@@ -95,7 +95,7 @@
   stage.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.009;pitch=Math.max(-.55,Math.min(.55,drag.pitch+(e.clientY-drag.y)*.006));request();});
   for(const event of ['pointerup','pointercancel'])stage.addEventListener(event,()=>drag=null);
   stage.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();auto=false;sync();yaw+=(e.key==='ArrowLeft'?-1:1)*Math.PI/8;request();});
-  stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(1,Math.min(2,zoom*(e.deltaY>0?.92:1.08)));tools.querySelector('input').value=Math.round(zoom*100);request();},{passive:false});
+  stage.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;/* a plain wheel scrolls the page; a pinch zooms */e.preventDefault();zoom=Math.max(1,Math.min(2,zoom*(e.deltaY>0?.92:1.08)));tools.querySelector('input').value=Math.round(zoom*100);request();},{passive:false});
   // Each load is independently parsed by showroomAssets, so every style owns its materials.
   async function loadStyle(style){
    const token=++loadToken,url=style?.model||item.model;let next=null;
