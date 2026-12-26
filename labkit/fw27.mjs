@@ -14,7 +14,7 @@ export const FW27_GRAPHICS = [
   'this-is-love to-avalon underground-market war-lord white-dove world-wide-connection world-wide-spirtual'
 ].join(' ').split(' ');
 // What each page opens on; its still in core-collection/posters/ wears the same graphic.
-export const FW27_TURN = { divide: -90 }; // art kept on its side in the archive: degrees to stand it up
+export const FW27_TURN = { divide: -90, 'red-squaler': -90 }; // art kept on its side in the archive: degrees to stand it up
 export const FW27_FIRST = { tee: 'illuminti', hoodie: 'angel-patch', crewneck: 'divide', polo: 'lion' };
 // Designs whose original had nothing on the back: made with the eye sun there, in a hue taken from the piece (tools/site/build-eye-backs.py; a test keeps this list in step).
 export const EYE_BACKS = new Set('dance-to-your-vibration-tee veil-crewneck gods-chariot-crop family-tank divide-conquer-crewneck illuminati-crewneck green-eye-crewneck wanted-jesus-tee every-kiss-tank over-the-hill-tee divine-mother-tee 007-tee eternal-thermal eternal-crewneck jesus-health-insurance-hoodie jesus-companion-tee spiritual-warfare-tank warlord-longsleeve'.split(' '));
