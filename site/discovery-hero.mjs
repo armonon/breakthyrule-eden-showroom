@@ -1,7 +1,7 @@
 import { heroWords, breakWords } from './hero-words.mjs?v=1';
 import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
-import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=names-2';
+import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=names-3';
 import { createDiscoveryStage } from './discovery-stage.mjs?v=change-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { METAL_COLORS } from '/labkit/product-options.mjs';
