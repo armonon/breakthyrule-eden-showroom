@@ -93,5 +93,23 @@
   "half": 0.773,
   "high": 0.02,
   "tall": 0.773
+ },
+ "thermal": {
+  "url": "/models/gallery/thermal.glb",
+  "sewing": "/models/gallery/thermal.webp",
+  "w": 0.555,
+  "h": 0.74,
+  "half": 0.778,
+  "high": 0.02,
+  "tall": 0.778
+ },
+ "long-open": {
+  "url": "/models/gallery/long-open.glb",
+  "sewing": "/models/gallery/long-open.webp",
+  "w": 0.585,
+  "h": 0.665,
+  "half": 0.703,
+  "high": 0.02,
+  "tall": 0.703
  }
 }

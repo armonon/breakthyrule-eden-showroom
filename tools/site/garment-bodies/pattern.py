@@ -15,6 +15,10 @@ BODIES = {
     'tee-boxy':  dict(w=.60, h=.665, neck=.090, drop=.088, back=.018, band=.024, sh=.262, slope=.055, arm=.248, sleeve=.205, angle=24, cuff=.18, hang=44, hem=.022),
     'polo':      dict(w=.555, h=.735, neck=.084, drop=.078, back=.018, band=.010, sh=.234, slope=.05, arm=.238, sleeve=.215, angle=27, cuff=.158, hang=50, hem=.022, polo=1),
     'long':      dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.60, angle=56, cuff=.095, hang=58, tight=.90, hem=.022),
+    # the thermal: the long sleeve with a long ribbed cuff (cuffrib: a cuff's rib where it is not the waistband's) and no ribbed waistband
+    'thermal':   dict(w=.555, h=.74, neck=.088, drop=.09, back=.018, band=.021, sh=.235, slope=.05, arm=.25, sleeve=.645, angle=56, cuff=.085, hang=58, tight=.90, hem=.022, cuffrib=.115),
+    # the FW27 long sleeve: a little cropped, the sleeves wide and open at the wrist (no cuff)
+    'long-open': dict(w=.585, h=.665, neck=.090, drop=.088, back=.018, band=.021, sh=.250, slope=.052, arm=.255, sleeve=.585, angle=55, cuff=.135, hang=58, hem=.022),
     'long-crop': dict(w=.60, h=.60, neck=.092, drop=.085, back=.018, band=.021, sh=.262, slope=.055, arm=.255, sleeve=.575, angle=54, cuff=.115, hang=59, hem=.022),
     'crew':      dict(w=.60, h=.70, neck=.092, drop=.082, back=.02, band=.026, sh=.27, slope=.06, arm=.28, sleeve=.585, angle=56, cuff=.10, hang=60, hem=.06, rib=.065, thick=1),
     'hood':      dict(w=.61, h=.72, neck=.098, drop=.095, back=.022, band=.012, sh=.275, slope=.06, arm=.285, sleeve=.59, angle=56, cuff=.10, hang=60, hem=.065, rib=.065, thick=1, hood='down', pocket=1),
@@ -69,8 +73,9 @@ def cut(name, step=.0075):
         # rows that must be edges of the mesh: under the neckband, above the ribs
         def shift(line, by): t = np.gradient(line, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-12; return line + np.c_[t[:, 1], -t[:, 0]] * by
         rows = [neck, np.c_[np.zeros(200), np.linspace(-L['neck'][0][1] * 0 + L['neck'][0][1], .34, 200)]] if b.get('hood') else [shift(neck, b['band'])]
-        if b.get('rib'):
-            rows.append(np.c_[np.linspace(0, b['w'], 200), np.full(200, -b['h'] + b['rib'])]); c = L['cuff'] - L['way'] * b['rib']; m = (c[1] - c[0]) * .6; rows.append(np.array([c[0] - m, c[1] + m]))
+        cr = b.get('cuffrib', b.get('rib'))
+        if b.get('rib'): rows.append(np.c_[np.linspace(0, b['w'], 200), np.full(200, -b['h'] + b['rib'])])
+        if cr: c = L['cuff'] - L['way'] * cr; m = (c[1] - c[0]) * .6; rows.append(np.array([c[0] - m, c[1] + m]))
         fixed = [even(r, step) for r in rows]; fixed = [np.r_[r, r * [-1, 1]] for r in fixed]
         x0, y0 = outline.min(0); x1, y1 = outline.max(0); gy = np.arange(y0, y1, step * .866)
         grid = np.concatenate([np.c_[np.arange(-np.ceil(-x0 / step) * step, x1, step) + (step / 2 if k % 2 else 0), np.full(len(np.arange(-np.ceil(-x0 / step) * step, x1, step)), y)] for k, y in enumerate(gy)])
@@ -102,7 +107,9 @@ def cut(name, step=.0075):
     # rib: neckband, cuffs and waistband
     mid = flat.mean(1); q = np.c_[abs(mid[:, 0]), mid[:, 1]]; near = np.where(front, away(q, FL['neck']), away(q, BL['neck']))
     rib = (near < b['band']).astype(int) * (not b.get('hood'))
-    if b.get('rib'): rib[(mid[:, 1] < -b['h'] + b['rib'])  & (q[:, 0] < b['w'] / 2 + .01)] = 2; t = FL['cuff']; along = (t[0] - q) @ FL['way']; rib[(along < b['rib']) & (q[:, 0] > b['w'] / 2 + .02)] = 3
+    cr = b.get('cuffrib', b.get('rib'))
+    if b.get('rib'): rib[(mid[:, 1] < -b['h'] + b['rib'])  & (q[:, 0] < b['w'] / 2 + .01)] = 2
+    if cr: t = FL['cuff']; along = (t[0] - q) @ FL['way']; rib[(along < cr) & (q[:, 0] > b['w'] / 2 + .02)] = 3
     if b.get('hood'):  # cut the slit: what lies left of it gets points of its own
         on = np.where((abs(pts[:, 0]) < 1e-9) & (layer > 0) & (pts[:, 1] > -b['drop'] - 1e-6) & (pts[:, 1] < FACE))[0]; own = np.full(len(pts), -1); own[on] = len(pts) + np.arange(len(on)); left = front & (mid[:, 0] < 0) & (mid[:, 1] > -b['drop'])
         t = faces[left]; faces[left] = np.where(own[t] >= 0, own[t], t); pts = np.r_[pts, pts[on]]; layer = np.r_[layer, layer[on]]

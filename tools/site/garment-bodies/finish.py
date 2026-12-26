@@ -91,10 +91,11 @@ def sew(b, name):
             s.ribs(np.ones_like(X, bool), X, off, .0036, .5)
         else:
             s.seam(L['armhole'], off, .0016); s.stitch(shift(L['armhole'], .0045), off)
-            if b.get('rib'):
-                c = L['cuff'] - L['way'] * b['rib']; s.seam(c, off, .0017); s.stitch(c - L['way'] * .004, off)
+            cr = b.get('cuffrib', b.get('rib'))
+            if cr:
+                c = L['cuff'] - L['way'] * cr; s.seam(c, off, .0017); s.stitch(c - L['way'] * .004, off)
                 along = (ax - L['cuff'][0][0]) * L['way'][0] + (Y - L['cuff'][0][1]) * L['way'][1]; across = (ax - L['cuff'][0][0]) * L['way'][1] - (Y - L['cuff'][0][1]) * L['way'][0]
-                s.ribs((along > -b['rib'] + .001) & (ax > b['w'] / 2 + .015), across, off, .0036)
+                s.ribs((along > -cr + .001) & (ax > b['w'] / 2 + .015), across, off, .0036)
             elif not b.get('polo'):
                 for q in (.018, .0215): s.stitch(L['cuff'] - L['way'] * q, off)
                 s.seam(L['cuff'] - L['way'] * .024, off, .003, .3)

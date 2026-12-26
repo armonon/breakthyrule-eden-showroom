@@ -11,7 +11,7 @@ import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
 import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-7';
-import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=11';
+import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=12';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
@@ -256,7 +256,7 @@ async function ensure3D() {
   try {
     let shown;
     if (url === older) shown = await load();
-    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=7')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
+    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=8')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
     catch (error) { if (!older) throw error; if (three.loading === url) shown = await load(); }
     if (shown) { three.loaded = url; preloadBlanks(); }
     if (three.loading !== url) { renderThree(); return false; } // another garment was chosen meanwhile
