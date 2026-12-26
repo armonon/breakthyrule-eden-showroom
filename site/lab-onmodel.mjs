@@ -124,7 +124,13 @@ async function projectFor(cfg, body) {
   // each other (blend, repeat) comes as the one picture they make together.
   if (cfg.art) for (const [side, piece] of [['front', front], ['back', back]]) {
     const layers = cfg.art[side].filter(l => !l.hidden), whole = cfg.sideFrame(side), known = layoutFrame(cfg.garment, side, 'all'); if (!piece || !layers.length || !known) continue;
-    const frame = { rect: whole, edge: known.edge }, spot = { back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }, made = (c, name, layer, ratio) => ({ id: crypto.randomUUID(), name, pieceId: piece.id, dataUrl: c.toDataURL('image/png'), ...layerOnPiece(layer, frame, F.patternGraphicBounds(piece), { ratio, ...spot }), opacity: 1 });
+    const frame = { rect: whole, edge: known.edge }, spot = { back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }, b = F.patternGraphicBounds(piece), legs = ['sweatpants', 'shorts'].includes(cfg.garment),
+      made = (c, name, layer, ratio) => {
+        const at = layerOnPiece(layer, frame, b, { ratio, ...spot });
+        // A pattern's neckline can sit lower than the blank's: a print across the chest stays clear of it, as it does in Design.
+        const over = at.y + at.height / 2 - (neckLow(piece) - 20); if (!legs && over > 0 && Math.abs(at.x - b.minX - b.width / 2) < at.width / 2 && at.height < b.height * .6) at.y = Math.round(at.y - over);
+        return { id: crypto.randomUUID(), name, pieceId: piece.id, dataUrl: c.toDataURL('image/png'), ...at, opacity: 1 };
+      };
     if (layers.length > 8 || layers.some(l => l.blend !== 'normal' || l.repeat)) jobs.push(async () => { const r = await cfg.printSide(layers, whole, { dpi: 110 }); return made(r.canvas, side === 'front' ? 'Front artwork' : 'Back artwork', { x: r.x, y: r.y, scale: r.scale, rotation: 0 }, r.ratio); });
     else for (const l of layers) jobs.push(async () => { const c = small(await cfg.layerCanvas(l), l); return { ...made(c, l.name || l.text?.words || 'Graphic', l, c.width / c.height), opacity: l.opacity }; });
   }

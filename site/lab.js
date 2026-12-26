@@ -121,7 +121,7 @@ function artForPrice() {
   if (!picks.front.length && !picks.back.length) picks.front = [ARTWORK_POOL[0].id];
   return { picks };
 }
-const sideFrame = side => (printedOn === state.garment && printer?.frame(side)?.areas.all) || layoutFrame(state.garment, side, 'all')?.rect || { x: 0, y: 0, z: .3, w: .5 };
+const sideFrame = side => (printedOn === state.garment && printer?.frame(side)?.areas.all) || layoutFrame(state.garment, side, 'all')?.rect || { x: 0, y: 0, z: .3, w: state.garment === 'shorts' ? .3 : .5 };
 async function artForOrder() {
   const key = JSON.stringify(state.art); if (orderArt?.key === key) return;
   const plain = picksFromArt(state.art); if (plain) { orderArt = { key, fields: plain }; return; }
@@ -954,7 +954,7 @@ function setStudioMode(mode, { push = true } = {}) {
     // shared or saved pattern link opens that instead.
     const linked = /^#make=/.test(location.hash);
     const now = designNow(), first = handed == null, fresh = first ? opened == null || now !== start : now !== handed; handed = now;
-    makeModule().then(async m => { if ((first || fresh) && !(m.hasOwnPattern() && !(first && fresh)) && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=87'); m.handOff(await designAsProject(config()), { quiet: true, size: state.size }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
+    makeModule().then(async m => { if ((first || fresh) && !(m.hasOwnPattern() && !(first && fresh)) && !linked && !params.get('draft')) { try { const { designAsProject } = await import('./lab-onmodel.mjs?v=87'); m.handOff(await designAsProject({ ...config(), backSize: state.backSize, ...artDetail() }), { quiet: true, size: state.size }); } catch (err) { console.warn('Lab handoff:', err); } } m.mountMake(); }).catch(() => {});
     window.btrOnModel?.room?.stop?.();
   } else if (changed && three.viewer) three.viewer.redraw();
   if (push && (document.body.dataset.labTab || 'build') === 'build') history.replaceState(history.state, '', location.pathname + location.search + (mode === 'pattern' ? (/^#make=/.test(location.hash) ? location.hash : '#make') : ''));
@@ -998,7 +998,7 @@ document.querySelector('.studio-modes')?.addEventListener('keydown', e => {
 // Design → Pattern: the garment, colour and placed artwork become a pattern to draft further.
 async function draftDesign() {
   const [{ designAsProject }, make] = await Promise.all([import('./lab-onmodel.mjs?v=87'), makeModule()]);
-  handed = designNow(); make.handOff(await designAsProject(config()), { size: state.size }); showTab('make');
+  handed = designNow(); make.handOff(await designAsProject({ ...config(), backSize: state.backSize, ...artDetail() }), { size: state.size }); showTab('make');
 }
 if ($('stage-draft')) $('stage-draft').onclick = async () => {
   const b = $('stage-draft'), label = b.textContent; b.disabled = true; b.textContent = 'Cutting the pattern…';
