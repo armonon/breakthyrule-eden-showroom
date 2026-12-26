@@ -9,7 +9,7 @@ const node = (tag, props = {}, ...children) => {
 
 // Feature original tee photographs; keep the rest of the collection expandable.
 const garments = window.siteGarments?.() || [];
-const featuredSlugs = ["war-witnesses-tee", "dance-to-your-vibration-tee", "cross-tee", "jesus-star-tee", "sacred-masters-tee", "project-star-gate-tee", "wanted-jesus-tee", "divine-mother-tee", "oh-allah-tee"];
+const featuredSlugs = ["war-witnesses-tee", "dance-to-your-vibration-tee", "jesus-star-tee", "sacred-masters-tee", "project-star-gate-tee", "wanted-jesus-tee", "divine-mother-tee", "oh-allah-tee"];
 const featuredCount = featuredSlugs.length;
 const ordered = [...featuredSlugs.map(slug => garments.find(g => g.slug === slug)).filter(Boolean), ...garments.filter(g => !featuredSlugs.includes(g.slug))];
 const accessoryModels = [];

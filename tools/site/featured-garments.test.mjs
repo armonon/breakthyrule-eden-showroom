@@ -23,6 +23,6 @@ test('an FW27 order names the graphic picked for the front and the eye sun on th
 test('every garment remade in 3D has a back; where the original had none it is the eye sun, and the order says so', () => {
   const items = new Map(JSON.parse(text('site/data/recreations.json')).items.map(i => [i.id, i]));
   for (const i of items.values()) { assert.ok(i.back, i.id); for (const b of [i.back, i.back.dark, i.back.light]) if (b) assert.ok(existsSync(new URL('.' + b.art, root)), b.art); }
-  assert.deepEqual([...EYE_BACKS].sort(), Object.values(PRODUCT_DESIGNS).filter(d => d.remade && items.get(d.remade).back.eye).map(d => d.id).sort());
-  assert.match(describeItem(order('jesus-star-tee').item).spec.join('\n'), /Back: Eye sun/); assert.doesNotMatch(describeItem(order('war-witnesses-tee').item).spec.join('\n'), /Eye sun/);
+  assert.deepEqual([...EYE_BACKS].sort(), Object.values(PRODUCT_DESIGNS).filter(d => d.remade && d.available !== false && items.get(d.remade).back.eye).map(d => d.id).sort());
+  assert.match(describeItem(order('gods-chariot-crop').item).spec.join('\n'), /Back: Eye sun/); assert.doesNotMatch(describeItem(order('war-witnesses-tee').item).spec.join('\n'), /Eye sun/);
 });
