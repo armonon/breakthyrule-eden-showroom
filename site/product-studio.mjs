@@ -45,7 +45,7 @@ function mountOptions(){
  const editorHost=h('section',{className:'studio-graphics-pane'}),artMode=h('div',{className:'studio-art-mode'}),settingsSummary=h('summary',{textContent:'Garment options'}),settings=h('details',{className:'studio-garment-settings',open:true},settingsSummary,fields);
  const total=h('div',{className:'studio-checkout'},h('div',{},h('span',{className:'studio-eyebrow',textContent:product?.packSize?'Your 3-pack / USD':'Your piece / USD'}),subtotal),save);
  const versionHost=h('div',{className:'studio-versions-host'});
- form.append(h('div',{className:'studio-config-title'},h('h2',{textContent:design?'Options':'Make it yours'}),h('span',{textContent:design?'':'Studio options'})), ...(design?[versionHost,artMode,settings,editorHost]:[fields]),previewNote,retryPreview,breakdown,availabilityNote,total,feedback);
+ form.append(h('div',{className:'studio-config-title'},h('h2',{textContent:'Options'})), ...(design?[versionHost,artMode,settings,editorHost]:[fields]),previewNote,retryPreview,breakdown,availabilityNote,total,feedback);
  $('tagline').after(form);
  const buyBar=mountBuyBar();
  const existingHat=document.querySelector('.hat-customizer');
@@ -65,7 +65,7 @@ function mountOptions(){
  // The design's name on each garment: "Spiritual Warfare Tank" is also a Spiritual Warfare Tee, Hoodie and Crewneck.
  function versionName(item,kind){const own=PRODUCT_DESIGNS[item.slug];return kind==='longsleeve'||(own&&own.garment===kind&&!own.archiveShape)?item.name:item.name.replace(/\s+(Maxi Tank|Tank|Tee|Crewneck|Hoodie|Longsleeve|Thermal|Crop|3\/4 Sleeve)$/i,'')+' '+KINDS[kind];}
  async function mountVersions(){
-  const {recreations}=await import('/site/recreations.mjs?v=9'),list=await recreations().catch(()=>null);if(!list)return;
+  const {recreations}=await import('/site/recreations.mjs?v=10'),list=await recreations().catch(()=>null);if(!list)return;
   const still=(item,kind)=>{const p=list.find(i=>i.id===item.remade);return p?'/images/remade/'+p.id+'--'+(kind==='longsleeve'?'own':kind)+'.webp?v=2':null;};
   const others=window.siteGarments().filter(x=>x.remade&&x.slug!==id&&Object.hasOwn(PRODUCT_DESIGNS,x.slug)&&PRODUCT_DESIGNS[x.slug].available!==false&&list.some(i=>i.id===x.remade));
   const picture=()=>h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:136});
