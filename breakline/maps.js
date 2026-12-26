@@ -6,10 +6,10 @@
 //   shake    SHAKE IT UP: a four-storey building where everything breaks (shake-*.js, docs/breakline/11-shake-it-up.md)
 // audit(L) measures symmetry, sightlines from the bays, what can be reached, and gaps too narrow for a body; the Node
 // test tools/breakline/map.test.mjs runs it. Nothing here needs a browser until buildMap is called.
-import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=14484a70a3c0';
-import { shakeLayout } from './shake-layout.js?v=14484a70a3c0';
-import { buildShake, loadShake } from './shake-view.js?v=14484a70a3c0';
-import { buildNuApple, loadNuApple } from './map-nuapple.js?v=14484a70a3c0';
+import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=c80dc72931a2';
+import { shakeLayout } from './shake-layout.js?v=c80dc72931a2';
+import { buildShake, loadShake } from './shake-view.js?v=c80dc72931a2';
+import { buildNuApple, loadNuApple } from './map-nuapple.js?v=c80dc72931a2';
 
 export const DECK_Y = 1.8;            // the rooftop each team launches from
 
@@ -107,7 +107,8 @@ export function nuAppleLayout() {
     { kind: 'lancer', x: -8, z: 11, y: 3 }, { kind: 'lancer', x: 8, z: -11, y: 3 },
     { kind: 'frag', x: -9, z: 1, y: 0 }, { kind: 'frag', x: 9, z: -1, y: 0 },
   ];
-  return { id: 'nuapple', boxes, barriers, spawns, landings, pickups };
+  const shields = [{ x: .5, y: 0, z: 12 }, { x: -.5, y: 0, z: -12 }];   // the shield pickups, a mirrored pair by the centre line
+  return { id: 'nuapple', boxes, barriers, spawns, landings, pickups, shields };
 }
 
 export const MAPS = {

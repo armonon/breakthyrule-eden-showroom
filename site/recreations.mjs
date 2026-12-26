@@ -1,8 +1,8 @@
 // Gallery garments remade in 3D. The bodies are our own: real patterns hung on an unseen mannequin with cloth physics
 // (tools/site/garment-bodies/), whose texture coordinates are the flat pattern itself, so a print measured on a photo of the
 // piece lying flat (tools/site/build-recreations.py) lies on the cloth where it is on the real one and follows its folds.
-// Used by the gallery (site/gallery-3d.mjs), the product pages (site/product.js: `remade` in garment-catalog.js) and site/product-portals.mjs.
-const V = '3', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
+// Used by the gallery (site/gallery-3d.mjs), the product pages (site/product.js: `remade` in garment-catalog.js), site/product-portals.mjs and Eden (collection.js).
+const V = '4', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
 const once = make => { let p = null; return () => p ||= make().catch(e => { p = null; throw e; }); };
 export const recreations = once(() => json('/site/data/recreations.json?v=' + V).then(d => d.items));
 const bodies = once(() => json('/site/data/gallery-bodies.json?v=' + V));
@@ -60,7 +60,7 @@ async function pictures(piece, body, keep) {
 }
 const meshOf = model => { let mesh = null; model.traverse(n => { if (n.isMesh) mesh = n; }); return mesh; };
 // The real piece's proportions: the body a little longer or shorter for its width.
-const longer = (piece, body) => Math.min(1.12, Math.max(.88, piece.tall / (body.h / body.w)));
+const longer = (piece, body) => piece.tall ? Math.min(1.12, Math.max(.88, piece.tall / (body.h / body.w))) : 1;
 // The cloth's colour for a choice in the shop: white or black is the photographed cloth when the real piece is white or black.
 export function clothFor(piece, choice, custom) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(piece.cloth.slice(i, i + 2), 16)), grey = Math.max(r, g, b) - Math.min(r, g, b) < 34, light = (r + g + b) / 3;
@@ -68,26 +68,74 @@ export function clothFor(piece, choice, custom) {
   if (choice === 'black') return grey && light < 60 ? piece.cloth : '#151619';
   return choice === 'random' ? '#a6a28f' : choice === 'custom' && /^#[0-9a-f]{6}$/i.test(custom) ? custom : piece.cloth;
 }
+// Which picture of a print this cloth takes: the photographed one, or on dark cloth (and strong colours, unless the print is black line work)
+// the one with white laid under it (tools/site/build-dark-prints.py), so faces stay light and black letters can be read.
+export function printFor(piece, side, hex) {
+  const print = piece[side]; if (!print?.dark || hex === piece.cloth) return print || null;
+  const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return r * .3 + g * .59 + b * .11 < (print.sheer ? .16 : .34) ? print.dark : print;
+}
+const boxOf = (b, body) => new window.THREE.Vector4((b[0] - .5) * body.w, b[1] * body.h, (b[2] - b[0]) * body.w, (b[3] - b[1]) * body.h);
 function colour(m, hex) {
   const T = window.THREE, cloth = new T.Color(hex);
   for (const c of ['r', 'g', 'b']) cloth[c] = .012 + cloth[c] * .988; m.color.copy(cloth); // no cloth is blacker than its own fluff
   const l = cloth.r * .3 + cloth.g * .59 + cloth.b * .11; m.sheenColor.copy(cloth).lerp(new T.Color(1, 1, 1), .25).multiplyScalar(.10 + .10 * (1 - Math.min(1, l * 4)));
 }
 function dye(mesh, piece, body, { front, back }) {
-  const T = window.THREE, m = mesh.material, u = m.userData.u, box = b => new T.Vector4((b[0] - .5) * body.w, b[1] * body.h, (b[2] - b[0]) * body.w, (b[3] - b[1]) * body.h);
+  const m = mesh.material, u = m.userData.u, box = b => boxOf(b, body);
   colour(m, piece.cloth); u.uSheer.value.w = 0;
   u.uLong.value = longer(piece, body); u.uFront.value = front || null; u.uBack.value = back || null; u.uOn.value.set(front ? 1 : 0, back ? 1 : 0); if (front) u.uFrontBox.value.copy(box(piece.front.box)); if (back) u.uBackBox.value.copy(box(piece.back.box));
 }
 
 // One piece on its own, for a scene that is not a viewer (the products page's Garment Lab icon).
-export async function garment(id) {
-  const [items, list] = await Promise.all([recreations(), bodies()]), piece = items.find(i => i.id === id), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
+export async function garment(id, kind) {
+  const [items, list] = await Promise.all([recreations(), bodies()]), found = items.find(i => i.id === id), piece = found && version(found, kind), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
   const own = (key, make) => make(), [gltf, parts] = await Promise.all([window.showroomAssets.model(body.url + '?v=' + V), pictures(piece, body, own)]);
-  const mesh = meshOf(gltf.scene); mesh.material.dispose(); mesh.material = clothMaterial(body, parts); dye(mesh, piece, body, parts); gltf.scene.scale.y *= longer(piece, body); return gltf.scene;
+  const mesh = meshOf(gltf.scene); mesh.material.dispose(); mesh.material = clothMaterial(body, parts); dye(mesh, piece, body, parts); gltf.scene.scale.y *= longer(piece, body); gltf.scene.userData.backFirst = !piece.front; gltf.scene.userData.maps = Object.values(parts).filter(Boolean); return gltf.scene;
+}
+
+// A piece to hang in Eden (its rack, the hidden garments: window.edenGarment in collection.js). A whole rack is up at once, so pieces of one
+// shape share one mesh and its sewing, and the pictures are decoded off the page's thread, no larger than `size`.
+const hung = {}, share = (key, make) => hung[key] ||= make().catch(e => { delete hung[key]; throw e; });
+async function small(src, size, colour, repeat) {
+  if (typeof createImageBitmap !== 'function') return picture(src, colour, repeat);
+  const T = window.THREE, r = await fetch(src); if (!r.ok) throw new Error('Could not load ' + src);
+  const how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(await r.blob(), how); const k = size / Math.max(i.width, i.height);
+  if (k < 1) { const whole = i; i = await createImageBitmap(whole, { ...how, resizeWidth: Math.max(1, Math.round(i.width * k)), resizeHeight: Math.max(1, Math.round(i.height * k)), resizeQuality: 'high' }); whole.close(); }
+  const t = new T.Texture(i); if (colour) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+export async function hanging(id, size = 1024) {
+  const T = window.THREE, [items, list] = await Promise.all([recreations(), bodies()]), piece = items.find(i => i.id === id), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
+  const at = name => name + '?v=' + V, map = (src, repeat) => share(src + size, () => small(at(src), size, false, repeat));
+  const [shape, front, back, weave, crease, sewing] = await Promise.all([share(body.url, () => window.showroomAssets.model(at(body.url)).then(g => meshOf(g.scene))),
+    piece.front && small(piece.front.art, size, true), piece.back && small(piece.back.art, size, true), map('/models/gallery/weave.webp', true), map('/models/gallery/crease.webp', true), map(body.sewing)]);
+  const mesh = new T.Mesh(shape.geometry, clothMaterial(body, { weave, crease, sewing })), root = new T.Group(); mesh.position.copy(shape.position); mesh.quaternion.copy(shape.quaternion); mesh.scale.copy(shape.scale);
+  dye(mesh, piece, body, { front, back }); root.add(mesh); root.scale.y = longer(piece, body); root.userData.backFirst = !piece.front; root.userData.maps = [front, back, weave, crease, sewing].filter(Boolean); return root;
 }
 
 // The same garment with nothing printed on it, for the visitor's own graphics (site/garment-print.mjs prints on it). A hood lies down, off the print.
 export const plain = piece => ({ ...piece, body: piece.body === 'hood-up' ? 'hood' : piece.body, front: null, back: null });
+
+// The same design on another garment (the shop's tee, hoodie and crewneck versions of every piece): its prints lie on that body's chest and back
+// in the same share of the trunk. A piece that already is that garment is returned as it is.
+const FAMILY = { tee: 'tee', 'tee-boxy': 'tee', hood: 'hoodie', 'hood-up': 'hoodie', crew: 'crewneck' }, BODY = { tee: 'tee', hoodie: 'hood', crewneck: 'crew' };
+export const familyOf = piece => FAMILY[piece.body] || null;
+export const version = (piece, kind) => !BODY[kind] || FAMILY[piece.body] === kind ? piece : { ...piece, body: BODY[kind], tall: null, versionOf: piece.id };
+// One of our bodies as an undyed blank, for the Garment Lab.
+export const blank = async body => { const b = (await bodies())[body]; if (!b) throw new Error('No body ' + body); return { id: 'blank-' + body, body, cloth: '#e6e1d5', tall: b.h / b.w, front: null, back: null, photos: [] }; };
+
+// One of our bodies for a scene that is not a viewer, whose cloth turns from one colour to the next from the hem up and whose prints can be
+// changed (the FW27 cards on the products page). Boxes are metres on the flat pattern: left edge from the middle, top down from the shoulder, width, height.
+export async function changing(name) {
+  const T = window.THREE, body = (await bodies())[name]; if (!body) throw new Error('No body ' + name);
+  const [gltf, parts] = await Promise.all([window.showroomAssets.model(body.url + '?v=' + V), pictures({}, body, (key, make) => make())]), mesh = meshOf(gltf.scene), m = clothMaterial(body, parts), u = m.userData.u, sewn = m.onBeforeCompile;
+  const dye = { uFrom: { value: new T.Color() }, uTo: { value: new T.Color() }, uTurned: { value: 1 } };
+  m.onBeforeCompile = s => { sewn(s); Object.assign(s.uniforms, dye);
+    s.fragmentShader = 'uniform vec3 uFrom, uTo; uniform float uTurned;\n' + s.fragmentShader.replace('vec4 ink = back', 'diffuseColor.rgb = mix(uFrom, uTo, smoothstep(-.18, .18, uTurned * 1.4 - .2 - (1. - clamp(place.y / uSheet.y, 0., 1.))) ); vec4 ink = back'); };
+  m.customProgramCacheKey = () => 'btr-cloth-3-turning'; mesh.material.dispose(); mesh.material = m; mesh.castShadow = mesh.receiveShadow = true;
+  return { model: gltf.scene,
+    print(side, art, box) { u[side === 'front' ? 'uFront' : 'uBack'].value = art; u.uOn.value[side === 'front' ? 'x' : 'y'] = art ? 1 : 0; if (art) u[side === 'front' ? 'uFrontBox' : 'uBackBox'].value.set(...box); },
+    dye(from, to, turned = 1) { dye.uFrom.value.copy(from); dye.uTo.value.copy(to); dye.uTurned.value = Math.max(0, Math.min(1, turned)); m.sheenColor.copy(to).lerp(new T.Color(1, 1, 1), .25).multiplyScalar(.13); } };
+}
 
 // One wearer per viewer. show(piece) resolves true once the garment stands there, false when a newer one took over.
 export function createWearer(viewer) {
@@ -102,13 +150,23 @@ export function createWearer(viewer) {
     if (!mesh.material.userData.u || mesh.material.userData.decal) { mesh.material.dispose(); model.userData.trunk = body.w; mesh.userData.decalHook = false; mesh.material = clothMaterial(body, parts); mesh.castShadow = mesh.receiveShadow = true; }
     const k = longer(piece, body); model.userData.plain ??= model.scale.x; const s = model.userData.plain; model.scale.set(s, s * k, s);
     model.rotation.set(0, 0, 0); model.updateMatrixWorld(true); const high = new T.Box3().setFromObject(model).getSize(new T.Vector3()); const fit = Math.min(1, 1.8 / high.y); model.scale.multiplyScalar(fit); size = high.multiplyScalar(fit);
-    dye(mesh, piece, body, parts); worn = { mesh, piece };
+    dye(mesh, piece, body, parts); worn = { mesh, piece, body, own: { front: parts.front, back: parts.back }, dark: {} };
     for (const t of prints) t.dispose(); prints = mine; viewer.stand(); viewer.redraw(); return true;
   }
-  function tint(choice, custom) { if (!worn) return; const { piece, mesh } = worn, m = mesh.material, hex = clothFor(piece, choice, custom), was = new window.THREE.Color(piece.cloth);
-    colour(m, hex); m.userData.u.uSheer.value.set(was.r, was.g, was.b, piece.front?.sheer && hex !== piece.cloth && Math.max(m.color.r, m.color.g, m.color.b) > .06 ? 1 : 0); viewer.redraw(); }
+  // Fetch a piece's body and cloth ahead of time, so show() is quick.
+  async function preload(piece) { const body = (await bodies())[piece.body]; await Promise.all([viewer.preload(body.url + '?v=' + V), pictures(plain(piece), body, keep)]); }
+  function tint(choice, custom) { if (!worn) return; const w = worn, { piece, mesh } = w, m = mesh.material, u = m.userData.u, hex = clothFor(piece, choice, custom), was = new window.THREE.Color(piece.cloth);
+    w.hex = hex; colour(m, hex);
+    const lay = (side, print, art) => { u[side === 'front' ? 'uFront' : 'uBack'].value = art; u[side === 'front' ? 'uFrontBox' : 'uBackBox'].value.copy(boxOf(print.box, w.body)); if (side === 'front') u.uSheer.value.set(was.r, was.g, was.b, print.sheer && hex !== piece.cloth ? 1 : 0); };
+    for (const side of ['front', 'back']) { const print = printFor(piece, side, hex); if (!print) continue;
+      if (print === piece[side]) { lay(side, print, w.own[side]); continue; }
+      const job = w.dark[side] ||= picture(print.art, true).then(t => { if (worn !== w) { t.dispose(); return null; } prints.push(t); return t; }).catch(() => { w.dark[side] = null; return null; });
+      job.then(t => { if (t && worn === w && w.hex === hex) { lay(side, print, t); viewer.redraw(); } }); }
+    viewer.redraw(); }
   // How far to zoom in so the whole piece fills a stage of this shape (the viewer's camera: 30 degrees, 4.4 m away or further on narrow screens).
   // foot: pixels at the bottom that something else covers.
   function zoom(w, h, foot = 0) { if (!size) return 1.25; const tall = Math.max(2.358, 1.833 * h / w); return Math.min(tall * (1 - foot / h) * .84 / (size.y * 1.05), tall * w / h * .90 / (size.x * 1.03)); }
-  return { show, tint, zoom, stop() { token++; } };
+  // As large as its still on the wall of shirts (tools/site/build-remade-stills.cjs): 97% of the stage, whichever way it meets first.
+  function fill(w, h) { if (!size) return 1.25; const tall = Math.max(2.358, 1.833 * h / w); return Math.min(tall * .955 / size.y, tall * w / h * .952 / size.x); }
+  return { show, preload, tint, zoom, fill, stop() { token++; } };
 }

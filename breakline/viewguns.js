@@ -14,7 +14,7 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=14484a70a3c0';
+import { createGunsmith } from './gunsmith.js?v=c80dc72931a2';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -768,6 +768,9 @@ export function install(ctx) {
       pos.x += (long ? -.04 : .02) * s + Math.cos(P.bob) * .022 * s; pos.y += (-.035 + Math.abs(Math.sin(P.bob)) * .025) * s; pos.z += .05 * s;
       if (A.kind !== 'flag') { rot.x += (long ? -.22 : -.5) * s; rot.y += (long ? .75 : .35) * s; rot.z += (long ? .25 : .15) * s; }
     }
+    // On a vault or a climb the gun goes down and across the body, out of the way of the hand on the cover.
+    { A.climb = (A.climb || 0) + ((real && f.mk ? 1 : 0) - (A.climb || 0)) * Math.min(1, dt * 12); const c = A.climb;
+      if (c > .001) { const lift = Math.sin((f.mp || 0) * Math.PI); pos.y -= (.16 + .05 * lift) * c; pos.x += .07 * c; pos.z += .04 * c; rot.z += .5 * c; rot.x -= .25 * c; } }
     // The gun has weight: it hangs back when you go up, floats when you fall, drops with a landing and tips into a strafe.
     { const vy = Math.max(-12, Math.min(12, P.vyS || 0)), dip = P.dip || 0;
       pos.y += (-vy * .0022 + dip * 1.4) * hip; rot.x += (vy * .006 - dip * 1.1) * hip; rot.z -= (P.roll || 0) * 2.5 * hip; }

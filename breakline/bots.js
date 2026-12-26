@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS, SIM } from './rules.js?v=14484a70a3c0';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=14484a70a3c0';
+import { WEAPONS, SIM } from './rules.js?v=c80dc72931a2';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=c80dc72931a2';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -59,7 +59,7 @@ export function createBrain(f, game) {
       path: [], goal: null, pathAt: -99, fetch: null, huntUntil: 0, strafeDir: RNG() < .5 ? -1 : 1, strafeUntil: 0, flipAt: 0, fightX: 0, fightZ: 0, nadeAt: f.clock + rnd(2, 6), dashAt: 0, chargeAt: 0, suppressUntil: 0, hurtSeen: f.lastHurt,
       cover: null, coverAt: -9, peek: null, peekUntil: 0, peekFrom: null, baiting: false, retreatUntil: 0, pushUntil: 0, alarm: null, alarmAt: -9,
       checkAt: f.clock + 1.5, checkX: f.x, checkZ: f.z, sideUntil: 0, sideX: 0, sideZ: 0, stuck: 0, spot: null, spotUntil: 0, lane: 0, yawGoal: undefined, pitchGoal: 0, turn: 6, state: 'idle' });
-    B.memory.clear(); B.smokeAt = 0; f.wantSmoke = null; f.link = null; f.dash = null; f.air = false;
+    B.memory.clear(); B.smokeAt = 0; f.wantSmoke = null; f.link = null; f.mk = 0; f.dash = null; f.air = false;
   }
   reset();
 
@@ -420,11 +420,14 @@ export function createBrain(f, game) {
       // Pad guns: one each. A bot already holding a pad or power gun leaves the rest for its team mates.
       const padGun = k => WEAPONS[k]?.tier === 'pad' || WEAPONS[k]?.tier === 'power';
       const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && p !== B.noFetch && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
+      // A shield lying near, and none on: go and get it.
+      const armour = f.shield <= 0 && game.pickups.find(p => p.ready && p.kind === 'shield' && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'anchor' ? 9 : 16));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       f.wantFlag = runner;   // only the one sent for it picks it up; the rest walk past
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
       else if (trade && game.fighters[trade.id].alive) { B.state = 'trade'; gx = trade.x; gz = trade.z; gy = trade.y; B.sprint = true; fresh = 1; }
       else if (power) { B.state = 'power'; B.fetch = power; gx = power.x; gz = power.z; gy = power.y; }
+      else if (armour) { B.state = 'power'; gx = armour.x; gz = armour.z; gy = armour.y; B.sprint = true; }
       else if (hunt && !ahead && (f.clock < B.huntUntil || behind || alive.length + 1 >= enemies.length + 2 && live > 36 || B.role === 'roamer' && live > 32 || bd.plan === 'press' && live > 36 || game.rules.ffa || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 42)) {
         // Come at it from this bot's own lane.
         B.state = 'hunt'; if (f.clock >= B.huntUntil) B.huntUntil = f.clock + 4; const dist = flat(hunt, f), side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
@@ -513,8 +516,11 @@ export function moveBot(f, dt, game, world) {
     const x = L.x0 + (L.x1 - L.x0) * u, z = L.z0 + (L.z1 - L.z0) * u;
     f.vx = (L.x1 - L.x0) / L.dur; f.vz = (L.z1 - L.z0) / L.dur; f.x = x; f.z = z; f.y = y; f.vy = 0; f.crouch = 0;
     f.busy = LINK_BUSY[L.type]; f.air = L.type !== 'climb';
+    // The same words the walker gives the page, so a bot's vault and climb are drawn like a person's.
+    f.mk = L.type === 'vault' ? 1 : L.type === 'climb' ? (L.y1 - L.y0 > SIM.vault ? 3 : 2) : 0; f.mp = k; f.mv = f.mk === 1 ? 2 + (f.id & 1) : 1;
+    if (f.mk) { const v = f.mk === 1; f.mx = v ? (L.x0 + L.x1) / 2 : L.x1; f.mz = v ? (L.z0 + L.z1) / 2 : L.z1; f.my = v ? Math.max(L.y0, L.y1) + .93 : L.y1; f.mdx = L.x1 - L.x0; f.mdz = L.z1 - L.z0; }
     B.checkAt = f.clock + 1.5; B.checkX = f.x; B.checkZ = f.z;
-    if (k >= 1) { f.link = null; f.y = L.y1; }
+    if (k >= 1) { f.link = null; f.y = L.y1; f.mk = 0; }
     return;
   }
   let vx = B.wantX, vz = B.wantZ;

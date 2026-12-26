@@ -1,6 +1,7 @@
 // One bounded, visibility-aware WebGL scene for the discovery hero.
 const TAU = Math.PI * 2;
 export const DISCOVERY_TURN_SECONDS = 6.5;
+const EXPOSE = .5;
 const eachMaterial = (root, fn) => { const seen = new Set(); root?.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material || [])) if (m && !seen.has(m)) { seen.add(m); fn(m, o); } }); };
 
 export function disposeDiscoveryModel(root) {
@@ -29,22 +30,26 @@ function studioEnvironment(T, renderer) {
   generator.dispose(); disposeDiscoveryModel(room); return target;
 }
 
-function mysteryBox(T) {
+// The mystery box as on the products page (site/mystery-box.mjs): its faces are the piles of archive graphics, tied with a red satin ribbon and a bow.
+function mysteryBox(T, redraw) {
   const root = new T.Group(), body = new T.Group(); root.add(body);
-  const labels = ['?', '?', 'EXPECT\nUNEXPECTED', 'BTR', 'BREAK\nTHY RULE', 'NO TWO\nTHE SAME'];
-  const materials = labels.map((label, i) => {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
-    x.fillStyle = i % 2 ? '#d7ff58' : '#18191a'; x.fillRect(0, 0, 512, 512);
-    x.strokeStyle = i % 2 ? '#18191a' : '#d7ff58'; x.lineWidth = 3; x.strokeRect(27, 27, 458, 458);
-    x.fillStyle = i % 2 ? '#18191a' : '#d7ff58'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `900 ${label === '?' ? 340 : 76}px Arial, sans-serif`;
-    const lines = label.split('\n'); lines.forEach((line, n) => x.fillText(line, 256, 254 + (n - (lines.length - 1) / 2) * 86, 430));
-    x.font = 'bold 18px Arial, sans-serif'; x.fillText('MYSTERY / BREAKTHYRULE', 256, 451, 390);
-    const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
-    return new T.MeshStandardMaterial({ map, roughness: .6, metalness: .02 });
-  });
-  body.add(new T.Mesh(new T.BoxGeometry(1.25, 1.25, 1.25), materials));
-  const edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.258, 1.258, 1.258)), new T.LineBasicMaterial({ color: 0xeaffad })); body.add(edges);
+  const loader = new T.TextureLoader(), face = name => { const map = loader.load('/images/mystery/face-' + name + '.webp', redraw); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; return new T.MeshStandardMaterial({ map, color: 0xffffff, roughness: .62, metalness: 0 }); };
+  body.add(new T.Mesh(new T.BoxGeometry(1.25, 1.25, 1.25), ['right', 'left', 'top', 'bottom', 'front', 'back'].map(face)));
+  const satin = new T.MeshPhysicalMaterial({ color: 0x7d0a12, roughness: .34, metalness: .05, sheen: 1, sheenRoughness: .4, sheenColor: new T.Color(0xc43a3a) });
+  body.add(new T.Mesh(new T.BoxGeometry(.2, 1.266, 1.266), satin), new T.Mesh(new T.BoxGeometry(1.266, 1.266, .2), satin));
+  // Bow: two teardrop loops and two V-cut tails, each a ribbon outline pushed out to the ribbon's width.
+  const loop = new T.Shape(); loop.moveTo(0, 0); loop.bezierCurveTo(.12, .34, .6, .36, .56, .1); loop.bezierCurveTo(.53, -.07, .16, -.05, 0, 0);
+  const hole = new T.Path(); hole.moveTo(.07, .03); hole.bezierCurveTo(.16, .27, .52, .29, .5, .1); hole.bezierCurveTo(.48, -.02, .18, -.01, .07, .03); loop.holes.push(hole);
+  const loopGeo = new T.ExtrudeGeometry(loop, { depth: .2, bevelEnabled: false, curveSegments: 18 }); loopGeo.translate(0, 0, -.1);
+  const tail = new T.Shape(); tail.moveTo(0, -.1); tail.lineTo(.5, -.1); tail.lineTo(.42, 0); tail.lineTo(.5, .1); tail.lineTo(0, .1); tail.closePath();
+  const tailGeo = new T.ExtrudeGeometry(tail, { depth: .014, bevelEnabled: false }); tailGeo.rotateX(-Math.PI / 2);
+  const bow = new T.Group(); bow.position.y = .64; bow.rotation.y = Math.PI / 4;
+  for (const side of [0, 1]) {
+    const wing = new T.Mesh(loopGeo, satin); wing.rotation.set(0, side * Math.PI, .16); bow.add(wing);
+    const end = new T.Mesh(tailGeo, satin); end.rotation.set(0, side * Math.PI + .5, -.1); end.position.y = .012; bow.add(end);
+  }
+  const knot = new T.Mesh(new T.SphereGeometry(.085, 16, 10), satin); knot.scale.set(1, .8, 1.25); knot.position.y = .04; bow.add(knot);
+  body.add(bow);
   return root;
 }
 
@@ -118,9 +123,11 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
     const entry = { root: null, promise: null }; cache.set(key, entry);
     entry.promise = (async () => {
       let root;
-      if (key === 'procedural:mystery-box') root = mysteryBox(T);
+      if (key === 'procedural:mystery-box') root = mysteryBox(T, () => request());
       else {
-        const gltf = await window.showroomAssets.model(key,options), source = gltf.scene;
+        // 'remade:<piece>[:<kind>]': a garment remade in 3D, or the same design on a tee, hoodie or crewneck (site/recreations.mjs).
+        const made = key.startsWith('remade:') ? key.split(':') : null;
+        const source = made ? await (await import('./recreations.mjs?v=7')).garment(made[1], made[2]) : (await window.showroomAssets.model(key,options)).scene;
         const rawSize = new T.Box3().setFromObject(source).getSize(new T.Vector3());
         // Gloves are authored flat on the X/Z plane. Stand them up so their painted faces are readable.
         if (/glove/i.test(descriptor.sourceItem?.family || descriptor.sourceItem?.slug || descriptor.id || '') && rawSize.y < Math.max(rawSize.x, rawSize.z) * .2) source.rotation.x += Math.PI / 2;
@@ -129,9 +136,9 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
         const bounds = new T.Box3().setFromObject(source), size = bounds.getSize(new T.Vector3()); source.position.sub(bounds.getCenter(new T.Vector3()));
         root = new T.Group(); root.add(source); root.scale.setScalar(1.9 / Math.max(size.x, size.y, size.z, .001));
         const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        const ownedTextures = new Set();
+        const ownedTextures = new Set(source.userData.maps || []);
         eachMaterial(root, m => { m.userData.maxAnisotropy = anisotropy; for (const t of Object.values(m)) if (t?.isTexture) { t.anisotropy = anisotropy; ownedTextures.add(t); } });
-        root.userData.discoveryOwnedTextures = ownedTextures;
+        root.userData.discoveryOwnedTextures = ownedTextures; root.userData.backFirst = !!source.userData.backFirst;
       }
       entry.root = root;
       if (dead || cache.get(key) !== entry) { disposeDiscoveryModel(root); throw new Error('The 3D stage was closed.'); }
@@ -248,8 +255,8 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
         active = root; preparing = null; activeDescriptor = descriptor; active.rotation.set(0, 0, 0); active.position.set(0, 0, 0); active.updateMatrixWorld(true);
         const size = new T.Box3().setFromObject(active).getSize(new T.Vector3()); dimensions = { radius: Math.hypot(size.x, size.z) / 2, halfHeight: size.y / 2 };
         elevation = (descriptor.cameraElevationDegrees ?? (descriptor.renderKind === 'belt' ? 18 : descriptor.renderKind === 'hat' ? 18 : descriptor.renderKind === 'mystery' ? 10 : 0)) * Math.PI / 180;
-        renderer.toneMappingExposure = descriptor.sourceItem?.family === 'daily-apple' ? .72 : 1.05;
-        yaw = .12; pitch = progress = 0; resumeAt = 0; scene.add(active); pendingKey = null;
+        renderer.toneMappingExposure = descriptor.sourceItem?.family === 'daily-apple' ? .72 : descriptor.remade ? EXPOSE : 1.05; // the remade cloth is lit for a studio, this stage is brighter
+        yaw = .12 + (root.userData.backFirst ? Math.PI : 0); pitch = progress = 0; resumeAt = 0; scene.add(active); pendingKey = null;
         api.setMystery(!!descriptor.mystery?.questionMarks); if (descriptor.rainbow) api.setRainbow(true);
         trim(); resize(); fit(); request(); return true;
       } catch (error) { if (!dead && id === token) { onError?.(error, descriptor); throw error; } return false; }

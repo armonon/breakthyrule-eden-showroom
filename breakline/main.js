@@ -5,29 +5,29 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=14484a70a3c0';
-import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=14484a70a3c0';
-import { createFigure, gunMesh } from './fighters.js?v=14484a70a3c0';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=14484a70a3c0';
-import { createSim, findHolds } from './sim.js?v=14484a70a3c0';
-import { installMovement, makeMover } from './sim-move.js?v=14484a70a3c0';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=c80dc72931a2';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=c80dc72931a2';
+import { createFigure, gunMesh } from './fighters.js?v=c80dc72931a2';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c80dc72931a2';
+import { createSim, findHolds } from './sim.js?v=c80dc72931a2';
+import { installMovement, makeMover } from './sim-move.js?v=c80dc72931a2';
 
-import { createHooks } from './hooks.js?v=14484a70a3c0';
-import { install as installBodies } from './bodies.js?v=14484a70a3c0';
-import { install as installViewGuns } from './viewguns.js?v=14484a70a3c0';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=14484a70a3c0';
-import { install as installThermal } from './thermal.js?v=14484a70a3c0';
-import { install as installFeel } from './feel.js?v=14484a70a3c0';
-import { install as installImpacts } from './impacts.js?v=14484a70a3c0';
-import { install as installStyles } from './styles.js?v=14484a70a3c0';
-import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=14484a70a3c0';
-import { install as installReverb } from './reverb.js?v=14484a70a3c0';
-import { install as installFx } from './fx.js?v=14484a70a3c0';
-import { install as installShake } from './shake-feel.js?v=14484a70a3c0';
-import { install as installCues } from './cues.js?v=14484a70a3c0';
-import { install as installReport } from './report.js?v=14484a70a3c0';
-import { install as installCoach } from './coach.js?v=14484a70a3c0';
-import { install as installOptions, applyPalette } from './options.js?v=14484a70a3c0';
+import { createHooks } from './hooks.js?v=c80dc72931a2';
+import { install as installBodies } from './bodies.js?v=c80dc72931a2';
+import { install as installViewGuns } from './viewguns.js?v=c80dc72931a2';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=c80dc72931a2';
+import { install as installThermal } from './thermal.js?v=c80dc72931a2';
+import { install as installFeel } from './feel.js?v=c80dc72931a2';
+import { install as installImpacts } from './impacts.js?v=c80dc72931a2';
+import { install as installStyles } from './styles.js?v=c80dc72931a2';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=c80dc72931a2';
+import { install as installReverb } from './reverb.js?v=c80dc72931a2';
+import { install as installFx } from './fx.js?v=c80dc72931a2';
+import { install as installShake } from './shake-feel.js?v=c80dc72931a2';
+import { install as installCues } from './cues.js?v=c80dc72931a2';
+import { install as installReport } from './report.js?v=c80dc72931a2';
+import { install as installCoach } from './coach.js?v=c80dc72931a2';
+import { install as installOptions, applyPalette } from './options.js?v=c80dc72931a2';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -305,8 +305,10 @@ function prewarm() {
 const fragGeo = new THREE.SphereGeometry(.1, 12, 10), fragMat = new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 });
 const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd27a].map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .7 }));
 const canGeo = new THREE.CylinderGeometry(.09, .09, .28, 12), canMat = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: .4, metalness: .5, emissive: 0xdfe4ea, emissiveIntensity: .2 });
+const shieldGeo = new THREE.IcosahedronGeometry(.26, 1), shieldMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.9, 2.6), wireframe: true, transparent: true, opacity: .9, toneMapped: false }), shieldCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(.25, 1.1, 1.6), transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
 function makePickup(p) {
   const kind = p.kind, g = new THREE.Group();
+  if (kind === 'shield') { g.add(new THREE.Mesh(shieldGeo, shieldMat)); const c = new THREE.Mesh(shieldGeo, shieldCore); c.scale.setScalar(.8); g.add(c); } else
   if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
   else if (kind === 'smoke') g.add(new THREE.Mesh(canGeo, canMat));
   else { const m = ctx.pickupGun?.(THREE, kind) || ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
@@ -348,7 +350,7 @@ hooks.on('figure', (kind, f, a, b) => {
 hooks.on('pickupAdd', p => makePickup(p));
 hooks.on('pickupGone', p => { if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
 hooks.on('pickups', () => { for (const p of game.pickups) if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
-hooks.on('pickup', (f, p) => { snd('loot-pickup', p.x, p.y + .5, p.z, .6); if (isMe(f)) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : WEAPONS[p.kind].name); });
+hooks.on('pickup', (f, p) => { snd('loot-pickup', p.x, p.y + .5, p.z, .6); if (isMe(f)) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : p.kind === 'shield' ? 'SHIELD ON' : WEAPONS[p.kind].name); if (p.kind === 'shield') snd('power-up', p.x, p.y + 1, p.z, .7); });
 hooks.on('snd', (key, x, y, z, g, pitch) => snd(key, x, y, z, g, pitch));
 hooks.on('hurt', (o, by, hadShield, popped) => {
   if (popped) { burst(o.x, o.y + 1.2, o.z, TEAM[o.team].color, 26, 4, .07, .5); if (isMe(o) || isMe(by)) crackle(.2); }
@@ -415,7 +417,7 @@ hooks.on('round', n => {
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
   const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
   if (rules.ffa) banner('FREE FOR ALL', `FIRST TO ${rules.toWin} · NO SHIELDS · EVERYTHING BREAKS`, 2.6);
-  else banner(`ROUND ${n}`, (!rules.shield ? 'NO SHIELDS · EVERYTHING BREAKS' : rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
+  else banner(`ROUND ${n}`, (!rules.shield ? 'NO SHIELDS · EVERYTHING BREAKS' : 'ONE LIFE · HEALTH COMES BACK · A SHIELD IS ON THE MAP') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
@@ -528,7 +530,8 @@ function drawHud(dt) {
   const f = game.me, w = f.weapons[f.slot];
   const sh = rules.shield ? f.shield / rules.shield : 0, hp = f.health / rules.health;
   put(hud.shield, 'transform', `scaleX(${sh.toFixed(3)})`); put(hud.health, 'transform', `scaleX(${hp.toFixed(3)})`);
-  const out = f.alive && f.shield <= 0 && rules.shield > 0; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
+  put(hud.shield.parentElement, 'opacity', sh > 0 ? '1' : '.22');
+  const out = false; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
   put(hud.health.parentElement, 'class', hp < .5 ? 'bar health low' : 'bar health');
   if (w) {
     const W = WEAPONS[w.kind];
@@ -692,8 +695,22 @@ function placeCamera(dt, now, alpha = 1) {
       P.roll = (P.roll || 0) + (Math.max(-1, Math.min(1, side)) * .011 * (P.aim ? .25 : 1) - (P.roll || 0)) * Math.min(1, dt * 7);
       ey += P.dip;
     }
+    // A vault or a climb moves the head as the body goes: down to the hands and over, tipped towards the hand that is planted.
+    // The gun is down for all of it, so no shot is moved by this.
+    { let ap = 0, ar = 0, ad = 0;
+      if (real && f.mk && !STILL) {
+        const k = f.mp || 0, s = Math.sin(k * Math.PI), how = f.mv || 1;
+        if (f.mk === 1) { ap = how === 3 ? -.36 * s : how === 2 ? -.12 * s : -.24 * Math.sin(Math.min(1, k * 1.5) * Math.PI); ar = how === 3 ? 0 : (how === 2 ? .2 : .08) * s; ad = (how === 1 ? -.3 : -.55) * s; }
+        else { const over = Math.max(0, (k - .5) / .5); ap = .2 * Math.sin(Math.min(1, k / .35) * Math.PI / 2) * (1 - Math.min(1, over * 2.5)) - .34 * Math.sin(over * Math.PI); ar = Math.sin(k * 15) * .035 * (1 - over); ad = -.22 * Math.sin(over * Math.PI); }
+      }
+      const e = Math.min(1, dt * 13); P.ap = (P.ap || 0) + (ap - (P.ap || 0)) * e; P.ar = (P.ar || 0) + (ar - (P.ar || 0)) * e; P.ad = (P.ad || 0) + (ad - (P.ad || 0)) * e;
+      // The push of a jump: the knees give before the feet leave.
+      if (real && !STILL && f.air && !P.airWas && !f.mk && (f.vy || 0) > 2) P.dipV = (P.dipV || 0) - .5;
+      P.airWas = !!f.air; }
+    ey += P.ad || 0;
     camera.position.set(ex, ey, ez);
-    camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
+    { const p2 = p + (P.ap || 0); camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p2), ey + Math.sin(p2), ez + Math.cos(y + jx) * Math.cos(p2)); }
+    if (P.ar) camera.rotateZ(P.ar);
     if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);
     if (real && f.lean) camera.rotateZ(-f.lean * SIM.lean.roll);   // leaning round a corner tips the head with the body   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
@@ -836,7 +853,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=14484a70a3c0').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=c80dc72931a2').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -851,7 +868,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=14484a70a3c0'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=c80dc72931a2'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }

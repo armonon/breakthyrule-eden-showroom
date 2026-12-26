@@ -19,13 +19,13 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=14484a70a3c0';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=14484a70a3c0';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=14484a70a3c0';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=c80dc72931a2';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=c80dc72931a2';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=c80dc72931a2';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=14484a70a3c0';
+import { NAMES } from './residents.js?v=c80dc72931a2';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -62,7 +62,7 @@ export function createSim(o) {
   const game = o.game || {};
   let L = o.L, nav = o.nav, baseHolds = o.holds || findHolds(L, nav);
   const settings = o.settings || {};
-  const rulesNow = () => { const r = { ...PRESET, sim: PRESET.sim && !((settings.arcade || settings.move === 'arcade') && !game.online), recharge: !!settings.recharge, ...(L.rules?.preset || {}) }; if (L.boxes.world) r.sim = false; if (r.sim) { r.headMul = SIM.headMul; r.past = true; } return r; };
+  const rulesNow = () => { const r = { ...PRESET, sim: PRESET.sim && !((settings.arcade || settings.move === 'arcade') && !game.online), recharge: false, ...(L.rules?.preset || {}) }; if (L.boxes.world) r.sim = false; if (r.sim) { r.headMul = SIM.headMul; r.past = true; } return r; };
   let rules = rulesNow();
   const bindLayout = () => { if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99; game.level = game.dig = game.shake = game.falls = game.wet = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
   const emit = (name, a, b, c, d, e, g) => hooks.emit(name, a, b, c, d, e, g);
@@ -435,7 +435,9 @@ export function createSim(o) {
     c.step(J, c.tick + 1);
     if (k.knock) { c.shove(k.knock[0] * DT, k.knock[1] * DT); k.knock[0] *= .9; k.knock[1] *= .9; if (Math.hypot(k.knock[0], k.knock[1]) < .2) k.knock = null; }
     f.x = S.x; f.y = S.y; f.z = S.z; f.yaw = yaw; f.pitch = I.pitch; f.vx = S.vx; f.vz = S.vz; f.air = !!S.air; f.crouch = S.crouch;
-    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.hold = !!S.hold;
+    f.sprinting = !!S.sprint; f.raise = S.raise; f.ads = S.ads; f.stam = S.stam; f.mo = S.mo; f.lean = S.lean; f.busy = S.mk > 0; f.landT = S.land; f.vy = S.vy;
+    // A vault or a climb, for whoever draws it: kind, how far through, how it is done, and the top of what is climbed.
+    f.mk = S.mk; f.mp = S.mk ? Math.min(1, S.mt / S.md) : 0; f.mv = S.mv; if (S.mk) { const v = S.mk === 1; f.mx = v ? (S.mx0 + S.mx1) / 2 : S.mx1; f.mz = v ? (S.mz0 + S.mz1) / 2 : S.mz1; f.my = v ? S.my0 + S.ma - .22 : S.my1; f.mdx = S.mx1 - S.mx0; f.mdz = S.mz1 - S.mz0; } f.hold = !!S.hold;
     f.lx = c.position.x - S.x; f.lz = c.position.z - S.z;
     sway(f, W, S); if (!game.replaying) settle(f);   // a replay after the server's word moves the body again, not the aim
     // A sprint (or a climb) with the magazine not yet in loses the reload.
@@ -503,11 +505,11 @@ export function createSim(o) {
     const k = f.k, I = f.in;
     if (I.interact) {
       I.interact = false;
-      const near = game.pickups.filter(p => p.ready && p.kind !== 'smoke' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
+      const near = game.pickups.filter(p => p.ready && p.kind !== 'smoke' && p.kind !== 'shield' && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4).sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
       const F = game.flag;
       if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) grabFlag(f); else if (f.flag) dropFlag(f); else if (near) take(f, near);
     }
-    for (const p of game.pickups) if (p.ready && (p.kind === 'frag' || p.kind === 'smoke') && Math.hypot(p.x - f.x, p.z - f.z) < 1 && Math.abs(p.y - f.y) < 1) take(f, p);
+    for (const p of game.pickups) if (p.ready && (p.kind === 'frag' || p.kind === 'smoke' || p.kind === 'shield') && Math.hypot(p.x - f.x, p.z - f.z) < 1 && Math.abs(p.y - f.y) < 1) take(f, p);
     if (I.swap >= 0) { const i = I.swap; I.swap = -1; swap(f, i); }
     const reload = I.reload; I.reload = false;
     const pressed = takeClick(f);
@@ -582,6 +584,7 @@ export function createSim(o) {
   function take(f, p) {
     if (p.kind === 'frag') { if (f.frags >= rules.frag.max) return; f.frags = Math.min(rules.frag.max, f.frags + 2); }
     else if (p.kind === 'smoke') { if (!(f.smokes < rules.smoke.max)) return; f.smokes++; }
+    else if (p.kind === 'shield') { if (f.shield >= rules.shield) return; f.shield = rules.shield; emit('recharge', f); }
     else {
       const W = WEAPONS[p.kind], have = f.weapons.find(w => w.kind === p.kind);
       if (have) { if (have.reserve >= W.reserve) return; have.reserve = Math.min(W.reserve * 1.5, have.reserve + (p.ammo ? p.ammo.mag + p.ammo.reserve : W.mag + W.reserve)); }
@@ -598,6 +601,17 @@ export function createSim(o) {
       }
     }
     p.ready = false; emit('pickupGone', p); emit('pickup', f, p);
+  }
+  // The shield pickups: the first a little into the round, again a while after one is taken.
+  const startShield = () => Math.min(rules.shield, rules.spawnShield ?? rules.shield);
+  function stepShields(dt) {
+    const at = L.shields; if (!at || !rules.shield || startShield() >= rules.shield) return;
+    const T = game.shieldT ||= at.map(() => rules.shieldBack - rules.shieldFirst);
+    for (let i = 0; i < at.length; i++) {
+      if (game.pickups.some(q => q.ready && q.sh === i)) { T[i] = 0; continue; }
+      if ((T[i] += dt) < rules.shieldBack) continue; T[i] = 0;
+      const p = at[i]; addPickup('shield', p.x, floorAt(L.boxes, p.x, p.z, (p.y || 0) + .1), p.z, null).sh = i; if (i === 0) emit('announce', 'SHIELD ON THE MAP');
+    }
   }
   function resetFlag(live) { const F = game.flag; const at = L.flag; F.live = live; F.carrier = null; F.x = at?.x || 0; F.y = at?.y || 0; F.z = at?.z || 0; F.droppedAt = 0; }
   function grabFlag(f) { const F = game.flag; F.carrier = f; f.flag = true; f.weapons.forEach(w => w.burstLeft = 0); emit('announce', `${TEAM[f.team].name} HAS THE FLAG`); emit('flag', 'grab', f); }
@@ -648,7 +662,7 @@ export function createSim(o) {
     for (const b of L.barriers) setBarrier(b, true);
     X?.round();   // the building as new
     // Pickups back on their pads; anything dropped last round is cleared.
-    emit('pickups'); game.pickups.length = 0;
+    emit('pickups'); game.pickups.length = 0; game.shieldT = null;
     L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, game.round), p.x, p.y, p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
     for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, p.y, p.z, null);   // a smoke beside each frag pickup
     for (const n of game.grenades) n.t = -1; game.grenades.length = 0;
@@ -657,7 +671,7 @@ export function createSim(o) {
     if (rules.ffa) for (const f of game.fighters) f.alive = false;   // placed one after the other, each away from those before
     for (const f of game.fighters) {
       const sp = rules.ffa ? openSpot(f) : L.spawns[spawnTeam(f.team)][f.slotIdx];
-      Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
+      Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
       if (f.bot) f.k = blankKit();
       arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
@@ -706,7 +720,7 @@ export function createSim(o) {
       if (f.alive) { f.downFor = 0; continue; }
       f.downFor = (f.downFor || 0) + DT; if (f.downFor < (f.bot ? 2.2 : 1.6)) continue;
       const [x, z] = rangeSpot(f), y = floorAt(L.boxes, x, z, 3);
-      Object.assign(f, { alive: true, shield: rules.shield, health: rules.health, x, y, z, vx: 0, vz: 0, vy: 0, flag: false, launch: null, crouch: 0, air: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false });
+      Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x, y, z, vx: 0, vz: 0, vy: 0, flag: false, launch: null, crouch: 0, air: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false });
       if (f.bot || !f.weapons.length) arm(f, loadoutFor(game.round));
       else for (const w of f.weapons) { w.mag = WEAPONS[w.kind].mag; w.reserve = WEAPONS[w.kind].reserve; w.reloading = 0; w.burstLeft = 0; }
       emit('figure', 'revive', f);
@@ -741,7 +755,7 @@ export function createSim(o) {
     return Object.assign(best, { yaw: Math.atan2(-best.x, -best.z || .01) });
   }
   function comeBack(f) {
-    Object.assign(f, openSpot(f), { alive: true, shield: rules.shield, health: rules.health, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, launch: null, link: null, dash: null, crouch: 0, air: false, sprinting: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false, lastHurt: -99, firedAt: -9, killedBy: null, multi: 0, safeUntil: f.clock + 1.2 });
+    Object.assign(f, openSpot(f), { alive: true, shield: startShield(), health: rules.health, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, launch: null, link: null, dash: null, crouch: 0, air: false, sprinting: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false, lastHurt: -99, firedAt: -9, killedBy: null, multi: 0, safeUntil: f.clock + 1.2 });
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
     arm(f, loadoutFor(1 + ((rand() * 6) | 0))); emit('figure', 'revive', f);
     f.brain?.reset();
@@ -813,8 +827,10 @@ export function createSim(o) {
         if (f.launch) { stepLaunch(f, DT); continue; }
         if (!f.bot && f.ctl) humanTurn(f, true); else if (game.practice && game.practice.targets !== 'fight') targetTick(f); else if (f.brain) botTick(f);
         // Shields that come back, if the round is set up that way.
+        if (rules.heal && f.alive && f.health < rules.health && f.clock - f.lastHurt > rules.heal.delay) f.health = Math.min(rules.health, f.health + rules.health / rules.heal.time * DT);
         if (rules.recharge && f.alive && f.clock - f.lastHurt > rules.rechargeDelay && f.shield < rules.shield) { if (f.shield <= 0) emit('recharge', f); f.shield = Math.min(rules.shield, f.shield + rules.shield / rules.rechargeTime * DT); }
       }
+      stepShields(DT);
       stepNades(DT);
       if (game.practice) { stepPractice(); return; }
       if (rules.ffa) { stepFfa(); return; }

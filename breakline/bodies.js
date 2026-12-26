@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=14484a70a3c0';
-import { createFigure as boxFigure } from './fighters.js?v=14484a70a3c0';
-import { createLooks } from './looks.js?v=14484a70a3c0';
+import { TEAM, floorAt } from './arena.js?v=c80dc72931a2';
+import { createFigure as boxFigure } from './fighters.js?v=c80dc72931a2';
+import { createLooks } from './looks.js?v=c80dc72931a2';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -349,6 +349,7 @@ export function install(ctx) {
   // ---------------------------------------------------------------- one seat
   const tmp = { a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), d: new T.Vector3(), e: new T.Vector3(), f: new T.Vector3(), aim: new T.Vector3(), vel: new T.Vector3(), dir: new T.Vector3(), mid: new T.Vector3(), end: new T.Vector3(), bend: new T.Vector3(), from: new T.Vector3(), to: new T.Vector3(), q1: new T.Quaternion(), q2: new T.Quaternion(), qy: new T.Quaternion() };
   const UP = new T.Vector3(0, 1, 0), RIGHT = new T.Vector3(1, 0, 0);
+  const P1 = new T.Vector3(), P2 = new T.Vector3();   // a reach's target and pole (reach() itself uses tmp.a..c)
   function turnBone(bone, origin, from, to) {
     tmp.from.subVectors(from, origin).normalize(); tmp.to.subVectors(to, origin).normalize(); tmp.q1.setFromUnitVectors(tmp.from, tmp.to);
     bone.getWorldQuaternion(tmp.q2).premultiply(tmp.q1); bone.parent.getWorldQuaternion(tmp.q1).invert(); bone.quaternion.copy(tmp.q1.multiply(tmp.q2)); bone.updateMatrixWorld(true);
@@ -378,7 +379,7 @@ export function install(ctx) {
     // The shield shell: fx.js's rippling one when that part is there, else a plain flash.
     const shell = new T.Mesh(shellGeo, ctx.fx ? ctx.fx.shieldMaterial(team) : new T.MeshBasicMaterial({ color: TEAM[team].color, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     shell.position.y = .95; shell.visible = false; shell.userData.heat = 0; root.add(shell);
-    const st = { fighter: null, gun: undefined, shell: 0, dead: false, near: true, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
+    const st = { plantAt: new T.Vector3(), fighter: null, gun: undefined, shell: 0, dead: false, near: true, deadAt: 0, poseYaw: 0, wait: 0, swing: 0, strike: 0, throwing: 0, reload: 0, reloadFor: 0, fired: -9, kick: 0, pitch: 0, last: new T.Vector3(), double: false, air: 0, sliding: 0, crouch: 0, deadPos: new T.Vector3(), deadYaw: 0 };
     const guns = new Map(), faces = []; let person = null, motion = null, lod = null, rag = null, ragLive = false, joints = null, flag = null, reachL = .55;
     const held = () => st.gun && st.gun !== 'flag' ? gunWrap(st.gun) : null;
 
@@ -551,7 +552,7 @@ export function install(ctx) {
       // A slide is a held crouch that glides: the recorded slide clip lies below the crouched body the game hits.
       const slide = !air && crouch > .6 && speed > 5.2;
       motion.airborne(air);
-      motion.crouch(air ? .55 : crouch);
+      motion.crouch(air ? .55 : Math.max(crouch, Math.min(.75, (f.landT || 0) * 2.4)));   // a landing folds the knees
       const eye = root.position.y + 1.6 - st.crouch * .4, sinY = Math.sin(yaw), cosY = Math.cos(yaw), cp = Math.cos(pitch);
       tmp.aim.set(root.position.x + sinY * cp * 25, eye + Math.sin(pitch) * 25, root.position.z + cosY * cp * 25);
       motion.aimAt(tmp.aim);
@@ -579,10 +580,53 @@ export function install(ctx) {
         leg(joints.thighL, joints.shinL, joints.footL, .06, .22);
       }
 
+      // A vault or a climb (sim-walk.js says which, how far through, how it is done and where the top is; bots.js says the same
+      // for a bot's link): the hips come down to the obstacle, the legs go over it or up its face, the left hand is on it.
+      const mk = st.double ? 0 : f.mk | 0; let plant = 0;
+      if (st.baseY === undefined) st.baseY = person.root.position.y;
+      if (mk) {
+        const k = f.mp || 0, w = Math.min(1, k / .16, (1 - k) / .14), how = f.mv || 1, s = Math.sin(k * Math.PI), lx = cosY, lz = -sinY;
+        const dl = Math.hypot(f.mdx || 0, f.mdz || 0) || 1, ux = (f.mdx || 0) / dl, uz = (f.mdz || 0) / dl;
+        let drop = 0, pitch_ = 0;
+        const leg = (thigh, shin, foot, ahead, side, up, knee) => {
+          foot.getWorldPosition(P1); P2.set(root.position.x + sinY * ahead + lx * side, root.position.y + up, root.position.z + cosY * ahead + lz * side); P1.lerp(P2, w);
+          reach(thigh, shin, foot, P1, P2.set(sinY * knee + lx * side * .6, .5, cosY * knee + lz * side * .6));
+        };
+        if (mk === 1) { drop = (how === 1 ? .42 : .7) * s; pitch_ = (how === 3 ? 1.05 : how === 2 ? .55 : .4) * s; }
+        else { const over = Math.max(0, (k - .5) / .5); pitch_ = .22 * Math.min(1, k / .3) + .5 * Math.sin(over * Math.PI); drop = .3 * Math.sin(over * Math.PI); }
+        person.root.position.y = st.baseY - drop * w; root.updateMatrixWorld(true);
+        tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, pitch_ * w); worldTurn(joints.neck, tmp.f, -pitch_ * w * .6);
+        if (mk === 1 && how === 1) { leg(joints.thighR, joints.shinR, joints.footR, .34, -.12, .06, 1); leg(joints.thighL, joints.shinL, joints.footL, -.38, .14, .3 * s, .6); }           // a foot on top, the other trailing
+        else if (mk === 1 && how === 2) { leg(joints.thighR, joints.shinR, joints.footR, .2, -.62, .3 * s, .4); leg(joints.thighL, joints.shinL, joints.footL, -.12, -.4, .22 * s, .4); }      // both legs swung out to the right
+        else if (mk === 1) { leg(joints.thighR, joints.shinR, joints.footR, -.72, -.14, .42 * s, -.4); leg(joints.thighL, joints.shinL, joints.footL, -.6, .14, .5 * s, -.4); }                // a dive: legs trail behind
+        else {
+          const over = Math.max(0, (k - .5) / .5), up = Math.sin(k * 15);                         // feet up the face, then a knee over the edge
+          leg(joints.thighR, joints.shinR, joints.footR, .26 + .14 * over, -.14, over > 0 ? .08 : .18 + .14 * up, 1);
+          leg(joints.thighL, joints.shinL, joints.footL, .24 - .5 * over, .14, over > 0 ? .02 : .18 - .14 * up, 1);
+        }
+        // The hand: on the top of the cover beside the body; on a climb, on the edge above until the body is over it.
+        plant = w * (mk === 1 ? 1 : 1 - Math.max(0, (k - .75) / .25));
+        if (mk === 1) st.plantAt.set((f.mx ?? root.position.x) + lx * .24, (f.my ?? root.position.y) - .02, (f.mz ?? root.position.z) + lz * .24);
+        else st.plantAt.set((f.mx ?? root.position.x) - ux * .62 + lx * .2, f.my ?? root.position.y + 1, (f.mz ?? root.position.z) - uz * .62 + lz * .2);
+      } else {
+        if (person.root.position.y !== st.baseY) person.root.position.y = st.baseY;
+        // In the air on your own legs: a knee comes up with the push, the legs reach for the floor on the way down.
+        const vy = f.vy;
+        if (air && !f.launch && Number.isFinite(vy) && !st.double) {
+          const lx = cosY, lz = -sinY, tuck = Math.max(0, Math.min(1, vy / 4.5)), fall = Math.max(0, Math.min(1, -vy / 6));
+          const leg = (thigh, shin, foot, ahead, side, up) => { P1.set(root.position.x + sinY * ahead + lx * side, root.position.y + up, root.position.z + cosY * ahead + lz * side); reach(thigh, shin, foot, P1, P2.set(sinY + lx * side, .4, cosY + lz * side)); };
+          leg(joints.thighR, joints.shinR, joints.footR, .22 * tuck + .1 * fall, -.12, .12 + .34 * tuck - .04 * fall);
+          leg(joints.thighL, joints.shinL, joints.footL, -.2 * tuck - .06 * fall, .13, .1 + .14 * tuck - .06 * fall);
+        }
+        // Momentum shows: the runner leans into it.
+        if (!air && f.mo > .05 && f.sprinting) { tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, .14 * f.mo); }
+      }
+      const planted = () => { if (plant > .01) { joints.wrL.getWorldPosition(P1).lerp(st.plantAt, plant); reach(joints.upL, joints.loL, joints.wrL, P1, P2.set(cosY * .8 - sinY * .3, .2, -sinY * .8 - cosY * .3)); } };
+
       const wrap = held();
       st.kick *= Math.exp(-step * 14);
       st.strike = Math.max(0, st.strike - step * 2.8); st.throwing = Math.max(0, st.throwing - step * 2.2);
-      if (!wrap) return;
+      if (!wrap) { planted(); return; }
       const w = f.weapons[f.slot], pistol = ctx.WEAPONS?.[st.gun]?.grip === 'pistol';
       const reloading = w && w.reloading > 0 ? 1 : 0; st.reload += (reloading - st.reload) * Math.min(1, step * 12);
       const strike = Math.sin((1 - st.strike) * Math.PI) * (st.strike > 0 ? 1 : 0), throwing = st.throwing;
@@ -627,7 +671,8 @@ export function install(ctx) {
       tmp.end.set(lx * .7 - sinY * .2, -1, lz * .7 - cosY * .2);
       reach(joints.upL, joints.loL, joints.wrL, tmp.f, tmp.c.copy(tmp.end));
       // The left hand cradles from below (at the grip for a pistol), index towards the muzzle.
-      if (joints.bindL && throwing < .1) { wrap.getWorldQuaternion(tmp.qy); setHand(joints.wrL, joints.bindL, tmp.from.set(1, .25, -.55).applyQuaternion(tmp.qy), tmp.to.set(0, .35, -1).applyQuaternion(tmp.qy)); }
+      planted();
+      if (joints.bindL && throwing < .1 && plant < .3) { wrap.getWorldQuaternion(tmp.qy); setHand(joints.wrL, joints.bindL, tmp.from.set(1, .25, -.55).applyQuaternion(tmp.qy), tmp.to.set(0, .35, -1).applyQuaternion(tmp.qy)); }
     }
 
     const muzzleAt = new T.Vector3();

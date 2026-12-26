@@ -2,14 +2,14 @@
 // (its changes to the preset) and `bind(api)`, and calls what bind gives back: when a bullet ends on something, when a
 // blast goes off, when the hammer lands, every tick and every round. Pure like sim.js: no THREE, DOM, clock or Math.random.
 //
-//   no shields, 100 health; the head doubles the damage instead of ending it
+//   no shields, 100 health that comes back; the head doubles the damage instead of ending it
 //   a cell takes its hit points of plain weapon damage; shotguns hit walls far harder; the DOWNBEAT, a hammer, goes through
 //   whatever loses its hold falls, hurts who is under it, and lies there as rubble
 //   everything that breaks fills the SHAKE meter; full, the building quakes: weak spans drop and a hammer comes with them
 //
 // Events (hooks): broke(list) cells lost, as [cell, material, ...] · falling(group) · landed(group) · shake(kind) 'warn' 'quake'
 // 'end' · leak(pool, x, z) water has found a way out · splash(f, x, y, z, how hard) · slam(f, x, y, z) · spring(f, spring) · rebuilt()
-import { WEAPONS } from './rules.js?v=14484a70a3c0';
+import { WEAPONS } from './rules.js?v=c80dc72931a2';
 
 export const REACHES = [15, 11, 10, 9];        // how far a span may reach: normally, and in the first, second and later quakes
 const G = 18;
@@ -18,7 +18,7 @@ export const smashOf = W => W.smash ?? (W.pellets ? 2.6 : W.power ? 1.6 : 1.15);
 
 export const shakeRules = {
   // ffa: sixteen people, everybody against everybody, back in after `respawn` seconds, first to `toWin` kills or most at time.
-  preset: { ffa: true, players: 16, respawn: 2.5, toWin: 20, swapAfter: 99, introTime: 3.5, sim: false, grounded: true, shield: 0, health: 100, recharge: false, headKill: false, headMul: 1.9, roundTime: 300, shakeNeed: 900, shakeRate: 4 },
+  preset: { ffa: true, players: 16, respawn: 2.5, toWin: 20, swapAfter: 99, introTime: 3.5, sim: false, grounded: true, shield: 0, health: 100, heal: { delay: 6, time: 6 }, recharge: false, headKill: false, headMul: 1.9, roundTime: 300, shakeNeed: 900, shakeRate: 4 },
   bind({ game, L, emit, damage, rand, addPickup, launch }) {
     const W = L.world, SH = game.shake = { v: 0, need: 1, phase: 'calm', t: 0, n: 0, lost: 0 }, P = shakeRules.preset;
     const falls = game.falls = [], top = L.floors[L.floors.length - 1], slabs = L.floors.slice(1).map(y => y - .4); let beat = 0;

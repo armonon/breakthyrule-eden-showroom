@@ -13,12 +13,12 @@
 // motion.inspect() / set(), parkour.active(), movement.crouchAmount, step(input, tick), reset(at), tick, pace.
 //   input: heldMask (1 w, 2 s, 4 a, 8 d, 16 sprint / hold breath, 32 space, 64 crouch, 128 lean left, 256 lean right,
 //          512 walk), edges (1 jump, 2 crouch), yaw, aim, adsT, outT (seconds), weight 0..1, flag, breath, shaken
-import { rayBoxes, floorAt, walkable, BOUNDS } from './arena.js?v=14484a70a3c0';
-import { SIM } from './rules.js?v=14484a70a3c0';
+import { rayBoxes, floorAt, walkable, BOUNDS } from './arena.js?v=c80dc72931a2';
+import { SIM } from './rules.js?v=c80dc72931a2';
 
 const DT = 1 / 60, R = .36, STEP = .36, TALL = 1.72, LOW = 1.2;
 const KEYS = ['x', 'y', 'z', 'vx', 'vz', 'vy', 'air', 'crouch', 'stam', 'rest', 'spent', 'lean', 'ads', 'raise', 'jumpWait', 'land', 'n', 'hold', 'gasp', 'lift', 'sprint', 'stride', 'off',
-  'mt', 'md', 'mk', 'mx0', 'my0', 'mz0', 'mx1', 'my1', 'mz1', 'ma', 'mo', 'ms'];
+  'mt', 'md', 'mk', 'mx0', 'my0', 'mz0', 'mx1', 'my1', 'mz1', 'ma', 'mo', 'ms', 'mv'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = k => k * k * (3 - 2 * k);
 
@@ -26,7 +26,7 @@ export function createWalker(L, effect = () => { }) {
   const boxes = L.boxes;
   // mt..ma: a vault or mantle under way (mk 0 none, 1 vault, 2 climb onto something low, 3 mantle): time, length, from, to, arc.
   const S = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, air: 0, crouch: 0, stam: 100, rest: 9, spent: 0, lean: 0, ads: 0, raise: 1, jumpWait: 0, land: 0, n: 0, hold: 0, gasp: 0, lift: 0, sprint: 0, stride: 0, off: 0,
-    mt: 0, md: 0, mk: 0, mx0: 0, my0: 0, mz0: 0, mx1: 0, my1: 0, mz1: 0, ma: 0, mo: 0, ms: 0 };   // mo: momentum 0..1, ms: the speed a vault was entered at
+    mt: 0, md: 0, mk: 0, mx0: 0, my0: 0, mz0: 0, mx1: 0, my1: 0, mz1: 0, ma: 0, mo: 0, ms: 0, mv: 0 };   // mo: momentum 0..1, ms: the speed a vault was entered at, mv: which way it is done (the page's animation)
   const position = { x: 0, y: SIM.eye, z: 0 }, aim = { x: 0, y: 0, z: 0 }, velocity = { x: 0, y: 0, z: 0 }, out = [0, 0];
   let yaw = 0;
   const solid = b => b.kind !== 'barrier' || b.up;
@@ -72,6 +72,7 @@ export function createWalker(L, effect = () => { }) {
   function tryClimb(dx, dz, auto = false, reach = .28) {
     const b = boxAhead(S.x + dx * (R + .28), S.z + dz * (R + .28), S.y) || (reach > .28 ? boxAhead(S.x + dx * (R + reach), S.z + dz * (R + reach), S.y) : null); if (!b) return false;
     const h = b.maxY - S.y; if (S.stam < 4) return false;
+    if (S.air && b.maxY - floorAt(boxes, S.x, S.z, S.y + .1) > SIM.catch) return false;   // a jump does not make a wall a ledge
     if (ceiling(S.x, S.z, S.y) < b.maxY + LOW + .3) return false;
     if (h <= SIM.vault) {
       // The far side: within 1.3 m, about level (or a short drop), and room to stand.
@@ -90,7 +91,10 @@ export function createWalker(L, effect = () => { }) {
     return h <= SIM.vault ? begin(2, .7, tx, b.maxY, tz, 0, SIM.vaultCost) : begin(3, SIM.mantleTime, tx, b.maxY, tz, 0, SIM.mantleCost);
   }
   function begin(kind, dur, x, y, z, arc, cost) {
-    S.mk = kind; S.mt = 0; S.md = dur; S.ms = Math.hypot(S.vx, S.vz); S.mx0 = S.x; S.my0 = S.y; S.mz0 = S.z; S.mx1 = x; S.my1 = y; S.mz1 = z; S.ma = arc;
+    S.mk = kind; S.mt = 0; S.md = dur; S.ms = Math.hypot(S.vx, S.vz);
+    // How it is done, for whoever draws it: a step vault at a walk, a one-handed speed vault at a run, a dive over with momentum.
+    // A climb from the air is a catch (2), from the ground a press (1).
+    S.mv = kind === 1 ? (S.mo > .45 && S.ms > SIM.speed.sprint * .85 ? 3 : S.ms > SIM.speed.jog * .9 ? 2 : 1) : S.air ? 2 : 1; S.mx0 = S.x; S.my0 = S.y; S.mz0 = S.z; S.mx1 = x; S.my1 = y; S.mz1 = z; S.ma = arc;
     S.stam = Math.max(0, S.stam - cost); S.rest = 0; S.sprint = 0; S.air = 0; S.vy = 0;
     effect({ kind: 'footstep:land', args: [null, .4] });
     return true;
@@ -161,7 +165,7 @@ export function createWalker(L, effect = () => { }) {
     if (edges & 1 && ground && S.jumpWait <= 0) {
       if (fw >= 0 && tryClimb(fx, fz, false, .28 + Math.hypot(S.vx, S.vz) * .05)) return place();
       if (S.stam >= SIM.minJump && ceiling(S.x, S.z, S.y) > S.y + TALL + .1) {
-        S.vy = Math.sqrt(2 * SIM.gravity * SIM.jump) * (S.crouch > .5 ? .8 : 1); S.air = 1; S.stam = Math.max(0, S.stam - SIM.jumpCost); S.rest = 0; S.sprint = 0;
+        S.vy = Math.sqrt(2 * SIM.gravity * SIM.jump * (1 + SIM.jumpRun * S.mo)) * (S.crouch > .5 ? .8 : 1); S.air = 1; S.stam = Math.max(0, S.stam - SIM.jumpCost); S.rest = 0; S.sprint = 0;
       }
     }
     // Along the floor, out of what stands in the way.
@@ -179,8 +183,8 @@ export function createWalker(L, effect = () => { }) {
       if (S.vy > 0) { const c = ceiling(S.x, S.z, S.y - .2); if (S.y + tall > c) { S.y = c - tall; S.vy = 0; } }
       if (S.y <= floor && S.vy <= 0) {
         const hit = -S.vy; S.y = floor; S.vy = 0; S.air = 0; S.jumpWait = SIM.jumpGap;
-        S.land = Math.max(S.land, clamp((hit - 3.6) / 6, 0, 1) * .75 + .06);
-        if (hit > 5) { const k = 1 - clamp((hit - 5) / 8, 0, .7); S.vx *= k; S.vz *= k; }
+        S.land = Math.max(S.land, clamp((hit - 5.8) / 6, 0, 1) * .75 + .06);
+        if (hit > 6.6) { const k = 1 - clamp((hit - 6.6) / 8, 0, .7); S.vx *= k; S.vz *= k; }
         effect({ kind: 'footstep:land', args: [null, clamp(hit / 8, .3, 1.4)] });
       }
     } else if (moved > 0) {
@@ -216,7 +220,7 @@ export function createWalker(L, effect = () => { }) {
     aim.x = position.x + Math.sin(yaw); aim.y = ey; aim.z = position.z + Math.cos(yaw);
   }
   function reset(at = {}) {
-    Object.assign(S, { x: at.x || 0, y: at.y || 0, z: at.z || 0, vx: 0, vz: 0, vy: 0, air: 0, crouch: 0, stam: 100, rest: 9, spent: 0, lean: 0, ads: 0, raise: 1, jumpWait: 0, land: 0, n: 0, hold: 0, gasp: 0, lift: 0, sprint: 0, stride: 0, off: 0, mk: 0, mt: 0, mo: 0, ms: 0 });
+    Object.assign(S, { x: at.x || 0, y: at.y || 0, z: at.z || 0, vx: 0, vz: 0, vy: 0, air: 0, crouch: 0, stam: 100, rest: 9, spent: 0, lean: 0, ads: 0, raise: 1, jumpWait: 0, land: 0, n: 0, hold: 0, gasp: 0, lift: 0, sprint: 0, stride: 0, off: 0, mk: 0, mt: 0, mo: 0, ms: 0, mv: 0 });
     yaw = at.yaw || 0; if (at.nextTick !== undefined) api.tick = at.nextTick;
     place();
   }

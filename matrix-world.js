@@ -136,7 +136,8 @@
  // door, asphalt beyond it), 'form' (forming only). Everything scanned is read in world space.
  const ZONES=`float mxPlaza=max(1.-smoothstep(8.2,9.8,length(vMx.xz-vec2(12.,-62.))+mxBroad*2.-1.),(1.-smoothstep(1.8,3.4,abs(vMx.z+63.5)+mxFine*1.6-.8))*(1.-smoothstep(26.,32.,abs(vMx.x-12.)))),mxRoad=1.-smoothstep(2.6,4.4,abs(vMx.x-11.7)+mxFine*2.-1.);`;
  function patch(T,material,kind='form',wash=false){
-  if(!material?.isMeshStandardMaterial)return null;const had=patched.get(material);if(had)return had;build(T);
+  if(!material?.isMeshStandardMaterial)return null;// (a view made by static-freeze.js splitKinds is its base, already patched)
+  for(let m=material;m?.isMeshStandardMaterial;m=Object.getPrototypeOf(m)){const had=patched.get(m);if(had)return had;}build(T);
   // garden.js hands the road over as a 'model': it is the one material painted and embossed from canvases.
   if(kind==='model'&&material.map?.isCanvasTexture&&material.bumpMap?.isCanvasTexture&&!material.normalMap)kind='road';
   const lite=phone();if(lite&&kind!=='ground'&&kind!=='road'&&(kind!=='concrete'||OLD)&&(kind!=='interior'||OLD)){
@@ -156,6 +157,19 @@
    material.map=material.normalMap=material.roughnessMap=material.metalnessMap=material.aoMap=null;material.metalness=0;material.roughness=1;}
   if(kind==='water'){material.metalness=0;material.roughness=.16;}
   if(interior){material.color.setRGB(.02,.022,.025);material.roughness=.08;material.metalness=0;}
+  // Masonry: blocks in courses with a joint, a tone each and a worn edge, on a base course of longer, darker stone with a
+  // weathered top. Drawn from the place on the wall, so it meets at corners and costs no picture; phones have it too.
+  const mason=!OLD&&(ownMap||kind==='plain'||kind==='facade')?material.userData.mxMason:null,num=v=>Number(v).toFixed(3);
+  const MASONRY=!mason?'':`
+    {float mzV=1.-smoothstep(.4,.7,abs(mxWn.y)),mzY=vMx.y,mzBase=${num(mason[3])},mzPx=max(fwidth(mzY),max(fwidth(mxUv.x),.0015)),mzNear=1.-smoothstep(.05,.16,mzPx);
+     float mzL=dot(diffuseColor.rgb,vec3(.3,.6,.1));vec3 mzMean=diffuseColor.rgb/max(mzL,.02);vec3 mzCol=mix(vec3(.30,.27,.225),mzMean*.27,.45);diffuseColor.rgb=mix(diffuseColor.rgb,mzCol*(.72+1.05*mzL),${num(mason[2])}*mzV);
+     float mzLow=1.-step(mzBase,mzY),mzH=mix(${num(mason[0]||9)},mzBase*.5,mzLow),mzW=mix(${num(mason[1]||9)},1.62,mzLow),mzY0=mix(mzY-mzBase,mzY,mzLow),mzR=floor(mzY0/mzH);
+     vec2 mzC=vec2(mxUv.x/mzW+.5*mod(mzR,2.)+mxHash(vec2(mzR,3.))*.18,mzY0/mzH),mzI=floor(mzC),mzF=fract(mzC);
+     float mzOn=max(mzLow,${mason[0]?'1.':'0.'})*mzV,mzJ=min(min(mzF.x,1.-mzF.x)*mzW,min(mzF.y,1.-mzF.y)*mzH),mzJw=mix(.008,.016,mzLow),mzId=mxHash(mzI+mzLow*31.);
+     diffuseColor.rgb*=mix(1.,.84+.30*mzId,mzOn*mix(.7,1.,mzLow));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.98,.88),mzOn*step(.72,fract(mzId*7.3))*.8);
+     float mzJoint=(1.-smoothstep(mzJw,mzJw+mzPx*1.2,mzJ))*min(1.,2.4*mzJw/mzPx),mzTop=(1.-smoothstep(.0,.035,abs((1.-mzF.y)*mzH-mzJw-.02)))*mzNear;
+     diffuseColor.rgb*=1.+.22*mzTop*mzOn;diffuseColor.rgb*=1.-.62*mzJoint*mzOn;
+     diffuseColor.rgb*=mix(1.,.74,mzLow*mzV);float mzE=mzY-mzBase;diffuseColor.rgb*=1.+mzV*(.42*(1.-smoothstep(.0,.03,abs(mzE+.03)))*mzNear-.5*(1.-smoothstep(0.,.045,abs(mzE-.012)))*mzNear);}`;
   const form={value:new T.Vector4(1,0,1,0)},own=material.onBeforeCompile,key=material.customProgramCacheKey.bind(material);
   patched.set(material,form);
   const ground=kind==='ground',road=kind==='road',wall=kind==='stone'||kind==='concrete'||facade,metal=kind==='metal',model=kind==='model',plain=kind==='plain',water=kind==='water',door=kind==='door',cloth=kind==='cloth',paned=interior||door,lit=!OLD&&(model||wall||metal||plain||door||cloth||kind==='own');
@@ -304,7 +318,7 @@
     vec4 mxT=mxA4(mxUv,5.,${SCALE[5]});mxPave=smoothstep(.07,.24,mxT.r-mxT.b);
     diffuseColor.rgb=mix(diffuseColor.rgb*(.62+.5*mxBroad),mxT.rgb*vec3(.8,.6,.48),mxPave*.85);${GRIME}
     ${useB?`vec4 mxN=mxB4(mxUv,5.,${SCALE[5]});mxBump=mxN.xy*2.-1.;mxRough=mxN.b;`:''}`:`
-    diffuseColor.rgb*=mix(1.,.55+.95*texture2D(mxKit,mxUv*1.7).b,.6*mxNear);${GRIME}${model||ownMap?WEATHER:''}`)+`}`));
+    diffuseColor.rgb*=mix(1.,.55+.95*texture2D(mxKit,mxUv*1.7).b,.6*mxNear);${MASONRY}${GRIME}${model||ownMap?WEATHER:''}`)+`}`));
    if(kind!=='form'){
     // The scan's own roughness, then damp (duller, darker) and standing water (a mirror for the lamps).
     f=f.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -373,7 +387,7 @@ ${OLD?`     float mxPool=.35+.65*pow(.5+.5*cos(mxUv.x*1.05),3.);totalEmissiveRad
      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 mxQ=abs(normalize(cross(dFdx(vMx),dFdy(vMx))));mxWuv=(mxQ.y>max(mxQ.x,mxQ.z)?vMx.xz:(mxQ.x>mxQ.z?vec2(vMx.z,-vMx.y):vec2(vMx.x,-vMx.y)))*.4;}`);}
    sh.fragmentShader=f;};
-  material.customProgramCacheKey=()=>key()+'|mx20'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
+  material.customProgramCacheKey=()=>key()+'|mx20'+kind+lean+wash+lite+(flags?'flags':'')+(facade?layer:'')+(weathered?'w':'')+(fill?'f':'')+(mason?'m1:'+mason.join():'')+(own&&own!==T.Material.prototype.onBeforeCompile?String(own).length:'');
   material.needsUpdate=true;return form;
  }
  function surface(T,object,{kind='model',skip=null,wash=false}={}){

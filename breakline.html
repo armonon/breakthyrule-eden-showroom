@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BREAKLINE · Break Thy Rule</title>
-<meta name="description" content="Round-based team elimination on a Nu Apple fairground street: one life a round, shields that don't come back, a neutral flag. First to five.">
+<meta name="description" content="Round-based team elimination on a Nu Apple fairground street: one life a round, health that comes back, a shield to fight over, a neutral flag. First to five.">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=0"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=0">
 <link rel="stylesheet" href="/loading-apple.css?v=29a7d9a3916c7adb"><link rel="stylesheet" href="/breakline/breakline.css?v=0d3859997e28b277"><link rel="stylesheet" href="/game-type.css?v=11ea584b9097d785"><link rel="preload" href="/fonts/special-elite-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/jersey-15-latin.woff2" as="font" type="font/woff2" crossorigin><script src="/game-type.js?v=234dd892e86be17b"></script><link rel="stylesheet" href="/pad-buttons.css?v=1d2a7347276f864e">
 <script defer src="/assets/three.min.js?v=feff5376274d2da4"></script>
@@ -29,7 +29,7 @@
 <script defer src="/eden-style-lab.js?v=9e01dd7a2fd7be85"></script>
 <script src="/deployment.js?v=f31bf12be5fa0e56"></script>
 <script defer src="/play-online.js?v=a1bb5bbcf2bd8454"></script>
-<script type="module" src="/breakline/main.js?v=14484a70a3c0"></script>
+<script type="module" src="/breakline/main.js?v=c80dc72931a2"></script>
 <script src="/gl-lost.js?v=2a196081ffa6a4bb"></script>
 </head>
 <body class="in-menu">
@@ -77,7 +77,7 @@
  <div class="card">
   <p class="kicker">Break Thy Rule · arena</p>
   <h1>BREAKLINE</h1>
-  <p class="lede">Four against four. <b>One life a round. Shields don't come back.</b> Wipe the other team, or carry the neutral flag onto their pad once it goes live. First to five rounds.</p>
+  <p class="lede">Four against four. <b>One life a round. Health comes back; the shield is a pickup on the map.</b> Wipe the other team, or carry the neutral flag onto their pad once it goes live. First to five rounds.</p>
   <div class="opts">
    <label>Map <select id="map" data-set="map"><option value="nuapple">Nu Apple</option><option value="shake">Shake It Up (free for all, everything breaks)</option><option value="hall">Proving Hall</option></select></label>
    <label title="How Nu Apple is drawn. Changing it reloads the page.">Look <select data-set="look"><option value="form">Form (modelled)</option><option value="splat">Splat (test, desktop)</option><option value="boxes">Boxes (plain)</option></select></label>
@@ -87,7 +87,6 @@
    <label>Teams <select data-set="size"><option value="2">2 v 2</option><option value="3">3 v 3</option><option value="4">4 v 4</option></select></label>
    <label title="Realistic: a person's pace, stamina, leaning, guns that kick and have to be brought up. Arcade: thrust, slides, pads that throw you. Online is always Realistic.">Movement <select data-set="move"><option value="real">Realistic</option><option value="arcade">Arcade</option></select></label>
    <label class="check"><input type="checkbox" data-set="flag"> Neutral flag</label>
-   <label class="check"><input type="checkbox" data-set="recharge"> Shields recharge</label>
    <label class="check"><input type="checkbox" data-set="thermal"> Thermal scope</label>
    <label>Heat colours <select data-set="thermalColor"><option value="iron">Iron</option><option value="white">White hot</option></select></label>
    <label>Look speed <input type="range" min=".3" max="3" step=".05" data-set="sens"></label>

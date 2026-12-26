@@ -28,3 +28,23 @@ test('the cloth follows the colour picked in the shop', async () => {
   assert.equal(clothFor(of('illuminati-crewneck'), 'white'), '#eeeae0'); assert.equal(clothFor(of('war-collage-tee'), 'black'), '#151619');
   assert.equal(clothFor(of('war-collage-tee'), 'custom', '#336699'), '#336699'); assert.equal(clothFor(of('war-collage-tee'), 'custom', 'url(x)'), of('war-collage-tee').cloth);
 });
+
+test('prints can be read on every cloth: white is laid under them on dark cloth, never on the photographed one', async () => {
+  const { printFor } = await import('../../site/recreations.mjs'); const window = {}; new Function('window', text('garment-catalog.js'))(window); const shop = new Set(window.showroomCollection.map(g => g.remade).filter(Boolean));
+  for (const i of items) for (const side of ['front', 'back']) { const print = i[side]; if (!print) { assert.equal(printFor(i, side, '#151619'), null); continue; }
+    assert.equal(printFor(i, side, i.cloth), print, i.id); assert.equal(printFor(i, side, '#eeeae0'), print, i.id);
+    if (print.dark) { assert.ok(existsSync(at(print.dark.art)), print.dark.art); assert.equal(printFor(i, side, '#151619'), print.dark, i.id); }
+    else if (shop.has(i.id)) assert.ok([1, 3, 5].every(n => parseInt(i.cloth.slice(n, n + 2), 16) < 90), `${i.id} ${side}: no print for dark cloth`); }
+});
+test('the wall shows every piece in 3D once, by its own still', () => {
+  const wall = json('site/data/garment-wall.json').items, pieces = wall.map(i => i.piece).filter(Boolean);
+  assert.deepEqual([...pieces].sort(), items.map(i => i.id).sort());
+  for (const i of wall) if (i.piece) { const f = at(i.still.split('?')[0]); assert.ok(existsSync(f), i.still); assert.ok(statSync(f).size < 120e3, i.still); }
+});
+test('the Garment Lab wears the same pieces as the shop, on bodies that have a still to stand in', async () => {
+  const window = {}; new Function('window', text('garment-catalog.js'))(window); const shop = new Map(window.showroomCollection.map(g => [g.slug, g.remade]));
+  const { PRODUCT_DESIGNS } = await import('../../labkit/product-options.mjs');
+  for (const [id, design] of Object.entries(PRODUCT_DESIGNS)) if (shop.has(id)) assert.equal(design.remade, shop.get(id), id);
+  const list = /const BODIES = \{([^}]*)\}/.exec(text('site/lab.js'))[1], names = [...list.matchAll(/: '([^']+)'/g)].map(m => m[1]); assert.equal(names.length, 4);
+  for (const n of names) { assert.ok(bodies[n], n); assert.ok(existsSync(at(`/models/gallery/still-${n}.webp`)), n); }
+});

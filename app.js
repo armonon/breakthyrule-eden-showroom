@@ -188,8 +188,8 @@ function loadCollectionModel(index){
  function display(model){if(state.selected===index){spinViewer?.setModel(model);$('show-3d').disabled=!spinViewer;$('model-status').textContent=item.modelNote;$('retry-model').hidden=true;}return model;}
  if(models.has(index))return Promise.resolve(display(models.get(index)));
  if(modelJobs.has(index))return modelJobs.get(index).then(display);
- const job=showroomAssets.model(item.model).then(gltf=>{
-  const model=prepareCollectionModel(THREE,gltf.scene);models.set(index,model);
+ const job=edenGarment(THREE,item).then(model=>{
+  models.set(index,model);
   return display(model);
  }).catch(error=>{if(state.selected===index&&wants3D&&dialog.open){$('model-status').textContent='The 3D model could not load. Product photos are still available.';$('retry-model').hidden=false;}throw error;}).finally(()=>modelJobs.delete(index));
  modelJobs.set(index,job);return job;
@@ -205,7 +205,8 @@ async function loadRackModels(){
  const queue=collection.map((_,i)=>i).filter(i=>!rackModels.has(i));
  const near=()=>camera.position.distanceTo(collectionRack.rack.getWorldPosition(new T.Vector3()))<18||state.view==='approach'||nearMuseumDoor();
  async function worker(){while(queue.length&&near()){const index=queue.shift(),item=collection[index];try{
-  const gltf=await showroomAssets.model(item.rackModel||item.model),model=prepareCollectionModel(THREE,gltf.scene);
+  const model=await edenGarment(THREE,item,mobileDevice?512:1024);
+  for(const map of model.userData.maps||[]){await new Promise(r=>setTimeout(r,0));renderer.initTexture(map);}
   // Rack pieces occupy a small part of the screen. Keep their detailed mesh,
   // but upload display-sized maps; the separate inspection model keeps originals.
   await window.prepareWorldModel?.(THREE,model,{renderer,camera,scene,maxTextureSize:mobileDevice?512:1024,toneMapping:museum?.far&&collectionRack.rack.parent&&isUnder(collectionRack.rack,museum.far)?gradeFor(true)[0]:null});
