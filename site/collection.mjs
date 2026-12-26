@@ -78,7 +78,7 @@ export function openSync() {
 // Nothing saved yet: the reader's own bookcase, with the one book it comes with, and two ways to find the next.
 let own = null;
 function emptyShelf() {
-  const box = h('section', { className: 'rr-own', ariaLabel: 'Your shelf' }), ways = h('div', { className: 'rr-sync-actions' }, button('Browse the subjects', { className: 'rr-btn rr-btn-solid', onclick: () => window.btrArchive.show('library') }), button('Surprise me', { icon: 'dice', className: 'rr-btn', onclick: () => { window.btrArchive.show('library'); window.btrArchive.randomSubject(); } }));
+  const box = h('section', { className: 'rr-own', ariaLabel: 'Your shelf' }), ways = h('div', { className: 'rr-sync-actions' }, button('Browse the subjects', { className: 'rr-btn rr-btn-solid', onclick: () => window.btrArchive.show('library') }), button('Random subject', { icon: 'dice', className: 'rr-btn', onclick: () => { window.btrArchive.show('library'); window.btrArchive.randomSubject(); } }));
   if (own) box.append(own.host, ways); // kept as it stands when the rest of the tab is drawn again
   else { box.append(ways); import('/site/reading-room.mjs?v=rrce92eb7ce3').then(room => { if (own || !box.isConnected) return; own = room.ownShelf(); box.prepend(own.host); }).catch(() => {}); }
   return box;
