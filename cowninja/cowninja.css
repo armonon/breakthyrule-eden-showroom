@@ -347,3 +347,11 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
 /* While the first fight teaches, and while the buttons themselves say what they do, nothing else speaks. */
 #cn-app:has(#cn-lesson:not([hidden])) #cn-tip{display:none}
 .cn-touching:has([data-name="act"].ready:not([hidden])) #cn-prompt{display:none}
+/* A finger on the picture belongs to the game: without this the browser takes it for a scroll and cancels it. */
+#scene,#scene canvas,.cn-touching .cn-stick,.cn-touching .cn-pad button{touch-action:none}
+/* A phone on its side: health in the corner, what to do under it, the thumb's corner left free. */
+@media (max-height:480px) and (orientation:landscape){
+  .cn-touching .cn-hud{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:6px 10px;gap:4px;width:min(200px,27vw)}
+  .cn-touching .cn-objective{top:calc(78px + env(safe-area-inset-top));width:min(230px,28vw)}
+  .cn-touching #cn-tip{font-size:11px;line-height:1.35}
+}

@@ -53,6 +53,6 @@ test('a grabbed man is swung round and thrown at the one the stick points to', (
 });
 
 test('a man who is down is stamped on, and one out of reach cannot be grabbed', () => {
-  const g = stage(), f = g.man(0, 1, { ragdoll: { pelvis: () => ({ x: 0, y: .2, z: 1 }) }, floored: true, hp: 20 }); g.people.push(f); g.tap(); g.step(60); assert.equal(g.log.stamps, 1);
+  const g = stage(), f = g.man(0, 1, { ragdoll: { pelvis: () => ({ x: 0, y: .2, z: 1 }) }, floored: true, down: 1, hp: 20 }); g.people.push(f); g.tap(); g.step(60); assert.equal(g.log.stamps, 1);
   const far = stage(), m = far.man(0, 5); far.people.push(m); assert.equal(far.fight.grab(m), false);
 });
