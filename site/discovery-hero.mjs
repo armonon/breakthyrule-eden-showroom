@@ -1,6 +1,6 @@
 import { createSmoke } from './discovery-smoke.mjs?v=tab-loop-5';
 import { buildDiscoveryCatalog, createDiscoveryScheduler, curatedDiscoveryPicks } from './discovery-catalog.mjs?v=remade-1';
-import { createDiscoveryStage } from './discovery-stage.mjs?v=remade-1';
+import { createDiscoveryStage } from './discovery-stage.mjs?v=remade-2';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
 import { newSeed, isSeed } from '/labkit/random.mjs';
@@ -104,7 +104,7 @@ let mysteryOpen = false, selectedPackage = Object.hasOwn(MYSTERY_PACKAGES, pageP
 let smoke = null, turnPending = false, switchTimer = 0;
 function controls() {
   stage?.setAuto(!paused && !mysteryOpen && !detailsHovered && !keyboardFocus && !busy && !artBusy);
-  if ($('discovery-random-shirt').tagName === 'BUTTON') $('discovery-random-shirt').disabled = !stage || busy || artBusy || disposed;
+  if ($('discovery-random-shirt')?.tagName === 'BUTTON') $('discovery-random-shirt').disabled = !stage || busy || artBusy || disposed;
 }
 
 function labels(item, manual) {
@@ -377,7 +377,7 @@ if (section && mount) {
     document.addEventListener('visibilitychange', updateBoxMotion);
   }
   $('box-spin').addEventListener('click', () => { boxPaused = !boxPaused; updateBoxMotion(); });
-  if ($('discovery-random-shirt').tagName === 'BUTTON') $('discovery-random-shirt').addEventListener('click', randomShirt);
+  if ($('discovery-random-shirt')?.tagName === 'BUTTON') $('discovery-random-shirt').addEventListener('click', randomShirt);
   selectMode(mysteryPage ? 'mystery' : 'chance');
   const details = section.querySelector('.discovery-details');
   details.addEventListener('pointerenter', event => { detailsHovered = event.pointerType === 'mouse'; controls(); });
