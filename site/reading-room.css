@@ -139,9 +139,6 @@
  .rr-say-row{display:grid;gap:8px}
  .rr-say input{height:40px}
  .rr-say .rr-sub:empty{display:none}
- .rdr-verdict{display:inline-block;padding:2px 9px;border-radius:99px;font:bold 11px/1.5 Arial,sans-serif;background:#e4e9da;color:#3e592a}
- .rdr-verdict[data-v="Overturned"]{background:#f3ddd6;color:#8a2d1c}
- .rdr-verdict[data-v="Half right"]{background:#f3e9c9;color:#74560f}
 
  /* dialogs, toast */
  .rr-dialog{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--rr-line2);border-radius:4px;background:var(--rr-paper);color:var(--rr-ink);box-shadow:0 24px 70px #0000005c;overflow:auto;font:14px/1.5 Arial,Helvetica,sans-serif}
@@ -253,7 +250,7 @@
  .rdr-lede{font:1.02em/1.55 var(--face)}
  .rdr-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.4em}
  .rdr-about{margin-bottom:2em}
- .rdr-about h2,.rdr-contents h2,.rdr-next-books h2{font:bold 12px/1.3 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin-bottom:.8em}
+ .rdr-about h2,.rdr-contents h2{font:bold 12px/1.3 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin-bottom:.8em}
  .rdr-about>p{font:.92em/1.65 var(--face)}
  .rdr-about .rdr-note{margin-bottom:8px}
  .rdr-toc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -294,14 +291,9 @@
  .rdr-note-quote{font:italic 12.5px/1.5 var(--face);color:var(--soft)}
  .rdr-note-src{font-size:11.5px;color:var(--soft)}
  .rdr-note-src a{color:var(--accent)}
- .rdr-note-claim{border-left-color:var(--soft)}
- .rdr-note-claim .rdr-note-kind{color:var(--soft)}
- .rdr-note-now{border-left-color:#b0812a}
- .rdr-note-now .rdr-note-kind{color:#8f6513}
- .rdr[data-look=night] .rdr-note-now .rdr-note-kind{color:#e0b860}
- .rdr-note-reader,.rdr-note-mine{border-left-color:#8a2d1c}
- .rdr-note-reader .rdr-note-kind,.rdr-note-mine .rdr-note-kind{color:#8a2d1c}
- .rdr[data-look=night] :is(.rdr-note-reader,.rdr-note-mine) .rdr-note-kind{color:#f0a493}
+ .rdr-note-mine{border-left-color:#8a2d1c}
+ .rdr-note-mine .rdr-note-kind{color:#8a2d1c}
+ .rdr[data-look=night] .rdr-note-mine .rdr-note-kind{color:#f0a493}
  .rdr[data-look=bitmap] .rdr-note{border:2px solid #000;font-size:16px}
  .rdr[data-look=bitmap] .rdr-note-kind{color:#000!important;font-size:14px}
  /* the end of a chapter */
@@ -314,15 +306,6 @@
  .rdr-next span{display:grid;gap:2px;min-width:0}
  .rdr-next small{font:bold 10.5px/1.4 var(--ui);letter-spacing:.09em;text-transform:uppercase;opacity:.85}
  .rdr-finished{display:flex;align-items:center;gap:6px;font:bold 15px/1.3 var(--ui);color:var(--accent)}
- .rdr-next-books{margin-top:3em;padding-top:1.6em;border-top:1px solid var(--line)}
- .rdr-suggest{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1em}
- .rdr-suggest-card{display:flex;gap:11px;align-items:flex-start;padding:11px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink);text-align:left;font-family:var(--ui)}
- .rdr-suggest-card:hover{border-color:var(--accent)}
- .rdr-suggest-copy{display:grid;gap:3px;min-width:0}
- .rdr-suggest-copy strong{font:bold 13.5px/1.25 var(--ui);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
- .rdr-suggest-copy span{font-size:11.5px;color:var(--soft)}
- .rdr-suggest-copy em{font:normal 11px/1.3 var(--ui);color:var(--accent)}
- .rdr-next-books>p{font-size:13.5px}
  /* the passage toolbar and the note box */
  .rdr-sel{position:absolute;z-index:6;display:flex;padding:4px;border-radius:5px;background:#22291c;box-shadow:0 8px 24px #00000059}
  .rdr-sel-btn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 11px;border:0;border-radius:3px;background:none;color:#f1f4ea;font:bold 12.5px/1 Arial,sans-serif;white-space:nowrap}
@@ -374,7 +357,7 @@
  .rdr.is-listening .rdr-page{padding-bottom:12em}
  /* bitmap: hard edges everywhere */
  .rdr[data-look=bitmap] :is(.rdr-bar,.rdr-drawer,.rdr-drawer>header){border-color:#000;border-width:2px}
- .rdr[data-look=bitmap] :is(.rdr-cta,.rdr-ghost,.rdr-tool,.rdr-suggest-card,.rdr-foot,.rdr-look,.rdr-pop){border-radius:0;border:2px solid #000}
+ .rdr[data-look=bitmap] :is(.rdr-cta,.rdr-ghost,.rdr-tool,.rdr-foot,.rdr-look,.rdr-pop){border-radius:0;border:2px solid #000}
  .rdr[data-look=bitmap] .rdr-tool{border-color:transparent}
  .rdr[data-look=bitmap] .rdr-tool:hover,.rdr[data-look=bitmap] .rdr-tool[aria-pressed=true]{background:#000;color:#fff}
  .rdr[data-look=bitmap] .rdr-progress{background:none}
@@ -434,7 +417,6 @@
   .rdr-page{padding:1.8em 20px 9em}
   .rdr-cover-head{flex-direction:column;gap:1.2em}
   .rdr-cover-head .rr-cover-xl{width:130px;font-size:13.5px}
-  .rdr-suggest{grid-template-columns:1fr}
   .rdr-turn{flex-direction:column-reverse}
   .rdr-turn .rdr-ghost{max-width:none}
   .rdr-sel-btn{padding:6px 9px}
@@ -463,7 +445,6 @@ html[data-archive-theme=night] #archive-market .rr-today-page figcaption strong{
 html[data-archive-theme=night] #archive-market .rr-today-text p:first-child::first-letter{color:#b4d291}
 html[data-archive-theme=night] #archive-market .qc-stage{background:#0f130c}
 html[data-archive-theme=night] #archive-market .rr-stamps li.is-on{border-color:#f0a493;color:#f0a493;background:#f0a4931a}
-html[data-archive-theme=night] #archive-market .rdr-verdict{background:#2c3a22;color:#cfe5b4}
 
 /* Stars, the Collection tab and the in-site book viewer (site/book-view.mjs). */
 #archive-market{
@@ -818,10 +799,9 @@ html.bkv-open{overflow:hidden}
  .rdr-chapter-head{margin:calc(var(--th)*.09) 0 1.8em;break-inside:avoid;break-after:avoid;width:auto}
  .rdr-chapter-head::after{content:"❦";display:block;font-size:1.2em;color:#7a1f16}
  .rdr-chapter-head h1{font:1.75em/1.14 "Goudy Bookletter 1911",Georgia,serif}
- .rdr-foot{break-inside:auto;background:#fff3;margin:1.4em 0}
- .rdr-end{width:auto;margin-top:1.8em}.rdr-turn{break-inside:avoid;flex-direction:column}.rdr-turn .rdr-ghost{max-width:none;order:2;justify-content:flex-start}.rdr-next{flex:none}
- .rdr-end-mark{margin-bottom:.6em}
- .rdr-next-books{margin-top:1.8em;padding-top:1.2em}.rdr-suggest{grid-template-columns:1fr}.rdr-suggest-card{break-inside:avoid;background:#fff5}
+ .rdr-foot{break-inside:auto;background:#fff3;margin:1.4em 0}.rdr-foot:not([open]){break-inside:avoid}
+ .rdr-end{width:auto;margin-top:1em;break-before:avoid}.rdr-turn{display:none}
+ .rdr-end-mark{margin-bottom:0;font-size:1.2em}
  .bk .rdr-ghost{background:#fff4}
  .rdr-gut{left:-41px;right:auto;top:1px;width:32px;height:32px}
  /* a passage with notes: a small mark in the margin, which brings out the slip of paper */
@@ -842,7 +822,7 @@ html.bkv-open{overflow:hidden}
  .bk-exlibris{display:grid;justify-items:center;gap:8px;width:min(270px,78%);padding:20px 18px;background:#efe2c0;box-shadow:0 0 0 1px #6b4b22,inset 0 0 0 5px #efe2c0,inset 0 0 0 6px #6b4b22,inset 0 0 40px #b98f4a66,0 3px 9px #0009;text-align:center;font:15px/1.35 "Goudy Bookletter 1911",Georgia,serif}
  .bk-exlibris small{font-size:14px;font-style:italic}.bk-exlibris strong{font-size:21px;font-weight:400;letter-spacing:.05em}
  .bk-exlibris .rr-cover{width:104px;font-size:11px}
- :is(.rdr-about,.rdr-contents,.rdr-next-books) h2{break-after:avoid}.rdr-toc li{break-inside:avoid}
+ :is(.rdr-about,.rdr-contents) h2{break-after:avoid}.rdr-toc li{break-inside:avoid}
  .rdr-toc button{padding:8px 4px}
 
  /* the leaf that turns */
@@ -874,7 +854,7 @@ html.bkv-open{overflow:hidden}
 #btr-reader[data-pages=book][data-look=night]{--bk-ink:#e2d4b2;--bk-soft:#b9a87f;--bk-line:#5a4a30;
  .bk{--bg:#241b11;--panel:#2b2116;--accent:#dcc27c;--accent-ink:#1c140a}.bk-paper:not(.is-end){filter:sepia(.35) brightness(.2) saturate(1.5)}.bk-paper.is-end{filter:brightness(.55)}
  .rdr-scroll{background-blend-mode:multiply;background-color:#777}.bk-stack{filter:brightness(.35)}
- .rdr-blk.is-first>p::first-letter,.rdr-chapter-head::after,.bk-tag{color:#dc9a72}.bk .rdr-ghost,.rdr-suggest-card,.rdr-foot{background:#ffffff0a}.bk-exlibris{color:#2a2015}}
+ .rdr-blk.is-first>p::first-letter,.rdr-chapter-head::after,.bk-tag{color:#dc9a72}.bk .rdr-ghost,.rdr-foot{background:#ffffff0a}.bk-exlibris{color:#2a2015}}
 #btr-reader[data-pages=book][data-look=typewriter] .rdr-blk>p{text-align:left;hyphens:none;line-height:1.6}
 #btr-reader[data-pages=book][data-look=bitmap]{--bk-ink:#000;--bk-soft:#000;--bk-line:#000;
  .rdr-scroll{background:#fff radial-gradient(#000 1px,#0000 1.4px) 0 0/5px 5px}.bk{--bg:#fff;--panel:#fff;--accent:#000;--accent-ink:#fff}
@@ -891,8 +871,8 @@ html.bkv-open{overflow:hidden}
  .rdr-cover-head>.rr-cover{width:96px;font-size:10px}.rdr-cover-copy h1{font-size:1.6em}
 }}
 /* nothing in the reader is set smaller than 12px */
-#btr-reader :is(.rdr-eyebrow,.rdr-note-kind,.rdr-verdict,.rdr-note-src,.rdr-toc-m,.rdr-hit-where,.rdr-next small,.rdr-drawer h3,.rdr-suggest-copy span,.rdr-suggest-copy em,.rdr-player-what span){font-size:12px}
-#btr-reader[data-look=bitmap] :is(.rdr-eyebrow,.rdr-note-kind,.rdr-verdict,.rdr-note-src,.rdr-toc-m,.rdr-hit-where,.rdr-next small,.rdr-drawer h3){font-size:15px}
+#btr-reader :is(.rdr-eyebrow,.rdr-note-kind,.rdr-note-src,.rdr-toc-m,.rdr-hit-where,.rdr-next small,.rdr-drawer h3,.rdr-player-what span){font-size:12px}
+#btr-reader[data-look=bitmap] :is(.rdr-eyebrow,.rdr-note-kind,.rdr-note-src,.rdr-toc-m,.rdr-hit-where,.rdr-next small,.rdr-drawer h3){font-size:15px}
 
 /* ---------- mended scans: captions, footnotes, verse (tools/site/clean-book.mjs) ---------- */
 #btr-reader{

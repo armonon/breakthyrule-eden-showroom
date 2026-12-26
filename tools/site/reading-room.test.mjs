@@ -253,3 +253,14 @@ test('a scan: page headings are not chapters, a sentence crosses a footnote, quo
   assert.equal(blocks[at][1], 'He said, “the gate is shut,” and then went home by the road that runs along the river to his house, where nobody waited for him.');
   assert.deepEqual(blocks[at + 1], ['f', '1 Smith, History of the Gate, p. 40.']);
 });
+
+test('stray scanner marks are not headings; the book\'s own numbers and inscriptions are', async () => {
+  const { strayHeading } = await import('./clean-book.mjs');
+  for (const mark of ['/D,', 'GU~P', 'I', 'A', '■P:', 'I566.', 'S3', "'S", 'N.', 'J>']) assert.ok(strayHeading(mark), mark);
+  for (const own of ['II', 'III.', 'V', 'A.', 'M. H.', 'B. I., 1. 182.', 'F.I.A.T.', 'THE END.', 'NON', '58-J°', '275 X 4 = 1100', 'THE TWO CURMAS.']) assert.ok(!strayHeading(own), own);
+});
+
+test('the reader puts nothing of ours on the pages', () => {
+  const reader = readFileSync(new URL('../../site/reader.mjs', import.meta.url), 'utf8');
+  for (const word of ['suggest', "kind: 'spark'", 'data.notes', 'notesFor', '/knowledge/books/']) assert.ok(!reader.includes(word) || word === 'suggest' && !reader.includes('rdr-suggest'), word);
+});

@@ -11,6 +11,15 @@ import { readFileSync } from 'node:fs';
 const ASIDE = /^(?:[*^†‡§»•♦]+|\d{1,2}(?![.\d)])|[ftI](?=\s[A-Z]))\s*["“'‘]*\s*["“'‘]*[A-Z]/;
 const letters = s => s.toLowerCase().replace(/[^a-z]+/g, ''), plain = s => s.replace(/[\d\W_]+/g, ' ').trim();
 const word = /[a-z]*[aeiouy][a-z]*/i, realWords = s => (s.match(/[A-Za-z’']{3,}/g) || []).filter(w => word.test(w) && !/[a-z][A-Z]/.test(w));
+// A heading that is only what the scanner made of a speck, a rule or a letter in a drawing ("/D,", "GU~P", "I"). Section
+// numbers, lettered sections, initials, inscriptions and the figures of a table are the book's own and stay.
+export const strayHeading = text => {
+  const t = text.trim(), marks = t.replace(/[^\p{L}\d]/gu, '');
+  if (/\p{L}{3}/u.test(t) && !/^P LAN/.test(t) || /°/.test(t) || /^[-—+]\s*\w*B$/.test(t)) return false;
+  if (/^(?:[IVXL]{2,6}|V)[.;]?$/.test(t) || /^[A-MO-RT-VYZ]\.$/.test(t)) return false;
+  if (/^(?:[A-Z]\.\s?)*[A-Z]\.\s?[A-Z]\.?(?:,.*)?$/.test(t) && !/^[NSEWX. ]+$/.test(t)) return false;
+  return /^I\d{2,3}\.?$/.test(t) || marks.length <= 3 || !/\d/.test(t);
+};
 const FIGURE = /^(?:f[iu1l]?[goecr]+s?|pig|fm|fia|pio)[.,]?\s*(\d{1,3}[a-z]?)\b\s*[.,:]?\s*[-—–.]*\s*/i;
 const CITED = /\b(?:p|pp|vol|ch|chap|cap|lib|ed|op|cit|ibid|edit|sect|tom|cf|see|trans|loc)\b[.,]|\b1[5-9]\d\d\b|^\W*(?:ibid|see|cf)\b/i;
 
@@ -49,6 +58,11 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
     const { b } = chapter, name = letters(chapter.t), bareName = letters(chapter.t.replace(/^(?:chapter|book|part)\s+[\divxlc]+[.:]?\s*/i, ''));
     // the chapter's name, printed again under the one the reader's page already carries
     for (const block of b) { if (block[0] === 'p' && block[1].length > 75) break; const key = letters(block[1]); if (block[0] === 'h' && (!key || name.includes(key) || /^\W*(?:CHAP|LETT|PART|BOOK|SECT)[A-Z]*\W+[\w ]{1,12}\W*$/.test(block[1]) || near(name, key) > .6 || near(bareName, key) > .6)) block.splice(0, block.length, 'x'); }
+    const strays = new Set(); // where a stray mark stood: a sentence goes on across it only when that is plain
+    if (!cipher) for (const block of b) if (block[0] === 'h') {
+      if (FIGURE.test(block[1])) { const own = block[1].replace(FIGURE, (m, n) => `Fig. ${n}. `).trim(); tally.captions++; if (/^Fig\. \w+\.?\W*$/.test(own)) block.splice(0, block.length, 'x'); else block.splice(0, block.length, 'c', tidy(own)); }
+      else if (strayHeading(block[1])) { strays.add(b.indexOf(block)); block.splice(0, block.length, 'x'); tally.specks++; }
+    }
     const isHead = text => {
       if (text.length > 75) return false; const key = letters(text.replace(/^[\divxlcIVXLC]+\s+(?=[A-Z])|\s+[\dilIoO]+\W*$/g, '')), capitals = (text.match(/[A-Z]/g) || []).length / Math.max(1, (text.match(/[A-Za-z]/g) || []).length);
       if (key.length < 5) return false; const paged = /^\W*[\dilvxc]+\s+\S|\S\s+\d{1,3}\W*$/i.test(text);
@@ -62,7 +76,7 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
       if (isHead(text)) return 'head';
       if (cipher) return FIGURE.test(text) && text.length < 170 ? 'caption' : 'p';
       if (/^[^\w§]*(?:\d{1,3}|[ivxl]{1,6})\W*$/.test(text)) return 'number';
-      if (FIGURE.test(text) && text.length < 170) return 'caption';
+      if (FIGURE.test(text) && text.length < 170 || /^Ground plan of /.test(text)) return 'caption';
       if (text.length < 60 && !/\d/.test(text) && !realWords(text).length && !/^[—–-]?\s*[A-Z][\w.]*[.”"]?$/.test(text)) return 'speck';
       if (text.length < 420 && /^(?:[*^†‡§»•♦]+|\d{1,2}(?![.\d)]))\s*["“'‘]?\s*[A-Z]/.test(text) && CITED.test(text)) return 'note';
       return 'p';
@@ -76,7 +90,7 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
     // the running head or page number a scan ran into the first words of a page
     const flat = book.title.replace(/[^\w ]/g, ''), headless = t => {
       const at = t.slice(0, 70).toLowerCase().indexOf(flat.toLowerCase()); if (at >= 0 && at < 8 && !/[a-z]{3}/i.test(t.slice(0, at))) t = t.slice(at + flat.length).replace(/^[\s.,\d]+/, '');
-      return t.replace(/^\d{1,3}\*?\s+(?=[a-z])/, '').replace(/^[A-Z][A-Z .]{7,}\s?\d[\d ]*(?=[a-z])/, '').replace(/^[\^|■♦•!]\s*(?=[a-z])/, '');
+      return t.replace(/^\d{1,3}\*?\s+(?=[a-z])/, '').replace(/^[A-Z][A-Z .]{7,}\s?\d[\d ]*(?=[a-z])/, '').replace(/^[\^|■♦•!-]\s*(?=[a-z])/, '');
     };
     // ---------- sentences cut by a page turn ----------
     const unfinished = t => t.length > (/\.$/.test(t) ? 60 : 110) && !/[.?!]\w$/.test(t) && (/[a-z,;]\d?$|[a-z][-—]$|[a-z],?\s\d$|[a-z]\s-$/.test(t) || /\b(?:[A-Z]|Mr|Mrs|Dr|St|Rev|Sir|Prof|Capt|Col)\.$/.test(t));
@@ -94,11 +108,12 @@ export function cleanBook(book, { cipher = false, plates = false } = {}) {
         if (!lower && !turned && (plates || !/(?:^|\s)(?:of|the|at|in|to|an?|and|that|by|with|from|as|his|her|their|its|for|on|upon|into|which|but|or|was|were|is|are|had|[A-Z][a-z]+)$|[a-z],$/.test(text))) break;
         if (between.some(k => kinds[k] === 'p' && (b[k][1].split(' ').length > 14 && !CITED.test(b[k][1]) || /^["“]/.test(b[k][1]) && realWords(b[k][1]).length > 5 || /^[!'‘]|^[A-Z ]{8,}\s[a-z]/.test(b[k][1])))) break;
         if (abbreviated && !lower && !turned) break;
+        if (!lower && between.some(k => kinds[k] === 'p') && [...strays].some(k => k > i && k < j)) break;
         if (!lower && /\b(?:follows|following|thus|says|wrote|writes|words)\b\W*$/.test(text)) break;
         if (between.filter(k => kinds[k] === 'p').length > (lower ? 3 : 0)) break;
         const broken = /[a-z]-$/.test(text) && lower, start = broken ? text.slice(0, -1) : text.replace(/\s-$/, '') + ' ';
         b[i][1] = start + rest; b[j] = ['x', i, start.length, b[j][2] || '']; tally.joined++;
-        for (const k of between) if (kinds[k] === 'p') kinds[k] = realWords(b[k][1]).length > 1 ? /^(?:[*^†‡§»•♦]|\d{1,2}\s*["“'‘]?[A-Z]|[ftX]\s[A-Z])/.test(b[k][1]) || CITED.test(b[k][1]) ? 'note' : 'caption' : 'speck';
+        for (const k of between) if (kinds[k] === 'p') kinds[k] = realWords(b[k][1]).length > 1 ? /^(?:[*^†‡§»•♦]|\d{1,2}\s*["“'‘]?[A-Z]|[ftX]\s[A-Z])/.test(b[k][1]) || CITED.test(b[k][1]) ? 'note' : 'caption' : /^[A-Z][a-z]{5,}\.$/.test(b[k][1]) ? 'caption' : 'speck';
       }
     }
 
