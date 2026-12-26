@@ -145,11 +145,11 @@ function torso(t, which) {
   const attach = side => `attach-${side}-${which}`, neck = side => t.id === 'hoodie' ? `attach-hood-${side}-${which}` : `neck-${side}`;
   const o = outline(-nw, top).line('shoulder-right', m(S)).curve(attach('right'), m(A1), m(A2), m(U));
   if (t.id === 'dress') { // shaped at the waist, then out over the hip to the hem
-    const waistY = t.b.height * .115, W = { x: Math.max(t.b.waist / 4 + 22, w - 42), y: waistY }, H = { x: Math.max(t.b.hip / 4 + 24, w), y: t.b.height * .01 }, E = { x: H.x + 95, y: hemY + 10 };
-    const pull = (H.y - E.y) * .4, side = [[U, { x: U.x - 4, y: U.y - (U.y - W.y) * .4 }, { x: W.x, y: W.y + (U.y - W.y) * .35 }, W], [W, { x: W.x, y: W.y - (W.y - H.y) * .4 }, { x: H.x - 4, y: H.y + (W.y - H.y) * .35 }, H]];
-    o.curve('right-side-chest', m(side[0][1]), m(side[0][2]), m(W)).curve('right-side-waist', m(side[1][1]), m(side[1][2]), m(H)).curve('right-side-hem', m({ x: H.x + 14, y: H.y - pull }), m({ x: E.x - 30, y: E.y + pull }), m(E))
+    const waistY = t.b.height * .115, W = { x: Math.max(t.b.waist / 4 + 24, w - 24), y: waistY }, H = { x: Math.max(t.b.hip / 4 + 24, w), y: t.b.height * .01 }, E = { x: H.x + 95, y: hemY + 10 };
+    const pull = (H.y - E.y) * .4, d1 = U.y - W.y, d2 = W.y - H.y, U1 = { x: U.x - 9, y: U.y - d1 * .3 }, W1 = { x: W.x, y: W.y + d1 * .4 }, W2 = { x: W.x, y: W.y - d2 * .4 }, H1 = { x: H.x - 5, y: H.y + d2 * .4 }, H2 = { x: H.x + 12, y: H.y - pull }, E1 = { x: E.x - 30, y: E.y + pull };
+    o.curve('right-side-upper', m(U1), m(W1), m(W)).curve('right-side-middle', m(W2), m(H1), m(H)).curve('right-side-lower', m(H2), m(E1), m(E))
       .curve('hem', { x: -E.x * .5, y: hemY - 3 }, { x: E.x * .5, y: hemY - 3 }, E)
-      .curve('left-side-hem', { x: E.x - 30, y: E.y + pull }, { x: H.x + 14, y: H.y - pull }, H).curve('left-side-waist', side[1][2], side[1][1], W).curve('left-side-chest', side[0][2], side[0][1], U);
+      .curve('left-side-lower', E1, H2, H).curve('left-side-middle', H1, W2, W).curve('left-side-upper', W1, U1, U);
   } else {
     // Straight and boxy; a ribbed body narrows a little into its band.
     const e = w - (t.knit ? 10 : 2);
@@ -188,7 +188,7 @@ function draftTop(id, b, o) {
     S.notch(back, `attach-${side}-back`, bh * .45, 'Back', true); S.notch(p, `attach-${side}-back`, bh * .45 * 1.004, 'Back', true);
   }
   for (const side of ['right', 'left']) S.sew('Front', `shoulder-${side}`, 'Back', `shoulder-${side}`, `${side} shoulder`);
-  for (const side of ['right', 'left']) for (const e of id === 'dress' ? ['chest', 'waist', 'hem'].map(x => `${side}-side-${x}`) : [`${side}-side`]) S.sew('Front', e, 'Back', e, `${side} side`);
+  for (const side of ['right', 'left']) for (const e of id === 'dress' ? ['upper', 'middle', 'lower'].map(x => `${side}-side-${x}`) : [`${side}-side`]) S.sew('Front', e, 'Back', e, `${side} side`);
   for (const [side, Side] of [['left', 'Left'], ['right', 'Right']]) {
     const name = `${Side} sleeve`, p = S.pieces.find(x => x.name === name), under = p.edgeNames.flatMap((n, i) => n === `under-${side}` ? [i] : []);
     S.sew('Front', `attach-${side}-front`, name, `attach-${side}-front`, `${side} armhole, front`); S.sew('Back', `attach-${side}-back`, name, `attach-${side}-back`, `${side} armhole, back`);
