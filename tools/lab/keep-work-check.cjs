@@ -16,23 +16,21 @@ const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url'), page_ = b
     async design() {
       const p = await fresh(); await p.goto(page_); await p.waitForFunction(() => window.btrLabDesign); await p.waitForTimeout(1500);
       ok(!await p.evaluate(() => localStorage.getItem('btr-lab-design-v1')), 'an untouched design is not kept');
-      const top = await p.evaluate(() => { const b = document.querySelector('.ge-viewer-button[aria-controls]'), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; });
-      ok(top, 'the sticker button is on top of the 3D view');
-      await p.locator('.ge-viewer-button[aria-controls]').click(); ok(await p.locator('.ge-drawer').evaluate(d => d.open), 'a click opens the stickers');
+      await p.locator('.as-add button').first().click(); ok(await p.locator('.as-tile').count() > 100, 'the graphics open');
       const g = await p.evaluate(async () => (await import('/labkit/artwork-pool.mjs')).ARTWORK_POOL[3].id);
-      await p.evaluate(() => document.querySelector('.ge-drawer').close());
       const base0 = await p.evaluate(async () => { const { FITS } = await import('/labkit/catalog.mjs'); return FITS.canvas[0].id; });
       const d = { product: 'garment', labMode: 'blank', construction: 'canvas', garment: 'hoodie', size: 'L', fit: base0, color: 'black', quantity: 1, artwork: 'pick', picks: { front: [g], back: [] } };
       await p.goto(page_ + '?design=' + enc(d)); await p.waitForFunction(() => window.btrLabDesign); await p.waitForTimeout(1200);
-      const slide = v => p.evaluate(v => { const i = document.querySelector('[name=ge-rotation]'); i.dispatchEvent(new PointerEvent('pointerdown')); i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); }, v);
-      const turn = async () => (await cfg(p)).graphicLayout?.front?.[0]?.rotation || 0;
-      await slide(40); ok(await turn() === 40, 'a graphic turns'); await p.keyboard.press('Control+z'); ok(await turn() === 0, 'Ctrl+Z undoes it');
-      await p.keyboard.press('Control+Shift+z'); ok(await turn() === 40, 'Ctrl+Shift+Z brings it back'); await p.waitForTimeout(700);
+      await p.waitForFunction(() => btrLabDesign.config().art?.front.length === 1, null, { timeout: 15000 }); await p.locator('.as-name').first().click();
+      const slide = v => p.evaluate(v => { const i = document.querySelector('.as-slider input[aria-label=Turn], .as-slider input[min="-180"]'); i.dispatchEvent(new PointerEvent('pointerdown')); i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); }, v);
+      const turn = async () => (await cfg(p)).art.front[0].rotation, key = async k => { await p.locator('#stage-frame').evaluate(() => document.activeElement?.blur()); await p.keyboard.press(k); await p.waitForTimeout(150); };
+      await slide(40); ok(await turn() === 40, 'a graphic turns'); await key('Control+z'); ok(await turn() === 0, 'Ctrl+Z undoes it');
+      await key('Control+Shift+z'); ok(await turn() === 40, 'Ctrl+Shift+Z brings it back'); await p.waitForTimeout(900);
       await p.goto(page_); await p.waitForFunction(() => window.btrLabDesign); await p.waitForTimeout(1200); const c = await cfg(p);
-      ok(c.garment === 'hoodie' && c.color === 'black' && c.size === 'L' && c.picks?.front?.[0] === g && c.graphicLayout?.front?.[0]?.rotation === 40, 'Design opens again as it was left', JSON.stringify(c).slice(0, 200));
+      ok(c.garment === 'hoodie' && c.color === 'black' && c.size === 'L' && c.art?.front?.[0]?.src.archive === g && c.art.front[0].rotation === 40, 'Design opens again as it was left', JSON.stringify(c).slice(0, 200));
       await p.screenshot({ path: out + '/keep-design.png' });
       ok(await p.locator('#design-over').isVisible(), 'Start over is offered'); await p.locator('#design-over').click(); await p.waitForTimeout(300);
-      await p.goto(page_); await p.waitForFunction(() => window.btrLabDesign); await p.waitForTimeout(800); ok((await cfg(p)).garment === 'tee' && !(await cfg(p)).picks, 'Start over gives a plain garment');
+      await p.goto(page_); await p.waitForFunction(() => window.btrLabDesign); await p.waitForTimeout(800); ok((await cfg(p)).garment === 'tee' && !(await cfg(p)).art.front.length, 'Start over gives a plain garment');
     },
     async pattern() {
       const p = await fresh(); const open = async () => { await p.goto('about:blank'); await p.goto(page_ + '#make'); await ready(p); await p.waitForTimeout(1500); };
@@ -51,7 +49,7 @@ const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url'), page_ = b
       await p.goto(page_ + '?design=' + enc(d)); await p.waitForTimeout(9000); await p.locator('#stage-frame').screenshot({ path: out + '/carry-design.png' });
       await p.evaluate(() => document.getElementById('stage-draft').click()); await ready(p); await p.waitForFunction(() => btrMake.project.graphics?.length === 3, null, { timeout: 30000 }).catch(() => {});
       await p.waitForTimeout(500); const g = await p.evaluate(() => btrMake.project.graphics.map(({ name, x, y, width, height, rotation }) => ({ name, x, y, width, height, rotation })));
-      const [f1, f2, k] = [a, b, c].map(id => g.find(q => q.name === id));
+      const names = await p.evaluate(async ids => { const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'); return ids.map(id => ARTWORK_POOL.find(q => q.id === id).display); }, [a, b, c]), [f1, f2, k] = names.map(n => g.find(q => q.name === n));
       ok(g.length === 3, 'every graphic comes over', JSON.stringify(g)); ok(f1?.rotation === -20 && f2?.rotation === 30, 'turned as they were'); ok(f1?.x < 0 !== f2?.x < 0 && f1?.y > f2?.y, 'left stays left, high stays high'); ok(g.indexOf(f1) < g.indexOf(f2), 'in the same order'); ok(!!k, 'the back has its own');
       await p.screenshot({ path: out + '/carry-pattern.png' });
     }

@@ -53,6 +53,8 @@ export async function designAsProject(cfg) {
 }
 /** The standard size nearest a body by chest (hip for legwear). */
 function nearest(m, kind) { const key = ['trousers', 'shorts'].includes(kind) ? 'hip' : 'bust'; let best = 'M', d = Infinity; for (const p of F.AVATAR_PRESETS) { const e = Math.abs(p.measurements[key] - (m?.[key] ?? 920)); if (e < d) { d = e; best = p.size; } } return best; }
+/** A layer's picture at a size a pattern can carry, mirrored as the layer is. */
+function small(src, l) { const k = Math.min(1, 1200 / Math.max(src.width, src.height)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(src.width * k)), height: Math.max(1, Math.round(src.height * k)) }), x = c.getContext('2d'); x.translate(l.flipX ? c.width : 0, l.flipY ? c.height : 0); x.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c; }
 async function projectFor(cfg, body) {
   const kind = KIND[cfg.garment] || 'tshirt';
   // Our blanks come in standard sizes: the garment is cut to the size chosen (the model's nearest size until one is),
@@ -80,7 +82,7 @@ async function projectFor(cfg, body) {
   p.graphics = [];
   const front = p.pieces.find(x => x.role === 'front' && (x.stockPlacement?.region === 'torso' || /front/i.test(x.name))) || p.pieces.find(x => x.role === 'front');
   const back = p.pieces.find(x => x.role === 'back' && (x.stockPlacement?.region === 'torso' || /back/i.test(x.name))) || p.pieces.find(x => x.role === 'back');
-  const picks = cfg.artwork === 'pick' ? cfg.picks || { front: [], back: [] } : { front: [], back: [] };
+  const picks = cfg.artwork === 'pick' && !cfg.art ? cfg.picks || { front: [], back: [] } : { front: [], back: [] };
   const print = cfg.print || { x: 0, y: 0, scale: 1 };
   // Prints are placed by their top edge, the way a print shop does: chest prints 3 in below the lowest point of the
   // neckline, back prints 4 in below the back neck. Tall art is narrowed so it never runs past the waist.
@@ -107,7 +109,7 @@ async function projectFor(cfg, body) {
   }
   };
   // Graphics the visitor placed themselves come over as placed: the same spot, size, turn and colours.
-  const placed = [], layout = cfg.artwork === 'pick' && !['sweatpants', 'shorts'].includes(cfg.garment) ? cfg.graphicLayout : null;
+  const placed = [], layout = cfg.artwork === 'pick' && !cfg.art && !['sweatpants', 'shorts'].includes(cfg.garment) ? cfg.graphicLayout : null;
   for (const [side, piece] of [['front', front], ['back', back]]) {
     const layers = piece && (layout?.[side] || []).filter(l => picks[side].includes(l.id)); if (!layers?.length || layers.length < picks[side].length) continue;
     const size = side === 'front' ? cfg.frontSize || 'standard' : cfg.backSize || 'full';
@@ -118,8 +120,24 @@ async function projectFor(cfg, body) {
       return { id: crypto.randomUUID(), name: String(layer.id), pieceId: piece.id, dataUrl: art.dataUrl, ...layerOnPiece(layer, frame, F.patternGraphicBounds(piece), { ratio: art.ratio, back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }), opacity: 1 };
     });
   }
+  // The Lab's layers: each its own graphic on the piece, so a pattern can go on moving them; a side whose layers mix with
+  // each other (blend, repeat) comes as the one picture they make together.
+  if (cfg.art) for (const [side, piece] of [['front', front], ['back', back]]) {
+    const layers = cfg.art[side].filter(l => !l.hidden), whole = cfg.sideFrame(side), known = layoutFrame(cfg.garment, side, 'all'); if (!piece || !layers.length || !known) continue;
+    const frame = { rect: whole, edge: known.edge }, spot = { back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }, b = F.patternGraphicBounds(piece), legs = ['sweatpants', 'shorts'].includes(cfg.garment),
+      made = (c, name, layer, ratio) => {
+        const at = layerOnPiece(layer, frame, b, { ratio, ...spot });
+        // A pattern's neckline can sit lower than the blank's: a print across the chest stays clear of it, as it does in Design.
+        const over = at.y + at.height / 2 - (neckLow(piece) - 20); if (!legs && over > 0 && Math.abs(at.x - b.minX - b.width / 2) < at.width / 2 && at.height < b.height * .6) at.y = Math.round(at.y - over);
+        return { id: crypto.randomUUID(), name, pieceId: piece.id, dataUrl: c.toDataURL('image/png'), ...at, opacity: 1 };
+      };
+    if (layers.length > 8 || layers.some(l => l.blend !== 'normal' || l.repeat)) jobs.push(async () => { const r = await cfg.printSide(layers, whole, { dpi: 110 }); return made(r.canvas, side === 'front' ? 'Front artwork' : 'Back artwork', { x: r.x, y: r.y, scale: r.scale, rotation: 0 }, r.ratio); });
+    else for (const l of layers) jobs.push(async () => { const c = small(await cfg.layerCanvas(l), l); return { ...made(c, l.name || l.text?.words || 'Graphic', l, c.width / c.height), opacity: l.opacity }; });
+  }
+  else {
   if (!placed.includes('front')) centred('front');
   if (!placed.includes('back')) centred('back');
+  }
   // Fetched together, laid down in their own order, so what was on top stays on top.
   for (const done of await Promise.allSettled(jobs.map(job => job()))) if (done.status === 'fulfilled') p.graphics.push(done.value); else console.warn('Lab print:', done.reason?.message);
   return p;
