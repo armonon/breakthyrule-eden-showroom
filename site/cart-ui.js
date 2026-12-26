@@ -1,3 +1,4 @@
+import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { PRODUCT_DESIGNS, STUDIO_PRODUCTS } from '/labkit/product-options.mjs';
 // The cart: a header button and a drawer on every page of the site. Edits configurations, quantities,
 // removes lines, and starts a secure checkout (prices are recomputed on the server).
@@ -67,7 +68,7 @@ function render(view = cart.view()) {
   checkout.disabled = checkingOut || !view.lines.length;
   if (!view.lines.length) { list.replaceChildren(h('li', { className: 'cart-empty' }, h('p', { textContent: 'Your cart is empty.' }), h('a', { href: '/lab', className: 'ghost', textContent: 'Build a garment' }))); return; }
   list.replaceChildren(...view.lines.map(l => {
-    const art = h('div', { className: 'cart-art' }); if(l.item.product==='studio-product'||l.item.productDesign){const p=l.item.product==='studio-product'?STUDIO_PRODUCTS[l.item.productId]:PRODUCT_DESIGNS[l.item.productDesign.id];art.append(h('img',{src:p.poster,alt:l.describe.title,loading:'lazy',style:'width:100%;height:100%;object-fit:contain'}));}else art.innerHTML = itemSketch(l.item, l.describe, 'cart-' + l.id);
+    const art = h('div', { className: 'cart-art' }); if(l.item.product==='studio-product'||l.item.productDesign){const p=l.item.product==='studio-product'?STUDIO_PRODUCTS[l.item.productId]:PRODUCT_DESIGNS[l.item.productDesign.id],front=p.core&&FW27_GRAPHICS.includes(l.item.productDesign.graphic)&&l.item.productDesign.graphic;art.append(h('img',{src:front?'/images/breakthyrule/graphics/thumb/'+front+'.webp':p.poster,alt:l.describe.title,loading:'lazy',style:'width:100%;height:100%;object-fit:contain'+(front?';background:#cfc9b8':'')}));}else art.innerHTML = itemSketch(l.item, l.describe, 'cart-' + l.id);
     const single = (l.item.product === 'garment' && l.item.construction === 'cut-sew') || l.item.product === 'made';
     const pack = l.item.product === 'studio-product' && STUDIO_PRODUCTS[l.item.productId]?.packSize;
     const minus = h('button', { type: 'button', textContent: '−', disabled: single || l.item.quantity <= 1 }); minus.setAttribute('aria-label', pack ? 'One fewer pack' : 'One fewer');
@@ -99,7 +100,7 @@ function renderUpsell(view = cart.view()) {
   const startingPrice = Math.min(...Object.values(MYSTERY_PACKAGES).map(p => p.priceCents));
   box.replaceChildren(h('span', {}, `Mystery packages from ${money(startingPrice)}.`), h('a', { href: '/lab#packages', textContent: 'Explore packages ↗' }));
 }
-// Masks: one of each in the cart becomes Both Masks ($40 in place of $60), and the cart says so.
+// Masks: one of each in the cart becomes Both Masks ($45 in place of $70), and the cart says so.
 const deal = h('p', { className: 'cart-status cart-deal', role: 'status', hidden: true, style: 'margin:0;padding:12px 22px 0' });
 list.before(deal);
 let dealing = false, dealMade = false;
@@ -108,8 +109,8 @@ function maskDeal() {
   dealing = true; try { if (applyMaskDeal(cart)) dealMade = true; } finally { dealing = false; }
   const lines = cart.view().lines, pair = lines.some(l => l.item.productId === 'mask-pair'), other = otherMask(cart);
   if (!pair) dealMade = false;
-  deal.replaceChildren(...(dealMade ? ['Deal added: both masks together are $40, not $60. Your two masks are now one line, Both Masks.']
-    : other ? ['Both masks together are $40. ', h('a', { className: 'link', href: '/product?item=' + other, textContent: 'Add ' + STUDIO_PRODUCTS[other].name })] : []));
+  deal.replaceChildren(...(dealMade ? ['Deal added: both masks together are $45, not $70. Your two masks are now one line, Both Masks.']
+    : other ? ['Both masks together are $45. ', h('a', { className: 'link', href: '/product?item=' + other, textContent: 'Add ' + STUDIO_PRODUCTS[other].name })] : []));
   deal.hidden = !deal.childNodes.length;
 }
 cart.subscribe(render); cart.subscribe(renderUpsell); cart.subscribe(maskDeal); maskDeal(); render(); renderUpsell();

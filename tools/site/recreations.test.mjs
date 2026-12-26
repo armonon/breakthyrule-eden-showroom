@@ -32,9 +32,9 @@ test('the cloth follows the colour picked in the shop', async () => {
 test('prints can be read on every cloth: white is laid under them on dark cloth, never on the photographed one', async () => {
   const { printFor } = await import('../../site/recreations.mjs'); const window = {}; new Function('window', text('garment-catalog.js'))(window); const shop = new Set(window.showroomCollection.map(g => g.remade).filter(Boolean));
   for (const i of items) for (const side of ['front', 'back']) { const print = i[side]; if (!print) { assert.equal(printFor(i, side, '#151619'), null); continue; }
-    assert.equal(printFor(i, side, i.cloth), print, i.id); assert.equal(printFor(i, side, '#eeeae0'), print, i.id);
+    assert.equal(printFor(i, side, i.cloth), print, i.id); assert.equal(printFor(i, side, '#eeeae0'), i.cloth !== '#eeeae0' && print.light || print, i.id);
     if (print.dark) { assert.ok(existsSync(at(print.dark.art)), print.dark.art); assert.equal(printFor(i, side, '#151619'), print.dark, i.id); }
-    else if (shop.has(i.id)) assert.ok([1, 3, 5].every(n => parseInt(i.cloth.slice(n, n + 2), 16) < 90), `${i.id} ${side}: no print for dark cloth`); }
+    else if (shop.has(i.id) && !print.eye) assert.ok([1, 3, 5].every(n => parseInt(i.cloth.slice(n, n + 2), 16) < 90), `${i.id} ${side}: no print for dark cloth`); }
 });
 test('the wall shows every piece in 3D once, by its own still', () => {
   const wall = json('site/data/garment-wall.json').items, pieces = wall.map(i => i.piece).filter(Boolean);

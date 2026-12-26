@@ -7,7 +7,7 @@ const lab=createLab({store,env,artworkPool:pool});
 const item={product:'garment',construction:'canvas',labMode:'blank',garment:'hoodie',size:'M',fit:'blank',color:'black',artwork:'pick',sourceDesign:'core-hoodie',quantity:1,picks:{front:[id],back:[]},graphicLayout:{version:1,front:[{id,x:.64,y:.61,scale:.85,rotation:36,hue:108,saturation:95}],back:[]},unitCents:1};
 const result=await lab.checkout({items:[item],idempotencyKey:'local_fixture_key_123456',origin:'https://fixture.invalid'});
 const key=new URL(result.url).searchParams.get('key');const order=await lab.customerOrder(result.orderId,key);
-assert.equal(order.items[0].unitCents,7000);assert.deepEqual(order.items[0].graphicLayout,item.graphicLayout);assert.equal(order.items[0].sourceDesign,'core-hoodie');assert(order.items[0].spec.some(s=>s.includes('hue 108')));
+assert.equal(order.items[0].unitCents,7500);assert.deepEqual(order.items[0].graphicLayout,item.graphicLayout);assert.equal(order.items[0].sourceDesign,'core-hoodie');assert(order.items[0].spec.some(s=>s.includes('hue 108')));
 const dup=await lab.checkout({items:[item],idempotencyKey:'local_fixture_key_123456',origin:'https://fixture.invalid'});assert.equal(dup.orderId,result.orderId);assert.equal(dup.duplicate,true);
 const status=await lab.publicStatus();assert.equal(status.slots['canvas:hoodie'].available,9);
 await assert.rejects(()=>lab.customerOrder(result.orderId,'wrong-key'));

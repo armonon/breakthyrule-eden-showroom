@@ -238,3 +238,16 @@ html body.silkroad-product .sv-prev { left:-6px; }
    five seconds, should the script never come). */
 .product-info:not([data-set]) > #thumbs{visibility:hidden;animation:thumbs-late 0s 5s forwards}
 @keyframes thumbs-late{to{visibility:visible}}
+
+/* FW27: which garment (links in the boxes above) and which graphic on the front */
+html body.silkroad-product a.sv-box[aria-current] .sv-face { border-color:#b9c878;background:#27391e;color:#f0efd9;box-shadow:inset 0 -3px 0 #b9c878; }
+html body.silkroad-product .fw-front[hidden] { display:none; }
+html body.silkroad-product .fw-name { color:#f0efd9;text-transform:none; }
+html body.silkroad-product .fw-graphics { display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:226px;overflow-y:auto;padding:3px;overscroll-behavior:contain; }
+html body.silkroad-product .fw-graphic { position:relative;display:block;aspect-ratio:1;cursor:pointer;background:#cfc9b8;border:1px solid #566344; }
+html body.silkroad-product .fw-graphic input { position:absolute;width:1px;height:1px;opacity:0; }
+html body.silkroad-product .fw-graphic img { position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain; }
+html body.silkroad-product .fw-graphic:hover { border-color:#d9e27a; }
+html body.silkroad-product .fw-graphic:has(input:checked) { outline:3px solid #d9e27a;outline-offset:-1px;z-index:1; }
+html body.silkroad-product .fw-graphic:has(input:focus-visible) { outline:3px solid #fff;outline-offset:1px;z-index:2; }
+html body.silkroad-product .product-info .fw-front { margin-top:16px; }

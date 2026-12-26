@@ -1,3 +1,4 @@
+import { FW27_GRAPHICS } from '/labkit/fw27.mjs';
 import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=4';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { PRODUCT_DESIGNS } from '/labkit/product-options.mjs';
@@ -10,7 +11,7 @@ import { drawArt, drawChaos, newSeed } from '/labkit/random.mjs';
 import { artworkThumb, ARTWORK_POOL, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { itemSketch } from '/site/garment-sketch.mjs';
 import { createPrinter, BLANKS } from '/site/garment-print.mjs?v=graphics-editor-6';
-import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=7';
+import { LOOK, recreations, createWearer, plain, blank } from '/site/recreations.mjs?v=8';
 import { cart, POOL, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 import { keepShirt, shirt, stagePicture } from '/site/shirts.mjs?v=2';
 import { isUploadId, uploadForId, uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
@@ -236,8 +237,8 @@ async function wear(piece) {
 }
 async function ensure3D() {
   const reference=state.artwork==='product-design'?PRODUCT_DESIGNS[state.productDesign?.id]:state.artwork==='pick'?PRODUCT_DESIGNS[state.sourceDesign]:null;
-  const bare = state.artwork === 'pick', older = reference?.model ? (bare?graphicBaseURL(reference.model):reference.model) : BLANKS[state.garment];
-  const body = reference?.model ? null : BODIES[state.garment], url = reference?.remade ? (bare ? 'bare:' : 'piece:') + reference.remade : body ? 'body:' + body : older;
+  const bare = state.artwork === 'pick', fw27 = !bare && reference?.core && FW27_GRAPHICS.includes(state.productDesign.graphic) && state.productDesign.graphic, older = reference?.core ? null : reference?.model ? (bare?graphicBaseURL(reference.model):reference.model) : BLANKS[state.garment];
+  const body = reference?.model && !reference.core ? null : BODIES[state.garment], url = fw27 ? `fw27:${reference.garment}:${fw27}` : reference?.remade ? (bare ? 'bare:' : 'piece:') + reference.remade : body ? 'body:' + body : older;
   if (!url || three.failed) return false;
   if (!three.viewer) { three.viewer = window.createGarmentViewer?.($('stage-3d'), { ...LOOK, spin: .45, wheelZoom: false, cacheLimit: 7 }) || null; if (!three.viewer) { three.failed = true; return false; } three.viewer.setAuto(!reduceMotion); new ResizeObserver(() => { if (three.worn) stageZoom(); }).observe($('stage-3d')); }
   if (three.loaded === url) { three.loading = url; return true; }
@@ -249,7 +250,7 @@ async function ensure3D() {
   try {
     let shown;
     if (url === older) shown = await load();
-    else try { shown = await wear(body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
+    else try { shown = await wear(fw27 ? await (await import('/site/featured-garment-materials.mjs?v=4')).fw27Piece(reference.garment, fw27) : body ? await blank(body) : (piece => bare ? plain(piece) : piece)((await recreations()).find(i => i.id === reference.remade))); }
     catch (error) { if (!older) throw error; if (three.loading === url) shown = await load(); }
     if (shown) { three.loaded = url; preloadBlanks(); }
     if (three.loading !== url) { renderThree(); return false; } // another garment was chosen meanwhile
