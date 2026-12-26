@@ -4,7 +4,7 @@
 //           128 interact, 256 click, 512 assist, bits 10-11 swap+1, bits 12-13 jump and crouch edges
 //   fighter [x*100, y*100, z*100, yaw*1000, pitch*1000, vx*10, vz*10, flags, shield*10, health*10, slot, kind0, kind1, frags,
 //           smokes, kills, deaths, damage, caps, vy*10, 0 or [vault/climb kind, style, progress*100, top x y z *100, way x z *100]]   flags: 1 alive, 2 crouch, 4 flag, 8 launching, 16 sprinting, 32 air, 64 scoped
-import { WEAPONS } from './rules.js?v=793952dc6341';
+import { WEAPONS } from './rules.js?v=aef8d6dca7b7';
 
 export const KINDS = Object.keys(WEAPONS);
 export const PHASES = ['menu', 'intro', 'live', 'end', 'over'];
@@ -80,6 +80,8 @@ export const EVENTS = {
   melee: [(f, b) => [f.id, id(b)], (a, g) => [g.fighters[a[0]], F(g, a[1])]],
   kit: [(f, kind, x, y, z) => [f.id, kind, r2(x), r2(y), r2(z)], (a, g) => [g.fighters[a[0]], a[1], a[2], a[3], a[4]]],
   explode: [(x, y, z, i) => [r2(x), r2(y), r2(z), id(i.by), i.radius, i.kind], (a, g) => [a[0], a[1], a[2], { by: F(g, a[3]), radius: a[4], kind: a[5] }]],
+  // What a blast cut out of a map of boxes (breach.js), flat: per box whole, tag, material, kind, the hole's six numbers, the box's six before.
+  breach: [(list, x, y, z, kind) => [r2(x), r2(y), r2(z), kind || '', packBreach(list)], a => [unpackBreach(a[4]), a[0], a[1], a[2], a[3]]],
   smoke: [(x, y, z, by, cloud) => [r2(x), r2(y), r2(z), id(by), cloud], (a, g) => { g.lastCloud = a[4]; return [a[0], a[1], a[2], F(g, a[3])]; }],
   pickupAdd: [p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1], a => [{ id: a[0], kind: a[1], x: a[2], y: a[3], z: a[4], ready: true, ammo: a[5] >= 0 ? { mag: a[5], reserve: a[6] } : null, dropped: a[5] >= 0 }]],
   pickupGone: [p => [p.id], (a, g) => [g.pickups.find(p => p.id === a[0]) || { id: a[0] }]],
@@ -88,6 +90,8 @@ export const EVENTS = {
   round: [n => [n], a => [a[0]]], beforeRound: [n => [n], a => [a[0]]], roundEnd: [(w, why) => [w, why], a => [a[0], a[1]]], matchEnd: [() => [], () => []],
   snd: [(key, x, y, z, gain, pitch) => [key, r2(x || 0), r2(y || 0), r2(z || 0), gain, pitch], a => a],
 };
+export function packBreach(list) { return list.map(e => [e.whole ? 1 : 0, e.tag, e.mat, e.kind, ...e.hole.map(r2), ...e.box.map(v => Math.round(v * 1000) / 1000)]); }
+export function unpackBreach(rows) { return rows.map(e => ({ whole: !!e[0], tag: e[1], mat: e[2], kind: e[3], hole: e.slice(4, 10), box: e.slice(10, 16) })); }
 export const SHIPPED = Object.keys(EVENTS);
 export const encodeEvent = (name, args) => [name, ...EVENTS[name][0](...args)];
 // After a decode, `pickupAdd` args are plain data: the page adds the object to game.pickups itself.
