@@ -8,7 +8,9 @@ for (const id of ['god-loves-you-tee','blackmarket-baby-tee','cave-painting-tee'
 STUDIO_PRODUCTS['accessory-trucker-cobalt'].available = false;
 for (const id of ['belt-blackout','belt-stickman']) STUDIO_PRODUCTS[id].available = false; // the Opulence and Stickman belts, taken out at the owner's request (December 2026)
 // A tee printed front and back costs more than a tee printed once (owner's prices, December 2026). Nearly every design is printed twice: the FW27 pieces and the eye-sun backs. These are the ones with a single print (a test keeps the list in step with the pieces).
-export const ONE_PRINT = new Set(['cross-tee','gods-chariot-crop','bulletproof-tee','god-loves-you-v2-tee']);
+// Taken out at the owner's request (26 December 2026): the Cross Tee is the back of the Jesus★ Tee, one shirt; the photo-only GOD Loves YOU!!! tee left the shop. Old orders still read.
+for (const id of ['cross-tee','god-loves-you-v2-tee']) PRODUCT_DESIGNS[id].available = false;
+export const ONE_PRINT = new Set(['bulletproof-tee']);
 export const SECOND_PRINT_CENTS = 1000;
 export const secondPrintCents = (designId, garment, labMode) => garment === 'tee' && labMode !== 'cut-sew' && Object.hasOwn(PRODUCT_DESIGNS, designId) && !ONE_PRINT.has(designId) ? SECOND_PRINT_CENTS : 0;
 // Belts and necklaces are silver, or the whole metal in one solid colour for more (owner's choice, December 2026). Nothing else about them can be changed.

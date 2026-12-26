@@ -173,41 +173,6 @@ window.showroomCollection=[
     }
   },
   {
-    "id": "09",
-    "slug": "cross-tee",
-    "remade": "cross-tee",
-    "name": "Cross Tee",
-    "chapter": "I",
-    "price": "$55",
-    "tagline": "",
-    "description": "",
-    "images": [
-      "/products/000-6B49F5B5-3F27-4F32-B604-01645A7AE0CD.webp"
-    ],
-    "photoViews": [
-      "PHOTO",
-      "PHOTO 2"
-    ],
-    "imageAlt": "Cross Tee original product photograph",
-    "model": "/graphic-models/models/cross-tee.glb?v=1",
-    "rackModel": "/graphic-models/models/cross-tee.glb?v=1",
-    "previousModel": "/models/cross-tee-tailored-v6.glb",
-    "previousRackModel": "/rack-models/cross-tee-tailored-v6.glb",
-    "estimated": false,
-    "qualitySample": false,
-    "qualityRevision": "archive-hq-v1",
-    "modelStatus": "archive-artwork-refined",
-    "modelNote": "",
-    "artworkSources": [
-      {
-        "filename": "nu cross.png",
-        "kind": "original-archive-artwork",
-        "side": "back"
-      }
-    ],
-    "defaultView": "back"
-  },
-  {
     "id": "10",
     "slug": "jesus-star-tee",
     "remade": "jesus-star-tee",
@@ -217,7 +182,8 @@ window.showroomCollection=[
     "tagline": "",
     "description": "",
     "images": [
-      "/products/002-8EA2387E-42C7-4655-8F1F-EC4335658CEE.webp"
+      "/products/002-8EA2387E-42C7-4655-8F1F-EC4335658CEE.webp",
+      "/products/000-6B49F5B5-3F27-4F32-B604-01645A7AE0CD.webp"
     ],
     "photoViews": [
       "PHOTO",
@@ -1086,40 +1052,6 @@ window.showroomCollection=[
     "artworkSources": [
       {
         "filename": "114-Photoroom_20251017_091003.png",
-        "kind": "original-product-photo-reference",
-        "side": "front"
-      }
-    ],
-    "defaultView": "front"
-  },
-  {
-    "id": "36",
-    "slug": "god-loves-you-v2-tee",
-    "name": "GOD Loves YOU!!! Tee",
-    "chapter": "IV",
-    "price": "$55",
-    "tagline": "",
-    "description": "",
-    "images": [
-      "/products/104-IMG_6806.webp"
-    ],
-    "photoViews": [
-      "PHOTO",
-      "PHOTO 2"
-    ],
-    "imageAlt": "GOD Loves YOU!!! Tee original product photograph",
-    "model": "/graphic-models/models/god-loves-you-v2-tee.glb?v=1",
-    "rackModel": "/graphic-models/models/god-loves-you-v2-tee.glb?v=1",
-    "previousModel": "/models/god-loves-you-v2-tee-tailored-v6.glb",
-    "previousRackModel": "/rack-models/god-loves-you-v2-tee-tailored-v6.glb",
-    "estimated": true,
-    "qualitySample": false,
-    "qualityRevision": "archive-hq-v1",
-    "modelStatus": "archive-artwork-refined",
-    "modelNote": "",
-    "artworkSources": [
-      {
-        "filename": "104-IMG_6806.png",
         "kind": "original-product-photo-reference",
         "side": "front"
       }
