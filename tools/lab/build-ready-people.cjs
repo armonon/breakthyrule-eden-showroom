@@ -67,7 +67,7 @@ const settle = async page => { let last = ''; for (;;) { await draped(page); awa
         const page = await lab(browser, wear(character), ''); const person = { id, character, bodies: {}, drapes: [] };
         for (const variant of ['bare', 'top']) {
           const made = await page.evaluate(async ([c, top]) => {
-            const { loadFabric, createFittingRoom } = await import('/site/lab-fitting.mjs?v=84'); await loadFabric(); const el = document.createElement('div'); el.style.cssText = 'width:300px;height:300px'; document.body.append(el);
+            const { loadFabric, createFittingRoom } = await import('/site/lab-fitting.mjs?v=85'); await loadFabric(); const el = document.createElement('div'); el.style.cssText = 'width:300px;height:300px'; document.body.append(el);
             const room = createFittingRoom(el); room.setModel('random'); const body = await room.prepareBody({ top, wide: top });
             const rows = await new Promise(done => { const q = indexedDB.open('btr-ara-characters'); q.onsuccess = () => { const o = q.result.transaction('glb').objectStore('glb'), k = o.getAllKeys(), v = o.getAll(); o.transaction.oncomplete = () => done(k.result.map((x, i) => [x, v.result[i]])); }; });
             const [key, kept] = rows.sort((a, b) => b[1].at - a[1].at)[0], bytes = new Uint8Array(kept.glb); let text = ''; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
