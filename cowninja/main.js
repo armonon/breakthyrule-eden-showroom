@@ -28,6 +28,7 @@ import { createTouch } from '/cowninja/touch.js?v=2';
 import { createFight } from '/cowninja/fight.js';
 import { createTumble } from '/cowninja/tumble.js';
 import { createLesson } from '/cowninja/lesson.js';
+import { createRescue, rescued } from '/cowninja/rescue.js';
 import { createMoves } from '/cowninja/moves.js';
 import { gameNow, advanceClock } from '/cowninja/clock.js';
 import { createSlaughter } from '/cowninja/slaughter.js';
@@ -54,12 +55,15 @@ const STEP = 1 / 60;
 async function boot() {
   const TOP_RATIO = Math.min(devicePixelRatio || 1, matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5);   // phones start lower: each change of size is a hitch
   const container = $('scene'), status = $('cn-status');
-  const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: query.get('webgl') === '1', powerPreference: 'high-performance', trackTimestamp: query.has('gputime') });   // ?gputime: GPU time per frame for profiling (renderer.resolveTimestampsAsync)
+  const back = rescued();   // what the last visit learnt when its picture stopped (rescue.js)
+  const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: query.has('webgl') ? query.get('webgl') === '1' : back.webgl, powerPreference: 'high-performance', trackTimestamp: query.has('gputime') });   // ?gputime: GPU time per frame for profiling (renderer.resolveTimestampsAsync)
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = { painted: 1.0, dusk: 1.05, rain: 1.15 }[STYLE] ?? 1.35;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(TOP_RATIO); renderer.setSize(container.clientWidth, container.clientHeight, false);
   container.append(renderer.domElement); await renderer.init();
   $('cn-backend').textContent = renderer.backend?.isWebGPUBackend ? 'WEBGPU' : 'WEBGL2';
+  $('cn-rescue-again').onclick = () => location.reload();
+  const rescue = createRescue({ renderer, notice: give => { document.exitPointerLock?.(); $('cn-rescue').hidden = false; $('cn-rescue-again').hidden = !give; $('cn-rescue-text').textContent = give ? 'The graphics on this device keep stopping. Close other tabs and load the page again; your run is kept.' : 'The picture stopped. Bringing it back…'; } });
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x10151a); scene.fog = new THREE.FogExp2(0x12171c, .011);
   const camera = new THREE.PerspectiveCamera(62, container.clientWidth / container.clientHeight, .1, matchMedia?.('(pointer: coarse)').matches && STYLE === 'photo' ? 190 : 320);
@@ -78,7 +82,7 @@ async function boot() {
   status.textContent = 'Loading the yard…';
   const [physics, assets] = await Promise.all([
     createPhysics(),
-    loadAssets({ renderer, limit: (q => q >= 3 || matchMedia?.('(pointer: coarse)').matches ? { props: 512, lite: true } : q >= 2 ? { props: 1024 } : {})(Number(query.get('q') ?? QUALITY[settings.quality] ?? 0)), onProgress: (done, total, waiting = [], bytes = new Map()) => {
+    loadAssets({ renderer, limit: (q => back.lite || q >= 3 || matchMedia?.('(pointer: coarse)').matches ? { props: 512, lite: true } : q >= 2 ? { props: 1024 } : {})(Number(query.get('q') ?? QUALITY[settings.quality] ?? 0)), onProgress: (done, total, waiting = [], bytes = new Map()) => {
       // Name what is still coming, with megabytes for the big files, so a slow connection never looks like a hang.
       const mb = n => (n / 1048576).toFixed(1), big = waiting.filter(n => bytes.has(n)).map(n => `${n} ${mb(bytes.get(n)[0])}/${mb(bytes.get(n)[1])} MB`);
       const rest = waiting.length - big.length;
@@ -383,7 +387,7 @@ async function boot() {
   const wish = () => { const go = runKeys(), f = (go.has('w') ? 1 : 0) - (go.has('s') ? 1 : 0), r = (go.has('d') ? 1 : 0) - (go.has('a') ? 1 : 0); return f || r ? Math.atan2(Math.sin(camYaw) * f - Math.cos(camYaw) * r, Math.cos(camYaw) * f + Math.sin(camYaw) * r) : null; };
   // Fists (Break Thy Rule's melee core): hit-stop freezes the game for a few frames, slow motion stretches a finisher.
   const fight = createFight({ foot, farmers, moves, hooks: { yaw: () => camYaw, wish, blocked: (x0, z0, x1, z1) => !!world.sightBlocked(x0, z0, x1, z1),
-    onDive: ({ seconds }) => { graceUntil = Math.max(graceUntil, gameNow() + seconds * 1000); }, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + ms; },
+    onDive: ({ seconds }) => { graceUntil = Math.max(graceUntil, gameNow() + seconds * 1000); }, shake: a => { shake = Math.max(shake, a * 1.6); }, hitStop: ms => { hitStopUntil = performance.now() + Math.min(85, ms); },
     onHit: ({ farmer, ko, id }) => { lesson.did(id === 'tackle' ? 'tackle' : id === 'throw' ? 'throw' : 'hit'); buzz(ko ? [30, 20, 45] : 22); audio.hit('body', farmer.p.x, farmer.p.z, 1); farmers.noise(farmer.p.x, farmer.p.z, 9, .35); } } });
   // Phones and tablets start without reflections, occlusion and temporal smoothing; desktops get everything and step down if slow.
   // Gloom: the night exposed high and its shadows let go (post.js), under a darker, closer haze. On unless switched off in
@@ -394,7 +398,7 @@ async function boot() {
   // Every step down in play costs a short freeze, so a device starts its next visits (three days) at what it settled on.
   const SCALE_KEY = 'btr-sharpness-cowninja';
   const settled = (() => { if (query.has('q') || settings.quality !== 'auto') return null; try { const k = JSON.parse(localStorage.getItem(SCALE_KEY) || 'null'); return k && Date.now() - k.at < 3 * 864e5 && [0, 1, 2, 3].includes(k.quality ?? 0) ? k : null; } catch { return null; } })();
-  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 3 : settled?.quality || 0))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE, gloom: gloomOn() });
+  let quality = Number(query.get('q') ?? (settings.quality !== 'auto' && QUALITY[settings.quality] != null ? QUALITY[settings.quality] : (handheld ? 3 : Math.max(settled?.quality || 0, back.lite ? 2 : 0)))), post = createGrimPost({ renderer, scene, camera, level: quality, occlusion: query.get('ao') !== '0', style: STYLE, gloom: gloomOn() });
   applyGloom();
 
   // Input. `keys` holds what is held; E (use) and Q (whistle) are single presses.
@@ -456,7 +460,7 @@ async function boot() {
     dx *= settings.sensitivity; dy *= settings.sensitivity * (settings.invertY ? -1 : 1);
     if (mode === 'ride') { rig.orbitYaw = Math.max(-2.6, Math.min(2.6, rig.orbitYaw - dx * .004)); rig.orbitPitch = Math.max(-.35, Math.min(.6, rig.orbitPitch - dy * .003)); rig.orbitIdle = 0; return; }
     camYaw -= dx * .0024; camPitch = Math.max(-1.1, Math.min(.75, camPitch - dy * .002)); rig.lookIdle = 0; };
-  renderer.domElement.addEventListener('click', () => { if (phase === 'play' && mode === 'foot' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
+  renderer.domElement.addEventListener('click', () => { if (phase === 'play' && mode === 'foot' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); });
   addEventListener('mousemove', e => { if (document.pointerLockElement === renderer.domElement) look(e.movementX, e.movementY); });
   // Fists: left mouse (or J) punches, tap for jab/cross and hold for the haymaker; right mouse (or K) guards.
   const fighting = () => phase === 'play' && mode === 'foot' && !boxed;
@@ -481,9 +485,12 @@ async function boot() {
     if (dragging) return { kind: 'drop', label: world.inHay(p.x, p.z) ? 'HIDE THE BODY IN THE HAY' : 'LET GO OF THE BODY' };
     const near = Math.abs(p.y) < .2 ? farmers.nearest(p.x, p.z, TUNE.grab.reach) : null;
     if (near && near.unaware && Math.hypot(near.farmer.p.x - p.x, near.farmer.p.z - p.z) < 1.8) return { kind: 'takedown', label: 'TAKE DOWN', farmer: near.farmer };
-    if (near && fight.canGrab(near.farmer)) return { kind: 'grab', label: 'GRAB AND THROW', farmer: near.farmer };
+    // Right at a lever E is the lever, whoever is beside him: men at his back must not keep the gate shut.
+    const lever = world.leverNear(p.x, p.z, 1.5, p.y);
+    if (near && !lever && fight.canGrab(near.farmer)) return { kind: 'grab', label: 'GRAB AND THROW', farmer: near.farmer };
     if (Math.abs(p.y) < 1) { const l = slaughter.lines.find(o => o.phase !== 'fetch' && Math.hypot(o.cow.p.x - p.x, o.cow.p.z - p.z) < 2.7); if (l) return { kind: 'cut', label: `CUT ${l.cow.name} LOOSE`, cow: l.cow }; }
     { const g = world.leverNear(p.x, p.z, 2.4, p.y); if (g) return { kind: 'latch', label: g.kind === 'main' ? 'OPEN THE MAIN GATE' : alarm ? 'CRANK THE LEVER' : 'PULL THE LEVER', gate: g }; }
+    if (p.y > 2) { const g = world.leverNear(p.x, p.z, 2.8); if (g) return { kind: 'none', label: 'THE LEVER IS INSIDE, UNDER YOU' }; }
     if (Math.hypot(p.x - cow.state.x, p.z - cow.state.z) < 2.9) return { kind: 'mount', label: `RIDE ${cow.who.name}` };
     { const b = Math.abs(p.y) < .3 ? farmers.downNear(p.x, p.z, 1.9) : null; if (b) return { kind: 'drag', label: 'DRAG THE BODY', body: b }; }
     { const b = boxNear(p); if (b && !near) return { kind: 'box', label: 'GET IN THE BOX', box: b }; }
@@ -516,28 +523,30 @@ async function boot() {
       camYaw = Math.PI - c.yaw; camPitch = -.15;
       if (!foot.enter(side[0], side[1], camYaw)) return;
       mode = 'foot'; cow.setRider(false); calling = 0; keys.delete('shift'); if (!moves.has('dismount') || !moves.play(foot.ninja?.person.motion, 'dismount', { speed: 1.7, fade: .06 })) foot.play('jumpLand', { fade: .05, speed: 1.3, mask: 'full' }); say('ON FOOT', 1);
-      if (!touch.active) renderer.domElement.requestPointerLock?.();
+      if (!touch.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
     } else if (o.kind === 'mount') { const fx = foot.state.x, fz = foot.state.z; if (o.swap) herd.swap(o.swap, cow); mode = 'ride'; crouchOn = false; foot.leave(); cow.mountFrom(fx, fz, m => moves.has('mount') && moves.play(m, 'mount', { speed: 1.9, fade: .06 })); calling = 0; document.exitPointerLock?.(); audio.moo(.14); }
     else if (o.kind === 'takedown') {
       const f = o.farmer, A = window.GardenAnim;
       // The source pair faces the same way, with the ninja behind the farmer. Both sample the same clock, so slow
       // frames cannot separate the grab from the victim's response. Keep the existing quick hit if clips are absent.
+      // With no room for the long one (a wall, a lever's post) it is the quick one: E never does nothing.
+      const quick = () => {
+        const p = foot.state, d = Math.hypot(f.p.x - p.x, f.p.z - p.z) || 1;
+        if (A?.has?.('cnStab') && foot.play('cnStab', { fade: .08, speed: 1.7, start: 2.4, mask: 'upper' })) setTimeout(() => foot.ninja?.person.motion.stop?.('cnStab', .25), 1300);
+        else foot.play('cross', { fade: .05, speed: 1.6, mask: 'upper' });
+        farmers.knock(f, (f.p.x - p.x) / d * 2.4, (f.p.z - p.z) / d * 2.4, 'takedown');
+      };
       if (A?.has('stealthAssassin') && A.has('stealthVictim') && foot.ninja?.person && f.person) {
         // Skip the source's walking approach: the player has already approached. Keep both roles' authored drag
         // and retreat after the grab, with their full paths checked against the yard before either one commits.
         const yaw = Math.PI - f.yaw, sourceEnd = Math.min(A.duration('stealthAssassin'), A.duration('stealthVictim')), sourceStart = Math.min(2, sourceEnd * .3);
         const { x, z } = pairedAnchor(A, foot.ninja.person, f.person, { x: f.p.x, z: f.p.z, yaw, start: sourceStart });
-        if (!farmers.beginTakedown(f, { sourceStart, sourceEnd })) { say('NO ROOM FOR A TAKEDOWN', 1.2); return; }
+        if (!farmers.beginTakedown(f, { sourceStart, sourceEnd })) { quick(); return; }
         const started = foot.beginAction({ x, z, yaw, sourceStart, sourceEnd, duration: (sourceEnd - sourceStart) / 1.45,
           valid: () => !f.ragdoll && !!f.takedown,
           onProgress: p => farmers.poseTakedown(f, p), onFinish: () => farmers.finishTakedown(f), onCancel: () => farmers.cancelTakedown(f) });
-        if (!started) { farmers.cancelTakedown(f); say('NO ROOM FOR A TAKEDOWN', 1.2); }
-      } else {
-        const p = foot.state, d = Math.hypot(f.p.x - p.x, f.p.z - p.z) || 1;
-        if (A?.has?.('cnStab') && foot.play('cnStab', { fade: .08, speed: 1.7, start: 2.4, mask: 'upper' })) setTimeout(() => foot.ninja?.person.motion.stop?.('cnStab', .25), 1300);
-        else foot.play('cross', { fade: .05, speed: 1.6, mask: 'upper' });
-        farmers.knock(f, (f.p.x - p.x) / d * 2.4, (f.p.z - p.z) / d * 2.4, 'takedown');
-      }
+        if (!started) { farmers.cancelTakedown(f); quick(); }
+      } else quick();
     }
     else if (o.kind === 'latch') { rig.closeUntil = gameNow() + 1400; const g = o.gate, p = foot.state; foot.face?.(Math.atan2(g.lever.x - p.x, g.lever.z - p.z), .55); if (alarm || !(moves.ready && moves.play(foot.ninja?.person.motion, 'pull', { fade: .08, speed: 2.2, start: .35 }))) foot.play('push', { fade: .08, speed: 1.35, mask: 'full' }); { const t = gameNow(), crank = alarm ? TUNE.locks.crank * 1000 : 0; if (!pulling) { pulling = { gate: g.id, at: t + (crank || 330), from: t, crank, clank: t + 600, lever: g.lever }; if (crank) say('LOCKED DOWN · STAY ON THE LEVER', 1.8); } } audio.hit(o.gate.kind === 'main' ? 'metal' : 'wood', o.gate.x, o.gate.z, .8); }
   }
@@ -624,8 +633,8 @@ async function boot() {
     if (open === 'restart') askRestart(); else if (open) openPanel(open); else $('cn-resume').focus();
   }
   function resumeGame() {
-    if (!paused) return; paused = false; layer.hidden = true; panel.hidden = true; $('cn-confirm').hidden = true; audio.pause?.(false); last = performance.now();
-    if (!touch.active && mode === 'foot') renderer.domElement.requestPointerLock?.(); renderer.domElement.focus();
+    if (!paused) return; paused = false; layer.hidden = true; panel.hidden = true; $('cn-pause-title').textContent = 'PAUSED'; $('cn-pause-note').hidden = true; $('cn-confirm').hidden = true; audio.pause?.(false); last = performance.now();
+    if (!touch.active && mode === 'foot') renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); renderer.domElement.focus();
   }
   function askRestart() { $('cn-confirm').hidden = false; $('cn-confirm-yes').focus(); }
   $('cn-resume').onclick = resumeGame;
@@ -688,23 +697,29 @@ async function boot() {
     if (mode === 'ride') { cow.setRider(false); mode = 'foot'; }
     foot.enter(checkpoint.x, checkpoint.z, checkpoint.yaw); camYaw = checkpoint.yaw; camPitch = -.12; camEase = 1;
     for (const f of farmers.farmers) if (!f.ragdoll && (f.state === 'chase' || f.alert > .3)) { f.state = 'patrol'; f.alert = .2; f.heard = null; f.windup = 0; f.aim = 0; }
-    if (!touch.active) renderer.domElement.requestPointerLock?.(); say(`BACK AT ${checkpoint.name} · THE HERD IS WHERE YOU LEFT IT`, 3.5);
+    if (!touch.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); say(`BACK AT ${checkpoint.name} · THE HERD IS WHERE YOU LEFT IT`, 3.5);
   }
   $('cn-continue').onclick = resume;
   // The same checkpoint survives closing the page: which gates are open and how the herd stands, in this browser.
   const RUN_KEY = 'cowninja-run';
   const savedRun = () => { try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); return r && Array.isArray(r.gates) && r.gates.length ? r : null; } catch { return null; } };
-  function saveRun() { if (phase !== 'play') return; try { localStorage.setItem(RUN_KEY, JSON.stringify({ gates: world.gates.filter(g => g.open).map(g => g.id), saved: herd.saved, lost: herd.lost, cows: herd.snapshot(), at: checkpoint, heard: !!stats.heard, time: Math.round((gameNow() - stats.start) / 1000) })); } catch { /* private mode */ } }
+  function runNow() { return { gates: world.gates.filter(g => g.open).map(g => g.id), saved: herd.saved, lost: herd.lost, cows: herd.snapshot(), at: checkpoint, heard: !!stats.heard, time: Math.round((gameNow() - stats.start) / 1000) }; }
+  function saveRun() { if (phase !== 'play') return; try { localStorage.setItem(RUN_KEY, JSON.stringify(runNow())); } catch { /* private mode */ } }
   function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch { /* private mode */ } showResume(); }
   function showResume() { const r = savedRun(), b = $('cn-resume-run'); b.hidden = !r; if (r) b.textContent = `CONTINUE · ${r.gates.length} ${r.gates.length === 1 ? 'GATE' : 'GATES'} OPEN${r.saved ? ' · ' + r.saved + ' SAFE' : ''}`; }
   function continueRun() {
-    const r = savedRun(); if (!r) return begin();
+    const r = savedRun(); if (!r) return begin(); pickUp(r);
+  }
+  function pickUp(r) {
     begin(); for (const id of r.gates) world.openGate(id); if (!herd.restore(r.cows)) herd.restoreTally(r.saved || 0, r.lost || 0);
     stats.heard = !!r.heard; tipDone.add('start').add('lever'); savedPens = -1; if (r.at && Number.isFinite(r.at.x) && Number.isFinite(r.at.z) && !world.blocked(r.at.x, r.at.z, .35)) { checkpoint = r.at; foot.enter(r.at.x, r.at.z, r.at.yaw || 0); camYaw = r.at.yaw || 0; }
     stats.start = gameNow() - (r.time || 0) * 1000; stats.retries = 1; graceUntil = gameNow() + 3000;
     say(`BACK AT ${checkpoint?.name || 'THE STAFF GATE'} · THE PENS YOU OPENED ARE STILL OPEN`, 4); narrator.reset(); narrator.say('start');   // not a word about every gate it just reopened
   }
   $('cn-resume-run').onclick = continueRun;
+  // The picture stopped for good (rescue.js): the run is kept, with you where you stood, and the page loads again.
+  rescue.run = () => { if (phase !== 'play') return null; const p = foot.state, r = runNow(), here = mode === 'foot' && !p.airborne && Math.abs(p.y) < .3 && Number.isFinite(p.x); return { ...r, at: here ? { x: p.x, z: p.z, yaw: camYaw, name: 'WHERE YOU WERE' } : r.at }; };
+  $('cn-report').onclick = async () => { const text = rescue.report(`${$('cn-backend').textContent} · level ${quality} · scale ${scale} · ${renderer.domElement.width}x${renderer.domElement.height} · loaded ${JSON.stringify(warm)}`); try { await navigator.clipboard.writeText(text); $('cn-report').textContent = 'COPIED · PASTE IT TO US'; } catch { prompt('Copy this report', text); } };
   // Mission beats: get in and free a pen; build the herd (every pen open, or the main gate open); break out.
   const beatsEl = document.querySelectorAll('#cn-beats li'); let missionBeat = -1, savedPens = 0;
   function updateBeats() {
@@ -728,7 +743,7 @@ async function boot() {
     if (g.kind === 'main') { narrator.say('main'); raiseAlarm('THE MAIN GATE IS OPEN · EVERYONE HEARD IT · RUN THEM OUT', false); if (response.stage < 3) response.calledAt = Math.min(response.calledAt, gameNow() - (TUNE.response.policeDelay - TUNE.response.gateDelay) * 1000); hunt.road = TUNE.response.road.map((stop, i) => ({ stop, at: gameNow() + TUNE.response.roadAfter[i] * 1000 })); }
   });
   $('cn-again').onclick = restart;
-  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = gameNow(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.(); say('THIRTY-EIGHT COWS · THE LINE STARTS SOON', 4); narrator.reset(); narrator.say('start'); }
+  function begin() { $('cn-gate').hidden = true; phase = 'play'; stats.start = gameNow(); renderer.domElement.focus(); audio.start(); foot.enter(world.spawn.x, world.spawn.z, world.spawn.yaw); if (!touch.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); say('THIRTY-EIGHT COWS · THE LINE STARTS SOON', 4); narrator.reset(); narrator.say('start'); }
   $('cn-enter').onclick = begin; showResume();
   $('cn-menu-return').onclick = () => resetRun({ menu: true });
 
@@ -832,8 +847,8 @@ async function boot() {
   }
   // Slow machines: step the picture down (resolution, then the ambient occlusion pass, then shadows) until it holds.
   let slow = 0, measured = 0, measureFrom = 0, scale = 1, busy = 0, lastWork = 0, owed = null, wasLong = false;
-  function keepScale() { try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, quality, at: Date.now() })); } catch {} }
-  if (settled) { if (settled.scale >= .75 && settled.scale < 1) { scale = settled.scale; renderer.setPixelRatio(TOP_RATIO * scale); } if (quality >= 2) lowerTo(true); }
+  function keepScale(next = quality) { try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale, quality: Math.min(3, next), at: Date.now() })); } catch {} }
+  if (settled) { if (settled.scale >= .5 && settled.scale < 1) { scale = settled.scale; renderer.setPixelRatio(TOP_RATIO * scale); } if (quality >= 2) lowerTo(true); }
   function tune(dt, now) {
     if (phase !== 'play' || paused || (quality >= 3 && (!handheld || scale <= .76)) || query.has('q') || settings.quality !== 'auto') return;
     if (!measureFrom) measureFrom = now + 2500; if (now < measureFrom) return;
@@ -842,15 +857,34 @@ async function boot() {
     if (measured < 90) return;
     const average = slow / measured, cpu = busy / measured / 1000; slow = 0; busy = 0; measured = 0;
     if (average < .0178) return;   // 60 a second is the aim: a steady 16.7 ms is as good as it gets on a 60 Hz screen
-    // First the resolution, in steps, keeping every effect; then the effects.
-    // Fewer pixels only help when the graphics card is what holds the frame back. When the page's own work fills
-    // the frame (draw calls, simulation) a lower resolution would only blur the picture for nothing.
+    // Only the resolution changes in play, and in one go to where it should hold: every change is a hitch. Fewer pixels
+    // only help when the graphics card is what holds the frame back, not when the page's own work fills the frame.
+    // A lighter picture (stepDown) means building every shader again, seconds on some machines, so it never happens in
+    // play: it waits for a menu or the end screen, and the next visit starts with it (gauge() saw to most of it already).
     const gpuBound = cpu < average * .7;
-    if (scale > .76 && gpuBound) { scale = Math.max(.75, scale - .125); renderer.setPixelRatio(TOP_RATIO * scale); keepScale(); measureFrom = now + 1200; return; }
-    if (average < .022 || quality >= 3) return;
-    // 1: no reflections · 2: also no occlusion, pixel ratio 1 · 3: also no temporal AA, pixel ratio .75, smaller shadows.
-    // Swapping the picture stops the game for a moment, so it waits for a pause, a menu or the end screen, unless this is too slow to play.
-    owed = { gpuBound }; if (average > .034) stepDown();
+    if (scale > .51 && gpuBound) { scale = Math.max(.5, Math.round(scale * Math.min(.9, Math.sqrt(.0158 / average)) * 16) / 16); rescue.mark('resolution'); renderer.setPixelRatio(TOP_RATIO * scale); keepScale(); measureFrom = now + 2500; return; }
+    if (average < .022 || quality >= 3 || owed) return;
+    owed = { gpuBound }; keepScale(quality + 1);
+  }
+  // Behind the loading bar: how fast does this graphics card draw the yard? The picture is made lighter there, where a
+  // stop is only a longer bar, and not in the player's first minute. `drawn` waits for the card to finish a frame.
+  async function drawn() {
+    const t = performance.now(); post.render(); const sent = performance.now(), device = renderer.backend.device, gl = renderer.backend.gl;
+    if (device) await device.queue.onSubmittedWorkDone(); else if (gl) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); while (performance.now() - t < 1500 && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(r => setTimeout(r, 1)); gl.deleteSync(f); }
+    return Math.max(performance.now() - sent, 1);
+  }
+  async function gauge() {
+    if (settled || back.lite || query.has('q') || settings.quality !== 'auto') return null;
+    const until = performance.now() + 7000, seen = [];
+    for (;;) {
+      let ms = await drawn(); for (let i = 0; i < 3 && ms < 250; i++) await drawn();   // a card half asleep wakes up first
+      if (ms < 250) { const all = []; for (let i = 0; i < 7; i++) all.push(await drawn()); ms = all.sort((a, b) => a - b)[3]; } seen.push(Math.round(ms));
+      if (ms < 15 || performance.now() > until || (quality >= 3 && scale <= .5)) break;
+      if (ms > 24 && quality < 2) { quality = ms > 45 ? 2 : quality + 1; post.dispose(); post = createGrimPost({ renderer, scene, camera, level: quality, style: STYLE, gloom: gloomOn() }); lowerTo(true); await post.compile?.(); }
+      else if (scale > .51) { scale = Math.max(.5, Math.round(scale * Math.max(.6, Math.min(.9, Math.sqrt(13 / ms))) * 16) / 16); renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), TOP_RATIO * scale)); }
+      else break;
+    }
+    keepScale(); return { ms: seen, quality, scale };
   }
   // Built and swapped between two frames, in one go. Never build a picture in the background while another is being
   // drawn: on WebGPU the two mix up what they draw into, the shaders come out broken and every frame after is refused
@@ -921,9 +955,9 @@ async function boot() {
   let introSkip = false, stillFrames = 0, stillSize = '';
   const counted = [];   // the pools whose count goes up and down: smoke, sparks, blood, grass
   function frame(real) {
-    const began = performance.now();
+    const began = performance.now(); rescue.beat(real, phase === 'play' && !paused, lastWork);
     pad.update(real);
-    if (owed && (paused || phase !== 'play')) stepDown();
+    if (owed && phase !== 'play') stepDown();
     // Behind the title screen the yard is a dark, blurred backdrop: it is simulated and drawn on every other frame
     // (30 a second on a 60 Hz screen), which halves the page's work there. Play is never skipped.
     if (phase === 'intro' && !paused && (introSkip = !introSkip) && real - last < 25) return;
@@ -933,8 +967,8 @@ async function boot() {
     if (paused) { const size = renderer.domElement.width + 'x' + renderer.domElement.height; if (size !== stillSize) { stillSize = size; stillFrames = 0; }
       if (stillFrames++ < 24 || stillFrames % 15 === 0) { world.renderSky(renderer); post.render(); } return; }
     stillFrames = 0;
-    if (real < hitStopUntil) { post.render(); return; }   // hit-stop: the blow hangs for a few frames
-    const dt = raw * Math.min(window.EdenMelee?.timeScale() ?? 1, lesson.pace()); acc += dt; advanceClock(dt * 1000);
+    // A blow lands: time all but stands for a few frames, but the picture never does (a frozen one reads as a fault).
+    const dt = raw * Math.min(real < hitStopUntil ? .22 : 1, window.EdenMelee?.timeScale() ?? 1, lesson.pace()); acc += dt; advanceClock(dt * 1000);
     const now = gameNow();   // game time: pauses, hit-stops and hidden tabs do not count
     const live = phase === 'play';
     let steps = 0;
@@ -1047,12 +1081,13 @@ async function boot() {
     try { await post.compile?.(); } catch (error) { console.warn('[cowninja] precompile:', error?.message || error); }
     const t1 = performance.now(); for (const o of culled) o.frustumCulled = true;
     for (let i = 0; i < 2; i++) { world.update(0, world.spawn); world.renderSky(renderer); post.render(); await new Promise(r => requestAnimationFrame(r)); }
-    for (const o of shown) o.visible = false; for (const u of undo) u(); cow.setRider(false); world.update(0, world.spawn);
-    warm = { compileMs: Math.round(t1 - t0), drawMs: Math.round(performance.now() - t1), meshes: culled.length }; }
+    const pace = await gauge(); for (const o of shown) o.visible = false; for (const u of undo) u(); cow.setRider(false); world.update(0, world.spawn);
+    warm = { pace, compileMs: Math.round(t1 - t0), drawMs: Math.round(performance.now() - t1), meshes: culled.length }; }
   for (const o of scene.children) if (o.isInstancedMesh && !o.frustumCulled && o.name !== 'blobs') counted.push(o);
   status.hidden = true; $('cn-gate').hidden = false;
-  renderer.setAnimationLoop(frame);
-  window.cowNinja = { moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
+  renderer.setAnimationLoop(real => { if (rescue.gone) return; try { frame(real); rescue.ok(); } catch (error) { rescue.threw(error); try { post.render(); } catch { /* the next frame tries again */ } } });
+  if (back.run) { pickUp(back.run); pauseGame(); $('cn-pause-title').textContent = 'YOU ARE BACK'; $('cn-pause-note').hidden = false; }
+  window.cowNinja = { rescue, moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
     stepDown(gpuBound = true) { owed = { gpuBound }; stepDown(); return quality; }, get running() { return run.auto || run.held; }, get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
     begin: () => $('cn-enter').click(), resetRun, get runs() { return runs; }, get warm() { return warm; },

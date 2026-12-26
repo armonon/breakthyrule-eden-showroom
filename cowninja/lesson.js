@@ -19,13 +19,13 @@ export function createLesson({ el, settings, words, flash, safe }) {
   return {
     get done() { return !settings.hints || learnt.size >= STEPS.length; }, get step() { return show; },
     // A blow is on its way: time runs slowly while you read, the first few times.
-    threat(seconds = .5) { if (settings.hints && !learnt.has('dodge') && asked < 4) { asked++; slow = seconds; show = 'dodge'; } },
-    pace: () => slow > 0 ? .3 : 1,
+    threat(seconds = .5) { if (settings.hints && !learnt.has('dodge') && asked < 2) { asked++; slow = seconds; show = 'dodge'; } },
+    pace: () => slow > 0 ? .5 : 1,
     // While he is still learning a blow hurts less, and never the last of him.
     soften: (amount, health) => !settings.hints || basic() || !safe() ? amount : Math.max(0, Math.min(amount * .6, health - 35)),
     did(step) { if (step === 'dodge') slow = 0; if (!learnt.has(step)) { learnt.add(step); save(); if (show === step) { show = null; put(null); } } },
     update(raw, { live, foes }) {
-      if (slow > 0) slow -= raw * .3;
+      if (slow > 0) slow -= raw * .5;
       if (!live || !settings.hints) { show = null; put(null); return; }
       if (show === 'dodge') { if (slow <= 0) show = null; put(show); return; }
       const step = next(); let want = null; if (foes.length && step && step !== 'dodge') { if (step === 'hit' || foes.length) want = step; }

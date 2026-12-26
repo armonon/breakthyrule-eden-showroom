@@ -355,3 +355,7 @@ html,body{margin:0;height:100%;background:#0b0e10;color:var(--cn-ink);font-famil
   .cn-touching .cn-objective{top:calc(78px + env(safe-area-inset-top));width:min(230px,28vw)}
   .cn-touching #cn-tip{font-size:11px;line-height:1.35}
 }
+
+/* Phones held sideways: the narrator speaks at the foot of the screen, between the stick and the buttons, not over the herd's
+   count and the messages at the top; and what is not pressed keeps out of the middle of the picture. */
+@media (max-height:480px) and (orientation:landscape){.cn-touching #cn-caption{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:calc(150px + env(safe-area-inset-left));right:calc(240px + env(safe-area-inset-right));transform:none;width:fit-content;max-width:none;margin:0 auto}}

@@ -1,6 +1,6 @@
 // When the browser takes the graphics context away (a phone backgrounding the tab, a GPU reset, memory running out),
 // a WebGL game freezes on its last picture for good. Loaded by the game pages that don't handle it themselves
-// (BREAKLINE, COWNinja's WebGL fallback, Thy Valley, the Free World): for the game's own full-screen canvas it says
+// (BREAKLINE, Thy Valley, the Free World; COWNinja has cowninja/rescue.js): for the game's own full-screen canvas it says
 // what happened and reloads the page once; a second loss within a minute offers a Reload button instead of looping.
 // Small canvases (previews, minimaps) are left alone. Eden's showroom has its own handler in app.js.
 (function () {

@@ -94,12 +94,13 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
   if (level < 3) {
     try { const aa = traa(image, depth, scenePass.getTextureNode('velocity'), camera); extras.push(aa); image = aa.getTextureNode(); } catch (error) { console.warn('[cowninja] TRAA off:', error?.message || error); }
   }
-  // Lens: barrel distortion and channel fringing towards the edges, sampled from the anti-aliased image.
+  // Lens: barrel distortion and channel fringing towards the edges, sampled from the anti-aliased image. Drawn in a little,
+  // so no corner reads past the picture's own edge (that left torn, coloured lines down both sides).
   const tex = image.isTextureNode ? image : null;
   let final;
   const centred = screenUV.sub(.5), r2 = dot(centred, centred);
   if (tex) {
-    const warped = centred.mul(float(1).add(r2.mul(warp))).add(.5), dir = centred.mul(fringe.mul(length(centred)).mul(2));   // at most ~0.25% of the screen at the corners
+    const warped = centred.mul(float(1).add(r2.mul(warp))).div(float(1).add(warp.mul(.5)).add(fringe.mul(2))).add(.5), dir = centred.mul(fringe.mul(length(centred)).mul(2));   // at most ~0.25% of the screen at the corners
     final = vec3(tex.sample(warped.add(dir)).r, tex.sample(warped).g, tex.sample(warped.sub(dir)).b);
   } else final = image.rgb;
   final = final.mul(float(1).sub(r2.mul(2).mul(vignette.add(toon ? 0 : gloomy.mul(.28)))));

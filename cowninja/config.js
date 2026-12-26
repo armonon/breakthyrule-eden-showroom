@@ -87,7 +87,7 @@ export const TUNE = {
   // in by the staff gate (`team` of them, `delay` seconds later) and join the search.
   hunt: { every: 9, men: 3, spread: 12, reach: 90, delay: 9, team: { 2: 1, 3: 2, 4: 2, 5: 2 }, gate: [112, 30], inside: [96.5, 30], posts: [[72, 30], [40, 30], [56, 54], [20, 54]] },
   // With the alarm up the gates are locked down: seconds on the lever, and what each hit you take adds to it.
-  locks: { crank: 3, hitCosts: .6 },
+  locks: { crank: 2, hitCosts: .3 },
   // A dodge (X): a roll nothing can hit you in the middle of. Putting a man down with your fists gives you heart.
   // Stopping (foot.js): the share of his speed kept each sixtieth of a second once you let go of the stick, and once
   // you hold the screen, block or throw a punch; `hold`: seconds a finger rests on the screen before he plants his feet.
