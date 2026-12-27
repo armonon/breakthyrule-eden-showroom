@@ -64,6 +64,9 @@ export function buildMask({ paved = [], fence = null, bounds = [-200, 220, -380,
   return { texture: tex, bounds, grass, fbm };
 }
 
+// A normal map's three numbers. Packed ones (squeeze.js) keep two; the third follows from them.
+const bump = (n, at) => { const t = texture(n, at); if (!n.isCompressedTexture || !/^(36285|37490)$/.test(n.format)) return t.rgb; const xy = t.rg.mul(2).sub(1); return vec3(t.rg, xy.dot(xy).oneMinus().max(0).sqrt().mul(.5).add(.5)); };
+
 // The blended material, on top of what the baked mesh had (its light map).
 export function groundMaterial({ maps, mask, base, quality = 0, wet = false }) {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: .95, metalness: 0 });
@@ -76,10 +79,10 @@ export function groundMaterial({ maps, mask, base, quality = 0, wet = false }) {
   LAYERS.forEach((name, i) => {
     const d = maps.get(`ground/${name}diff`), n = maps.get(`ground/${name}nor`); if (!d) return;
     const weight = [w.r, w.g, w.b, w.a][i], uvA = p.div(TILE[i]);
-    let c = texture(d, uvA).rgb, nn = n ? texture(n, uvA).rgb : vec3(.5, .5, 1);
+    let c = texture(d, uvA).rgb, nn = n ? bump(n, uvA) : vec3(.5, .5, 1);
     if (quality < 2) {   // a second, larger, turned sample blended in by noise: no visible tiling
       const uvB = vec2(p.x.mul(turn.x).sub(p.y.mul(turn.y)), p.x.mul(turn.y).add(p.y.mul(turn.x))).div(TILE[i] * 2.3);
-      c = mix(c, texture(d, uvB).rgb, swirl); if (n) nn = mix(nn, texture(n, uvB).rgb, swirl);
+      c = mix(c, texture(d, uvB).rgb, swirl); if (n) nn = mix(nn, bump(n, uvB), swirl);
     }
     col = col.add(c.mul(weight)); nor = nor.add(nn.mul(weight)); rough = rough.add(weight.mul(ROUGH[i]));
   });

@@ -14,8 +14,8 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=f699b737e2e9';
-import { attOf } from './rules.js?v=f699b737e2e9';
+import { createGunsmith } from './gunsmith.js?v=a92a1aa2abae';
+import { attOf } from './rules.js?v=a92a1aa2abae';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -123,15 +123,15 @@ const THROW = G([0, 0, 0], [0, .5, -.87], [.9, .1, .3], [45, 55, 65, 75], [25, 3
 
 // Muzzle, sight line, ejection port and how each gun is held in view. sight: the height the sights line up on.
 const VIEW = {
-  warden: { muzzle: [0, .068, -.19], sight: .1, sightZ: -.06, eject: [.016, .074, -.03], hip: [.115, -.145, -.35], aim: .36, shell: 0, kick: [.045, .11], flash: .8, pistol: true },
+  warden: { muzzle: [0, .068, -.19], sight: .1, sightZ: -.06, eject: [.016, .074, -.03], hip: [.1, -.118, -.3], aim: .3, yaw: .1, shell: 0, kick: [.045, .11], flash: .8, pistol: true },
   stinger: { muzzle: [0, .133, -.545], sight: .19, sightZ: -.05, eject: [.028, .135, -.04], hip: [.11, -.205, -.39], aim: .24, shell: 0, kick: [.016, .025] },
   lancer: { muzzle: [0, .093, -.64], sight: .188, sightZ: -.06, eject: [.03, .085, -.11], hip: [.1, -.182, -.36], aim: .24, shell: 1, kick: [.026, .05] },
   breach: { muzzle: [0, .1, -.665], sight: .142, sightZ: -.05, eject: [.022, .1, .0], hip: [.135, -.18, -.31], aim: .2, shell: 2, kick: [.11, .2], flash: 1.5, roll: -.7 },
   halflight: { muzzle: [0, .125, -.94], sight: .19, sightZ: 0, eject: [.026, .12, .02], hip: [.15, -.225, -.43], aim: .2, shell: 1, kick: [.12, .17], flash: 1.35 },
   hornet: { muzzle: [0, .111, -.195], sight: .178, sightZ: -.06, eject: [.024, .115, -.06], hip: [.11, -.19, -.37], aim: .27, shell: 0, kick: [.014, .03], flash: .75 },
   vesper: { muzzle: [0, .13, -.375], sight: .208, sightZ: -.09, eject: [.03, .15, -.1], hip: [.11, -.2, -.38], aim: .25, shell: 0, kick: [.016, .03], flash: .85 },
-  quill: { muzzle: [0, .074, -.19], sight: .098, sightZ: -.04, eject: [.006, .1, .0], hip: [.115, -.145, -.35], aim: .37, shell: 0, kick: [.05, .12], flash: .7, pistol: true },
-  maul: { muzzle: [0, .075, -.24], sight: .108, sightZ: -.06, eject: [0, .059, .0], hip: [.12, -.15, -.36], aim: .37, shell: 1, kick: [.065, .22], flash: 1.25, pistol: true, reload: 'swing', eject0: 'reload' },
+  quill: { muzzle: [0, .074, -.19], sight: .098, sightZ: -.04, eject: [.006, .1, .0], hip: [.1, -.118, -.3], aim: .3, yaw: .1, shell: 0, kick: [.05, .12], flash: .7, pistol: true },
+  maul: { muzzle: [0, .075, -.24], sight: .108, sightZ: -.06, eject: [0, .059, .0], hip: [.105, -.122, -.31], aim: .31, yaw: .1, shell: 1, kick: [.065, .22], flash: 1.25, pistol: true, reload: 'swing', eject0: 'reload' },
   sentry: { muzzle: [0, .1, -.665], sight: .162, sightZ: -.02, eject: [.03, .115, -.05], hip: [.1, -.185, -.37], aim: .27, shell: 1, kick: [.04, .08], flash: 1.1 },
   drifter: { muzzle: [0, .116, -.632], sight: .158, sightZ: -.1, eject: [.006, .125, -.06], hip: [.13, -.2, -.4], aim: .26, shell: 1, kick: [.08, .12], flash: 1.2, roll: -.45 },
   cleaver: { muzzle: [0, .12, -.258], sight: .142, sightZ: -.12, eject: [0, .13, .03], hip: [.13, -.19, -.34], aim: .3, shell: 2, kick: [.13, .22], flash: 1.6, reload: 'break' },
@@ -259,7 +259,17 @@ export function install(ctx) {
     if (src.normalScale) m.normalScale.copy(src.normalScale);
     if (!REFINISH) {   // the model as its maker textured it: its own colour, roughness and metal maps under the game's reflections
       m.color.copy(src.color || m.color); m.roughness = src.roughness ?? .5; m.metalness = src.metalness ?? .5; m.roughnessMap = src.roughnessMap || null; m.metalnessMap = src.metalnessMap || null;
-      m.aoMap = src.aoMap || null; m.envMapIntensity = .7; skins.set(key, m); return m;
+      m.aoMap = src.aoMap || null; m.envMapIntensity = .7;
+      // The gun in hand is never a black shape: the shot lights it, a soft fill from behind the eye keeps the back of a
+      // dark gun readable when it is aimed in a dim place, and edges turned away from the eye catch a little light.
+      m.onBeforeCompile = sh => {
+        sh.uniforms.blFlash = flashU; sh.uniforms.blFlashCol = flashCol;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;')
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG + `
+          {float nv=abs(dot(normal,normalize(vViewPosition)));vec3 base=(mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.333))),.25)+.012)*(1.-.65*metalnessFactor);
+           totalEmissiveRadiance+=base*(.05+.15*nv*nv)+vec3(.022,.024,.03)*pow(1.-nv,3.);}`);
+      };
+      m.customProgramCacheKey = () => 'bl-own'; skins.set(key, m); return m;
     }
     const lo = new T.Color(pale ? 0x8f8a7f : 0x101218), hi = new T.Color(pale ? 0xe4e0d6 : 0x3a3f4a), edge = new T.Color(pale ? 0xf2eee4 : 0x8b8f99);
     m.onBeforeCompile = sh => {
@@ -404,6 +414,7 @@ export function install(ctx) {
     for (const n of names) for (const p of scan.parts[n] || []) { const a = p.geo.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const z = a[i + 2]; if (z < z0 || z > z1) continue; const x = Math.abs(a[i]); if (x > wide) wide = x; if (x > half) continue; const y = a[i + 1]; if (y > top) top = y; if (y < bot) bot = y; } }
     return top > -9 ? { top, bot, wide } : null;
   }
+  ctx.gunSpan = span;   // debug: a gun's top, bottom and width between two stations along the barrel
   // Fit a held gun with what `att` names. Sets g.view (the sight line and muzzle with these parts on) and g.loud etc.
   function fit(g, att) {
     att |= 0; g.fitKey = att; const kind = g.kind, v = VIEW[kind], a = attOf(att), own = OWN_SIGHT[kind], pistol = !!v.pistol, s = pistol ? .82 : 1;
@@ -413,16 +424,20 @@ export function install(ctx) {
     let sight = v.sight, muzzleZ = v.muzzle[2];
     const optic = a.optic || (own && own.kind);
     if (optic) {
-      const o = part(OPTICS, optic, optic === 'reflex' ? (pistol ? .8 : 1) : 1), z = own ? own.z : pistol ? v.sightZ + .075 : v.sightZ - .035;
+      const o = part(OPTICS, optic, optic === 'reflex' ? (pistol ? .72 : 1) : 1), z = own ? own.z : pistol ? v.sightZ + .075 : v.sightZ - .035;
       const host = pistol && baseOf(kind) !== 'maul' && scans.get(kind).parts.mov?.length ? g.mov : g.body;
       const here = span(kind, z - o.len / 2, z + o.len / 2), rail = here ? here.top : v.sight - o.h;
       // On a gun that had its own box sight the dot stays on that line; elsewhere it must clear the gun's own sights.
       const ahead = own && a.optic ? span(kind, v.muzzle[2], z - o.len * .6, .004) : null;
-      const line = own && !a.optic ? own.y : Math.max(rail + o.h, own ? (ahead ? ahead.top + .004 : 0) : v.sight + .011), foot = line - o.h;
+      // A pistol's dot sits straight on the slide, where its rear sight was (no riser).
+      const line = own && !a.optic ? own.y : pistol ? rail + o.h + .0005 : Math.max(rail + o.h, own ? (ahead ? ahead.top + .004 : 0) : v.sight + .011), foot = line - o.h;
       if (foot - rail > .0015) hang(host, part({ riser: () => ({ geo: block(.02, 1, Math.min(.05, o.len * .8), .002, .0006, INK.edge) }) }, 'riser', 1).geo, heldPaint, 0, rail - .0008, z).scale.y = foot - rail + .0016;
       hang(host, o.geo, heldPaint, 0, foot, z); hang(host, o.glass, glassMat, 0, foot, z).renderOrder = 2;
       sight = line;
     }
+    // A shotgun with no sight fitted has a brass bead at the muzzle, so the aimed view has a mark to put on the target.
+    if (!optic && baseOf(kind) === 'breach' && kind !== 'breach') { const at = span(kind, v.muzzle[2] + .004, v.muzzle[2] + .05, .006, ['body']);
+      if (at) hang(g.body, part({ bead: () => ({ geo: block(.0052, .0052, .0052, .0022, .0006, 0xc9a14a) }) }, 'bead', 1).geo, heldPaint, 0, at.top - .0008, v.muzzle[2] + .018); }
     if (a.muzzle && !ctx.WEAPONS[kind]?.hushed) { const m = part(MUZZLES, a.muzzle, pistol ? .82 : 1); muzzleZ = v.muzzle[2] + m.over - m.len; hang(g.body, m.geo, heldPaint, 0, v.muzzle[1], muzzleZ); }
     if (a.under) {
       const u = part(UNDERS, a.under, s), lz = HOLD[kind].left?.pos?.[2], z = pistol ? v.muzzle[2] * .5 : Math.max(v.muzzle[2] + .09, (lz ?? v.muzzle[2] * .5) - .085), here = span(kind, z - .02, z + .02, .012, ['body']);
@@ -729,12 +744,12 @@ export function install(ctx) {
     const band = { value: new T.Color(teamHex(team)) }, seam = { value: new T.Color(TONE.pale) };
     material.onBeforeCompile = sh => {
       sh.uniforms.blBand = band; sh.uniforms.blSeam = seam; sh.uniforms.blFlash = flashU; sh.uniforms.blFlashCol = flashCol;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;float blGlove;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.92,.5,blGlove);')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;float blGlove;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.92,.66,blGlove);')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG + '\ntotalEmissiveRadiance+=mix(vec3(.02,.022,.028),vec3(.075,.075,.08),blGlove)*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);');
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cuffAt;varying float vCuff;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuff=cuffAt;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCuff;uniform vec3 blBand,blSeam;').replace('#include <map_fragment>', `#include <map_fragment>
         {vec3 soft=texture2D(map,vMapUv,2.6).rgb;float l=dot(soft,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,soft.r-soft.b);float glove=smoothstep(.69,.71,vMapUv.y);blGlove=glove;
-         vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.014,.014,.016),vec3(.075,.072,.07),clamp(l*2.2,0.,1.));
+         vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.012,.012,.014),vec3(.052,.05,.05),clamp(l*2.2,0.,1.));
          // a woven sleeve, grained leather, and a row of pale stitches either side of the cuff band
          float wf=1.-smoothstep(.15,.6,fwidth(vMapUv.x)*700.);float weave=sin(vMapUv.x*700.)*sin(vMapUv.y*700.);cloth*=1.+.16*weave*wf;leather*=1.+.07*sin(vMapUv.x*900.+sin(vMapUv.y*300.)*2.)*sin(vMapUv.y*800.)*wf;
          diffuseColor.rgb=mix(cloth,leather,glove);
@@ -945,7 +960,7 @@ export function install(ctx) {
 
     const ads = ease(A.ads), hip = 1 - ads, sp = Math.hypot(f.vx, f.vz), walk = Math.min(1, sp / 5) * (1 - ads * .85) * (1 - A.sprint);
     pos.set(v.hip[0] * hip, v.hip[1] * hip - v.sight * ads, v.hip[2] * hip + (-v.aim - v.sightZ) * ads);
-    rot.set(0, .025 * hip, 0);
+    rot.set(0, (v.yaw ?? .025) * hip, 0);
     // Breathing, the walk and the sprint.
     // Aimed, nothing here moves the gun off the line of sight: what is left turns it about its rear sight (see below).
     pos.x += (Math.sin(A.t * 1.3) * .0022 + Math.cos(P.bob) * .011 * walk) * hip;

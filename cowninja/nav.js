@@ -15,8 +15,9 @@ export function createNav({ world, bounds = [-60, 104, -262, 76], cell = 1, radi
     return best;
   }
   const DC = [1, -1, 0, 0, 1, 1, -1, -1], DR = [0, 0, 1, -1, 1, -1, 1, -1];
+  const queue = new Int32Array(N);   // one for every flood: they never overlap
   function field(tx, tz) {
-    const dist = new Int32Array(N).fill(-1), start = snap(tx, tz), queue = new Int32Array(N); let head = 0, tail = 0;
+    const dist = new Int16Array(N).fill(-1), start = snap(tx, tz); let head = 0, tail = 0;
     if (start >= 0) { dist[start] = 0; queue[tail++] = start; }
     while (head < tail) {
       const i = queue[head++], c = i % cols, r = (i - c) / cols, d = dist[i] + 1;

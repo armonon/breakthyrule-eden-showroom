@@ -37,7 +37,8 @@ export const SURFACES = ['muddy_tracks', 'concrete_floor_worn_001', 'dirty_tiles
 
 // `limit`: the largest a picture may be on this device ({ props, surfaces }, pixels a side; 0 = as it comes). Phones and
 // slow machines get them scaled down before they ever reach the graphics card, which is where they cost most.
-export async function loadAssets({ renderer, onProgress, limit = {} } = {}) {
+// `squeeze` (squeeze.js) packs every picture for the graphics card as its model arrives.
+export async function loadAssets({ renderer, onProgress, limit = {}, squeeze = null } = {}) {
   const shrunk = new Map();
   const shrink = async (t, most) => {
     const i = t?.image, w = i?.width || 0, h = i?.height || 0; if (!most || Math.max(w, h) <= most || !window.createImageBitmap) return;
@@ -73,19 +74,29 @@ export async function loadAssets({ renderer, onProgress, limit = {} } = {}) {
   };
   const progress = name => e => { if (e.lengthComputable) { bytes.set(name, [e.loaded, e.total]); report(); } };
   const load = (name, url, critical = false) => track(gltf.loadAsync(url, progress(name)).catch(() => gltf.loadAsync(url.replace('/lite/', '/'), progress(name))).then(async g => {
-    if (limit.props) { const all = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) if (m[k]) all.add(m[k]); }); for (const t of all) await shrink(t, limit.props); }
+    const pressed = [];
+    if (name === 'cow') g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.normalMap) pressed.push(shrink(m.normalMap, 1024)); }), await Promise.all(pressed);   // no finer than her colours
+    if (squeeze?.on) {   // the flat cards of far plants are drawn onto one sheet first (world.js), so theirs stay pictures
+      const worn = new Set(); g.scene.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count > 4) for (const m of [].concat(o.material)) worn.add(m); }); await squeeze.materials(worn, { most: limit.props || 0 });
+    }
+    if (limit.props) { const all = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) if (m[k] && !m[k].isCompressedTexture) all.add(m[k]); }); for (const t of all) await shrink(t, limit.props); }
+    // Glass that refracts copies the whole finished picture for every pane, and three keeps the old copy when the picture's size
+    // changes: from then on WebGPU refused every frame and the screen stood still. Never let `transmission` in: plain clear glass.
+    const glass = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) { m.transmission = 0; glass.add(m); } });
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = anisotropy; if (m.transparent) { m.transparent = false; m.alphaTest = .45; m.depthWrite = true; m.side = THREE.DoubleSide; } if (/chainlink_fence_wire/.test(m.name)) { m.alphaMap = mesh(); m.alphaTest = .5; m.color.set(0xb8bcc0); m.metalness = .8; m.roughness = .5; } } } });
+    for (const m of glass) { m.transparent = true; m.opacity = .22; m.alphaTest = 0; m.depthWrite = false; m.side = THREE.FrontSide; }
     models.set(name, g.scene);
   }).catch(error => { if (critical) throw error; console.warn('[cowninja] model missing:', name, error?.message || error); }), name, critical);
-  const map = (name, kind, colour) => track(textures.loadAsync(`${FROM}tex/${name}-${kind}.webp`).then(t => {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = anisotropy; if (colour) t.colorSpace = THREE.SRGBColorSpace; maps.set(name + kind, t);
+  const map = (name, kind, colour) => track(textures.loadAsync(`${FROM}tex/${name}-${kind}.webp`).then(async t => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = anisotropy; if (colour) t.colorSpace = THREE.SRGBColorSpace; await squeeze?.pack(t, { role: colour ? 'colour' : 'normal' }); maps.set(name + kind, t);
   }).catch(() => {}), name + '-' + kind);
   const jobs = [load('cow', BASE + 'cow.glb'), load('site', BASE + 'site.glb', true)];
   let siteData = null, lightmap = null;
   jobs.push(track(fetch(BASE + 'site.json').then(r => { if (!r.ok) throw Error('site.json ' + r.status); return r.json(); }).then(d => { siteData = d;
     // The generated hero pieces the site places (assets/cowninja/modly/*.glb).
     for (const name of d.modly || []) jobs.push(load('modly:' + name, `${FROM}modly/${name}.glb`)); }), 'site.json', true));
-  jobs.push(track(textures.loadAsync(BASE + 'site-lightmap.webp').then(t => { t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; lightmap = t; }).catch(() => {}), 'lightmap'));
+  jobs.push(track(textures.loadAsync(BASE + 'site-lightmap.webp').then(async t => { t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; if (squeeze?.stats.formats?.colour === 'bc7') await squeeze.pack(t); lightmap = t;   // (phones' format is too coarse for soft light)
+    }).catch(() => {}), 'lightmap'));
   for (const name of PROPS) jobs.push(load(name, `${FROM}props/${name}.glb`));
   // The ground's photo-scanned surfaces, blended at run time (ground.js).
   for (const name of ['aerial_grass_rock', 'dry_ground_01', 'brown_mud_leaves_01', 'gravel_floor_02']) { jobs.push(map('ground/' + name, 'diff', true)); jobs.push(map('ground/' + name, 'nor', false)); }

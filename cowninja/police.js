@@ -62,11 +62,13 @@ export function createPolice({ scene, physics, assets, farmers, herd, cow, audio
           car.parked = true; q.setFromAxisAngle(up, car.group.rotation.y);
           car.body = physics.dynamicBox([car.x, REST + .05, car.z], HALF, { mass: 1500, friction: .9, restitution: .05, linearDamping: .4, angularDamping: .6, com: [0, -.42, 0] });
           car.body.place(car.x, REST + .05, car.z, q.x, q.y, q.z, q.w);
-          for (let i = 0; i < car.count; i++) { const side = i % 2 ? 1 : -1, ox = car.x + side * (2.2 + (i >> 1) * 1.6), oz = car.z + 1.5 + (i >> 1) * 1.4; farmers.spawn(car.role, ox, oz, [ox, oz + 3.5]); }
+          car.out = 0; car.next = 0;
           onEvent?.({ type: 'police-arrived', role: car.role, count: car.count, x: car.x, z: car.z });
         }
         continue;
       }
+      // They get out one after another.
+      if (car.out < car.count && (car.next -= dt) <= 0) { const i = car.out++, side = i % 2 ? 1 : -1, ox = car.x + side * (2.2 + (i >> 1) * 1.6), oz = car.z + 1.5 + (i >> 1) * 1.4; car.next = .22; farmers.spawn(car.role, ox, oz, [ox, oz + 3.5]); }
       const t = car.body.read(); car.group.position.set(t.p[0], t.p[1], t.p[2]); car.group.quaternion.set(t.q[0], t.q[1], t.q[2], t.q[3]);
       if (!live) continue;
       // Rammed by the cow you ride, or run into by your herd: the car is shoved, and it counts against you.

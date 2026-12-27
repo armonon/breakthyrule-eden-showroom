@@ -30,6 +30,10 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
   if (level < 1) outputs.metalrough = vec2(metalness, roughness);
   if (level < 3) outputs.velocity = velocity;
   scenePass.setMRT(mrt(outputs));
+  // Each no larger than what it holds: these are the size of the screen, written and read every frame.
+  if (outputs.normal) scenePass.getTexture('normal').type = THREE.UnsignedByteType;
+  if (outputs.metalrough) { const t = scenePass.getTexture('metalrough'); t.type = THREE.UnsignedByteType; t.format = THREE.RGFormat; }
+  if (outputs.velocity) scenePass.getTexture('velocity').format = THREE.RGFormat;
   const color = scenePass.getTextureNode('output'), depth = scenePass.getTextureNode('depth');
   const normalTex = outputs.normal ? scenePass.getTextureNode('normal') : null, metalRough = outputs.metalrough ? scenePass.getTextureNode('metalrough') : null;
   // A sampleable view-normal node (the effects read it at their own coordinates).
@@ -94,12 +98,13 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
   if (level < 3) {
     try { const aa = traa(image, depth, scenePass.getTextureNode('velocity'), camera); extras.push(aa); image = aa.getTextureNode(); } catch (error) { console.warn('[cowninja] TRAA off:', error?.message || error); }
   }
-  // Lens: barrel distortion and channel fringing towards the edges, sampled from the anti-aliased image.
+  // Lens: barrel distortion and channel fringing towards the edges, sampled from the anti-aliased image. Drawn in a little,
+  // so no corner reads past the picture's own edge (that left torn, coloured lines down both sides).
   const tex = image.isTextureNode ? image : null;
   let final;
   const centred = screenUV.sub(.5), r2 = dot(centred, centred);
   if (tex) {
-    const warped = centred.mul(float(1).add(r2.mul(warp))).add(.5), dir = centred.mul(fringe.mul(length(centred)).mul(2));   // at most ~0.25% of the screen at the corners
+    const warped = centred.mul(float(1).add(r2.mul(warp))).div(float(1).add(warp.mul(.5)).add(fringe.mul(2))).add(.5), dir = centred.mul(fringe.mul(length(centred)).mul(2));   // at most ~0.25% of the screen at the corners
     final = vec3(tex.sample(warped.add(dir)).r, tex.sample(warped).g, tex.sample(warped.sub(dir)).b);
   } else final = image.rgb;
   final = final.mul(float(1).sub(r2.mul(2).mul(vignette.add(toon ? 0 : gloomy.mul(.28)))));
