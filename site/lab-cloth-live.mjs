@@ -5,7 +5,8 @@
 // In:  { type: 'field', key, field }              a body's collision field, kept by name
 //      { type: 'cut', run, cloth, fabric, body, fit, lift, collar, start }  a newly cut garment (clothOf). `start`:
 //          'dress'  put on from the launch: on the fitting body (`fit`) first, which then turns into the wearer (`body`)
-//          'carry'  laid where the garment now hanging is, piece by piece on the flat pattern (dressed if it cannot be)
+//          'worn'   launched on the wearer already (lab-launch.mjs): it only has to settle
+//          'carry'  laid where the garment now hanging is, piece by piece on the flat pattern (`otherwise` if it cannot be)
 //          'hung'   already settled where its positions say; nothing moves until something changes
 //      { type: 'shape', run, piece, points, curves }  a piece of the garment has a new outline
 //      { type: 'fabric', run, fabric }            the garment is made of something else
@@ -26,7 +27,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
   async function cut(m) {
     K ||= await makeKernel({ js });
     let { start } = m; const cloth = m.cloth;
-    if (start === 'carry') { const at = G && carry(G.cloth, G.out(), cloth); if (at) cloth.positions = at; else start = 'dress'; }
+    if (start === 'carry') { const at = G && carry(G.cloth, G.out(), cloth, { redrawn: !!m.redrawn }); if (at) cloth.positions = at; else start = m.otherwise || 'dress'; }
     const body = load(m.body), fit = start === 'dress' && m.fit ? load(m.fit) : null, garment = hang(K, cloth, m.fabric);
     const J = { run: m.run, start, frame: 0, still: 0, shape: shaper(cloth), collar: m.collar, idle: start === 'hung', sent: 0, material: false, live: false, waist: !m.collar && cloth.held.some(Boolean) };
     J.body = garment.load(body); if (fit) { const a = resample(fit, body), on = values => garment.load({ ...body, values }); J.fit = on(a); J.mix = garment.morph([J.fit, ...between(a, body.values, body, 4).map(on), J.body]); }
@@ -36,10 +37,11 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     G = garment; job = J; look = makeLook(cloth, garment.s, m.lift); waiting = 0; spare = [];
     if (J.idle) post({ type: 'ready', run: J.run }); else run();
   }
-  /** Where a top's shoulder seams meet its neckline: points of the neckline that a front and a back share. */
+  /** Where a top's shoulder seams meet its neckline: of the points a front and a back share near the top, the innermost of each side. */
   function shoulders(g) {
-    const of = new Map(); g.cloth.pieces.forEach((p, k) => { if (p.role !== 'hood' && !p.side) for (let i = p.offset; i < p.offset + p.count; i++) if (g.cloth.held[i]) { const j = g.s.to[i]; of.has(j) ? of.get(j).add(k) : of.set(j, new Set([k])); } });
-    return [...of].filter(([, l]) => l.size > 1).map(([i]) => i);
+    const x = g.array('x'), of = new Map(); g.cloth.pieces.forEach(p => { if (p.region === 'torso' && /^(front|back)$/.test(p.role)) for (let i = p.offset; i < p.offset + p.count; i++) { const j = g.s.to[i]; of.has(j) ? of.get(j).add(p.role) : of.set(j, new Set([p.role])); } });
+    const both = [...of].filter(([, l]) => l.size > 1).map(([i]) => i), top = Math.max(...both.map(i => x[i * 3 + 2]));
+    return [-1, 1].flatMap(s => { const l = both.filter(i => x[i * 3] * s > 0 && x[i * 3 + 2] > top - .09).sort((a, b) => x[a * 3] * s - x[b * 3] * s); return l.slice(0, 1); });
   }
   /**
    * The garment is on its wearer: legwear stays held at the waist, and a top hangs from the shoulders by its own weight.

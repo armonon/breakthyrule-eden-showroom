@@ -319,3 +319,9 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 /* Pattern on a wide screen: the status line under the fitting, the hint under the pattern and the shape row fill after
    the page has drawn; they keep their finished height so the fitting and the Fit card stay where they are. */
 @media(min-width:901px){#build .make-stage .make-status{min-height:55px}#build #make #make-hint{min-height:43px;min-height:3lh}#build #make #make-shape{min-height:36px}#build #make .make-viewbar>.make-model-wrap{flex:1 1 100%}}/* the model row is its own row from the start: it ended there anyway once its names had come */
+
+/* What the garment measures when it is made, under the size and fit controls. */
+.mk-finished{margin-top:10px}
+.mk-finished dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:3px 14px;margin:4px 0 0;font-size:12px}
+.mk-finished dl>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted currentColor}
+.mk-finished dt,.mk-finished dd{margin:0}.mk-finished dd{font-variant-numeric:tabular-nums;white-space:nowrap}

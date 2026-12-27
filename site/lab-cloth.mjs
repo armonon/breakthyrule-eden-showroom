@@ -19,12 +19,14 @@ export async function makeKernel({ js = false } = {}) {
 }
 
 const RAD = Math.PI / 180;
+// A neckband, cuff or hem band is cut from rib, narrower than the edge it is sewn to, and gives to meet it.
+const RIBS = /^(neckband|cuff|hemband)$/, RIB = { stretchWarp: 18, stretchWeft: 80, stretchBias: 50, bend: .3, weight: 240 };
 /**
  * What of a cut pattern the cloth needs, as plain arrays (it is posted to the worker). `project` gives each piece's grain
  * and place, `topo` is Form's topology. Pairs are the stitches: which particle is sewn to which.
  */
 export function clothOf(topo, project) {
-  const pieces = topo.pieceParticleRanges.map(r => { const p = project.pieces.find(q => q.id === r.pieceId) || {}; return { id: r.pieceId, offset: r.offset, count: r.count, grain: (p.grainAngle || 0) * RAD, role: p.role || 'free', region: p.stockPlacement?.region || '', side: p.stockPlacement?.side || 0, layer: Number(p.layer || p.stockPlacement?.layer) || 0, cloth: p.fabric || null, edges: topo.pieceBoundaries?.[r.pieceId]?.map(e => Int32Array.from(e)) || [] }; });
+  const pieces = topo.pieceParticleRanges.map(r => { const p = project.pieces.find(q => q.id === r.pieceId) || {}; return { id: r.pieceId, offset: r.offset, count: r.count, grain: (p.grainAngle || 0) * RAD, role: p.role || 'free', region: p.stockPlacement?.region || '', side: p.stockPlacement?.side || 0, layer: Number(p.layer || p.stockPlacement?.layer) || 0, cloth: p.fabric || (RIBS.test(p.part || '') ? RIB : null), edges: topo.pieceBoundaries?.[r.pieceId]?.map(e => Int32Array.from(e)) || [] }; });
   // A seam's own lengthwise stiffeners join neighbours on one edge; what is left joins two edges.
   const n = topo.inverseMass.length, along = new Set(); for (const p of pieces) for (const e of p.edges) for (let i = 1; i < e.length; i++) along.add(Math.min(e[i - 1], e[i]) * n + Math.max(e[i - 1], e[i]));
   const pairs = []; for (const c of topo.constraints) if (c.kind === 'seam' && c.a !== c.b && !along.has(Math.min(c.a, c.b) * n + Math.max(c.a, c.b))) pairs.push(c.a, c.b);
@@ -261,10 +263,15 @@ export function shaper(cloth) {
  * in the triangle of the same piece it falls in on the flat pattern, or carries on past the nearest edge. Null when a
  * piece is new or has grown too far beyond the old one to say.
  */
-export function carry(was, positions, now, reach = 160) {
-  const out = new Float32Array(now.positions.length), A = was.material, B = now.material, T = was.triangles, cell = 45;
+export function carry(was, positions, now, { reach = 160, redrawn = false } = {}) {
+  const out = new Float32Array(now.positions.length), A = was.material, B = redrawn ? now.material.slice() : now.material, T = was.triangles, cell = 45;
   for (const p of now.pieces) {
     const o = was.pieces.find(q => q.id === p.id); if (!o) return null;
+    // A block drafted again for another size: the two pieces are laid corner to corner first.
+    if (redrawn) for (const k of [0, 1]) {
+      const span = (M, q) => { let lo = Infinity, hi = -Infinity; for (let v = q.offset; v < q.offset + q.count; v++) { lo = Math.min(lo, M[v * 2 + k]); hi = Math.max(hi, M[v * 2 + k]); } return [lo, hi - lo || 1]; }, [a, l] = span(A, o), [b, m] = span(B, p);
+      for (let v = p.offset; v < p.offset + p.count; v++) B[v * 2 + k] = a + (B[v * 2 + k] - b) / m * l;
+    }
     const grid = new Map(), put = (i, j, t) => { const k = i * 4096 + j, l = grid.get(k); if (l) l.push(t); else grid.set(k, [t]); }, at = v => Math.floor(v / cell) + 2048;
     for (let t = 0; t < T.length; t += 3) { if (T[t] < o.offset || T[t] >= o.offset + o.count) continue; const x = [0, 1, 2].map(j => A[T[t + j] * 2]), y = [0, 1, 2].map(j => A[T[t + j] * 2 + 1]); for (let i = at(Math.min(...x)); i <= at(Math.max(...x)); i++) for (let j = at(Math.min(...y)); j <= at(Math.max(...y)); j++) put(i, j, t); }
     for (let v = p.offset; v < p.offset + p.count; v++) {

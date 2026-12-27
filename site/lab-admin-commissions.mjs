@@ -9,7 +9,7 @@ let engine = null;
 const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=2').catch(() => null);
 
 /** The production pattern sheet (site/lab-pattern-marks.mjs): the same file the customer downloads from Make. */
-const marks = () => import('./lab-pattern-marks.mjs?v=3');
+const marks = () => import('./lab-pattern-marks.mjs?v=4');
 export async function patternSvg(project) { const F = await loadEngine(), M = await marks(); return M.patternSvg(F, project, { size: project.size || '' }); }
 async function patternFile(project, kind) { const F = await loadEngine(), M = await marks(); return kind === 'dxf' ? M.patternDxf(F, project, { size: project.size || '' }) : M.patternPdf(F, project, { size: project.size || '', paper: kind }); }
 function download(name, text, type) {
