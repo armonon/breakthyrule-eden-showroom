@@ -7,9 +7,10 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=793952dc6341';
-import { blankInput } from './sim.js?v=793952dc6341';
-import { setBarrier } from './arena.js?v=793952dc6341';
+import { packInput, applyInput, readRow, decodeEvent, unpackBreach, KINDS, PHASES } from './net-wire.js?v=f699b737e2e9';
+import { replay as breachReplay } from './breach.js?v=f699b737e2e9';
+import { blankInput } from './sim.js?v=f699b737e2e9';
+import { setBarrier } from './arena.js?v=f699b737e2e9';
 
 // HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
 // what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top
@@ -81,6 +82,7 @@ export function createNet(ctx) {
       f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick });
       hooks.emit('pickups'); game.pickups.length = 0;
       for (const p of w.pickups) { const o = { id: p[0], kind: p[1], x: p[2], y: p[3], z: p[4], ready: true, ammo: p[5] >= 0 ? { mag: p[5], reserve: p[6] } : null, dropped: p[5] >= 0 }; game.pickups.push(o); hooks.emit('pickupAdd', o); }
+      if (w.breach?.length) hooks.emit('breach', breachReplay(ctx.L, unpackBreach(w.breach)), 0, 0, 0, '');   // what this match's blasts have broken so far (breach.js)
       game.swapped = !!w.swapped; game.side = game.swapped ? [1, -1] : [-1, 1];
       game.phase = 'intro'; phaseIdx = -1; buffers.length = 0; lastRows.length = 0; history = []; seq = 0; sentTo = -1;
     } finally { net.building = false; }
@@ -151,6 +153,7 @@ export function createNet(ctx) {
     if (name === 'pickupAdd') { const i = game.pickups.findIndex(p => p.id === a[0].id); if (i >= 0) { hooks.emit('pickupGone', game.pickups[i]); game.pickups.splice(i, 1); } game.pickups.push(a[0]); hooks.emit('pickupAdd', a[0]); return; }
     if (name === 'pickupGone') { const i = game.pickups.indexOf(a[0]); if (i >= 0) game.pickups.splice(i, 1); hooks.emit('pickupGone', a[0]); return; }
     if (name === 'pickups') { hooks.emit('pickups'); game.pickups.length = 0; return; }
+    if (name === 'breach') a[0] = breachReplay(ctx.L, a[0]);   // the same cuts in this page's boxes, then the picture (breach-view.js)
     if (name === 'matchEnd') { hooks.emit('matchEnd', game.score[f.team] > game.score[1 - f.team]); return; }
     if ((name === 'fire' || name === 'shot') && a[0] === f) return;   // the shot of your own was drawn when you pressed the button
     if (name === 'hit' && a[1] === f) { if (performance.now() / 1000 - localHitAt > .8) localHits = 0; if (localHits > 0 && !a[2].killed) { localHits--; return; } }   // its marker was shown at once; the server's word only adds a kill

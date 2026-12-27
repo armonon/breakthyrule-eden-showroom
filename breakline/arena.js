@@ -76,7 +76,8 @@ export function movementWorld(boxes) {
     walls.push(w); b.wall = w;
     if (walkable(b)) { const s = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, top: b.maxY, bottom: b.minY }; surfaces.push(s); b.surface = s; }
   }
-  return { walls, surfaces };
+  boxes.mw = { walls, surfaces };   // breach.js keeps them in step with boxes a blast cuts
+  return boxes.mw;
 }
 
 export function setBarrier(b, up) {
@@ -120,40 +121,52 @@ export function floorAt(boxes, x, z, below = 99) {
 export function navGrid(boxes, R = .5) {
   if (boxes.world) return boxes.world.nav();
   const S = .5, nx = Math.round((BOUNDS.maxX - BOUNDS.minX) / S), nz = Math.round((BOUNDS.maxZ - BOUNDS.minZ) / S), C = nx * nz;
-  const STEP = .35, TOP = 3.6, HEAD = 1.9, MAXL = 3;
-  const solid = boxes.filter(b => b.kind !== 'barrier' && b.maxY >= .4);
+  const STEP = .35, TOP = 3.6, HEAD = 1.9, MAXL = 3, N = C * MAXL;   // a floor's number is its cell's times MAXL, plus which of the cell's floors it is
   const cx = i => BOUNDS.minX + (i + .5) * S, cz = j => BOUNDS.minZ + (j + .5) * S;
   const within = (b, x, z, r) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
-  // Is anything in the way of a body between heights lo and hi?
-  const hits = (x, z, lo, hi, r) => { for (const b of solid) if (b.maxY > lo && b.minY < hi && within(b, x, z, r)) return true; return false; };
-  // Floors.
-  const first = new Int32Array(C), count = new Uint8Array(C), ys = [], cellOf = [];
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const x = cx(i), z = cz(j), c = j * nx + i, tops = [0];
-    for (const b of solid) if (b.maxY <= TOP && within(b, x, z, .05) && !tops.some(t => Math.abs(t - b.maxY) < .1)) tops.push(b.maxY);
-    tops.sort((a, b) => a - b); first[c] = ys.length;
-    for (const t of tops) if (count[c] < MAXL && !hits(x, z, t + STEP, t + HEAD, t < .1 ? R : .34)) { ys.push(t); cellOf.push(c); count[c]++; }
+  // The boxes near each cell (within the widest body's reach of anywhere in it), in the layout's order: the questions
+  // below ask only those. A cell's answers change only when that list does, which is what lets rebuild(rects) make the
+  // grid again round a blast (breach.js) without doing the whole map.
+  const NEAR = S / 2 + Math.max(R, .34) + .01, near = Array.from({ length: C }, () => []);
+  let solid = [];
+  const span = (lo, hi, min, n, pad = NEAR) => [Math.max(0, Math.floor((lo - pad - min) / S)), Math.min(n - 1, Math.floor((hi + pad - min) / S))];
+  function index() {
+    solid = boxes.filter(b => b.kind !== 'barrier' && b.maxY >= .4);
+    for (const l of near) l.length = 0;
+    for (const b of solid) { const [i0, i1] = span(b.minX, b.maxX, BOUNDS.minX, nx), [j0, j1] = span(b.minZ, b.maxZ, BOUNDS.minZ, nz); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) near[j * nx + i].push(b); }
   }
-  const N = ys.length;
-  const nodeIn = (i, j, y, tol) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return -1; const c = j * nx + i; let best = -1, bd = tol; for (let n = first[c], e = n + count[c]; n < e; n++) { const d = Math.abs(ys[n] - y); if (d <= bd) { bd = d; best = n; } } return best; };
+  const nearAt = (x, z) => near[Math.max(0, Math.min(nz - 1, Math.floor((z - BOUNDS.minZ) / S))) * nx + Math.max(0, Math.min(nx - 1, Math.floor((x - BOUNDS.minX) / S)))];
+  // Is anything in the way of a body between heights lo and hi?
+  const hits = (x, z, lo, hi, r) => { const l = nearAt(x, z); for (let k = 0; k < l.length; k++) { const b = l[k]; if (b.maxY > lo && b.minY < hi && within(b, x, z, r)) return true; } return false; };
+  // Floors.
+  const count = new Uint8Array(C), ys = new Float64Array(N);
+  function floors(i, j) {
+    const x = cx(i), z = cz(j), c = j * nx + i, tops = [0];
+    for (const b of near[c]) if (b.maxY <= TOP && within(b, x, z, .05) && !tops.some(t => Math.abs(t - b.maxY) < .1)) tops.push(b.maxY);
+    tops.sort((a, b) => a - b); count[c] = 0;
+    for (const t of tops) if (count[c] < MAXL && !hits(x, z, t + STEP, t + HEAD, t < .1 ? R : .34)) ys[c * MAXL + count[c]++] = t;
+  }
+  const nodeIn = (i, j, y, tol) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return -1; const c = j * nx + i; let best = -1, bd = tol; for (let n = c * MAXL, e = n + count[c]; n < e; n++) { const d = Math.abs(ys[n] - y); if (d <= bd) { bd = d; best = n; } } return best; };
   // Edges. type 0 walk, 1 jump, 2 climb, 3 drop, 4 vault. Costs are in cells of walking.
-  const TYPES = ['walk', 'jump', 'climb', 'drop', 'vault'], adj = Array.from({ length: N }, () => []), PER = 8.8;
-  const link = (a, b, type, dur, len, rise = 0) => adj[a].push([b, dur * PER + len, type, dur, rise]);
-  for (let n = 0; n < N; n++) {
-    const i = cellOf[n] % nx, j = (cellOf[n] / nx) | 0, h = ys[n], x = cx(i), z = cz(j);
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+  const TYPES = ['walk', 'jump', 'climb', 'drop', 'vault'], adj = Array.from({ length: N }, () => []), PER = 8.8, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // The edges a floor gives rise to: its own, and the drops back down from the floors it can climb to. keep(n) says
+  // whose lists are being made (all of them, or the ones round a blast).
+  function edges(n, keep) {
+    const c = (n / MAXL) | 0, i = c % nx, j = (c / nx) | 0, h = ys[n], x = cx(i), z = cz(j), own = keep(n);
+    const link = (a, b, type, dur, len, rise = 0) => { if (a === n ? own : keep(a)) adj[a].push([b, dur * PER + len, type, dur, rise]); };
+    if (own) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const m = nodeIn(i + di, j + dj, h, STEP); if (m < 0) continue;
       if (di && dj && (nodeIn(i + di, j, h, STEP) < 0 || nodeIn(i, j + dj, h, STEP) < 0)) continue;
       adj[n].push([m, di && dj ? 1.414 : 1, 0, 0]);
     }
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [di, dj] of DIRS) {
       let vaultOpen = true; const done = [];
       for (let k = 1; k <= 5; k++) {
         const ti = i + di * k, tj = j + dj * k; if (ti < 0 || tj < 0 || ti >= nx || tj >= nz) break;
         if (k > 1 && nodeIn(ti - di, tj - dj, h, STEP) >= 0) break;          // a nearer take-off exists
         const c = tj * nx + ti, X = cx(ti), Z = cz(tj);
         // Up (and the drop back down the same way).
-        if (k <= 4) for (let m = first[c], e = m + count[c]; m < e; m++) {
+        if (k <= 4) for (let m = c * MAXL, e = m + count[c]; m < e; m++) {
           const t = ys[m], dy = t - h; if (dy <= STEP || dy > TOP || done.some(v => Math.abs(v - t) < .1)) continue;
           if (hits(x, z, h + STEP, t + 1.7, .3)) continue;                      // under an overhang
           let ok = true; for (let q = 1; q <= k * 2 && ok; q++) { const u = q / (k * 2); ok = !hits(x + (X - x) * u, z + (Z - z) * u, t + STEP, t + 1.7, .2); }
@@ -174,14 +187,43 @@ export function navGrid(boxes, R = .5) {
       }
     }
   }
-  const eStart = new Int32Array(N + 1); for (let n = 0; n < N; n++) eStart[n + 1] = eStart[n] + adj[n].length;
-  const E = eStart[N], eTo = new Int32Array(E), eCost = new Float32Array(E), eType = new Uint8Array(E), eDur = new Float32Array(E), eRise = new Float32Array(E);
-  for (let n = 0, k = 0; n < N; n++) for (const [to, cost, type, dur, rise] of adj[n]) { eTo[k] = to; eCost[k] = cost; eType[k] = type; eDur[k] = dur; eRise[k] = rise || 0; k++; }
-  // Only the floors connected to the hall's main floor are places to go.
-  const main = new Uint8Array(N);
-  { const seen = new Uint8Array(N); let best = [];
-    for (let s = 0; s < N && best.length < N / 2; s++) { if (seen[s] || ys[s] > .1) continue; const q = [s]; seen[s] = 1; for (let h = 0; h < q.length; h++) for (let e = eStart[q[h]]; e < eStart[q[h] + 1]; e++) { const m = eTo[e]; if (!seen[m]) { seen[m] = 1; q.push(m); } } if (q.length > best.length) best = q; }
-    for (const n of best) main[n] = 1; }
+  let eStart = new Int32Array(N + 1), eTo, eCost, eType, eDur, eRise, hf, hn;
+  const main = new Uint8Array(N), perches = [];
+  function pack() {
+    for (let n = 0; n < N; n++) eStart[n + 1] = eStart[n] + adj[n].length;
+    const E = eStart[N]; eTo = new Int32Array(E); eCost = new Float32Array(E); eType = new Uint8Array(E); eDur = new Float32Array(E); eRise = new Float32Array(E);
+    for (let n = 0, k = 0; n < N; n++) for (const [to, cost, type, dur, rise] of adj[n]) { eTo[k] = to; eCost[k] = cost; eType[k] = type; eDur[k] = dur; eRise[k] = rise || 0; k++; }
+    hf = new Float32Array(E + 2); hn = new Int32Array(E + 2);
+    // Only the floors connected to the hall's main floor are places to go.
+    let real = 0; for (let c = 0; c < C; c++) real += count[c];
+    const seen = new Uint8Array(N); let best = []; main.fill(0);
+    for (let c = 0; c < C && best.length < real / 2; c++) for (let s = c * MAXL, e = s + count[c]; s < e && best.length < real / 2; s++) { if (seen[s] || ys[s] > .1) continue; const q = [s]; seen[s] = 1; for (let h = 0; h < q.length; h++) for (let e = eStart[q[h]]; e < eStart[q[h] + 1]; e++) { const m = eTo[e]; if (!seen[m]) { seen[m] = 1; q.push(m); } } if (q.length > best.length) best = q; }
+    for (const n of best) main[n] = 1;
+    // High places worth holding, for whoever wants a view.
+    perches.length = 0; for (let c = 0; c < C; c++) for (let n = c * MAXL, e = n + count[c]; n < e; n++) if (main[n] && ys[n] >= 2 && c % nx % 3 === 1 && ((c / nx) | 0) % 2 === 0) perches.push([cx(c % nx), cz((c / nx) | 0), ys[n]]);
+    api.nodes = real;
+  }
+  // Makes the grid from the boxes as they are now. With rects ([minX, minZ, maxX, maxZ] of everything that changed) only
+  // the cells whose answers can have changed are done again: a few ms instead of the whole map's tens.
+  function rebuild(rects) {
+    index();
+    const all = () => true;
+    if (!rects) {
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) floors(i, j);
+      for (const l of adj) l.length = 0;
+      for (let c = 0; c < C; c++) for (let n = c * MAXL, e = n + count[c]; n < e; n++) edges(n, all);
+    } else for (const r of rects) {
+      // D: cells whose list of boxes changed. A floor's edges look up to 5 cells away, and a drop is made by a floor up
+      // to 4 cells from where it starts: lists are remade within 10 cells of D, by every floor within 14.
+      const [i0, i1] = span(r[0], r[2], BOUNDS.minX, nx), [j0, j1] = span(r[1], r[3], BOUNDS.minZ, nz);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) floors(i, j);
+      const a0 = Math.max(0, i0 - 10), a1 = Math.min(nx - 1, i1 + 10), b0 = Math.max(0, j0 - 10), b1 = Math.min(nz - 1, j1 + 10);
+      const keep = n => { const c = (n / MAXL) | 0, i = c % nx, j = (c / nx) | 0; return i >= a0 && i <= a1 && j >= b0 && j <= b1; };
+      for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) for (let k = 0; k < MAXL; k++) adj[(j * nx + i) * MAXL + k].length = 0;
+      for (let j = Math.max(0, j0 - 14); j <= Math.min(nz - 1, j1 + 14); j++) for (let i = Math.max(0, i0 - 14); i <= Math.min(nx - 1, i1 + 14); i++) { const c = j * nx + i; for (let n = c * MAXL, e = n + count[c]; n < e; n++) edges(n, keep); }
+    }
+    pack(); return api;
+  }
   const cell = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - BOUNDS.minX) / S))), Math.max(0, Math.min(nz - 1, Math.floor((z - BOUNDS.minZ) / S)))];
   const free = (x, z, y = 0) => { const i = Math.floor((x - BOUNDS.minX) / S), j = Math.floor((z - BOUNDS.minZ) / S); return nodeIn(i, j, y, STEP + .05) >= 0; };
   // The floor under a body whose feet are at y (edges get a little grace, as a body does).
@@ -191,21 +233,22 @@ export function navGrid(boxes, R = .5) {
     const [i, j] = cell(x, z); let best = -1, bs = 1e9;
     for (let r = 0; r < 16 && r < bs; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
       if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
-      const c = b * nx + a; for (let n = first[c], e = n + count[c]; n < e; n++) { if (!main[n]) continue; const s = Math.hypot(di, dj) + Math.abs(ys[n] - y) * 5; if (s < bs) { bs = s; best = n; } }
+      const c = b * nx + a; for (let n = c * MAXL, e = n + count[c]; n < e; n++) { if (!main[n]) continue; const s = Math.hypot(di, dj) + Math.abs(ys[n] - y) * 5; if (s < bs) { bs = s; best = n; } }
     }
     return best;
   }
+  const cellOf = n => (n / MAXL) | 0;
   // Straight walk between two points on one floor without leaving it.
   function clear(x0, z0, x1, z1, y = 0) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .25); for (let k = 1; k <= n; k++) { const i = Math.floor((x0 + (x1 - x0) * k / n - BOUNDS.minX) / S), j = Math.floor((z0 + (z1 - z0) * k / n - BOUNDS.minZ) / S), m = nodeIn(i, j, y, STEP); if (m < 0) return false; y = ys[m]; } return true; }
   // A*, on buffers made once.
   const g = new Float32Array(N), from = new Int32Array(N), via = new Int32Array(N), seen = new Int32Array(N), shut = new Int32Array(N);
-  const hf = new Float32Array(E + 2), hn = new Int32Array(E + 2); let size = 0, stamp = 0;
+  let size = 0, stamp = 0;
   const push = (f, n) => { let i = size++; while (i) { const p = (i - 1) >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hn[i] = hn[p]; i = p; } hf[i] = f; hn[i] = n; };
   const pop = () => { const top = hn[0], f = hf[--size], n = hn[size]; let i = 0; for (;;) { let m = 2 * i + 1; if (m >= size) break; if (m + 1 < size && hf[m + 1] < hf[m]) m++; if (hf[m] >= f) break; hf[i] = hf[m]; hn[i] = hn[m]; i = m; } hf[i] = f; hn[i] = n; return top; };
   function path(x0, z0, x1, z1, y0 = 0, y1 = 0) {
     const start = nearest(x0, z0, y0), goal = nearest(x1, z1, y1); if (start < 0 || goal < 0) return [];
-    const ti = cellOf[goal] % nx, tj = (cellOf[goal] / nx) | 0;
-    const h = n => { const a = Math.abs(cellOf[n] % nx - ti), b = Math.abs(((cellOf[n] / nx) | 0) - tj); return (a > b ? a + .414 * b : b + .414 * a); };
+    const ti = cellOf(goal) % nx, tj = (cellOf(goal) / nx) | 0;
+    const h = n => { const a = Math.abs(cellOf(n) % nx - ti), b = Math.abs(((cellOf(n) / nx) | 0) - tj); return (a > b ? a + .414 * b : b + .414 * a); };
     const reach = api.reach ?? 99;
     stamp++; size = 0; g[start] = 0; seen[start] = stamp; from[start] = -1; push(h(start), start);
     let found = false, guard = 0;
@@ -219,7 +262,7 @@ export function navGrid(boxes, R = .5) {
     }
     if (!found) return [];
     const nodes = []; for (let n = goal; n !== -1; n = from[n]) nodes.push(n); nodes.reverse();
-    const at = n => [cx(cellOf[n] % nx), cz((cellOf[n] / nx) | 0), ys[n]];
+    const at = n => [cx(cellOf(n) % nx), cz((cellOf(n) / nx) | 0), ys[n]];
     const out = []; let a = at(start), k = 1;
     // Walk runs are pulled straight; links keep their take-off and landing.
     while (k < nodes.length) {
@@ -233,10 +276,10 @@ export function navGrid(boxes, R = .5) {
     else if (!last && free(x1, z1, a[2])) out.push([x1, z1, a[2]]);
     return out;
   }
-  // High places worth holding, for whoever wants a view.
-  const perches = []; for (let n = 0; n < N; n++) { const c = cellOf[n]; if (main[n] && ys[n] >= 2 && c % nx % 3 === 1 && ((c / nx) | 0) % 2 === 0) perches.push([cx(c % nx), cz((c / nx) | 0), ys[n]]); }
-  const api = { path, clear, free, cell, support, perches, nx, nz, nodes: N, reach: 99 };
-  return api;
+  // One object for the life of the layout: rebuild() changes it in place, so the sim, the bots and the page go on
+  // holding the same grid.
+  const api = { path, clear, free, cell, support, perches, nx, nz, nodes: 0, reach: 99, rebuild };
+  return rebuild();
 }
 
 // ---- The look: dark stone floor with brass seams, pale concrete blocks with lit edges, team light at each end.

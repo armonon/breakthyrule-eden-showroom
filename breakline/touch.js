@@ -91,7 +91,7 @@ export function installTouch(ctx) {
     const me = game.me, w = me.weapons[me.slot];
     let on = false;
     if (settings.autoFire && me.alive && w && !me.flag && game.phase === 'live' && !me.launch) {
-      const W = WEAPONS[w.kind], [dx, dy, dz] = ctx.dirOf(me), reach = W.pellets ? 8 : w.kind === 'halflight' && !P.aim ? 0 : W.falloff * 1.6;
+      const W = WEAPONS[w.kind], [dx, dy, dz] = ctx.dirOf(me), reach = W.pellets ? 8 : W.like === 'halflight' && !P.aim || w.kind === 'halflight' && !P.aim ? 0 : W.falloff * 1.6;
       const hit = ctx.trace(me, dx, dy, dz, reach, .02).best;
       on = !!hit && hit.t <= reach && ctx.sight(...ctx.eyeOf(me), hit.o.x, hit.o.y + 1.1, hit.o.z);
     }
