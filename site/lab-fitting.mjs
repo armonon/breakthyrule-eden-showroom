@@ -237,7 +237,7 @@ async function storedField(key) {
 function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
 // Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
 // DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
-const DRAPE_VERSION = 5, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+const DRAPE_VERSION = 6, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
 async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
@@ -344,6 +344,9 @@ function maskUnderCloth(body, cloth, open, legwearTop = null, moving = null) {
   for (const v of m.verts) {
     if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) { if (!m.discard && box.containsPoint(o.set(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) && pokedThrough(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) faceOut.push(v * 3, m.pos); continue; }
     const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; o.set(x, y, z); if (!box.containsPoint(o)) continue;
+    // Bare skin by a hem, a cuff or a neckline can be seen from outside, up the sleeve: sunk there, an arm shows a step.
+    // It stays as built unless the cloth has slipped inside it.
+    if (!m.discard && z < top - .3 && grid.near(x, y, z, .06, true)) { d.set(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]).normalize(); if (grid.crosses(x - d.x * .03, y - d.y * .03, z - d.z * .03, x + d.x * .002, y + d.y * .002, z + d.z * .002)) m.hide[v] = 1; continue; }
     // Skin close to the fabric and away from its openings is inside the garment (this catches small seam gaps).
     if (grid.near(x, y, z, .03) && !grid.near(x, y, z, .045, true)) { m.hide[v] = 1; continue; }
     // The fitting trousers under legwear, by a hem (not the waistband): a ray from just below a flared hem would find the hem and cut a hole

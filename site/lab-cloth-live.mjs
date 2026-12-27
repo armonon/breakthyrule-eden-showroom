@@ -17,7 +17,7 @@
 import { makeKernel, hang, structure, resample, between, shaper, carry } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
 
-const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015, SAG = .006;
+const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015, SAG = .006, HOOD = 40;
 const ease = t => t * t * (3 - 2 * t);
 
 /** `post(message, transfer)` answers the page; `later(fn)` runs fn after waiting messages have been heard. */
@@ -50,7 +50,21 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
   function settleIn(g, J) {
     // An elasticated waistband draws in round the waist by itself; it may sag by SAG, as if tied.
     if (J.waist && J.band) { J.waist = false; const x = g.array('x'), on = new Set(); g.cloth.pieces.forEach(p => { if (p.part === 'waistband') for (let i = p.offset; i < p.offset + p.count; i++) on.add(g.s.to[i]); }); J.belt = [...on].map(i => [i, x[i * 3 + 2]]); }
-    if (!J.waist && !J.belt) { const x = g.array('x'); J.neck = shoulders(g).map(i => [i, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]]); } g.body(J.body); g.cling(true); g.array('hold').fill(0); if (!J.waist) { g.held.fill(0); g.weigh(); } g.array('extra').set(g.s.rim.map(r => r ? .003 : 0)); }
+    if (!J.waist && !J.belt) { const x = g.array('x'); J.neck = shoulders(g).map(i => [i, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]]); } g.body(J.body); g.cling(true); g.array('hold').fill(0); if (!J.waist) { g.held.fill(0); g.weigh(); } g.array('extra').set(g.s.rim.map(r => r ? .003 : 0)); J.hood = hoodOf(g); }
+  /**
+   * A hood lies back the way it was laid (lab-launch.mjs): left to itself its two halves slide over each other into a knot.
+   * Every point is drawn towards its own place, which goes along with the neckline the hood is sewn to.
+   */
+  function hoodOf(g) {
+    const on = new Set(), off = new Set(); g.cloth.pieces.forEach(p => { for (let i = p.offset; i < p.offset + p.count; i++) (p.region === 'hood' ? on : off).add(g.s.to[i]); });
+    const seam = [...on].filter(i => off.has(i)), own = [...on].filter(i => !off.has(i)); if (!seam.length) return null;
+    return { seam, own, home: Float32Array.from(g.array('x')), firm: HOOD };
+  }
+  function layHood(H) {
+    const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'), d = [0, 0, 0];
+    for (const i of H.seam) for (let c = 0; c < 3; c++) d[c] += (x[i * 3 + c] - H.home[i * 3 + c]) / H.seam.length;
+    for (const i of H.own) { for (let c = 0; c < 3; c++) a[i * 3 + c] = H.home[i * 3 + c] + d[c]; h[i] = H.firm; }
+  }
   const snap = J => { if (J.waist) G.snap(.013); };
   function advance(J) {
     const i = J.frame++; let q;
@@ -65,6 +79,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     snap(J);
     if (J.neck?.length) { const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'); for (const [k, X, Y, Z] of J.neck) { const at = k * 3, dx = x[at] - X, dy = x[at + 1] - Y, dz = x[at + 2] - Z, l = Math.hypot(dx, dy, dz), m = l > SLIP ? SLIP / l : 1; a[at] = X + dx * m; a[at + 1] = Y + dy * m; a[at + 2] = Z + dz * m; h[k] = l > SLIP ? 60 : 0; } }
     if (J.belt) { const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'); for (const [k, Z] of J.belt) { const at = k * 3, low = x[at + 2] < Z - SAG; if (low) { a[at] = x[at]; a[at + 1] = x[at + 1]; a[at + 2] = Z - SAG; } h[k] = low ? 60 : 0; } }
+    if (J.hood) layHood(J.hood);
     q = G.step({ thick: .0105, closer: .02 });
     // At rest once all but one point in a hundred have stopped (a tight fold in an armhole can go on trembling).
     const v = G.array('v'); let moving = 0; for (let k = 0; k < v.length; k += 3) if (v[k] * v[k] + v[k + 1] * v[k + 1] + v[k + 2] * v[k + 2] > .0009) moving++;
@@ -101,6 +116,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
       const J = job; if (!J || J.run !== m.run) return;
       if (m.type === 'fabric') { G.flat(m.fabric); J.live = true; return wake(J); }
       const how = J.shape(m.piece, m); if (how !== 'moved') post({ type: 'recut', run: J.run, piece: m.piece }); if (how === 'cut') return;
+      if (J.hood && G.cloth.pieces.find(p => p.id === m.piece)?.region === 'hood') J.hood.firm = 4; // the hood itself is being reshaped
       G.flat(); J.material = true; J.live = true; wake(J);
     });
   };

@@ -14,7 +14,7 @@
   // Who stands in the fitting: one of the ready-made models (site/lab-people.mjs; the list is written here by
   // tools/lab/build-ready-people.cjs). Their still, dressed, is on the stage at once and their body is fetched ahead,
   // while the 3D gets ready behind it. Somebody with a character or a model of their own sees no still.
-  const PEOPLE = /* people */[["four","four-bare-1847584b47.glb","four-560d6eff22.webp"],["one","one-bare-6a3cd8f15d.glb","one-637bde7431.webp"],["three","three-bare-b5ed6c11ce.glb","three-02a49d815c.webp"],["two","two-bare-0148caa7ec.glb","two-dd01c57ed7.webp"]]/* /people */;
+  const PEOPLE = /* people */[["four","four-bare-1847584b47.glb","four-648ead70b8.webp"],["one","one-bare-6a3cd8f15d.glb","one-5379c9a367.webp"],["three","three-bare-b5ed6c11ce.glb","three-acc6a22020.webp"],["two","two-bare-0148caa7ec.glb","two-43e3304a17.webp"]]/* /people */;
   let who = null;
   try {
     const kept = JSON.parse(localStorage.getItem('btr-lab-random-model') || 'null'), own = Object.keys(localStorage).some(k => /^eden-character-(draft|worn)-v2-/.test(k));
