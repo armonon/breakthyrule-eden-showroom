@@ -14,8 +14,8 @@
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=cca123a31514';
-import { attOf } from './rules.js?v=cca123a31514';
+import { createGunsmith } from './gunsmith.js?v=f699b737e2e9';
+import { attOf } from './rules.js?v=f699b737e2e9';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -152,6 +152,10 @@ const SKINS = {
   harrow: { like: 'lancer', file: 'rifle_ak.glb', muzzle: [0, .102, -.56], sight: .152, wood: true },
   evensong: { like: 'halflight', file: 'sniper.glb', muzzle: [0, .1, -.892], sight: .135 },
   bramble: { like: 'breach', file: 'variants/shotgun870.glb', muzzle: [0, .098, -.715], sight: .134, wood: true },
+  // From the 3D Model Haven set (CC0, models/combat/CREDITS.md), turned into weapon space by tools/breakline/guns/convert.py.
+  latch: { like: 'warden', file: 'variants/haven-pistol.glb', muzzle: [0, .074, -.141], sight: .096 },
+  wren: { like: 'warden', file: 'variants/haven-pocket.glb', muzzle: [0, .074, -.205], sight: .096 },
+  thresh: { like: 'breach', file: 'variants/haven-pump.glb', muzzle: [0, .1, -.58], sight: .128 },
 };
 const baseOf = k => SKINS[k]?.like || k;
 for (const [k, o] of Object.entries(SKINS)) {
@@ -419,7 +423,7 @@ export function install(ctx) {
       hang(host, o.geo, heldPaint, 0, foot, z); hang(host, o.glass, glassMat, 0, foot, z).renderOrder = 2;
       sight = line;
     }
-    if (a.muzzle) { const m = part(MUZZLES, a.muzzle, pistol ? .82 : 1); muzzleZ = v.muzzle[2] + m.over - m.len; hang(g.body, m.geo, heldPaint, 0, v.muzzle[1], muzzleZ); }
+    if (a.muzzle && !ctx.WEAPONS[kind]?.hushed) { const m = part(MUZZLES, a.muzzle, pistol ? .82 : 1); muzzleZ = v.muzzle[2] + m.over - m.len; hang(g.body, m.geo, heldPaint, 0, v.muzzle[1], muzzleZ); }
     if (a.under) {
       const u = part(UNDERS, a.under, s), lz = HOLD[kind].left?.pos?.[2], z = pistol ? v.muzzle[2] * .5 : Math.max(v.muzzle[2] + .09, (lz ?? v.muzzle[2] * .5) - .085), here = span(kind, z - .02, z + .02, .012, ['body']);
       if (here) hang(g.body, u.geo, heldPaint, 0, here.bot + .001, z);

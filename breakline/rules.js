@@ -53,15 +53,18 @@ more('moth', 'vesper', { sighted: true, name: 'MOTH', role: 'LIGHT SMG', mag: 32
 more('harrow', 'lancer', { name: 'HARROW', role: 'AUTO RIFLE', burst: 0, mag: 30, reserve: 60, rate: .105, dmg: 8.6, thermal: false, zoom: 1.45, spread: .006, adsSpread: .0026, bloom: .003, pitch: .9, recoil: .013, rec: 2.5, botRange: 16 });
 more('evensong', 'halflight', { name: 'EVENSONG', role: 'HEAVY LONG RIFLE', mag: 5, reserve: 10, rate: 1.15, zoom: 6, pitch: .9, ads: .46 });
 more('bramble', 'breach', { name: 'BRAMBLE', role: 'TRENCH SHOTGUN', mag: 5, reserve: 10, pellets: 9, dmg: 12.5, spread: .07, adsSpread: .06, range: 16, falloff: 6.5, pitch: .92 });
+more('latch', 'warden', { name: 'LATCH', role: 'POLYMER PISTOL', mag: 15, reserve: 45, rate: .16, dmg: 10.5, recoil: .016, pitch: 1.06, bloom: .007 });
+more('wren', 'warden', { hushed: true, name: 'WREN', role: 'HUSHED PISTOL', mag: 7, reserve: 28, rate: .2, dmg: 13.5, recoil: .017, pitch: 1.12, weight: .05, draw: .22, ads: .13, range: 48, falloff: 26 });
+more('thresh', 'breach', { name: 'THRESH', role: 'RIOT SHOTGUN', mag: 7, reserve: 7, pellets: 10, dmg: 11, spread: .095, adsSpread: .08, pitch: 1.05 });
 export const baseOf = k => WEAPONS[k]?.like || k;
 // Every time anybody comes into play (a round's start, a respawn) they are handed a sidearm and a starting gun drawn
 // from the match's seeded generator (owner's request: new guns every time). loadoutFor(n) is the old turn through
 // pairs, kept for the practice range; kitFor(rand) is the draw.
-export const SIDEARMS = ['warden', 'quill', 'maul', 'verdict', 'pip'], MAINS = ['stinger', 'vesper', 'hornet', 'cinder', 'tallow', 'moth'];
+export const SIDEARMS = ['warden', 'quill', 'maul', 'verdict', 'pip', 'latch', 'wren'], MAINS = ['stinger', 'vesper', 'hornet', 'cinder', 'tallow', 'moth'];
 export const LOADOUT = ['warden', 'stinger'];
-export const loadoutFor = round => { const i = Math.max(0, (round | 0) - 1); return [SIDEARMS[(i + Math.floor(i / 3)) % SIDEARMS.length], MAINS[i % MAINS.length]]; };
+export const loadoutFor = round => { const i = Math.max(0, (round | 0) - 1); return [SIDEARMS[(i + Math.floor(i / 3)) % 5], MAINS[i % 6]]; };   // the turn keeps to the first five and six
 export const kitFor = rand => [SIDEARMS[(rand() * SIDEARMS.length) | 0], MAINS[(rand() * MAINS.length) | 0]];
-export const PADS = { halflight: ['halflight', 'evensong'], breach: ['breach', 'cleaver', 'bramble'], lancer: ['lancer', 'sentry', 'drifter', 'harrow'] };
+export const PADS = { halflight: ['halflight', 'evensong'], breach: ['breach', 'cleaver', 'bramble', 'thresh'], lancer: ['lancer', 'sentry', 'drifter', 'harrow'] };
 export const padKind = (kind, round) => { const list = PADS[kind]; return list ? list[Math.max(0, (round | 0) - 1) % list.length] : kind; };
 // Guns that lie about the map besides the pads (rules.loose a round): drawn by weight, the strong ones seldom.
 export const LOOSE = [['side', 5], ['main', 6], ['pad', 3], ['power', 1]];
@@ -149,6 +152,7 @@ export const attOf = a => ({ optic: ATT.optic[a & 3], muzzle: ATT.muzzle[a >> 2 
 export const attCode = o => ATT.optic.indexOf(o.optic || '') | ATT.muzzle.indexOf(o.muzzle || '') << 2 | ATT.under.indexOf(o.under || '') << 4 | ATT.mag.indexOf(o.mag || '') << 6;
 export function fitsOf(kind) {
   const W = WEAPONS[kind], b = W?.like || kind;
+  if (W?.hushed) return { optic: [], muzzle: [], under: [], mag: ['extended'] };   // its model carries its own suppressor (gunOf marks it suppressed)
   if (!W || W.hammer || b === 'maul' || b === 'cleaver' || b === 'drifter') return { optic: [], muzzle: [], under: [], mag: [] };
   if (W.zoom >= 4) return { optic: [], muzzle: ['suppressor', 'brake'], under: [], mag: ['extended'] };
   if (W.pellets) return { optic: ['reflex', 'holo'], muzzle: ['brake'], under: [], mag: [] };
@@ -172,7 +176,7 @@ export function mods(att) {
   MODS.set(att, m); return m;
 }
 export const magOf = w => { const n = WEAPONS[w.kind].mag; return w.att >> 6 & 1 ? Math.max(n + 1, Math.round(n * 1.4)) : n; };
-export const gunOf = (k, att = 0) => { const w = { kind: k, att, mag: 0, reserve: WEAPONS[k].reserve, cool: 0, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false }; w.mag = magOf(w); return w; };
+export const gunOf = (k, att = 0) => { if (WEAPONS[k].hushed) att = att & ~12 | 4; const w = { kind: k, att, mag: 0, reserve: WEAPONS[k].reserve, cool: 0, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false }; w.mag = magOf(w); return w; };
 
 export function arm(f, kinds, rand) {
   f.weapons = kinds.map(k => gunOf(k, rand ? attFor(k, rand) : 0));

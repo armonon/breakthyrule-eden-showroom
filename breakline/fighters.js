@@ -1,7 +1,7 @@
 // BREAKLINE fighters: an original armoured figure built from simple shapes (charcoal undersuit, team-coloured plates,
 // a helmet with one narrow lit slit) and posed procedurally: stride from speed, crouch, aim pitch, a melee swing,
 // a launch tuck, and a fall when killed. A shield shell flashes round the body when the shield takes a hit.
-import { TEAM } from './arena.js?v=cca123a31514';
+import { TEAM } from './arena.js?v=f699b737e2e9';
 
 const mats = new Map();
 // Merge a group's lit box children into one mesh with vertex colours (one draw instead of several). Unlit parts (the
@@ -27,7 +27,7 @@ export function gunMesh(THREE, kind, scale = 1) {
   const g = gunTemplates.get(kind).clone(); g.scale.setScalar(scale); g.userData.length = gunTemplates.get(kind).userData.length; return g;
 }
 // A gun of rules.js `like` is boxed as its base.
-const LIKE = { verdict: 'warden', pip: 'warden', cinder: 'hornet', tallow: 'stinger', moth: 'vesper', harrow: 'lancer', evensong: 'halflight', bramble: 'breach' };
+const LIKE = { verdict: 'warden', pip: 'warden', cinder: 'hornet', tallow: 'stinger', moth: 'vesper', harrow: 'lancer', evensong: 'halflight', bramble: 'breach', latch: 'warden', wren: 'warden', thresh: 'breach' };
 function buildGun(THREE, kind0, scale = 1) {
   const kind = LIKE[kind0] || kind0;
   const g = new THREE.Group(), dark = mat('gun', () => new THREE.MeshStandardMaterial({ color: 0x23252b, roughness: .45, metalness: .6 }));
