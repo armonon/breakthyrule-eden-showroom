@@ -19,11 +19,11 @@ const given = flags.models ? JSON.parse(fs.readFileSync(flags.models, 'utf8')) :
     p.on('pageerror', e => errs.push(e.message));
     if (given) await ctx.addInitScript(m => localStorage.setItem('btr-lab-random-model', m), given[k]);
     await p.goto(base + '/lab?gl=full#make');
-    const rest = async () => { await p.waitForTimeout(2500); await p.waitForFunction(() => { const r = window.btrMake?.room; if (!r) return false; const d = r.debug(); return !!d.cloth && !d.solving && d.st.hung?.kind === btrMake.project.kind && d.st.hung.draft === btrMake.project.draft?.sign && /Draped/.test(document.getElementById('make-status').textContent); }, null, { timeout: 300000, polling: 1000 }); };
+    const rest = async want => { await p.waitForTimeout(2500); await p.waitForFunction(want => { const r = window.btrMake?.room; if (!r) return false; const d = r.debug(); return !!d.cloth && !d.solving && d.st.hung?.block === btrMake.project.block && d.st.hung.draft === btrMake.project.draft?.sign && (!want || btrMake.project.block === want) && /Draped/.test(document.getElementById('make-status').textContent); }, want || null, { timeout: 300000, polling: 1000 }); };
     await rest();
     models.push(await p.evaluate(() => localStorage.getItem('btr-lab-random-model')));
     for (const kind of kinds.split(',')) {
-      if (await p.evaluate(() => btrMake.project.kind) !== kind) { await p.click(`#make-bases button[data-kind=${kind}]`); await rest(); }
+      if (await p.evaluate(() => btrMake.project.block) !== kind) { await p.click(`#make-bases button[data-kind=${kind}]`); await rest(kind); }
       const r = await p.evaluate(async () => {
         const d = btrMake.room.debug(), P = d.st.simPositions, body = d.body, cy = (body.box.min.y + body.box.max.y) / 2;
         const gap = sx => { let best = Infinity; for (let i = 0; i < P.length; i += 3) { const g = Math.hypot(P[i] - sx * .15, P[i + 1] - cy, P[i + 2] - body.shoulderZ); if (g < best) best = g; } return +best.toFixed(3); };

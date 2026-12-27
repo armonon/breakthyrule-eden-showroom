@@ -328,10 +328,10 @@ function maskUnderCloth(body, cloth, open, legwearTop = null, moving = null) {
   for (const m of masks) {
   const nrm = m.nrm, was = m.was ||= new Float32Array(m.verts.length).fill(-1), sent = () => { let same = true; m.verts.forEach((v, k) => { if (was[k] !== m.hide[v]) { was[k] = m.hide[v]; same = false; } }); if (!same) m.mesh.geometry.attributes.labHide.needsUpdate = true; };
   for (const v of m.verts) m.hide[v] = 0;
-  // The starter top under legwear: cut along a smooth line 1.5 cm under the waistband's rim (a value that changes
-  // smoothly from point to point, so the cut runs straight across its big triangles instead of zigzagging along them).
+  // The starter top under legwear: cut along a smooth line 4.5 cm under the waistband's rim (a value that changes
+  // smoothly from point to point and is not cut short, so the cut runs straight across its big triangles, at that height).
   if (m.worn && !m.lower && rimAt) {
-    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = Math.min(1, Math.max(0, .5 + (rimAt(x, y) - .015 - z) / .03)); }
+    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = .5 + (rimAt(x, y) - .045 - z) / .03; }
     sent(); continue;
   }
   // Under a top the fitting trousers stay whole (the top hangs over them); they are hidden where covered under legwear
@@ -748,9 +748,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     room.project = project;
     const run = ++st.run;
     // The garment on the model stays there until the next one is ready to show. When the next one is an edit of it (same
-    // kind of garment, same body), it goes on hanging and moving, and the new cut takes its place where it hangs.
+    // block, same body), it goes on hanging and moving, and the new cut takes its place where it hangs.
     const dispose = c => { if (!c) return; turn.remove(c); c.geometry.dispose(); for (const m of c.userData.cloth) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } };
-    const edit = () => !!st.hung && (st.hung.held || st.hung.prime) && st.hung.kind === project.kind && st.hung.body === room.body && !!st.cloth && !window.labCold;
+    const edit = () => !!st.hung && (st.hung.held || st.hung.prime) && st.hung.kind === project.kind && st.hung.block === project.block && st.hung.body === room.body && !!st.cloth && !window.labCold;
     if (!edit()) { progress('busy'); st.hung && (st.hung.held = false); if (st.cloth) for (const m of st.cloth.userData.cloth) { m.transparent = true; m.opacity = .55; m.depthWrite = false; m.needsUpdate = true; } }
     let body = room.body || await prepareBody();
     // Legwear is fitted on the character wearing the creator's starter top; tops on the bare torso they drape over.
@@ -813,7 +813,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       await Promise.all([ready(mesh), warm && Promise.race([Promise.all(printed), new Promise(r => setTimeout(r, 1200))])]); if (gone()) return;
       if (project.hoodDown !== false && !topo.dressed) hoodDown(topo.positions, topo, project, owner);
       const cloth = clothOf(topo, project), lift = body.kind === 'real' ? .005 : .004, key = drapeKey(project, body, fine);
-      const hung = { run, body, kind: project.kind, fabric: project.fabric, cloth, mesh, geo, mats, owner, key, edit: warm, draft: project.draft?.sign, held: false, shaped: false, top: null,
+      const hung = { run, body, kind: project.kind, fabric: project.fabric, cloth, mesh, geo, mats, owner, key, edit: warm, block: project.block, draft: project.draft?.sign, held: false, shaped: false, top: null,
         ranges: topo.pieceParticleRanges.map(r => ({ ...r })) };
       hung.legwearTop = () => wantsTop ? new T.Box3().setFromObject(mesh).max.z - .02 : project.kind === 'dress' ? Infinity : null;
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour

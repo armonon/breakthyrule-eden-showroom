@@ -17,7 +17,7 @@
 import { makeKernel, hang, structure, resample, between, shaper, carry } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
 
-const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015;
+const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015, SAG = .006;
 const ease = t => t * t * (3 - 2 * t);
 
 /** `post(message, transfer)` answers the page; `later(fn)` runs fn after waiting messages have been heard. */
@@ -29,7 +29,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     let { start } = m; const cloth = m.cloth;
     if (start === 'carry') { const at = G && carry(G.cloth, G.out(), cloth, { redrawn: !!m.redrawn }); if (at) cloth.positions = at; else start = m.otherwise || 'dress'; }
     const body = load(m.body), fit = start === 'dress' && m.fit ? load(m.fit) : null, garment = hang(K, cloth, m.fabric);
-    const J = { run: m.run, start, frame: 0, still: 0, shape: shaper(cloth), collar: m.collar, idle: start === 'hung', sent: 0, material: false, live: false, waist: !m.collar && cloth.held.some(Boolean) };
+    const J = { run: m.run, start, frame: 0, still: 0, shape: shaper(cloth), collar: m.collar, idle: start === 'hung', sent: 0, material: false, live: false, waist: !m.collar && cloth.held.some(Boolean), band: cloth.pieces.some(p => p.part === 'waistband') };
     J.body = garment.load(body); if (fit) { const a = resample(fit, body), on = values => garment.load({ ...body, values }); J.fit = on(a); J.mix = garment.morph([J.fit, ...between(a, body.values, body, 4).map(on), J.body]); }
     J.dress = start === 'dress' ? DRESS : 0; J.morph = start === 'dress' && fit ? MORPH : 0;
     garment.cling(start !== 'dress'); garment.body(J.fit || J.body);
@@ -48,7 +48,9 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
    * Its neck may settle by SLIP and no further: the wearer would pull it up again, where a narrow sleeve drags it down.
    */
   function settleIn(g, J) {
-    if (!J.waist) { const x = g.array('x'); J.neck = shoulders(g).map(i => [i, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]]); } g.body(J.body); g.cling(true); g.array('hold').fill(0); if (!J.waist) { g.held.fill(0); g.weigh(); } g.array('extra').set(g.s.rim.map(r => r ? .003 : 0)); }
+    // An elasticated waistband draws in round the waist by itself; it may sag by SAG, as if tied.
+    if (J.waist && J.band) { J.waist = false; const x = g.array('x'), on = new Set(); g.cloth.pieces.forEach(p => { if (p.part === 'waistband') for (let i = p.offset; i < p.offset + p.count; i++) on.add(g.s.to[i]); }); J.belt = [...on].map(i => [i, x[i * 3 + 2]]); }
+    if (!J.waist && !J.belt) { const x = g.array('x'); J.neck = shoulders(g).map(i => [i, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]]); } g.body(J.body); g.cling(true); g.array('hold').fill(0); if (!J.waist) { g.held.fill(0); g.weigh(); } g.array('extra').set(g.s.rim.map(r => r ? .003 : 0)); }
   const snap = J => { if (J.waist) G.snap(.013); };
   function advance(J) {
     const i = J.frame++; let q;
@@ -62,6 +64,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     }
     snap(J);
     if (J.neck?.length) { const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'); for (const [k, X, Y, Z] of J.neck) { const at = k * 3, dx = x[at] - X, dy = x[at + 1] - Y, dz = x[at + 2] - Z, l = Math.hypot(dx, dy, dz), m = l > SLIP ? SLIP / l : 1; a[at] = X + dx * m; a[at + 1] = Y + dy * m; a[at + 2] = Z + dz * m; h[k] = l > SLIP ? 60 : 0; } }
+    if (J.belt) { const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'); for (const [k, Z] of J.belt) { const at = k * 3, low = x[at + 2] < Z - SAG; if (low) { a[at] = x[at]; a[at + 1] = x[at + 1]; a[at + 2] = Z - SAG; } h[k] = low ? 60 : 0; } }
     q = G.step({ thick: .0105, closer: .02 });
     // At rest once all but one point in a hundred have stopped (a tight fold in an armhole can go on trembling).
     const v = G.array('v'); let moving = 0; for (let k = 0; k < v.length; k += 3) if (v[k] * v[k] + v[k + 1] * v[k + 1] + v[k + 2] * v[k + 2] > .0009) moving++;
