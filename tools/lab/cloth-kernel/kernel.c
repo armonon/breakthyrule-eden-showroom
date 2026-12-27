@@ -211,7 +211,7 @@ static inline void bend(i32 h, f32 idt2) {
 // How far a point at distance d is moved out. The last of the way it is stopped dead; the rest of the room it keeps (its
 // own thickness, air) gives like a cushion, so where there is no room for all of it, in an armpit, cloth lies squeezed
 // and still instead of being thrown from side to side.
-static inline f32 room(f32 want, f32 d) { f32 least = want * .3f, soft = (want - d) * .2f; return d < least && least - d > soft ? least - d : soft; }
+static inline f32 room(f32 want, f32 d) { f32 least = max2(want * .3f, .0027f), soft = (want - d) * .2f; return d < least && least - d > soft ? least - d : soft; }
 static i32 touching;
 static void collide(f32 thick, f32 loosen) {
   touching = 0; if (!field) return;
@@ -219,7 +219,7 @@ static void collide(f32 thick, f32 loosen) {
     if (w[i] <= 0.f) continue;
     f32 *X = x + i * 3, *P = p + i * 3, dx = X[0] - P[0], dy = X[1] - P[1], dz = X[2] - P[2];
     f32 s = slack[i] - SQRT(dx * dx + dy * dy + dz * dz); if (s > 0.f) { slack[i] = s; continue; }
-    f32 g[3], d = sample(X[0], X[1], X[2], g), want = max2(thick + extra[i] - press[i], .002f); press[i] = max2(0.f, press[i] - loosen);
+    f32 g[3], d = sample(X[0], X[1], X[2], g), want = max2(thick + extra[i] - press[i], .003f); press[i] = max2(0.f, press[i] - loosen);
     if (d >= want) { slack[i] = (d - want) * .7f; continue; }
     slack[i] = 0.f; touching++;
     f32 l = SQRT(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]); if (l < 1e-6f) continue;
@@ -248,9 +248,10 @@ static void collide(f32 thick, f32 loosen) {
 
 /** Steps the garment by `dt` seconds in `n` substeps. drag: velocity lost per second; calm: share of the relative motion
  *  inside a triangle taken out each substep; most: fastest a point may go (m/s).
+ *  closer: how fast tight cloth may close in on the body (m/s); 0 while the body itself moves, or a thin arm slips through it.
  *  Returns the mean kinetic energy per particle mass (m²/s²). */
 static f32 stats[6];
-f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32 most, f32 cell) {
+f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32 most, f32 cell, f32 closer) {
   f32 h = dt / (f32)n, idt2 = 1.f / (h * h), ih = 1.f / h, keep = 1.f / (1.f + drag * h), far = most * h, fastest = 0.f, energy = 0.f;
   for (i32 i = 0; i < nv; i++) slack[i] = 0.f;
   for (i32 t = 0; t < nt; t++) flatSlack[t] = 0.f;
@@ -262,7 +263,7 @@ f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32
       f32 k = hold[i] * h; if (k > 0.f) { if (k > .9f) k = .9f; for (i32 c = 0; c < 3; c++) { f32 m = (anchor[i * 3 + c] - X[c]) * k; X[c] += m; P[c] += m; } }
     }
     h2 = h * h; pull(); for (i32 t = 0; t < nt; t++) stretch(t, idt2); for (i32 k = 0; k < nh; k++) bend(k, idt2);
-    for (i32 t = nt - 1; t >= 0; t--) limit(t, h * .02f);
+    for (i32 t = nt - 1; t >= 0; t--) limit(t, h * closer);
     for (i32 t = 0; t < nt; t++) limit(t, 0.f);
     solveContacts();
     collide(thick, h * .004f);

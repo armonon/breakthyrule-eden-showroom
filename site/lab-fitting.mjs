@@ -739,7 +739,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     // The garment on the model stays there until the next one is ready to show. When the next one is an edit of it (same
     // kind of garment, same body), it goes on hanging and moving, and the new cut takes its place where it hangs.
     const dispose = c => { if (!c) return; turn.remove(c); c.geometry.dispose(); for (const m of c.userData.cloth) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } };
-    const edit = () => !!st.hung && st.hung.held && st.hung.kind === project.kind && st.hung.body === room.body && !!st.cloth && !window.labCold;
+    const edit = () => !!st.hung && (st.hung.held || st.hung.prime) && st.hung.kind === project.kind && st.hung.body === room.body && !!st.cloth && !window.labCold;
     if (!edit()) { progress('busy'); st.hung && (st.hung.held = false); if (st.cloth) for (const m of st.cloth.userData.cloth) { m.transparent = true; m.opacity = .55; m.depthWrite = false; m.needsUpdate = true; } }
     let body = room.body || await prepareBody();
     // Legwear is fitted on the character wearing the creator's starter top; tops on the bare torso they drape over.
@@ -766,7 +766,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const { height, inseam } = project.avatar;
       if (inseam > height * INSEAM_LONG) project = { ...project, avatar: { ...project.avatar, inseam: Math.round(height * INSEAM_CAP) } };
     }
-    const warm = edit(); if (!warm) onStatus('Cutting and sewing the pattern…');
+    const warm = edit(); if (warm && !st.hung.held) st.hung.prime(); if (!warm) onStatus('Cutting and sewing the pattern…');
     await new Promise(r => setTimeout(r, 0));
     if (run !== st.run || stale()) return;
     try {
@@ -805,12 +805,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       // changes (which do not move the cloth) show at once instead of solving again.
       let hit = drapeCache.get(key) || await storedDrape(key) || await settled; if (gone()) return;
       if (hit && hit.length !== count * 3) hit = null;
-      const send = async start => {
+      const send = async (start, hanging = false) => {
         const names = { body: 'body:' + body.key + (legs ? ':legs' : ''), fit: null }; let fit = null;
         if (start !== 'hung' && body.kind === 'real') { names.fit = 'fit:' + JSON.stringify([project.avatarProfile, project.avatar]); fit = await fitBodyField(project.avatarProfile, project.avatar); }
-        field ||= await body.field(); if (st.run !== run) return false;
+        field ||= await body.field(); if (hanging ? st.hung !== hung : st.run !== run) return false;
         thread.field(names.body, field); if (fit) thread.field(names.fit, fit);
-        thread.send({ type: 'cut', run, cloth: start === 'hung' ? { ...cloth, positions: st.simPositions.slice() } : cloth, fabric: project.fabric, lift, start, ...names,
+        thread.send({ type: 'cut', run, cloth: start === 'hung' ? { ...cloth, positions: hit.slice() } : cloth, fabric: project.fabric, lift, start, ...names,
           collar: !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null });
         return true;
       };
@@ -821,11 +821,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
         const drawn = makeLook(cloth, structure(cloth), lift)(hit, geo.attributes.position.array, geo.attributes.normal.array); wear(hung, drawn.outward);
         settledNow(hung);
         // The thread takes the garment over as it hangs, so the first change moves it at once.
-        const prime = async () => { if (st.run === run) await send('hung').catch(() => {}); };
-        if (field) prime(); else if (body.field) setTimeout(prime, 1500);
+        let primed = null; hung.prime = () => primed ||= send('hung', true).catch(() => { hung.prime = null; });
+        if (field) hung.prime(); else if (body.field) setTimeout(hung.prime, 1500);
         return;
       }
       st.solving = true; st.next = hung; if (!warm) { progress(0); if (body.kind === 'real') onStatus('Fitting the garment to your model…'); else onStatus('Draping the cloth…'); }
+      if (warm && !st.hung?.held) await st.hung?.prime?.();
       if (!await send(warm ? 'carry' : 'dress')) return;
       // A drag that went on while this was being cut: its newest outline follows.
       if (st.asked) for (const p of st.asked.pieces) if (JSON.stringify([p.points, p.curves]) !== JSON.stringify((q => [q?.points, q?.curves])(project.pieces.find(q => q.id === p.id)))) thread.send({ type: 'shape', run, piece: p.id, points: p.points, curves: p.curves });
@@ -868,6 +869,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   function live(project, id) {
     const p = project.pieces.find(q => q.id === id), h = st.hung; if (!p || p.role === 'facing') return false;
     st.asked = { ...project, moved: new Set(st.asked?.moved).add(id) };
+    if (h && !h.held) h.prime?.();
     if (!h?.held || h.kind !== project.kind || h.body !== room.body) return false;
     thread.send({ type: 'shape', run: h.run, piece: id, points: p.points, curves: p.curves }); return true;
   }

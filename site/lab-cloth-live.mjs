@@ -13,7 +13,7 @@
 //      { type: 'stop' }
 // Out: { type: 'stage', run, stage: 'dress', share }, { type: 'frame', run, stage, share, sim, pos, nrm, outward, material?,
 //      done, ms }, { type: 'recut', run, piece } (this outline needs a fresh cut), { type: 'failed', run, error }
-import { makeKernel, hang, structure, resample, shaper, carry } from './lab-cloth.mjs?v=1';
+import { makeKernel, hang, structure, resample, between, shaper, carry } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
 
 const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015;
@@ -29,7 +29,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     if (start === 'carry') { const at = G && carry(G.cloth, G.out(), cloth); if (at) cloth.positions = at; else start = 'dress'; }
     const body = load(m.body), fit = start === 'dress' && m.fit ? load(m.fit) : null, garment = hang(K, cloth, m.fabric);
     const J = { run: m.run, start, frame: 0, still: 0, shape: shaper(cloth), collar: m.collar, idle: start === 'hung', sent: 0, material: false, live: false, waist: !m.collar && cloth.held.some(Boolean) };
-    J.body = garment.load(body); if (fit) { const a = garment.load({ ...body, values: resample(fit, body) }); J.fit = a; J.mix = garment.morph(a, J.body); }
+    J.body = garment.load(body); if (fit) { const a = resample(fit, body), on = values => garment.load({ ...body, values }); J.fit = on(a); J.mix = garment.morph([J.fit, ...between(a, body.values, body, 4).map(on), J.body]); }
     J.dress = start === 'dress' ? DRESS : 0; J.morph = start === 'dress' && fit ? MORPH : 0;
     garment.cling(start !== 'dress'); garment.body(J.fit || J.body);
     if (start !== 'dress') settleIn(garment, J);
@@ -60,7 +60,7 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     }
     snap(J);
     if (J.neck?.length) { const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'); for (const [k, X, Y, Z] of J.neck) { const at = k * 3, dx = x[at] - X, dy = x[at + 1] - Y, dz = x[at + 2] - Z, l = Math.hypot(dx, dy, dz), m = l > SLIP ? SLIP / l : 1; a[at] = X + dx * m; a[at + 1] = Y + dy * m; a[at + 2] = Z + dz * m; h[k] = l > SLIP ? 60 : 0; } }
-    q = G.step({ thick: .0105 });
+    q = G.step({ thick: .0105, closer: .02 });
     // At rest once all but one point in a hundred have stopped (a tight fold in an armhole can go on trembling).
     const v = G.array('v'); let moving = 0; for (let k = 0; k < v.length; k += 3) if (v[k] * v[k] + v[k + 1] * v[k + 1] + v[k + 2] * v[k + 2] > .0009) moving++;
     J.still = moving < G.n * .01 ? J.still + 1 : 0; return J.live ? 'live' : 'rest';

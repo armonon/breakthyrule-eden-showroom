@@ -127,8 +127,8 @@ export function hang(K, cloth, fabric, { gap = null } = {}) {
   const load = f => { const o = K.alloc(f.values.length * 4); new Float32Array(K.memory.buffer, o, f.values.length).set(f.values); return { min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], at: o, length: f.values.length }; };
   return {
     n, s, cloth, held, mass, array: A, body, load, get physics() { return physics; }, get field() { return inUse; },
-    /** A field that is `a` turning into `b` (both on b's grid); returns a function of the share. */
-    morph(a, b) { const out = { ...b, at: K.alloc(b.length * 4) }; return t => { K.blend(out.at, a.at, b.at, b.length, t); return out; }; },
+    /** A field that goes through `list` (all on one grid) as the share given to the returned function goes from 0 to 1. */
+    morph(list) { const b = list[list.length - 1], out = { ...b, at: K.alloc(b.length * 4) }, n = list.length - 1; return t => { const i = Math.min(n - 1, Math.floor(t * n)); K.blend(out.at, list[i].at, list[i + 1].at, b.length, t * n - i); return out; }; },
     distance(x, y, z) { const o = K.distance(x, y, z); return new Float32Array(K.memory.buffer, o, 4); },
     /** Another cloth, or the flat pattern (cloth.material) has moved. */
     flat, weigh, carry,
@@ -152,7 +152,7 @@ export function hang(K, cloth, fabric, { gap = null } = {}) {
       for (const [i, [[a, la], [b, lb]]] of near) for (const k of [0, 1, 2]) x[i * 3 + k] += ((x[a * 3 + k] * lb + x[b * 3 + k] * la) / (la + lb) - x[i * 3 + k]) * (k < 2 ? .5 : .1) * share * 2;
     },
     still() { A('v').fill(0); },
-    step({ dt = 1 / 60, substeps = 16, thick = .009, gravity = 9.81, drag = 4, calm = .1, most = 3 } = {}) { const o = K.step(dt, substeps, thick, gravity, drag, calm, most, Math.max(.012, mean)), q = new Float32Array(K.memory.buffer, o, 4); return { energy: q[0], fastest: q[1], contacts: q[2], touching: q[3] }; }
+    step({ dt = 1 / 60, substeps = 16, thick = .009, gravity = 9.81, drag = 4, calm = .1, most = 3, closer = 0 } = {}) { const o = K.step(dt, substeps, thick, gravity, drag, calm, most, Math.max(.012, mean), closer), q = new Float32Array(K.memory.buffer, o, 4); return { energy: q[0], fastest: q[1], contacts: q[2], touching: q[3] }; }
   };
 }
 
@@ -166,6 +166,44 @@ export function resample(from, onto) {
     const m = (p, r, t) => p + (r - p) * t; out[o] = m(m(m(V[q], V[q + 1], u), m(V[q + a], V[q + a + 1], u), v), m(m(V[q + up], V[q + up + 1], u), m(V[q + up + a], V[q + up + a + 1], u), v), w);
   }
   return out;
+}
+
+/** Each arm in a body's field, level by level: its middle, its inner side and the torso's edge beside it (null where they are one). */
+function arms({ min, max, dimensions: [nx, ny, nz] }, V) {
+  const hx = (max[0] - min[0]) / (nx - 1), hy = (max[1] - min[1]) / (ny - 1), out = [[], []];
+  for (let k = 0; k < nz; k++) {
+    const runs = []; let run = null;
+    for (let i = 0; i < nx; i++) { let c = 0, y = 0; for (let j = 0; j < ny; j++) if (V[i + nx * (j + ny * k)] < 0) { c++; y += j; } if (!c) { run = null; continue; } if (!run) runs.push(run = { from: i, to: i, c: 0, x: 0, y: 0 }); run.to = i; run.c += c; run.x += c * i; run.y += y; }
+    const X = i => min[0] + i * hx, mid = (nx - 1) / 2 - (min[0] + max[0]) / 2 / hx, trunk = runs.find(r => r.from <= mid && r.to >= mid) || null;
+    for (const side of [0, 1]) { const r = side ? runs[runs.length - 1] : runs[0], ok = trunk && r && r !== trunk && r.c > 3; out[side].push(ok ? { x: X(r.x / r.c), y: min[1] + r.y / r.c * hy, inner: X(side ? r.from : r.to), trunk: X(side ? trunk.to : trunk.from) } : null); }
+  }
+  return out;
+}
+/**
+ * The bodies between two (both on `grid`), `steps` of them. Mixing two distance fields makes a body between them only
+ * where they overlap: an arm that hangs a few centimetres from the other's would vanish half way and come back beside
+ * its sleeve. So the arms are moved across, and only what is left of the difference is mixed.
+ */
+export function between(a, b, grid, steps) {
+  const [nx, ny, nz] = grid.dimensions, A = arms(grid, a), B = arms(grid, b), h = [0, 1, 2].map(k => (grid.max[k] - grid.min[k]) / (grid.dimensions[k] - 1)), FADE = Math.round(.12 / h[2]), at = [];
+  for (const side of [0, 1]) {
+    const both = []; for (let k = 0; k < nz; k++) if (A[side][k] && B[side][k]) both.push(k); const rows = at[side] = new Array(nz).fill(null); if (both.length < 3) continue;
+    // Even out the levels' readings, then carry the last one on: down past the hand, and up into the shoulder, fading.
+    const read = (k, name) => { let s = 0, c = 0; for (const q of both) if (Math.abs(q - k) <= 3) { s += name === 'dx' ? B[side][q].x - A[side][q].x : name === 'dy' ? B[side][q].y - A[side][q].y : (name[0] === 'a' ? A : B)[side][q][name.slice(1)]; c++; } return s / c; };
+    const low = both[0], high = both[both.length - 1];
+    for (let k = 0; k < nz; k++) { const q = Math.max(low, Math.min(high, k)); let n = both.reduce((m, v) => Math.abs(v - q) < Math.abs(m - q) ? v : m, low); const share = k > high ? Math.max(0, 1 - (k - high) / FADE) : 1; if (share) rows[k] = { dx: read(n, 'dx') * share, dy: read(n, 'dy') * share, ai: read(n, 'ainner'), at: read(n, 'atrunk'), bi: read(n, 'binner'), bt: read(n, 'btrunk') }; }
+  }
+  const get = (V, x, y, k) => { x = Math.max(0, Math.min(nx - 1.001, x)); y = Math.max(0, Math.min(ny - 1.001, y)); const i = x | 0, j = y | 0, u = x - i, v = y - j, o = i + nx * (j + ny * k); return (V[o] * (1 - u) + V[o + 1] * u) * (1 - v) + (V[o + nx] * (1 - u) + V[o + nx + 1] * u) * v; };
+  return Array.from({ length: steps }, (_, n) => {
+    const t = (n + 1) / (steps + 1), out = new Float32Array(a.length); let o = 0;
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, o++) {
+      const x = grid.min[0] + i * h[0], side = i * 2 > nx ? 1 : 0, r = at[side][k]; let w = 0;
+      if (r) { const inner = r.ai + (r.bi - r.ai) * t, trunk = r.at + (r.bt - r.at) * t, span = inner - trunk; w = Math.max(0, Math.min(1, (x - trunk) / (Math.abs(span) < h[0] ? (side ? h[0] : -h[0]) : span))); }
+      if (!w) { out[o] = a[o] + (b[o] - a[o]) * t; continue; }
+      const dx = r.dx * w / h[0], dy = r.dy * w / h[1], p = get(a, i - dx * t, j - dy * t, k), q = get(b, i + dx * (1 - t), j + dy * (1 - t), k); out[o] = p + (q - p) * t;
+    }
+    return out;
+  });
 }
 
 const bezier = (a, p, q, b, t) => { const u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t; return [w0 * a.x + w1 * p.x + w2 * q.x + w3 * b.x, w0 * a.y + w1 * p.y + w2 * q.y + w3 * b.y]; };
