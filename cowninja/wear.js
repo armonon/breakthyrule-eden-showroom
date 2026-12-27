@@ -28,13 +28,14 @@ const CLOTH = {   // jacket, trousers, and what is worn over it: [low, high, col
 };
 const made = new Map();
 export function wear(m, role, size = 1) {
-  const key = role + m.uuid; if (made.has(key)) return made.get(key);
+  const key = role + m.uuid + size; if (made.has(key)) return made.get(key);
   const hair = /opacity/i.test(m.name) || m.alphaTest > .05 || m.transparent, C = CLOTH[role] || CLOTH.guard;
   const n = new THREE.MeshStandardNodeMaterial({ map: m.map, normalMap: m.normalMap, roughness: Math.max(.75, m.roughness ?? .8), metalness: 0, side: m.side, transparent: m.transparent, alphaTest: m.alphaTest, depthWrite: m.depthWrite, color: m.color });
   n.name = m.name; if (m.normalScale) n.normalScale.copy(m.normalScale); n.envMapIntensity = m.envMapIntensity;
   const pic = m.map ? texture(m.map, uv()) : vec4(.4, .3, .22, 1);
   if (hair) { n.emissiveNode = readable(pic.rgb.add(.006), { fill: .8, edge: [.16, .2, .28] }); made.set(key, n); return n; }
-  const p = positionGeometry.div(size), x = p.x.abs(), y = p.y, step = (a, s, v) => smoothstep(float(a - s), float(a + s), v), between = (v, a, b, s = .006) => step(a, s, v).mul(step(b, s, v).oneMinus()), rgb = c => vec3(...c);
+  const p = positionGeometry.div(uniform(size)),   // a uniform, not a number: written into the shader every height would be a shader of its own, built in play
+    x = p.x.abs(), y = p.y, step = (a, s, v) => smoothstep(float(a - s), float(a + s), v), between = (v, a, b, s = .006) => step(a, s, v).mul(step(b, s, v).oneMinus()), rgb = c => vec3(...c);
   const legs = step(.95, .012, y).oneMinus(), trunk = step(.21, .02, x).oneMinus(), collar = step(1.475, .008, y).oneMinus(), sleeve = step(.655, .006, x).oneMinus(), boots = step(.115, .01, y).oneMinus();
   const cloth = collar.mul(sleeve), folds = mx_noise_float(vec3(p.x.mul(8), y.mul(13), p.z.mul(8))).mul(.22).add(mx_noise_float(vec3(p.x.mul(24), y.mul(38), p.z.mul(24))).mul(.12)).add(1);
   let top = rgb(C.top), low = rgb(C.legs); const body = legs.oneMinus();

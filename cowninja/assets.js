@@ -80,7 +80,11 @@ export async function loadAssets({ renderer, onProgress, limit = {}, squeeze = n
       const worn = new Set(); g.scene.traverse(o => { if (o.isMesh && o.geometry.attributes.position.count > 4) for (const m of [].concat(o.material)) worn.add(m); }); await squeeze.materials(worn, { most: limit.props || 0 });
     }
     if (limit.props) { const all = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) if (m[k] && !m[k].isCompressedTexture) all.add(m[k]); }); for (const t of all) await shrink(t, limit.props); }
+    // Glass that refracts copies the whole finished picture for every pane, and three keeps the old copy when the picture's size
+    // changes: from then on WebGPU refused every frame and the screen stood still. Never let `transmission` in: plain clear glass.
+    const glass = new Set(); g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) { m.transmission = 0; glass.add(m); } });
     g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; for (const m of [].concat(o.material)) { if (m.map) m.map.anisotropy = anisotropy; if (m.transparent) { m.transparent = false; m.alphaTest = .45; m.depthWrite = true; m.side = THREE.DoubleSide; } if (/chainlink_fence_wire/.test(m.name)) { m.alphaMap = mesh(); m.alphaTest = .5; m.color.set(0xb8bcc0); m.metalness = .8; m.roughness = .5; } } } });
+    for (const m of glass) { m.transparent = true; m.opacity = .22; m.alphaTest = 0; m.depthWrite = false; m.side = THREE.FrontSide; }
     models.set(name, g.scene);
   }).catch(error => { if (critical) throw error; console.warn('[cowninja] model missing:', name, error?.message || error); }), name, critical);
   const map = (name, kind, colour) => track(textures.loadAsync(`${FROM}tex/${name}-${kind}.webp`).then(async t => {

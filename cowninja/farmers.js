@@ -80,7 +80,7 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
     for (const f of [...farmers, ...pool]) if (f.person?.skeleton) try { tumble.rigOf(f.person); } catch (error) { console.warn('[cowninja] rig', error); }
   }
   // For the loading bar: everybody in reserve is shown, so that what draws them is built. Returns the undo.
-  function warm() { prepare(); for (const f of pool) { f.group.position.set(world.spawn?.x || 0, 0, world.spawn?.z || 0); f.group.visible = true; f.person?.motion.update(1 / 60, { velocity: still }); } return () => { for (const f of pool) f.group.visible = false; }; }
+  function warm() { prepare(); for (const f of pool) { f.group.position.set(world.spawn?.x || 0, 0, world.spawn?.z || 0); f.group.visible = true; f.person?.motion.update(1 / 60, { velocity: still }); f.person?.root.traverse(o => { if (o.isSkinnedMesh) o.castShadow = true; }); /* their shadows' shader too */ } return () => { for (const f of pool) f.group.visible = false; }; }
   // Dragging a body: pulled along the ground toward a point (behind whoever drags it); hidden once dropped in hay.
   function drag(b, x, z, dt) { if (!b.ragdoll?.translate) return false; const t = b.ragdoll.pelvis(), dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz); if (d < .05) return true; const k = Math.min(d, 6 * dt) / d; b.ragdoll.translate(new THREE.Vector3(dx * k, 0, dz * k)); b.p.x = t.x + dx * k; b.p.z = t.z + dz * k; return true; }
   function hide(b) { b.hidden = true; b.found = true; b.group.visible = false; }

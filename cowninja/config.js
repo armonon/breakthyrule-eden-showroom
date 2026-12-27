@@ -37,6 +37,7 @@ export const TUNE = {
   rider: { throwDamage: 14, recoverGrace: 1.4, boltDistance: 13, boltSeconds: 2.4 },   // a hit this hard throws you; then a moment's grace, and the cow bolts
   // Until the first pen is open: guards take longer to be sure of you (their `alert` rises at this share), and blows
   // and shots do this share of their damage. Walking straight in used to end the first run in half a minute.
+  start: { x: 104.6, z: 30 },   // a few steps outside the staff gate: something to do within two seconds
   opening: { alert: .7, damage: .4, windup: 1.45 },
   // Who works here. Roles are dealt to the site's patrols in this order (and round again): workers flee and report,
   // guards come at you with a fork, gunners are guards with a pistol.
@@ -55,7 +56,7 @@ export const TUNE = {
       { role: 'guard', x: -3.2, z: -27, yaw: Math.PI / 2, act: 'talk' }, { role: 'guard', x: -1.8, z: -27, yaw: -Math.PI / 2, act: 'talk' },
       { role: 'worker', x: -37.5, z: 27, yaw: Math.PI / 2, act: 'smoke' },
       { role: 'gunner', x: -12.2, z: -55.4, yaw: Math.PI, act: 'watch' },
-      { role: 'guard', x: 97, z: 41, yaw: Math.PI, act: 'watch' },   // his back to the staff gate: the first one you take down
+      { role: 'guard', x: 95.4, z: 29.6, yaw: -Math.PI / 2, act: 'watch' },   // his back to the staff gate, right in your way: the first one you take down
       // The slaughter line's own men (slaughter.js): one fetches the next cow, the others wait on the kill floor.
       { role: 'drover', x: -5, z: 13, yaw: Math.PI / 2, act: 'watch' }, { role: 'drover', x: -5, z: 24, yaw: Math.PI / 2, act: 'talk' }, { role: 'drover', x: -2.5, z: 8, yaw: Math.PI, act: 'phone' },
     ],

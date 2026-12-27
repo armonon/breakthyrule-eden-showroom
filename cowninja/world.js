@@ -81,7 +81,7 @@ if (!THREE.NodeMaterialObserver.prototype.cowninjaSteady) {
 
 export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, style = 'photo' }) {
   const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
-  const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit, gates: data.points.gates?.map(g => g.kind === 'main' ? { ...g, lever: TUNE.mainLever } : g) };   // the safe ground is a rule of the game (config.js), not of the map
+  const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit, spawn: { ...data.points.spawn, ...TUNE.start }, gates: data.points.gates?.map(g => g.kind === 'main' ? { ...g, lever: TUNE.mainLever } : g) };   // the safe ground is a rule of the game (config.js), not of the map
   const root = new THREE.Group(); root.name = 'COWNinja site'; scene.add(root);
   let clouds = null, view = null;   // the baked cloud layer; the camera (setCamera), for culling the scatter
   const walls2d = [], solids = [], dynamic = [], lights = [];
@@ -336,8 +336,10 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     // Only the hall's and the main gate's levers carry a real light (lights are costly); the rest glow.
     const light = null;   // the sign glows by itself; real lights come from the lamp pool
     mergeParts(lever); mergeParts(arm);
+    // A pool of red light on the ground marks it from afar (painted, no lamp); green once it is pulled.
+    const pool = groundGlow(0xff3a20); pool.position.y = .06; pool.scale.set(big ? 9 : 5, 1, big ? 9 : 5); setGlow(pool, .5); lever.add(pool);
     physics.staticBox([at.x, base + .55, at.z], [.14, .55, .12]);
-    return { group: lever, arm, sign, light, pulled: 0 };
+    return { group: lever, arm, sign, pool, light, pulled: 0 };
   }
   function makeLeaf(g, from, to, height) {   // one barred leaf hinged at `from`, reaching to `to` (distances along the gate)
     const hinge = new THREE.Group(), along = g.axis === 'x' ? [1, 0] : [0, 1], len = Math.abs(to - from), dirn = Math.sign(to - from);
@@ -365,7 +367,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     g.open = true; g.broken = broken; g.openedAt = performance.now();
     const i = walls2d.indexOf(g.wall); if (i >= 0) walls2d.splice(i, 1);
     g.solid.open = true; g.solid.top = -10; g.solid.bottom = -11; g.solid.minX = g.solid.maxX = 1e6; g.body.remove(); g.body = null;
-    g.post.pulled = g.openedAt; g.post.sign.material.color.set(0x35ff5a); g.post.light?.color.set(0x35ff5a);
+    g.post.pulled = g.openedAt; g.post.sign.material.color.set(0x35ff5a); g.post.pool.material.color.set(0x35ff5a); g.post.light?.color.set(0x35ff5a);
     if (broken) {
       const d = dir || g.n, along = g.axis === 'x' ? [1, 0] : [0, 1], push = 40 + Math.min(80, power);
       for (const leaf of g.leaves) { leaf.hinge.visible = false; leaf.hinge.userData.hidden = true; }
@@ -388,7 +390,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       Object.assign(g.solid, { open: false, minX: g.wall[0], maxX: g.wall[1], minZ: g.wall[2], maxZ: g.wall[3], top: g.height, bottom: 0 });
       g.body = physics.staticBox([g.x, g.height / 2, g.z], [(g.wall[1] - g.wall[0]) / 2, g.height / 2, (g.wall[3] - g.wall[2]) / 2]);
       for (const leaf of g.leaves) { leaf.hinge.visible = true; leaf.hinge.userData.hidden = false; leaf.hinge.rotation.y = leaf.rest; }
-      g.post.pulled = 0; g.post.arm.rotation.x = -.85;
+      g.post.pulled = 0; g.post.arm.rotation.x = -.85; g.post.sign.material.color.set(0xff3020); g.post.pool.material.color.set(0xff3a20);
     }
     for (const d of dynamic.splice(firstLoose)) { d.body.remove(); d.mesh.removeFromParent(); d.mesh.geometry?.dispose(); }
     for (const d of dynamic) { d.body.place(...d.home, ...d.homeQ); d.body.setVelocity(0, 0, 0); d.body.setSpin(0, 0, 0); }
@@ -402,6 +404,9 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   // The safe ground beyond the main gate: a ring of marker lamps where rescued cows are counted.
   { const E = P.exit, lamp = new THREE.MeshBasicMaterial({ color: 0x6dffa0 }), post = new THREE.CylinderGeometry(.05, .05, 1.2, 6);
     for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, o = new THREE.Mesh(post, lamp); o.position.set(E.x + Math.cos(a) * E.radius, .6, E.z + Math.sin(a) * E.radius); { const pool = groundGlow(0x3dff8a); pool.position.set(o.position.x, .09, o.position.z); pool.scale.set(5, 1, 5); setGlow(pool, .4); root.add(pool); } root.add(o); } }
+
+  // The way in: warm light lies through the staff gate and up to the first lever, so the first steps are plain to see.
+  for (const [x, z, size, k] of [[101, 30, 11, .3], [94, 28, 12, .24], [87.5, 25.5, 11, .24]]) { const pool = groundGlow(0xffbf7a); pool.position.set(x, .05, z); pool.scale.set(size, 1, size); setGlow(pool, k); root.add(pool); }
 
   // ---- light: the night sky as image-based light (dimmed: the baked map carries the ambient on the architecture),
   // a cold moon whose shadow follows the action, and the site's lamps (tubes stutter)
