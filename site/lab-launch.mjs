@@ -255,6 +255,8 @@ export function launchGarment(F, project, onto = null) {
   // On a character a top is then let go and hung without friction, so the neckline and the hem come to rest where their
   // own lengths let them, and nothing is caught half way down.
   if (onto && !worn.pieces.some(p => p.part === 'waistband')) { held.fill(0); for (let it = 0; it < HANG; it++) { const g = .0006 * clamp((HANG - it) / HANG * 2 - .3, .05, 1); for (const i of trunk) G[i * 3 + 2] -= g; for (let j = 0; j < 3; j++) pull(bodice, .8); pull(bodiceSoft, .05, true); for (const i of trunk) clear(i, skin, .7); } }
+  // On Form's own figure the neckline only gives a little, so the cloth beside it is not left stretched, and stays held.
+  else if (!onto && !belt.size) { const kept = held.slice(); held.fill(0); for (let it = 0; it < 60; it++) { pull(bodice, .7); if (it % 4 === 3) for (const i of trunk) clear(i, .012, .8); } held.set(kept); }
   // The hood goes with the neckline it is sewn to.
   for (let it = 0; it < 90; it++) for (const [g, l] of round) for (let c = 0; c < 3; c++) { let v = 0; for (const j of l) v += G[j * 3 + c] - start[j * 3 + c]; G[g * 3 + c] = start[g * 3 + c] + v / l.length * .99; }
   if (cowl.length && project.hoodDown !== false) {

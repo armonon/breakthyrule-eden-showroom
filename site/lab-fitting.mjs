@@ -231,7 +231,7 @@ async function storedField(key) {
 function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
 // Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
 // DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
-const DRAPE_VERSION = 2, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+const DRAPE_VERSION = 3, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
 async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
@@ -359,12 +359,13 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
     if (hit) m.hide[v] = 1;
   }
   // Legwear: the fitting trousers above the garment's waistband sit under the top; hide them so no band peeks out.
-  if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop) m.hide[v] = 1;
+  if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop - .1) m.hide[v] = 1; // 10 cm lower: their triangles are large, and the garment covers all of that
   // Grow the sunk region by one ring of neighbours, so the edge of a covered patch never peeks out.
   const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
   // Hair is drawn as many small strands: one partly covered would leave its uncovered end floating on the cloth, so a
-  // strand with any covered point goes whole. Large pieces (a scalp cap joined to its strands) are left as they are.
-  if (m.discard && idx) {
+  // strand with any covered point goes whole. Large pieces (a scalp cap joined to its strands) are left as they are,
+  // and so is what is worn (trousers under a dress or shorts would go whole, and the legs with them).
+  if (m.discard && !m.worn && idx) {
     const n = m.hide.length, root = new Int32Array(n).map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
     for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); if (a !== b) root[a] = b; const r = find(b); if (r !== c) root[c] = r; }
     const size = new Int32Array(n), hit = new Uint8Array(n);
