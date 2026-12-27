@@ -48,8 +48,8 @@ async function pack(bytes) {
 // every page is a fresh browser profile
 async function lab(browser, prepare, hash = '#make') { const ctx = await browser.newContext({ viewport: { width: 1200, height: 1000 } }), page = await ctx.newPage(); page.on('pageerror', e => console.log('page:', e.message.slice(0, 160))); await page.route(/fonts\.g|cloudflare|\/api\//, r => r.abort()); if (prepare) await page.addInitScript(prepare.run, prepare.with); await page.goto(`http://127.0.0.1:${server.address().port}/lab${hash}`, { waitUntil: 'domcontentloaded' }); return page; }
 const wear = character => ({ run: c => { try { localStorage.setItem('btr-lab-random-model', JSON.stringify(c)); } catch {} }, with: character });
-const draped = page => page.waitForFunction(() => { const d = window.btrMake?.room?.debug(); return d && d.cloth?.visible && !d.solving && /Draped/.test(document.querySelector('#make-status').textContent) && d.st.last?.positions; }, null, { timeout: 240000 });
-const settle = async page => { let last = ''; for (;;) { await draped(page); await page.waitForTimeout(1500); const now = await page.evaluate(() => { const d = btrMake.room.debug(), p = d.st.last?.positions; return d.solving || !p ? '' : p.length + ':' + p[0] + ':' + p[300]; }); if (now && now === last) return; last = now; } };
+const draped = page => page.waitForFunction(() => { const d = window.btrMake?.room?.debug(); return d && d.cloth?.visible && !d.solving && d.st.hung?.held && d.st.hung.block === btrMake.project.block && d.st.hung.draft === btrMake.project.draft?.sign && /Draped/.test(document.querySelector('#make-status').textContent) && d.st.simPositions; }, null, { timeout: 240000 });
+const settle = async page => { let last = ''; for (;;) { await draped(page); await page.waitForTimeout(1500); const now = await page.evaluate(() => { const d = btrMake.room.debug(), p = d.st.simPositions; return d.solving || !p ? '' : p.length + ':' + p[0] + ':' + p[300]; }); if (now && now === last) return; last = now; } };
 
 (async () => {
   await new Promise(go => server.listen(0, '127.0.0.1', go)); const [what, ...rest] = process.argv.slice(2);
@@ -67,7 +67,7 @@ const settle = async page => { let last = ''; for (;;) { await draped(page); awa
         const page = await lab(browser, wear(character), ''); const person = { id, character, bodies: {}, drapes: [] };
         for (const variant of ['bare', 'top']) {
           const made = await page.evaluate(async ([c, top]) => {
-            const { loadFabric, createFittingRoom } = await import('/site/lab-fitting.mjs?v=85'); await loadFabric(); const el = document.createElement('div'); el.style.cssText = 'width:300px;height:300px'; document.body.append(el);
+            const { loadFabric, createFittingRoom } = await import('/site/lab-fitting.mjs?v=86'); await loadFabric(); const el = document.createElement('div'); el.style.cssText = 'width:300px;height:300px'; document.body.append(el);
             const room = createFittingRoom(el); room.setModel('random'); const body = await room.prepareBody({ top, wide: top });
             const rows = await new Promise(done => { const q = indexedDB.open('btr-ara-characters'); q.onsuccess = () => { const o = q.result.transaction('glb').objectStore('glb'), k = o.getAllKeys(), v = o.getAll(); o.transaction.oncomplete = () => done(k.result.map((x, i) => [x, v.result[i]])); }; });
             const [key, kept] = rows.sort((a, b) => b[1].at - a[1].at)[0], bytes = new Uint8Array(kept.glb); let text = ''; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
@@ -89,7 +89,7 @@ const settle = async page => { let last = ''; for (;;) { await draped(page); awa
         const page = await lab(browser, wear(person.character));
         for (const kind of ['first', 'tshirt', 'hoodie', 'crewneck', 'cargo', 'dress', 'shorts', 'trousers', 'skirt']) {
           if (kind !== 'first') { await page.evaluate(k => document.querySelector(`#make-bases [data-kind=${k}]`).click(), kind); await page.waitForTimeout(1200); } await settle(page);
-          const made = await page.evaluate(async () => { const P = await import('/site/lab-people.mjs?v=1'), d = btrMake.room.debug(); return { person: d.body.person?.id, ...P.patternOf(btrMake.room.project), cloth: [...d.st.last.positions].map(v => Math.round(v / P.DRAPE_STEP)), ready: BTRAra.stats.ready }; });
+          const made = await page.evaluate(async () => { const P = await import('/site/lab-people.mjs?v=1'), d = btrMake.room.debug(); return { person: d.body.person?.id, ...P.patternOf(btrMake.room.project), cloth: [...d.st.simPositions].map(v => Math.round(v / P.DRAPE_STEP)), ready: BTRAra.stats.ready }; });
           if (made.person !== person.id) throw Error(person.id + ' did not come from its file');
           const bytes = Buffer.from(new Int16Array(made.cloth).buffer), file = name(person.id + '-' + kind, bytes, 'bin'); fs.writeFileSync(path.join(out, file), bytes); person.drapes.push({ sign: made.sign, shape: made.shape, file }); console.log(file, bytes.length);
           if (kind === 'first') { const shot = await page.evaluate(() => { const { renderer, scene, camera } = btrMake.room.debug(); renderer.setPixelRatio(2); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png').split(',')[1]; }), still = await sharp(Buffer.from(shot, 'base64')).resize({ height: 900 }).webp({ quality: 80 }).toBuffer(); person.still = name(person.id, still, 'webp'); fs.writeFileSync(path.join(out, person.still), still); }

@@ -1,4 +1,4 @@
-site/form/form-fabric.mjs and site/form/form-fabric-worker.mjs
+site/form/form-fabric.mjs
 
 Form Studio fabric engine — armonon/form-studio (app/fabric-*, app/cloth-*, app/fitting-body.ts, app/avatar-model.ts),
 same owner as this repository.

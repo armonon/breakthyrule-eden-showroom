@@ -975,13 +975,13 @@ function showTab(id, push = true) {
 }
 // The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
 // The character scripts and their pose clip load at the same moment, so the model's build starts on arrival.
-const warmFitting = () => { import('./lab-fitting.mjs?v=85').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=16').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
+const warmFitting = () => { import('./lab-fitting.mjs?v=86').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=16').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
 // Once the page has settled, build the model the fitting room will stand first, so On your model and Pattern drape
 // without the wait. Not with Save-Data, on a slow link, on a small-memory device or where WebGL runs on the CPU.
 const prebuildModel = () => {
   const net = navigator.connection;
   if (net?.saveData || /(^|-)(2g|3g)$/.test(net?.effectiveType || '') || (navigator.deviceMemory || 8) < 4 || window.btrSoftwareGL?.()) return;
-  const go = () => { if (document.hidden) return; import('./lab-fitting.mjs?v=85').then(m => m.prebuildBody()).catch(() => {}); };
+  const go = () => { if (document.hidden) return; import('./lab-fitting.mjs?v=86').then(m => m.prebuildBody()).catch(() => {}); };
   setTimeout(() => (window.requestIdleCallback || (f => f()))(go, { timeout: 4000 }), 2500);
 };
 if (document.readyState === 'complete') prebuildModel(); else addEventListener('load', prebuildModel, { once: true });
