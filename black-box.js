@@ -9,7 +9,8 @@ window.edenValley=(()=>{
  return {x,z,floor,rim,depth,path,
   // Beyond the garden's south edge only the path and the valley can be walked.
   reaches:(px,pz)=>{if(Math.hypot(px-x,pz-z)<rim+.5)return true;for(let i=1;i<path.length;i++)if(near(px,pz,path[i-1],path[i]))return true;return false;},
-  height:(px,pz)=>-depth*(1-ease((Math.hypot(px-x,pz-z)-floor)/(rim-floor)))};
+  // Asked for tens of thousands of times a frame in a match (every foot, every bot), nearly always far from here: leave early.
+  height:(px,pz)=>{const dx=px-x,dz=pz-z,d=dx*dx+dz*dz;return d>=rim*rim?0:-depth*(1-ease((Math.sqrt(d)-floor)/(rim-floor)));}};
 })();
 
 // The black box: a plain black cube, white inside, with a doorway in its north wall onto a white world much larger

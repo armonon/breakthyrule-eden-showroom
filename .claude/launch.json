@@ -1,0 +1,90 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "eden",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server/eden-server.mjs",
+        "--port",
+        "8777"
+      ],
+      "port": 8777
+    },
+    {
+      "name": "eden-melee",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/lillypad/Projects/breakthyrule-eden-melee/server/eden-server.mjs",
+        "--port",
+        "8790"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "eden-realism",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/lillypad/Projects/breakthyrule-eden-showroom/.claude/worktrees/realism-life/server/eden-server.mjs",
+        "--port",
+        "8791"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "eden-ui",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/lillypad/Projects/breakthyrule-eden-showroom/.claude/worktrees/eden-ui-style/server/eden-server.mjs",
+        "--port",
+        "8791"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "eden-tackle",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/lillypad/Projects/breakthyrule-eden-showroom/.claude/worktrees/tackle-hold/server/eden-server.mjs",
+        "--port",
+        "8792"
+      ],
+      "port": 8792
+    },
+    {
+      "name": "hy-store",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "hy/server/dev.mjs",
+        "--seed",
+        "--port",
+        "8796"
+      ],
+      "port": 8796
+    },
+    {
+      "name": "eden-beyond-chat",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/Users/lillypad/Projects/breakthyrule-eden-showroom/.claude/worktrees/beyond-chat/server/eden-server.mjs",
+        "--port",
+        "8793",
+        "--data",
+        "/private/tmp/claude-501/-Users-lillypad-Projects-breakthyrule-eden-showroom/08de7a92-d4e8-4860-ba80-183cccda4345/scratchpad/beyond-data"
+      ],
+      "port": 8793
+    },
+    {
+      "name": "eden-static",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8779",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 8779
+    }
+  ]
+}
