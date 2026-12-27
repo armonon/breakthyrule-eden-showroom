@@ -69,12 +69,15 @@ function mountGrid(host,items,opts={}){
  const grid=h('div',{className:'gw-shirts'});
  const more=h('button',{type:'button',className:'gw-more',ariaExpanded:'false'});
  const foot=h('footer',{className:'gw-foot'},h('span',{className:'gw-hint'}),h('a',{href:'/gallery',textContent:'Full gallery ↗'}));
- host.classList.add('gw-gridded','gw-bare');host.append(grid,more,foot);
+ // Under See all on a product page: the way to the Garment Lab (owner's request, 27 December 2026).
+ const lab=opts.full?null:h('a',{className:'gw-more gw-lab',href:'/lab',textContent:'Garment Lab'});
+ host.classList.add('gw-gridded','gw-bare');host.append(grid,more,...(lab?[lab]:[]),foot);
  const fine=matchMedia('(hover:hover) and (pointer:fine)'),still=matchMedia('(prefers-reduced-motion: reduce)');
  const cards=items.map(it=>{
   const pic=h('img',{alt:it.alt||it.name||'',loading:'lazy',decoding:'async',width:600,height:680,src:it.still||it.thumb});
   if(!it.still&&it.src&&it.src!==it.thumb){pic.srcset=`${it.thumb} 480w, ${it.src} 1200w`;pic.sizes='(max-width:640px) 30vw, 17vw';}
   if(it.turn&&!it.still)pic.style.setProperty('--gw-turn',`${+it.turn}deg`);
+  if(it.still&&it.fit<1)pic.style.setProperty('--gw-fit',it.fit); // one scale for every piece (build-garment-wall.mjs `fit`)
   const kids=[h('span',{className:'gw-shirt-pic'+(it.light<.16?' is-dark':'')},pic),it.name?h('span',{className:'gw-shirt-name'},h('b',{textContent:it.name}),it.price?h('i',{textContent:it.price}):null):null];
   return it.href?h('a',{className:'gw-shirt',href:it.href},...kids):h('div',{className:'gw-shirt'},...kids);
  });
@@ -96,10 +99,10 @@ function mountGrid(host,items,opts={}){
   try{const E=await(engine||=make().catch(e=>{engine=null;dead=true;throw e;})),T=E.T,root=await E.m.hanging(it.piece,coarse?384:512);
    // As large as its still (tools/site/build-remade-stills.cjs): 97% of the frame, whichever way it meets first.
    const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),held=new T.Group(),spin=new T.Group();root.position.sub(box.getCenter(new T.Vector3()));held.add(root);spin.add(held);
-   spin.scale.setScalar(Math.min(E.tall*.94/size.y,E.tall*W/H*.94/size.x));
+   spin.scale.setScalar(Math.min(E.tall*.94/size.y,E.tall*W/H*.94/size.x)*(it.fit||1));
    const canvas=h('canvas',{className:'gw-turning',width:W,height:H,ariaHidden:'true'});
-   if(!near.has(card)||dead){spin.traverse(o=>o.material?.dispose());return;}
-   const maps=root.userData.maps||[];live.set(card,{spin,canvas,ctx:canvas.getContext('2d'),angle:root.userData.backFirst?Math.PI:0,drawn:false,seen:performance.now(),maps,own:Math.max(0,maps.length-3)}); // own: its prints; the last three pictures (weave, crease, sewing) are shared between pieces
+   if(!(near.has(card)||ahead.has(card))||dead){spin.traverse(o=>o.material?.dispose());return;}
+   const maps=root.userData.maps||[];live.set(card,{spin,canvas,ctx:canvas.getContext('2d'),angle:root.userData.backFirst?Math.PI:0,from:root.userData.backFirst?Math.PI:0,drawn:false,seen:performance.now(),maps,own:Math.max(0,maps.length-3)}); // own: its prints; the last three pictures (weave, crease, sewing) are shared between pieces
    card.firstChild.append(canvas);go();
    if(live.size>KEEP){const far=[...live.keys()].filter(c=>!near.has(c)).sort((a,b)=>live.get(a).seen-live.get(b).seen);for(const c of far.slice(0,live.size-KEEP))drop(c);}
   }catch{}finally{loading.delete(card);}}
@@ -110,9 +113,19 @@ function mountGrid(host,items,opts={}){
   engine.then(E=>{for(let k=0;k<Math.min(share,list.length);k++){const card=list[(turn+k)%list.length],e=live.get(card);if(!e)continue;
     const dt=Math.min(.25,(now-e.seen)/1000);e.seen=now;e.angle+=dt*Math.PI*2/TURN*(card===hover?SLOW:1);e.spin.rotation.y=e.angle;
     E.scene.add(e.spin);E.renderer.render(E.scene,E.camera);E.scene.remove(e.spin);e.ctx.clearRect(0,0,W,H);e.ctx.drawImage(E.renderer.domElement,0,0);
-    if(!e.drawn){e.drawn=true;card.classList.add('is-live');}}
+    if(!e.drawn){e.drawn=true;card.classList.add('is-live');}
+    if(!open&&!opts.full&&card!==hover)pass(card,e);}
    turn=(turn+share)%Math.max(1,list.length);}).catch(()=>{});
   frame=requestAnimationFrame(draw);}
+ // The one row of a product page shows other garments each time round (owner's request, 27 December 2026): a shirt that has turned
+ // once changes places with the next one waiting out of sight, which was made ready while it turned. Never the one under the pointer.
+ const ahead=new Set();let waiting=0;
+ const nextUp=()=>{const n=cards.length;for(let k=0;k<n;k++){const j=cols+(waiting+k)%Math.max(1,n-cols);if(j<n&&items[j].piece&&cards[j].hidden)return j;}return -1;};
+ function pass(card,e){const i=cards.indexOf(card);if(i<0||i>=cols)return;const done=e.angle-e.from;
+  if(done>Math.PI&&!e.next){const j=nextUp();if(j<0)return;e.next=cards[j];waiting=(j-cols+1)%Math.max(1,cards.length-cols);ahead.add(e.next);load(j);}
+  if(done<Math.PI*2||!e.next)return;const other=e.next,j=cards.indexOf(other);e.next=null;ahead.delete(other);if(j<cols||!other.hidden)return;
+  const mark=document.createComment('');card.replaceWith(mark);other.replaceWith(card);mark.replaceWith(other);[cards[i],cards[j]]=[other,card];[items[i],items[j]]=[items[j],items[i]];
+  other.hidden=false;card.hidden=true;near.delete(card);const o=live.get(other);if(o){o.angle=o.from;o.seen=performance.now();o.next=null;}e.angle=e.from;watch.observe(other);}
  const watch=new IntersectionObserver(entries=>{for(const entry of entries){const card=entry.target,i=cards.indexOf(card);if(entry.isIntersecting){near.add(card);const e=live.get(card);if(e)e.seen=performance.now();else load(i);}else near.delete(card);}lastDraw=0;go();},{rootMargin:'120px'});
  const begin=()=>{if(!can())return;cards.forEach((card,i)=>{if(items[i].piece)watch.observe(card);});};
  if(document.readyState==='complete')(window.requestIdleCallback||setTimeout)(begin);else addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(begin),{once:true});
