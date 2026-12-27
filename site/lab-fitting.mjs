@@ -309,7 +309,7 @@ function maskUnderCloth(body, cloth, open, legwearTop = null, moving = null) {
   // outside of (between it and the head's centre: a hood's rim across the brow) is tucked in.
   const top = body.box.max.z, sp = body.skin.geometry.attributes.position.array; let hx = 0, hy = 0, hn = 0;
   for (let i = 0; i < sp.length; i += 3) if (sp[i + 2] > top - .2) { hx += sp[i]; hy += sp[i + 1]; hn++; }
-  const headX = hn ? hx / hn : 0, headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01;
+  const headX = hn ? hx / hn : 0, headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01 && Math.abs(x - headX) < .085; // on a short model 26 cm reaches the shoulders: they are no part of the face
   const headC = new T.Vector3(headX, headY, top - .12);
   const faceOut = [];
   const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); return d.lengthSq() > 1e-8 && grid.crosses(headC.x, headC.y, headC.z, x, y, z); };

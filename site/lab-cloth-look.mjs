@@ -15,7 +15,7 @@ export function makeLook(cloth, s, lift = .005) {
   const count = new Uint8Array(n); for (let i = 0; i < all; i++) count[to[i]] = Math.min(9, count[to[i]] + 1);
   const seam = new Set(); for (let i = 0; i < n; i++) if (count[i] > 1) { seam.add(i); for (const j of near[i]) { seam.add(j); for (const k of near[j]) seam.add(k); } }
   const beside = Int32Array.from(seam).filter(i => !s.rim[i]);
-  const P = new Float32Array(n * 3), L = new Float32Array(n * 3), N = new Float32Array(n * 3), pieces = cloth.pieces, outward = new Float32Array(pieces.length).fill(1), triPiece = Int32Array.from({ length: nt }, (_, t) => s.pieceOf[cloth.triangles[t * 3]]);
+  const P = new Float32Array(n * 3), S = new Float32Array(n * 3), L = new Float32Array(n * 3), N = new Float32Array(n * 3), pieces = cloth.pieces, outward = new Float32Array(pieces.length).fill(1), triPiece = Int32Array.from({ length: nt }, (_, t) => s.pieceOf[cloth.triangles[t * 3]]);
   const middle = (i, k) => { const e = edge.get(i); let sum = 0; if (e) { for (const j of e) sum += P[j * 3 + k]; return sum / e.length; } for (let q = start[i]; q < start[i + 1]; q++) sum += P[next[q] * 3 + k]; return sum / (start[i + 1] - start[i] || 1); };
   /**
    * Which side of each piece is its outside. A mirrored copy is cut the other way round, so its front faces point into
@@ -34,6 +34,7 @@ export function makeLook(cloth, s, lift = .005) {
   });
   return (sim, pos = new Float32Array(all * 3), nrm = new Float32Array(all * 3)) => {
     for (let i = 0; i < all; i++) { const j = to[i] * 3; P[j] = sim[i * 3]; P[j + 1] = sim[i * 3 + 1]; P[j + 2] = sim[i * 3 + 2]; }
+    S.set(P);
     for (const f of [.5, -.53, .5, -.53]) { for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) L[i * 3 + k] = middle(i, k) - P[i * 3 + k]; for (let i = 0; i < n * 3; i++) P[i] += L[i] * f; }
     for (const f of [.5, -.52, .5, -.52]) { for (const i of beside) for (let k = 0; k < 3; k++) L[i * 3 + k] = middle(i, k) - P[i * 3 + k]; for (const i of beside) for (let k = 0; k < 3; k++) P[i * 3 + k] += L[i * 3 + k] * f; }
     const face = t => { const a = tri[t * 3] * 3, b = tri[t * 3 + 1] * 3, c = tri[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
@@ -41,6 +42,8 @@ export function makeLook(cloth, s, lift = .005) {
     // One normal for each point, turned to the outside, so a seam between pieces cut opposite ways is lit as one cloth.
     N.fill(0); for (let t = 0; t < nt; t++) { const [x, y, z] = face(t), o = outward[triPiece[t]]; for (let k = 0; k < 3; k++) { const v = tri[t * 3 + k] * 3; N[v] += x * o; N[v + 1] += y * o; N[v + 2] += z * o; } }
     for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+    // Smoothing flattens a ridge (the top of a shoulder), which would let the skin out: no point is drawn further in than it lies.
+    for (let i = 0; i < n * 3; i += 3) { const d = (P[i] - S[i]) * N[i] + (P[i + 1] - S[i + 1]) * N[i + 1] + (P[i + 2] - S[i + 2]) * N[i + 2]; if (d < 0) for (let k = 0; k < 3; k++) P[i + k] -= N[i + k] * d; }
     for (let i = 0; i < all; i++) { const j = to[i] * 3, o = outward[s.pieceOf[i]]; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = P[j + k] + N[j + k] * lift; nrm[i * 3 + k] = N[j + k] * o; } }
     return { pos, nrm, outward };
   };
