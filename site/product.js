@@ -13,7 +13,7 @@
   const buy=$('buy');buy.textContent='Back to necklaces';buy.href='/?nocover=1#necklaces';buy.removeAttribute('target');buy.removeAttribute('rel');
   buy.parentElement.querySelector('a[href="/showroom"]')?.remove();
   import('/pendant-collection/product.js?v=hung-1').then(module=>module.renderPendantProduct(slug.slice(8))).catch(()=>{
-   document.title='BREAKTHYRULE — Necklace unavailable';
+   document.title='Necklace unavailable | Break Thy Rule';
    $('name').textContent='Necklace unavailable';
    $('description').textContent='This necklace could not load. Please try again or return to the collection.';
    $('viewer').removeAttribute('tabindex');$('viewer').removeAttribute('aria-label');
@@ -31,7 +31,7 @@
  const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art'),ink=fwKind&&new URLSearchParams(location.search).get('ink')||'';
  const g=core?{slug,name:core.title,price:'',chapter:'C',label:'Fall Winter 27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
  if(!g){
-  document.title='BREAKTHYRULE — Product not found';
+  document.title='Product not found | Break Thy Rule';
   $('name').textContent='Product not found';$('description').textContent='This piece is no longer available at this address. Explore the collection to find another.';
   $('viewer').hidden=true;$('thumbs').hidden=true;$('showcase')?.closest('section')?.remove();
   const unavailable=el('div',{className:'studio-unavailable'},el('p',{className:'studio-small',textContent:'This piece is no longer available. Explore the collection to find another.'}),el('a',{className:'ghost',href:'/?nocover=1',textContent:'Back to the collection ↗'}));
@@ -42,7 +42,7 @@
  }
  if(g.accessoryId){const replacement=window.BTR_ACCESSORIES?.find(p=>p.id===g.accessoryId);if(replacement){window.renderAccessoryProduct({...replacement,name:g.name,price:g.price});return;}}
  const archiveModel=g.model?.startsWith('/graphic-models/');if(archiveModel)document.body.classList.add('archive-product');
- document.title='BREAKTHYRULE — '+g.name;
+ document.title=g.name+' | Break Thy Rule';
  $('numeral').textContent=g.chapter;$('chapter').textContent=g.label||'Archive';$('name').textContent=g.name;$('price').textContent=g.price;
  $('tagline').textContent=g.tagline;$('description').textContent=g.description;$('model-note').textContent=g.modelNote||'';
  const photos=g.images.map(src=>window.showroomAssets.web(src));
@@ -69,7 +69,7 @@
  photos.forEach((src,i)=>{const b=el('button',{type:'button'},el('img',{alt:(g.photoViews?.[i]||'Photo '+(i+1)),loading:'lazy',decoding:'async',src}));b.onclick=()=>photoMode(true,src);$('thumbs').append(b);});
  // A piece with openOn 'photo' (the masks) opens on its photographs; its 3D model is fetched the first time Spin, Front or Back is pressed.
  const start3d=()=>{
-  $('viewer-status').textContent='Loading 3D…';
+  $('viewer-status').textContent='Loading 3D…';window.btrApple?.($('viewer-status'));
   modelTask=(remade?wear().catch(error=>{if(core)throw error;return viewer.load(g.model);}):viewer.load(g.model)).then(committed=>{if(committed===false)return;modelReady=true;for(const id of ['spin','front','back'])$(id).disabled=false;$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));$('viewer-status').textContent='3D / drag to turn';photoMode(false);if(archiveModel){if(!wearer){const T=window.THREE,size=new T.Box3().setFromObject(viewer.model()).getSize(new T.Vector3()),aspect=$('viewer').clientWidth/$('viewer').clientHeight,d=Math.max(4.4,2.2/Math.tan(Math.PI/12)/aspect/2.4);viewer.setZoom(Math.min(2,.76*2*d*Math.tan(Math.PI/12)/Math.max(size.y,Math.hypot(size.x,size.z)/aspect)));}if(g.defaultView==='back'||plainFront){viewer.view('back');viewer.setAuto(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.btrSoftwareGL?.());}$('spin').setAttribute('aria-pressed',String(viewer.isAuto()));}})
    .catch(()=>{$('viewer-status').textContent='3D unavailable — photographs shown';photoMode(true);});
   return modelTask;

@@ -4,6 +4,8 @@
 // model, or the studio fit model. Graphics are placed at their real print sizes: up to 10 in across the chest, and the
 // back print at 16 × 20 in (full) or 12 × 13 in (medium). It is a preview; the studio places every print by hand.
 import { openCreator } from './lab-character.mjs?v=16';
+import { treatedGraphic } from '/site/graphic-treatment.mjs?v=1';
+import { layerOnPiece, layoutFrame } from '/labkit/graphic-layout.mjs';
 import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=84';
 
 const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'hoodie', longsleeve: 'hoodie', sweatpants: 'trousers', shorts: 'shorts' };
@@ -32,6 +34,14 @@ function pngOf(url) {
     return { dataUrl: c.toDataURL('image/png'), ratio: c.height / c.width };
   })().catch(e => { pngCache.delete(url); throw e; }));
   return pngCache.get(url);
+}
+/** A graphic exactly as it was placed: its whole frame (positions are measured from it), in the colours it was given. */
+async function placedPng(url, layer) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Graphic unavailable');
+  const bmp = await createImageBitmap(await r.blob()), art = treatedGraphic(bmp, layer), k = Math.min(1, 1600 / Math.max(art.width, art.height));
+  const c = document.createElement('canvas'); c.width = Math.round(art.width * k); c.height = Math.round(art.height * k);
+  c.getContext('2d').drawImage(art, 0, 0, c.width, c.height);
+  return { dataUrl: c.toDataURL('image/png'), ratio: c.width / c.height };
 }
 const fullArt = id => '/images/breakthyrule/graphics/full/' + id + '.webp';
 
@@ -81,20 +91,37 @@ async function projectFor(cfg, body) {
     maxHeight = Math.min(maxHeight, top - (F.patternGraphicBounds(piece).minY + 2 * IN));
     if (width * art.ratio > maxHeight) width = maxHeight / art.ratio;
     const height = width * art.ratio;
-    p.graphics.push({ id: crypto.randomUUID(), name: String(id), pieceId: piece.id, dataUrl: art.dataUrl, x: Math.round(cx), y: Math.round(top - height / 2), width: Math.round(width), height: Math.round(height), rotation: 0, opacity: 1 });
+    return { id: crypto.randomUUID(), name: String(id), pieceId: piece.id, dataUrl: art.dataUrl, x: Math.round(cx), y: Math.round(top - height / 2), width: Math.round(width), height: Math.round(height), rotation: 0, opacity: 1 };
   };
   const jobs = [];
-  if (front && picks.front.length && !['sweatpants', 'shorts'].includes(cfg.garment)) {
+  const centred = side => {
+  if (side === 'front' && front && picks.front.length && !['sweatpants', 'shorts'].includes(cfg.garment)) {
     const b = F.patternGraphicBounds(front), n = picks.front.length, scale = print.scale || 1;
     const width = Math.min(10 * IN, b.width * .55) * scale / (n > 1 ? n * .8 : 1), span = width * 1.08;
     const top = neckLow(front) - 3 * IN - (print.y || 0) * b.height * .5;
-    picks.front.forEach((id, i) => jobs.push(place(id, front, b.minX + b.width / 2 + (print.x || 0) * b.width * .5 + (i - (n - 1) / 2) * span, top, width, 12 * IN * scale)));
+    picks.front.forEach((id, i) => jobs.push(() => place(id, front, b.minX + b.width / 2 + (print.x || 0) * b.width * .5 + (i - (n - 1) / 2) * span, top, width, 12 * IN * scale)));
   }
-  if (back && picks.back.length && !['sweatpants', 'shorts'].includes(cfg.garment)) {
+  if (side === 'back' && back && picks.back.length && !['sweatpants', 'shorts'].includes(cfg.garment)) {
     const b = F.patternGraphicBounds(back), medium = cfg.backSize === 'medium';
-    jobs.push(place(picks.back[0], back, b.minX + b.width / 2, neckLow(back) - 4 * IN, Math.min((medium ? 12 : 16) * IN, b.width * .82), (medium ? 13 : 20) * IN));
+    jobs.push(() => place(picks.back[0], back, b.minX + b.width / 2, neckLow(back) - 4 * IN, Math.min((medium ? 12 : 16) * IN, b.width * .82), (medium ? 13 : 20) * IN));
   }
-  await Promise.allSettled(jobs);
+  };
+  // Graphics the visitor placed themselves come over as placed: the same spot, size, turn and colours.
+  const placed = [], layout = cfg.artwork === 'pick' && !['sweatpants', 'shorts'].includes(cfg.garment) ? cfg.graphicLayout : null;
+  for (const [side, piece] of [['front', front], ['back', back]]) {
+    const layers = piece && (layout?.[side] || []).filter(l => picks[side].includes(l.id)); if (!layers?.length || layers.length < picks[side].length) continue;
+    const size = side === 'front' ? cfg.frontSize || 'standard' : cfg.backSize || 'full';
+    const frame = layoutFrame(cfg.garment, side, size); if (!frame) continue;
+    placed.push(side);
+    for (const layer of layers) jobs.push(async () => {
+      const art = await placedPng(window.btrLabDesign?.artUrl?.(layer.id, true) || fullArt(layer.id), layer);
+      return { id: crypto.randomUUID(), name: String(layer.id), pieceId: piece.id, dataUrl: art.dataUrl, ...layerOnPiece(layer, frame, F.patternGraphicBounds(piece), { ratio: art.ratio, back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }), opacity: 1 };
+    });
+  }
+  if (!placed.includes('front')) centred('front');
+  if (!placed.includes('back')) centred('back');
+  // Fetched together, laid down in their own order, so what was on top stays on top.
+  for (const done of await Promise.allSettled(jobs.map(job => job()))) if (done.status === 'fulfilled') p.graphics.push(done.value); else console.warn('Lab print:', done.reason?.message);
   return p;
 }
 
@@ -129,9 +156,9 @@ export async function showOnModel(on) {
   if (!on) { room?.stop(); return; }
   if (!mounted) {
     mounted = true;
-    $('stage-model-status').textContent = 'Opening the fitting room…';
+    $('stage-model-status').textContent = 'Opening the fitting room…'; window.btrApple?.($('stage-model-status'));
     F = await loadFabric();
-    room = createFittingRoom($('stage-model-3d'), { onStatus: (t, err) => { $('stage-model-status').textContent = t; $('stage-model-status').classList.toggle('is-error', !!err); }, onLabel: t => { $('stage-model-label').textContent = t; }, size: () => SIZE[design?.size] || 'M', frameLift: .1 });
+    room = createFittingRoom($('stage-model-3d'), { onStatus: (t, err) => { $('stage-model-status').textContent = t; window.btrApple?.($('stage-model-status')); $('stage-model-status').classList.toggle('is-error', !!err); }, onLabel: t => { $('stage-model-label').textContent = t; }, size: () => SIZE[design?.size] || 'M', frameLift: .1 });
     const select = $('stage-model-select'), yours = select.querySelector('[value=yours]');
     if (!room.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; select.value = 'random'; $('stage-model-edit').textContent = 'Create your character'; }
     else select.value = 'yours';

@@ -1,11 +1,11 @@
 // The Collection tab of archive.html: what you are reading now (from any shelf: our books, outside texts, scans, PDFs),
 // the books you starred with your place in them, your own shelves, and keeping it all on another device
 // (site/reading-sync.mjs). Cards are the page's own (window.btrArchive.card); everything kept is site/reading-store.mjs.
-import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rr0ce1ca19d7';
-import { books, hint } from '/site/reading-data.mjs?v=rr0ce1ca19d7';
-import * as store from '/site/reading-store.mjs?v=rr0ce1ca19d7';
-import { openFromPage } from '/site/reader.mjs?v=rr0ce1ca19d7';
-import * as sync from '/site/reading-sync.mjs?v=rr0ce1ca19d7';
+import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rraf2492a40c';
+import { books, hint } from '/site/reading-data.mjs?v=rraf2492a40c';
+import * as store from '/site/reading-store.mjs?v=rraf2492a40c';
+import { openFromPage } from '/site/reader.mjs?v=rraf2492a40c';
+import * as sync from '/site/reading-sync.mjs?v=rraf2492a40c';
 
 const $ = id => document.getElementById(id);
 let list = [], pick = 'all', order = 'new', drawn = '';
@@ -56,7 +56,7 @@ function shelfMenu(star) {
 export function openSync() {
   const { box, body, open } = dialog('Your collection on another device', 'rr-sync-dialog');
   const status = h('p', { className: 'rr-sync-status', role: 'status' });
-  const run = async (button, work, done) => { button.disabled = true; status.textContent = 'One moment…'; try { await work(); draw(); status.textContent = done; } catch (error) { status.textContent = error.message; } finally { button.disabled = false; } };
+  const run = async (button, work, done) => { button.disabled = true; status.textContent = 'One moment…'; window.btrApple?.(status); try { await work(); draw(); status.textContent = done; } catch (error) { status.textContent = error.message; } finally { button.disabled = false; } };
   const draw = () => {
     const code = sync.code();
     if (code) {
@@ -80,7 +80,7 @@ let own = null;
 function emptyShelf() {
   const box = h('section', { className: 'rr-own', ariaLabel: 'Your shelf' }), ways = h('div', { className: 'rr-sync-actions' }, button('Browse the subjects', { className: 'rr-btn rr-btn-solid', onclick: () => window.btrArchive.show('library') }), button('Random subject', { icon: 'dice', className: 'rr-btn', onclick: () => { window.btrArchive.show('library'); window.btrArchive.randomSubject(); } }));
   if (own) box.append(own.host, ways); // kept as it stands when the rest of the tab is drawn again
-  else { box.append(ways); import('/site/reading-room.mjs?v=rr0ce1ca19d7').then(room => { if (own || !box.isConnected) return; own = room.ownShelf(); box.prepend(own.host); }).catch(() => {}); }
+  else { box.append(ways); import('/site/reading-room.mjs?v=rraf2492a40c').then(room => { if (own || !box.isConnected) return; own = room.ownShelf(); box.prepend(own.host); }).catch(() => {}); }
   return box;
 }
 export const ownState = () => own?.state() || null;

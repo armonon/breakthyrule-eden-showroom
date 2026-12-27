@@ -35,7 +35,7 @@ function photo() {
   ui.dialog.classList.remove('is-3d'); ui.toggle.textContent = 'See it in 3D'; ui.toggle.disabled = false;
 }
 async function piece() {
-  const my = ++turn, id = open; showing = true; ui.say.textContent = 'Loading…'; ui.toggle.textContent = 'See the photo';
+  const my = ++turn, id = open; showing = true; ui.say.textContent = 'Loading…'; window.btrApple?.(ui.say); ui.toggle.textContent = 'See the photo';
   try {
     const { createWearer, recreations, LOOK } = await start(), [name, side = 'front'] = id.split(':'), item = (await recreations()).find(i => i.id === name);
     if (my !== turn) return; if (!item) throw new Error('No such piece');

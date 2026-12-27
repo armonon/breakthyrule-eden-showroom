@@ -53,7 +53,7 @@
  }
  function ready(){
   leadWithPhoto();
-  send('ready',{slug:params.get('item'),title:document.getElementById('name')?.textContent||document.title.replace(/^BREAKTHYRULE — /,''),cart:cartCount()});
+  send('ready',{slug:params.get('item'),title:document.getElementById('name')?.textContent||document.title.replace(/ \| Break Thy Rule$/,''),cart:cartCount()});
   let last=cartCount();
   new MutationObserver(()=>{const n=cartCount();if(n!==last){last=n;send('cart',{cart:n});}}).observe(document.body,{subtree:true,childList:true,characterData:true});
  }

@@ -1,0 +1,1184 @@
+{
+ "sizes": {
+  "XS": {
+   "height": 1580,
+   "bust": 800,
+   "waist": 620,
+   "hip": 860,
+   "neck": 330,
+   "shoulder": 370,
+   "armLength": 570,
+   "inseam": 730
+  },
+  "S": {
+   "height": 1640,
+   "bust": 860,
+   "waist": 680,
+   "hip": 920,
+   "neck": 350,
+   "shoulder": 390,
+   "armLength": 590,
+   "inseam": 760
+  },
+  "M": {
+   "height": 1700,
+   "bust": 920,
+   "waist": 760,
+   "hip": 990,
+   "neck": 370,
+   "shoulder": 410,
+   "armLength": 610,
+   "inseam": 790
+  },
+  "L": {
+   "height": 1750,
+   "bust": 1010,
+   "waist": 860,
+   "hip": 1070,
+   "neck": 390,
+   "shoulder": 435,
+   "armLength": 625,
+   "inseam": 810
+  },
+  "XL": {
+   "height": 1780,
+   "bust": 1120,
+   "waist": 980,
+   "hip": 1180,
+   "neck": 420,
+   "shoulder": 465,
+   "armLength": 640,
+   "inseam": 825
+  }
+ },
+ "blocks": {
+  "tshirt": {
+   "pieces": [
+    {
+     "name": "Front",
+     "role": "front",
+     "cut": 1,
+     "w": 523,
+     "h": 536,
+     "allowance": 10
+    },
+    {
+     "name": "Back",
+     "role": "back",
+     "cut": 1,
+     "w": 523,
+     "h": 536,
+     "allowance": 10
+    },
+    {
+     "name": "Right sleeve",
+     "role": "free",
+     "cut": 1,
+     "w": 286,
+     "h": 261,
+     "allowance": 10
+    },
+    {
+     "name": "Left sleeve",
+     "role": "free",
+     "cut": 1,
+     "w": 286,
+     "h": 261,
+     "allowance": 10
+    }
+   ],
+   "fabric": {
+    "XS": "0.55 m of 150 cm wide cloth (the 4 pieces use 70% of it)",
+    "S": "0.60 m of 150 cm wide cloth (the 4 pieces use 74% of it)",
+    "M": "0.60 m of 150 cm wide cloth (the 4 pieces use 79% of it)",
+    "L": "0.90 m of 150 cm wide cloth (the 4 pieces use 60% of it)",
+    "XL": "0.90 m of 150 cm wide cloth (the 4 pieces use 64% of it)"
+   },
+   "seams": [
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "shoulder-right"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "shoulder-right"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-right-front"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "attach-right-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-chest"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-chest"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-waist"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-waist"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-hem"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-hem"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-hem"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-hem"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-waist"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-waist"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-chest"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-chest"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-left-front"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "attach-left-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "shoulder-left"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "shoulder-left"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-right-back"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "attach-right-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-left-back"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "attach-left-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right sleeve",
+      "edge": "under-right"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "under-right"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left sleeve",
+      "edge": "under-left"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "under-left"
+     },
+     "kind": ""
+    }
+   ]
+  },
+  "hoodie": {
+   "pieces": [
+    {
+     "name": "Front",
+     "role": "front",
+     "cut": 1,
+     "w": 550,
+     "h": 536,
+     "allowance": 10
+    },
+    {
+     "name": "Back",
+     "role": "back",
+     "cut": 1,
+     "w": 550,
+     "h": 536,
+     "allowance": 10
+    },
+    {
+     "name": "Right sleeve",
+     "role": "free",
+     "cut": 1,
+     "w": 285,
+     "h": 633,
+     "allowance": 10
+    },
+    {
+     "name": "Left sleeve",
+     "role": "free",
+     "cut": 1,
+     "w": 285,
+     "h": 633,
+     "allowance": 10
+    },
+    {
+     "name": "Right hood",
+     "role": "free",
+     "cut": 1,
+     "w": 255,
+     "h": 357,
+     "allowance": 10
+    },
+    {
+     "name": "Left hood",
+     "role": "free",
+     "cut": 1,
+     "w": 255,
+     "h": 357,
+     "allowance": 10
+    }
+   ],
+   "fabric": {
+    "XS": "1.15 m of 150 cm wide cloth (the 6 pieces use 53% of it)",
+    "S": "1.20 m of 150 cm wide cloth (the 6 pieces use 56% of it)",
+    "M": "1.20 m of 150 cm wide cloth (the 6 pieces use 59% of it)",
+    "L": "1.25 m of 150 cm wide cloth (the 6 pieces use 62% of it)",
+    "XL": "1.30 m of 150 cm wide cloth (the 6 pieces use 64% of it)"
+   },
+   "seams": [
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "shoulder-right"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "shoulder-right"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-right-front"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "attach-right-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-chest"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-chest"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-waist"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-waist"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-hem"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-hem"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-hem"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-hem"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-waist"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-waist"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-chest"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-chest"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-left-front"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "attach-left-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "shoulder-left"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "shoulder-left"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-hood-left-front"
+     },
+     "b": {
+      "piece": "Left hood",
+      "edge": "attach-hood-left-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-hood-right-front"
+     },
+     "b": {
+      "piece": "Right hood",
+      "edge": "attach-hood-right-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-right-back"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "attach-right-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-left-back"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "attach-left-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-hood-left-back"
+     },
+     "b": {
+      "piece": "Left hood",
+      "edge": "attach-hood-left-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-hood-right-back"
+     },
+     "b": {
+      "piece": "Right hood",
+      "edge": "attach-hood-right-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right sleeve",
+      "edge": "under-right"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "under-right"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left sleeve",
+      "edge": "under-left"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "under-left"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right hood",
+      "edge": "hood-crown-front"
+     },
+     "b": {
+      "piece": "Left hood",
+      "edge": "hood-crown-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right hood",
+      "edge": "hood-crown-top"
+     },
+     "b": {
+      "piece": "Left hood",
+      "edge": "hood-crown-top"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right hood",
+      "edge": "hood-crown-back"
+     },
+     "b": {
+      "piece": "Left hood",
+      "edge": "hood-crown-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right hood",
+      "edge": "hood-back"
+     },
+     "b": {
+      "piece": "Left hood",
+      "edge": "hood-back"
+     },
+     "kind": ""
+    }
+   ]
+  },
+  "shorts": {
+   "pieces": [
+    {
+     "name": "Right leg front",
+     "role": "front",
+     "cut": 1,
+     "w": 264,
+     "h": 510,
+     "allowance": 10
+    },
+    {
+     "name": "Right leg back",
+     "role": "back",
+     "cut": 1,
+     "w": 264,
+     "h": 510,
+     "allowance": 10
+    },
+    {
+     "name": "Left leg front",
+     "role": "front",
+     "cut": 1,
+     "w": 264,
+     "h": 510,
+     "allowance": 10
+    },
+    {
+     "name": "Left leg back",
+     "role": "back",
+     "cut": 1,
+     "w": 264,
+     "h": 510,
+     "allowance": 10
+    }
+   ],
+   "fabric": {
+    "XS": "0.55 m of 150 cm wide cloth (the 4 pieces use 62% of it)",
+    "S": "0.55 m of 150 cm wide cloth (the 4 pieces use 66% of it)",
+    "M": "0.55 m of 150 cm wide cloth (the 4 pieces use 71% of it)",
+    "L": "0.60 m of 150 cm wide cloth (the 4 pieces use 76% of it)",
+    "XL": "0.60 m of 150 cm wide cloth (the 4 pieces use 83% of it)"
+   },
+   "seams": [
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "front-rise-upper"
+     },
+     "b": {
+      "piece": "Left leg front",
+      "edge": "front-rise-upper"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "front-rise-lower"
+     },
+     "b": {
+      "piece": "Left leg front",
+      "edge": "front-rise-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-inseam"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-inseam"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-outseam-lower"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-outseam-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-outseam-hip"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-outseam-hip"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-outseam-upper"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-outseam-upper"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg back",
+      "edge": "back-rise-upper"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "back-rise-upper"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg back",
+      "edge": "back-rise-lower"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "back-rise-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-inseam"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-inseam"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-outseam-lower"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-outseam-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-outseam-hip"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-outseam-hip"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-outseam-upper"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-outseam-upper"
+     },
+     "kind": ""
+    }
+   ]
+  },
+  "trousers": {
+   "pieces": [
+    {
+     "name": "Right leg front",
+     "role": "front",
+     "cut": 1,
+     "w": 264,
+     "h": 991,
+     "allowance": 10
+    },
+    {
+     "name": "Right leg back",
+     "role": "back",
+     "cut": 1,
+     "w": 264,
+     "h": 991,
+     "allowance": 10
+    },
+    {
+     "name": "Left leg front",
+     "role": "front",
+     "cut": 1,
+     "w": 264,
+     "h": 991,
+     "allowance": 10
+    },
+    {
+     "name": "Left leg back",
+     "role": "back",
+     "cut": 1,
+     "w": 264,
+     "h": 991,
+     "allowance": 10
+    }
+   ],
+   "fabric": {
+    "XS": "1.00 m of 150 cm wide cloth (the 4 pieces use 58% of it)",
+    "S": "1.00 m of 150 cm wide cloth (the 4 pieces use 61% of it)",
+    "M": "1.05 m of 150 cm wide cloth (the 4 pieces use 65% of it)",
+    "L": "1.10 m of 150 cm wide cloth (the 4 pieces use 70% of it)",
+    "XL": "1.10 m of 150 cm wide cloth (the 4 pieces use 77% of it)"
+   },
+   "seams": [
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "front-rise-upper"
+     },
+     "b": {
+      "piece": "Left leg front",
+      "edge": "front-rise-upper"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "front-rise-lower"
+     },
+     "b": {
+      "piece": "Left leg front",
+      "edge": "front-rise-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-inseam"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-inseam"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-outseam-lower"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-outseam-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-outseam-hip"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-outseam-hip"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg front",
+      "edge": "Right-outseam-upper"
+     },
+     "b": {
+      "piece": "Right leg back",
+      "edge": "Right-outseam-upper"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg back",
+      "edge": "back-rise-upper"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "back-rise-upper"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right leg back",
+      "edge": "back-rise-lower"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "back-rise-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-inseam"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-inseam"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-outseam-lower"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-outseam-lower"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-outseam-hip"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-outseam-hip"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left leg front",
+      "edge": "Left-outseam-upper"
+     },
+     "b": {
+      "piece": "Left leg back",
+      "edge": "Left-outseam-upper"
+     },
+     "kind": ""
+    }
+   ]
+  },
+  "skirt": {
+   "pieces": [
+    {
+     "name": "Skirt front",
+     "role": "front",
+     "cut": 1,
+     "w": 585,
+     "h": 621,
+     "allowance": 10
+    },
+    {
+     "name": "Skirt back",
+     "role": "back",
+     "cut": 1,
+     "w": 585,
+     "h": 621,
+     "allowance": 10
+    }
+   ],
+   "fabric": {
+    "XS": "0.65 m of 150 cm wide cloth (the 2 pieces use 64% of it)",
+    "S": "0.65 m of 150 cm wide cloth (the 2 pieces use 68% of it)",
+    "M": "0.70 m of 150 cm wide cloth (the 2 pieces use 73% of it)",
+    "L": "0.70 m of 150 cm wide cloth (the 2 pieces use 78% of it)",
+    "XL": "0.70 m of 150 cm wide cloth (the 2 pieces use 86% of it)"
+   },
+   "seams": [
+    {
+     "a": {
+      "piece": "Skirt front",
+      "edge": "left-hip"
+     },
+     "b": {
+      "piece": "Skirt back",
+      "edge": "left-hip"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Skirt front",
+      "edge": "left-side"
+     },
+     "b": {
+      "piece": "Skirt back",
+      "edge": "left-side"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Skirt front",
+      "edge": "right-side"
+     },
+     "b": {
+      "piece": "Skirt back",
+      "edge": "right-side"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Skirt front",
+      "edge": "right-hip"
+     },
+     "b": {
+      "piece": "Skirt back",
+      "edge": "right-hip"
+     },
+     "kind": ""
+    }
+   ]
+  },
+  "dress": {
+   "pieces": [
+    {
+     "name": "Front",
+     "role": "front",
+     "cut": 1,
+     "w": 778,
+     "h": 952,
+     "allowance": 10
+    },
+    {
+     "name": "Back",
+     "role": "back",
+     "cut": 1,
+     "w": 778,
+     "h": 952,
+     "allowance": 10
+    },
+    {
+     "name": "Right sleeve",
+     "role": "free",
+     "cut": 1,
+     "w": 286,
+     "h": 261,
+     "allowance": 10
+    },
+    {
+     "name": "Left sleeve",
+     "role": "free",
+     "cut": 1,
+     "w": 286,
+     "h": 261,
+     "allowance": 10
+    }
+   ],
+   "fabric": {
+    "XS": "1.20 m of 150 cm wide cloth (the 4 pieces use 60% of it)",
+    "S": "1.25 m of 150 cm wide cloth (the 4 pieces use 64% of it)",
+    "M": "1.30 m of 150 cm wide cloth (the 4 pieces use 68% of it)",
+    "L": "1.50 m of 150 cm wide cloth (the 4 pieces use 64% of it)",
+    "XL": "1.90 m of 150 cm wide cloth (the 4 pieces use 56% of it)"
+   },
+   "seams": [
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "shoulder-right"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "shoulder-right"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-right-front"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "attach-right-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-chest"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-chest"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-waist"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-waist"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "right-side-hem"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "right-side-hem"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-hem"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-hem"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-waist"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-waist"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "left-side-chest"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "left-side-chest"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "attach-left-front"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "attach-left-front"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Front",
+      "edge": "shoulder-left"
+     },
+     "b": {
+      "piece": "Back",
+      "edge": "shoulder-left"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-right-back"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "attach-right-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Back",
+      "edge": "attach-left-back"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "attach-left-back"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Right sleeve",
+      "edge": "under-right"
+     },
+     "b": {
+      "piece": "Right sleeve",
+      "edge": "under-right"
+     },
+     "kind": ""
+    },
+    {
+     "a": {
+      "piece": "Left sleeve",
+      "edge": "under-left"
+     },
+     "b": {
+      "piece": "Left sleeve",
+      "edge": "under-left"
+     },
+     "kind": ""
+    }
+   ]
+  }
+ }
+}

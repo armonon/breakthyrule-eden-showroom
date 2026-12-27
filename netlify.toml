@@ -2,7 +2,7 @@ redirectsOrigin = "config"
 plugins = []
 
 [build]
-command = "npm run lab:test && node tools/release/check-release.mjs --write-manifest && (node tools/release/speed.mjs || echo speed pass skipped) && (node tools/release/cache-headers.mjs || echo cache headers skipped) && node tools/release/publish.mjs"
+command = "npm run lab:test && node tools/release/check-release.mjs --write-manifest && node tools/seo/build.mjs && (node tools/release/speed.mjs || echo speed pass skipped) && (node tools/release/cache-headers.mjs || echo cache headers skipped) && node tools/release/publish.mjs"
 publish = "dist"
 publishOrigin = "config"
 

@@ -21,7 +21,8 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
  text-shadow:0 2px 2px #000,0 0 18px #000c;opacity:0;transform:translateY(14px);transition:opacity 1.4s ease .25s,transform 1.4s ease .25s}
 #btr-splash.is-ready .splash-mark{opacity:1;transform:none}
 #btr-splash:focus{outline:none}
- margin:0;padding:0;border:0;cursor:pointer;color:#f6efe2;background:radial-gradient(closest-side,#0b080cb8,#0b080c66 55%,transparent);opacity:0;transition:opacity 1s ease .9s}
+/* until the picture is here */
+#btr-splash>.btr-apple{position:absolute;left:calc(50% - var(--a)/2);top:calc(42% - var(--a)/2)}#btr-splash.is-ready>.btr-apple{display:none}
 #btr-splash .splash-enter{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);border:0;padding:0;margin:0}
 #btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,780px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
  opacity:0;transition:opacity 1.2s ease .6s}

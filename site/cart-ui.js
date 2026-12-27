@@ -136,7 +136,7 @@ checkout.onclick = async () => {
   const items = JSON.parse(JSON.stringify(cart.items())), orderNote = note.value;
   if (!items.length) return;
   checkingOut = true;
-  checkout.disabled = true; status.textContent = 'Opening secure checkout…';
+  checkout.disabled = true; status.textContent = 'Opening secure checkout…'; window.btrApple?.(status);
   try {
     const st = await labStatus({ refresh: true });
     if (!st) throw new Error('Ordering could not be reached. Please try again. Your cart is saved on this device.');

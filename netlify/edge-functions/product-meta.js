@@ -16,10 +16,19 @@ export function rewrite(html, item) {
   // shows it again if the piece turns out to be a design after all).
   if (!p) return html.replace('<div class="studio-postcard-stack studio-process-top">', () => '<div class="studio-postcard-stack studio-process-top" hidden>')
     .replace('<div class="viewer card-media" id="viewer"', () => '<div class="viewer card-media" id="viewer" hidden');  // product.js hides the viewer there too
-  const title = 'BREAKTHYRULE — ' + p.name;
-  const description = p.price ? p.price + '. ' + p.description : p.description;
+  const title = p.name + ' | Break Thy Rule';
+  const usd = c => '$' + (c / 100).toLocaleString('en-US');
+  const price = p.low ? (p.low < p.high ? usd(p.low) + ' to ' + usd(p.high) : usd(p.low)) : p.price;
+  const about = p.description && p.description !== 'Break Thy Rule, Los Angeles.' ? p.description : (p.plain ? '' : 'Choose your size and color. ') + 'Printed in house in Los Angeles.';
+  const description = p.name + (price ? ', ' + price : '') + '. ' + about + ' See it in 3D.';
   const image = SITE + p.image;
-  const url = SITE + '/product?item=' + encodeURIComponent(item);
+  // Belts open under a short address too: search engines are told the long one.
+  const own = Object.prototype.hasOwnProperty.call(pages, 'belt-' + item) ? 'belt-' + item : item;
+  const url = SITE + '/product?item=' + encodeURIComponent(own);
+  // Facts only: whether a piece is on sale is decided in the studio, so nothing is claimed about stock here.
+  const offer = !p.low ? null : p.low < p.high ? { '@type': 'AggregateOffer', lowPrice: p.low / 100, highPrice: p.high / 100, priceCurrency: 'USD', url } : { '@type': 'Offer', price: p.low / 100, priceCurrency: 'USD', url };
+  const facts = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: own, image: [image], description, url, brand: { '@type': 'Brand', name: 'Break Thy Rule' }, ...(offer ? { offers: offer } : {}) }).replace(/</g, '\\u003c');
+  if (!/rel="canonical"/.test(html)) html = html.replace(/<\/head>/i, () => '<link rel="canonical" href="' + esc(url) + '"><script type="application/ld+json">' + facts + '</script></head>');
   html = html.replace(/<title>[^<]*<\/title>/, () => '<title>' + esc(title) + '</title>');
   html = attr(html, /(<meta name="description" content=")[^"]*(")/, description);
   html = attr(html, /(<meta property="og:title" content=")[^"]*(")/, title);

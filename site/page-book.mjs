@@ -3,8 +3,8 @@
 // is a leaf of paper that bends. Used by site/book-view.mjs. Look: `.pb-*` at the end of site/reading-room.css.
 //   createPageBook({ record, place, cover, tools, onError }) -> { el, open({ count, ratio, page, first }), state() }
 //   page(i, px) gives page i (from 0) as { url, ratio?, free? }, about px pixels wide.
-import { h, icon, button, toast, reduced } from '/site/reading-ui.mjs?v=rr0ce1ca19d7';
-import * as store from '/site/reading-store.mjs?v=rr0ce1ca19d7';
+import { h, icon, button, toast, reduced } from '/site/reading-ui.mjs?v=rraf2492a40c';
+import * as store from '/site/reading-store.mjs?v=rraf2492a40c';
 
 const STRIPS = 13, KEEP = 9, ZOOMS = [1, 1.4, 1.9, 2.5, 3.2];
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n)), ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -21,12 +21,12 @@ export function frontBoard({ title, author, cover }, whole) {
   return h('div', { className: 'pb-front' + (whole && cover ? ' is-whole' : '') }, image, h('strong', { textContent: String(title || '').split(/[:;(]/)[0].trim().slice(0, 90) }), h('i'), author && h('span', { textContent: author }));
 }
 // The closed book on its own, for a place that is still fetching its text (site/reader.mjs).
-export const closedBook = (record, words) => h('div', { className: 'pb-closed' }, h('div', { className: 'pb-closed-book', ariaHidden: 'true', style: `--cloth:${clothFor(record.title)}` }, frontBoard(record, false)), h('p', { className: 'rdr-loading', role: 'status', textContent: words }));
+export const closedBook = (record, words) => h('div', { className: 'pb-closed' }, h('div', { className: 'pb-closed-book', ariaHidden: 'true', style: `--cloth:${clothFor(record.title)}` }, frontBoard(record, false), h('span', { className: 'btr-apple over', ariaHidden: 'true' }, h('i'))), h('p', { className: 'rdr-loading', role: 'status', textContent: words }));
 
 export function createPageBook({ record, place, cover, tools }) {
   const face = side => h('div', { className: 'pb-page pb-' + side }), left = face('l'), right = face('r');
   const stackL = h('i', { className: 'pb-stack pb-l' }), stackR = h('i', { className: 'pb-stack pb-r' });
-  const lid = h('div', { className: 'pb-lid', ariaHidden: 'true' }, h('div', { className: 'pb-lid-front' }, frontBoard(record, cover), h('i', { className: 'pb-sheen' })), h('div', { className: 'pb-lid-back' }));
+  const lid = h('div', { className: 'pb-lid', ariaHidden: 'true' }, h('div', { className: 'pb-lid-front' }, frontBoard(record, cover), h('i', { className: 'pb-sheen' }), h('span', { className: 'btr-apple over', ariaHidden: 'true' }, h('i'))), h('div', { className: 'pb-lid-back' }));
   const book = h('div', { className: 'pb-book is-shut', style: `--cloth:${clothFor(record.title)}` }, h('i', { className: 'pb-board' }), stackL, stackR, left, right, h('i', { className: 'pb-gutter' }), lid);
   const desk = h('div', { className: 'pb-desk', tabIndex: 0, role: 'region', ariaLabel: record.title + ', the printed pages' }, book);
   const nav = (dir, name, glyph) => h('button', { type: 'button', className: 'pb-nav pb-' + (dir < 0 ? 'l' : 'r'), ariaLabel: name, title: name, hidden: true, onclick: () => turn(dir) }, icon(glyph, 22));
@@ -42,7 +42,7 @@ export function createPageBook({ record, place, cover, tools }) {
     if (blank) { sheet.replaceChildren(); return sheet; }
     if (has?.url) { const old = sheet.querySelector('img'); if (old?.getAttribute('src') !== has.url) sheet.replaceChildren(h('img', { alt: `Page ${i + 1} of ${record.title}`, decoding: 'sync', draggable: false, src: has.url })); }
     else if (has?.failed) sheet.replaceChildren(h('p', { className: 'pb-miss' }, `Page ${i + 1} could not be fetched. `, button('Try again', { className: 'bkv-btn', onclick: () => { got.delete(i); want(i); } })));
-    else sheet.replaceChildren(h('span', { className: 'pb-ink', ariaHidden: 'true' }));
+    else sheet.replaceChildren(h('span', { className: 'pb-ink', ariaHidden: 'true' }), h('span', { className: 'btr-apple over', ariaHidden: 'true' }, h('i')));
     return sheet;
   }
   const pixels = () => Math.round(pw * Math.min(2, devicePixelRatio || 1));

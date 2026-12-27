@@ -17,7 +17,7 @@
   // Native drag/keyboard handling is provided by createGarmentViewer, exactly as in the Lab.
   stage.addEventListener('pointerdown',()=>{resetSides(null);sync();});stage.addEventListener('keydown',()=>{resetSides(null);sync();});
   async function load(nextSlug){
-   const id=++generation;current=bySlug(nextSlug);status.hidden=false;status.textContent='Loading 3D belt…';
+   const id=++generation;current=bySlug(nextSlug);status.hidden=false;status.textContent='Loading 3D belt…';window.btrApple?.(status);
    // The still picture stands in while the model loads (it is what most people see first on a phone).
    poster.src=new URL(current.poster,baseURL).href;poster.alt=current.name;poster.hidden=false;
    if(!viewer){status.textContent='3D is unavailable in this browser.';poster.hidden=false;return false;}

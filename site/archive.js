@@ -90,7 +90,7 @@
   if(communityFeedModule)return;
   const mount=$('circle-feed');
   mount.setAttribute('aria-busy','true');
-  mount.replaceChildren(el('p',{role:'status',textContent:'Loading public conversations…'}));
+  mount.replaceChildren(el('p',{role:'status',textContent:'Loading public conversations…'}));window.btrApple?.(mount.firstChild);
   communityFeedModule=import('/site/community-feed.mjs?v=conversations-1').then(({mountCommunityFeed})=>{
    communityFeed=mountCommunityFeed(mount);
    return communityFeed.load();
@@ -228,6 +228,7 @@
    item.count.textContent=String(visible);if(visible)groups.add(item.id);
   }
   $('topic-matches').textContent=topicsError||(!topicsReady?'Loading subjects…':query?(matched.size?`${matched.size} matching ${matched.size===1?'topic':'topics'}`:'No topics match. Try another word.'):`${groups.size} groups · ${matched.size} topics`);
+  window.btrApple?.($('topic-matches'));
   syncExpandTopics();
  }
  function syncExpandTopics(){
@@ -241,6 +242,7 @@
  if(expandTopics)expandTopics.onclick=()=>{
   const expand=expandTopics.getAttribute('aria-expanded')!=='true';
   for(const item of topicSections){if(item.section.hidden)continue;expand?openGroups.add(item.id):openGroups.delete(item.id);item.section.open=expand;}
+  window.btrApple?.($('topic-matches'));
   syncExpandTopics();
  };
  $('topic-query').oninput=filterTopics;
@@ -349,7 +351,7 @@
   const ours=libraryAuthorQuery?[]:(window.btrBooks?.match(query)||[]);
   const localMatches=[...ours,...books.map(shelfBook).filter(b=>libraryAuthorQuery?matchingAuthor(b):tokens.every(t=>(b.title+' '+b.author+' '+b.tag).toLowerCase().includes(t)))];
   libraryList=localMatches;
-  drawLibrary();$('library-status').textContent='Searching open catalogs… Results appear as they arrive.';
+  drawLibrary();$('library-status').textContent='Results appear as they arrive. Searching…';window.btrApple?.($('library-status'));
   $('full-librarian').href=window.LibrarianSearch?.appURL(searchQuery)||window.siteConfig?.librarianApp||'https://librarian-atlas.netlify.app/';
   if(!window.LibrarianSearch){libraryBusy=false;$('library-results').setAttribute('aria-busy','false');$('library-status').textContent='Catalog search is unavailable. Showing matches from our archive; try the full Librarian below.';drawLibrary();return;}
   // Open scans are asked for beside the catalogues: they answer first, and every one of them opens here.
