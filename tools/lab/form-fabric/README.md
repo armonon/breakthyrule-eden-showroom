@@ -152,7 +152,13 @@ less than 4 cm in front of the outside of the garment. Arms seen inside an open 
 is the starter top hanging over legwear. `tools/lab/fit-check.cjs` runs it for a list of garments on a saved character
 (`BODY="sex=0,weight=.85,..."`) and saves overlay pictures with clipping in magenta.
 
-Results on 2026-12-02 (flagged pixels of ~500,000 garment pixels across 9 views), four bodies: tall man / short
+Results on 2026-12-27 with the live cloth and the drafted blocks (a middling body, a heavy woman and a short slim body):
+T-shirt, crewneck, skirt, shorts and dress 0 or 1, hoodie at most 9, cargo and trousers 22 to 74 (laces at the edge of a
+hem). The ground is part of the body field, so a long hem lies on it, and it is launched over the shoe. The character is
+moved up to 5 cm so its shoulders meet the drafted ones (`shiftFit`); legwear is launched moved as much, and what the
+cloth hides moves too.
+
+Older results, with Form's solver, follow. Results on 2026-12-02 (flagged pixels of ~500,000 garment pixels across 9 views), four bodies: tall man / short
 full-figured woman / tall slim man / heavy woman. T-shirt 3 / 14 / 0 / 0, hoodie 219 / 1 / 7 / 201, trousers 119 / 0 /
 3 / 0, shorts 0 on all, skirt 0 / 0 / 3 / 0, dress 25 / 1 / 8 / 0. The larger counts are a fold at the hood's front edge
 over the forehead (tall man), specks where the trousers show at a hoodie's hem edge (heavy woman) and a trouser crease

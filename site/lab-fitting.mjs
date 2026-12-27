@@ -7,7 +7,7 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=16';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=17';
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
 import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
@@ -87,7 +87,7 @@ async function realBody(c, label, top = false, wide = top) {
   let made = null;
   const field = () => made ||= (async () => {
     let f = await storedField(fieldKey);
-    if (!f) { f = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (f) storeField(fieldKey, f); }
+    if (!f) { f = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (f) storeField(fieldKey, f = floored(f, fit.skin.geometry.boundingBox.min.z)); }
     if (!f) throw new Error('No collision surface'); return f;
   })().catch(error => { made = null; throw error; });
   // Only a solve needs it: a ready-made person usually comes with the drape already settled, so theirs waits until then.
@@ -159,7 +159,7 @@ const topoWaiting = new Map();
 function topoJob(project, fine, onto = null) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=4', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=5', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
@@ -169,17 +169,21 @@ function topoJob(project, fine, onto = null) {
     catch (e) { topoWaiting.delete(id); no(e); }
   });
 }
+/** The ground is solid too: a long hem lies on it and never hangs through. */
+function floored(f, floor) {
+  const [nx, ny, nz] = f.dimensions, h = (f.max[2] - f.min[2]) / Math.max(1, nz - 1); for (let k = 0; k < nz; k++) { const d = f.min[2] + k * h - floor; if (d > .3) break; for (let i = nx * ny * k; i < nx * ny * (k + 1); i++) if (f.values[i] > d) f.values[i] = d; } return f;
+}
 /** What a drafted block is dressed on (lab-launch.mjs): the character's collision field and joints, both sides averaged. */
 function characterMarks(body, field) {
   const v = body.visual, bones = body.model?.byName; if (body.kind !== 'real' || !bones || !field) return null;
   v.updateWorldMatrix(true, true); const M = v.matrix.clone().multiply(v.matrixWorld.clone().invert()), at = n => bones[n] && new T.Vector3().setFromMatrixPosition(bones[n].matrixWorld).applyMatrix4(M), marks = {};
   for (const [name, bone] of [['shoulder', 'upperarm01'], ['elbow', 'lowerarm01'], ['wrist', 'wrist'], ['hip', 'upperleg01'], ['knee', 'lowerleg01'], ['ankle', 'foot']]) { const l = at(bone + '.L'), r = at(bone + '.R'); if (!l || !r) return null; marks['l-' + name] = [(Math.abs(l.x) + Math.abs(r.x)) / 2, (l.y + r.y) / 2, (l.z + r.z) / 2]; }
-  return { field: { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, marks };
+  return { field: { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, marks, floor: body.box.min.z, rise: (body.box.min.z + body.box.max.z) / 2 };
 }
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
 async function clothTopology(project, fine, onto = null) {
   try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
-  const L = await import('./lab-launch.mjs?v=3'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
+  const L = await import('./lab-launch.mjs?v=4'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
@@ -192,7 +196,7 @@ async function inPage(meshes, grid) {
  * character, the generator's version and FIELD_VERSION. Raise FIELD_VERSION when fitCharacter, shiftFit or the field
  * itself changes, or bodies keep yesterday's field.
  */
-const FIELD_VERSION = 5, FIELD_KEEP = 6;
+const FIELD_VERSION = 6, FIELD_KEEP = 6;
 let fieldDbOpen = null;
 // Stores: 'field' holds collision fields, 'drape' settled cloth positions, 'used' only when each entry (named
 // 'field|key' or 'drape|key') was last used, so marking one as used (and pruning) never reads or rewrites megabytes.
@@ -233,7 +237,7 @@ async function storedField(key) {
 function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
 // Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
 // DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
-const DRAPE_VERSION = 4, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+const DRAPE_VERSION = 5, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
 async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
@@ -328,10 +332,10 @@ function maskUnderCloth(body, cloth, open, legwearTop = null, moving = null) {
   for (const m of masks) {
   const nrm = m.nrm, was = m.was ||= new Float32Array(m.verts.length).fill(-1), sent = () => { let same = true; m.verts.forEach((v, k) => { if (was[k] !== m.hide[v]) { was[k] = m.hide[v]; same = false; } }); if (!same) m.mesh.geometry.attributes.labHide.needsUpdate = true; };
   for (const v of m.verts) m.hide[v] = 0;
-  // The starter top under legwear: cut along a smooth line 4.5 cm under the waistband's rim (a value that changes
+  // The starter top under legwear: cut along a smooth line 2 cm under the waistband's rim (a value that changes
   // smoothly from point to point and is not cut short, so the cut runs straight across its big triangles, at that height).
   if (m.worn && !m.lower && rimAt) {
-    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = .5 + (rimAt(x, y) - .045 - z) / .03; }
+    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = .5 + (rimAt(x, y) - .02 - z) / .03; }
     sent(); continue;
   }
   // Under a top the fitting trousers stay whole (the top hangs over them); they are hidden where covered under legwear

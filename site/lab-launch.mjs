@@ -29,7 +29,7 @@ function sections(rows) {
 // How far out the trunk may reach at a height before it is the arm.
 const armLine = marks => z => { const s = marks['l-shoulder'], w = marks['l-wrist']; return z > s[2] - .03 ? Infinity : s[0] + (w[0] - s[0]) * clamp((s[2] - z) / (s[2] - w[2]), 0, 1.4) - .055; };
 
-function characterOf({ field, marks }) {
+function characterOf({ field, marks, floor = -Infinity, rise = 0 }) {
   const { min, max, dimensions: [nx, ny, nz] } = field, h = [0, 1, 2].map(k => (max[k] - min[k]) / Math.max(1, field.dimensions[k] - 1)), values = field.values; // inside and outside told apart by sides() in lab-sdf.mjs
   const at = (x, y, z) => { const u = [x, y, z].map((v, k) => clamp((v - min[k]) / h[k], 0, field.dimensions[k] - 1.001)), i = u.map(Math.floor), [a, b, c] = u.map((v, k) => v - i[k]), v = (p, q, r) => values[i[0] + p + nx * (i[1] + q + ny * (i[2] + r))]; const l = (p, q, t) => p + (q - p) * t; return l(l(l(v(0, 0, 0), v(1, 0, 0), a), l(v(0, 1, 0), v(1, 1, 0), a), b), l(l(v(0, 0, 1), v(1, 0, 1), a), l(v(0, 1, 1), v(1, 1, 1), a), b), c); };
   const near = (x, y, z) => { if (x < min[0] || y < min[1] || z < min[2] || x > max[0] || y > max[1] || z > max[2]) return null; const d = at(x, y, z), e = .008; if (!Number.isFinite(d)) return null; const n = [at(x + e, y, z) - at(x - e, y, z), at(x, y + e, z) - at(x, y - e, z), at(x, y, z + e) - at(x, y, z - e)]; return len(n) > 1e-7 ? { d, n: unit(n) } : null; };
@@ -46,7 +46,7 @@ function characterOf({ field, marks }) {
     }
   }
   const topAt = x => { let z = -9, y = 0, n = 0; const c = Math.round(x / .01); for (let d = -1; d <= 1; d++) { const t = tops.get(c + d); if (t) { z = Math.max(z, t.z); y += t.y; n++; } } return { z: z + h[2] / 2, y: n ? y / n : 0 }; };
-  return { marks, near, section: sections(rows), topAt };
+  return { marks, near, at, floor, rise, section: sections(rows), topAt };
 }
 
 function formOf(F, project) {
@@ -124,6 +124,9 @@ function placer(project, B) {
       });
     }
   }
+  // The wearer was moved up or down so the shoulders meet the drafted ones: what hangs from the waist moves as much. A long
+  // hem starts over the shoe and on the ground, not through them.
+  const rise = B.rise || 0, over = ([x, y, z]) => { for (let k = 0; k < 40 && z < B.floor + .2 && B.at(x, y, z) < .008; k++) z += .005; return [x, y, z]; }, set = B.at ? over : v => v;
   const lf = get('leg-front'), lb = get('leg-back');
   if (lf && lb) {
     const crotch = p => p.points[p.edgeNames.findIndex(n => /rise-lower/.test(n)) + (p.stockPlacement?.side === -1 ? 0 : 1)] || p.points[0], yc = Math.min(crotch(lf).y, crotch(lb).y), base = lf.stockPlacement?.side === -1 ? -1 : 1, spans = [spanAt(lf), spanAt(lb)];
@@ -132,14 +135,14 @@ function placer(project, B) {
       const sg = p.stockPlacement?.side === -1 ? -1 : 1, i = p.part === 'leg-back' ? 1 : 0, face = i ? 1 : -1, waist = Math.min(...[lf, lb].flatMap(p => p.points.filter((_, e) => p.edgeNames[e] === 'waist-join' || p.edgeNames[(e + p.points.length - 1) % p.points.length] === 'waist-join')).map(q => q.y));
       how.set(p.id, q => {
         const x = q.x * sg, y = q.y, ys = Math.min(y, waist - 6), [a, b] = spans[i](ys).map(v => v * base).sort((m, n) => m - n), f = clamp((x - a) / (b - a || 1), 0, 1); // 0 at the inside, 1 at the outseam
-        const z = (y > waist && i ? waist + (y - waist) * .6 : y) / 1000, P = spans.reduce((t, s) => { const [m, n] = s(ys); return t + n - m; }, 0) / 1000, r = P / (2 * Math.PI), th = (1 - f) * Math.PI, ax = axis(Math.min(z, yc / 1000)), tube = [ax[0] + Math.cos(th) * r, ax[1] + face * Math.sin(th) * r];
-        const s = B.section(z), rg = ringOf(P * 2, clamp((s.b + .03) / (s.a + .03), .5, 1)), h = rg.at(f * rg.half / 2), trunk = [h[0], s.cy + (face < 0 ? h[1] : -h[1])], k = smooth((y - yc + 25) / 130);
-        return [sg * (tube[0] + (trunk[0] - tube[0]) * k), tube[1] + (trunk[1] - tube[1]) * k, z];
+        const z = (y > waist && i ? waist + (y - waist) * .6 : y) / 1000, P = spans.reduce((t, s) => { const [m, n] = s(ys); return t + n - m; }, 0) / 1000, r = P / (2 * Math.PI), th = (1 - f) * Math.PI, ax = axis(Math.min(z, yc / 1000) + rise), tube = [ax[0] + Math.cos(th) * r, ax[1] + face * Math.sin(th) * r];
+        const s = B.section(z + rise), rg = ringOf(P * 2, clamp((s.b + .03) / (s.a + .03), .5, 1)), h = rg.at(f * rg.half / 2), trunk = [h[0], s.cy + (face < 0 ? h[1] : -h[1])], k = smooth((y - yc + 25) / 130);
+        return set([sg * (tube[0] + (trunk[0] - tube[0]) * k), tube[1] + (trunk[1] - tube[1]) * k, z + rise]);
       });
     }
   }
   const sf = get('skirt-front'), sb = get('skirt-back');
-  if (sf && sb) { const spans = [spanAt(sf), spanAt(sb)], low = Math.min(...[sf, sb].map(p => topOf(p))) - 14; for (const [p, face, i] of [[sf, -1, 0], [sb, 1, 1]]) how.set(p.id, q => { const [a, b] = spans[i](Math.min(q.y, low)), P = 2 * (b - a) / 1000, s = B.section(q.y / 1000), r = ringOf(P, clamp((s.b + .03) / (s.a + .03), .5, 1)), [x, y] = r.at((q.x - (a + b) / 2) / (b - a) * r.half); return [x, s.cy + (face < 0 ? y : -y), q.y / 1000]; }); }
+  if (sf && sb) { const spans = [spanAt(sf), spanAt(sb)], low = Math.min(...[sf, sb].map(p => topOf(p))) - 14; for (const [p, face, i] of [[sf, -1, 0], [sb, 1, 1]]) how.set(p.id, q => { const [a, b] = spans[i](Math.min(q.y, low)), P = 2 * (b - a) / 1000, s = B.section(q.y / 1000 + rise), r = ringOf(P, clamp((s.b + .03) / (s.a + .03), .5, 1)), [x, y] = r.at((q.x - (a + b) / 2) / (b - a) * r.half); return set([x, s.cy + (face < 0 ? y : -y), q.y / 1000 + rise]); }); }
   // Bands follow the edges they are sewn to.
   for (const p of worn.filter(p => BANDS.has(p.part))) {
     const n = p.points.length, segs = [];

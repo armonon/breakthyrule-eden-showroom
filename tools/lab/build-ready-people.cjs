@@ -58,7 +58,7 @@ const settle = async page => { let last = ''; for (;;) { await draped(page); awa
     if (what === 'try') {
       const folder = rest[0]; fs.mkdirSync(folder, { recursive: true });
       await inTurns(Array.from({ length: Number(rest[1]) || 8 }, (_, n) => n), async n => {
-        const page = await lab(browser, null, ''); const c = await page.evaluate(async n => { const L = await import('/site/lab-character.mjs?v=16'), sys = await L.loadCharacterSystem({ poseOnly: true }); const c = L.randomCharacter(sys.schema, sys.R); c.appearance.sex = n % 2; for (const k of ['weight', 'muscle', 'belly']) if (typeof c.appearance[k] === 'number') c.appearance[k] = Math.max(-.2, Math.min(.55, c.appearance[k])); sys.R.validate(sys.schema, { ...c.appearance }); return c; }, n); await page.context().close();
+        const page = await lab(browser, null, ''); const c = await page.evaluate(async n => { const L = await import('/site/lab-character.mjs?v=17'), sys = await L.loadCharacterSystem({ poseOnly: true }); const c = L.randomCharacter(sys.schema, sys.R); c.appearance.sex = n % 2; for (const k of ['weight', 'muscle', 'belly']) if (typeof c.appearance[k] === 'number') c.appearance[k] = Math.max(-.2, Math.min(.55, c.appearance[k])); sys.R.validate(sys.schema, { ...c.appearance }); return c; }, n); await page.context().close();
         const seen = await lab(browser, wear(c)); await settle(seen); await seen.locator('#make-3d').screenshot({ path: path.join(folder, n + '.png') }); fs.writeFileSync(path.join(folder, n + '.json'), JSON.stringify(c)); console.log('person', n); await seen.context().close();
       });
     } else if (what === 'bodies') {
