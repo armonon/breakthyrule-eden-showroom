@@ -19,13 +19,14 @@
 // (radians to add to pitch and yaw; the page adds them to its view, takeRecoil() does it for a test, bots take it
 // themselves), sway to every shot as f.sp / f.sy.
 // A fighter's input is `f.in` (see INPUT): the page fills it for the one at the keyboard, the server for each person.
-import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=793952dc6341';
-import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, padKind } from './rules.js?v=793952dc6341';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=793952dc6341';
+import { rayBoxes, floorAt, setBarrier, BOUNDS, PAD_X, TEAM, SEATS } from './arena.js?v=f699b737e2e9';
+import { WEAPONS, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, loadoutFor, kitFor, looseKind, baseOf, padKind, attFor, mods, magOf, gunOf } from './rules.js?v=f699b737e2e9';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=f699b737e2e9';
 
 export const DT = 1 / 60;
 // The bots are Nu Apple residents (residents.js, made from the seeded society): their names, and their looks on the page.
-import { NAMES } from './residents.js?v=793952dc6341';
+import { NAMES } from './residents.js?v=f699b737e2e9';
+import { blast as breachBlast, mend as breachMend } from './breach.js?v=f699b737e2e9';
 export { NAMES };
 // A free for all needs more names than there are residents; these borrow a look (looks.js).
 export const MORE_NAMES = ['IVY MERCER', 'OTIS VANE', 'NELL QUILL', 'RUFUS ADEYEMI', 'PEARL DUNMORE', 'SILAS WREN', 'HATTIE BLOOM', 'EZRA LINDQVIST'];
@@ -64,6 +65,9 @@ export function createSim(o) {
   const settings = o.settings || {};
   const rulesNow = () => { const r = { ...PRESET, sim: PRESET.sim && !((settings.arcade || settings.move === 'arcade') && !game.online), recharge: false, ...(L.rules?.preset || {}) }; if (L.boxes.world) r.sim = false; if (r.sim) { r.headMul = SIM.headMul; r.past = true; } return r; };
   let rules = rulesNow();
+  // What somebody is handed when they come into play: a draw (settings.kit 'turn' keeps the old turn through pairs by round).
+  const kit = () => settings.kit === 'turn' ? loadoutFor(game.round) : kitFor(rand);
+  const fitted = () => settings.kit === 'turn' ? null : rand;   // guns come with attachments drawn for them (rules.js attFor)
   const bindLayout = () => { if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99; game.level = game.dig = game.shake = game.falls = game.wet = null; X = L.rules?.bind({ game, L, emit, damage, rand, addPickup, launch }) || null; };
   const emit = (name, a, b, c, d, e, g) => hooks.emit(name, a, b, c, d, e, g);
   let rng = makeRng(o.seed ?? 1);
@@ -191,16 +195,16 @@ export function createSim(o) {
   // settled: the first shot goes exactly where the sights point. The hip is honestly loose; moving, the air, a landing,
   // empty lungs and being hit open it; a crouch steadies it.
   function coneSim(f, w) {
-    const W = WEAPONS[w.kind], Q = SIM.spread, ads = f.ads || 0, sp = Math.hypot(f.vx, f.vz), tired = 1 - (f.stam ?? 100) / 100;
+    const W = WEAPONS[w.kind], Q = SIM.spread, M = mods(w.att), ads = f.ads || 0, sp = Math.hypot(f.vx, f.vz), tired = 1 - (f.stam ?? 100) / 100;
     const rested = f.clock - (w.lastShot ?? -9) > Math.max(.35, W.rate * 1.4);
-    let c = W.pellets ? W.spread + (W.adsSpread - W.spread) * ads : Math.max(Q.hipMin, W.spread * Q.hip) * (1 - ads) + W.adsSpread * ads * (rested ? 0 : 1);
+    let c = W.pellets ? W.spread + (W.adsSpread - W.spread) * ads : Math.max(Q.hipMin, W.spread * Q.hip) * M.hip * (1 - ads) + W.adsSpread * M.ads * ads * (rested ? 0 : 1);
     c += sp * (Q.move + (Q.moveAds - Q.move) * ads) + (f.air ? Q.air : 0) + Math.min(1, (f.landT || 0) / .4) * Q.land + tired * Q.tired * (1 - .5 * ads) + (f.flinch || 0) * Q.flinch + w.bloom;
     return c * (f.crouch > .5 ? Q.crouch : 1);
   }
   function cone(f, w) {
     if (rules.sim) return coneSim(f, w);
     const W = WEAPONS[w.kind], base = f.in?.aim ? W.adsSpread : W.spread;
-    const first = !W.pellets && w.kind !== 'halflight' && f.clock - (w.lastShot ?? -9) > Math.max(.3, W.rate * 1.3);
+    const first = !W.pellets && baseOf(w.kind) !== 'halflight' && f.clock - (w.lastShot ?? -9) > Math.max(.3, W.rate * 1.3);
     return base * (first ? .3 : 1) + w.bloom;
   }
   // A click up to 0.14 s before the gun is ready still fires, the moment it can.
@@ -252,6 +256,7 @@ export function createSim(o) {
     const m = (W.rec || 2) * (Q.hip + (1 - Q.hip) * ads) * (f.crouch > .5 ? Q.crouch : 1) * (1 + sp * Q.move) * (f.air ? Q.air : 1) * (1 + tired * Q.tired) * (Math.abs(f.lean || 0) > .5 ? Q.lean : 1);
     k.shotNo = (k.shotNo | 0) + 1;
     const h = hash(k.shotNo * 7919 + f.id * 104729), up = p[i][0] * m * (.9 + h * .2), side = (p[i][1] * 1.6 + (hash(k.shotNo * 31 + f.id) - .5) * p[i][0] * .7) * m;
+    { const M = mods(w.att); k.rcP += up * M.up; k.rcY += side * M.side; k.backP += up * M.up * Q.settle; k.backY += side * M.side * Q.side; k.kickAt = f.clock; return; }
     k.rcP += up; k.rcY += side; k.backP += up * Q.settle; k.backY += side * Q.side; k.kickAt = f.clock;
   }
   // The part that comes back, and the hit that knocks the sights about. Whatever the hands already pulled back is not
@@ -280,15 +285,15 @@ export function createSim(o) {
       w.reloading -= dt;
       // The realistic rules: the magazine is in at SIM.seat of the way (from there a sprint or a swap no longer loses it),
       // and a round already in the barrel stays there (mag + 1).
-      if (rules.sim && !W.perShell) { if (!w.seated && w.reloading <= w.full * (1 - SIM.seat)) { w.seated = true; const cap = W.mag + (W.chamber && w.mag > 0 ? 1 : 0), n = Math.min(cap - w.mag, w.reserve); w.mag += n; w.reserve -= n; } }
+      if (rules.sim && !W.perShell) { if (!w.seated && w.reloading <= w.full * (1 - SIM.seat)) { w.seated = true; const cap = magOf(w) + (W.chamber && w.mag > 0 ? 1 : 0), n = Math.min(cap - w.mag, w.reserve); w.mag += n; w.reserve -= n; } }
       else if (w.reloading <= 0) {
-        if (W.perShell) { if (w.reserve > 0 && w.mag < W.mag) { w.mag++; w.reserve--; if (w.mag < W.mag && w.reserve > 0) w.reloading = W.reload; } }
-        else { const n = Math.min(W.mag - w.mag, w.reserve); w.mag += n; w.reserve -= n; }
+        if (W.perShell) { if (w.reserve > 0 && w.mag < magOf(w)) { w.mag++; w.reserve--; if (w.mag < magOf(w) && w.reserve > 0) w.reloading = W.reload; } }
+        else { const n = Math.min(magOf(w) - w.mag, w.reserve); w.mag += n; w.reserve -= n; }
       }
       if (pressed && W.perShell && w.mag > 0) w.reloading = 0;   // a shell reload can be cut short to shoot
       else return;
     }
-    if ((reload || (w.mag === 0 && (held || pressed))) && w.mag < W.mag + (rules.sim && W.chamber && !W.perShell && w.mag > 0 ? 1 : 0) && w.reserve > 0 && w.reloading <= 0 && !w.burstLeft) { w.reloading = w.full = W.reload * (rules.sim && !W.perShell && w.mag === 0 ? SIM.emptyReload : 1); w.seated = false; emit('reload', f, w); return; }
+    if ((reload || (w.mag === 0 && (held || pressed))) && w.mag < magOf(w) + (rules.sim && W.chamber && !W.perShell && w.mag > 0 ? 1 : 0) && w.reserve > 0 && w.reloading <= 0 && !w.burstLeft) { w.reloading = w.full = W.reload * (rules.sim && !W.perShell && w.mag === 0 ? SIM.emptyReload : 1); w.seated = false; emit('reload', f, w); return; }
     if (w.burstLeft > 0) { if (w.burstCool <= 0 && w.mag > 0) { fire(f, w); w.burstLeft--; w.burstCool = W.burstGap; } if (!w.mag) w.burstLeft = 0; return; }
     if (sprinting || f.flag || rules.sim && (f.raise < 1 || f.busy)) return;
     if ((W.auto ? held : pressed) && w.cool <= 0 && w.mag > 0) {
@@ -321,13 +326,13 @@ export function createSim(o) {
     emit('figure', 'kill', o, fallBack, { by, dir, head, weapon, kind });
     // Drop the flag and the weapon in hand.
     if (o.flag) { o.flag = false; const F = game.flag; F.carrier = null; F.x = o.x; F.z = o.z; F.y = floorAt(L.boxes, o.x, o.z, o.y + .2); F.droppedAt = game.timeIn; if (by) medal(by, 'carrier'); emit('announce', 'FLAG DROPPED'); emit('flag', 'drop', o); }
-    const w = o.weapons[o.slot]; if (w && (w.mag || w.reserve)) addPickup(w.kind, o.x + .3, floorAt(L.boxes, o.x, o.z, o.y + .2), o.z, { mag: w.mag, reserve: w.reserve });
+    const w = o.weapons[o.slot]; if (w && (w.mag || w.reserve)) addPickup(w.kind, o.x + .3, floorAt(L.boxes, o.x, o.z, o.y + .2), o.z, { mag: w.mag, reserve: w.reserve, att: w.att | 0 });
     if (by && by !== o) {
       by.kills++; by.roundKills++;
       if (!game.firstBlood) { game.firstBlood = true; medal(by, 'first'); }
       if (head) medal(by, 'head');
       if (kind === 'melee') medal(by, 'melee'); if (kind === 'back') medal(by, 'back'); if (kind === 'pound') medal(by, 'pound'); if (kind === 'charge') medal(by, 'charge'); if (kind === 'frag') medal(by, 'frag'); if (kind === 'crush' || kind === 'slam') medal(by, kind);
-      if ((weapon === 'halflight' || weapon === 'sentry' || weapon === 'drifter') && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
+      if (['halflight', 'sentry', 'drifter'].includes(baseOf(weapon)) && Math.hypot(o.x - by.x, o.z - by.z) > 25) medal(by, 'sniper');
       by.multi = by.clock - by.multiAt < 4 ? by.multi + 1 : 1; by.multiAt = by.clock;
       if (by.multi >= 2) medal(by, ['double', 'triple', 'quad', 'quad'][Math.min(3, by.multi - 2)]);
       if (rules.ffa) { game.score[by.team] = by.kills; if (by.kills === rules.toWin - 3) emit('announce', by.bot ? `${by.name} NEEDS THREE MORE` : 'THREE MORE TO WIN'); }
@@ -373,13 +378,17 @@ export function createSim(o) {
   }
   // The launcher: one rocket, straight and fast, off on whatever it meets; the next one is ready `every` seconds later.
   function fireRocket(f, target = null) {
-    const G = rules.rocket; if (!G || !f.alive || f.rocket > 0 || f.flag || f.down > 0 || game.phase !== 'live') return false;
+    const G = rules.rocket; if (!G || !f.alive || f.rocket > 0 || f.rk > 0 || f.flag || f.down > 0 || game.phase !== 'live') return false;
+    f.rk = G.up + G.after; f.rkAim = target; return true;   // the tube comes up onto the shoulder first (f.rk: seconds of the whole move left)
+  }
+  function launchRocket(f) {
+    const G = rules.rocket, target = f.rkAim; f.rkAim = null;
     const [ox, oy, oz] = eyeOf(f); let [dx, dy, dz] = dirOf(f);
     if (target) { dx = target[0] - ox; dy = target[1] + .2 - oy; dz = target[2] - oz; }
     const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
-    f.rocket = G.every; f.swing = .5; f.flinch = Math.min(1.5, (f.flinch || 0) + .5);
+    f.rocket = G.every; f.flinch = Math.min(1.5, (f.flinch || 0) + .5);
     game.grenades.push({ id: nadeId++, f, m: { position: { x: ox + dx * .6, y: oy - .12, z: oz + dz * .6 } }, vx: dx * G.speed, vy: dy * G.speed, vz: dz * G.speed, t: G.life, bounced: 0, smoke: false, rocket: true });
-    emit('nade', f, 'rocket'); return true;
+    emit('nade', f, 'rocket');
   }
   function stepRocket(n, i, dt) {
     const G = rules.rocket, p = n.m.position, d = G.speed * dt, dx = n.vx / G.speed, dy = n.vy / G.speed, dz = n.vz / G.speed;
@@ -427,6 +436,8 @@ export function createSim(o) {
         if (floored) o.down = Math.max(o.down || 0, B.down + B.more * near); else o.flinch = Math.min(1.5, (o.flinch || 0) + near * 2);
         emit('figure', 'blast', o, near, { dir: away, down: floored ? o.down : 0 }); }
     }
+    // A map of boxes that breaks (breach.js: Nu Apple). The walking grid follows three ticks on, off the blast's own frame.
+    if (L.breakable && !game.predicting) { const r = breachBlast(L, game, x, y, z, radius, kind, emit); if (r) { (game.navDirty ||= []).push(...r); game.navAt = 3; } }
   }
 
   // ---------------------------------------------------------------- the player's kit on top of the shared movement
@@ -611,7 +622,22 @@ export function createSim(o) {
 
   // ---------------------------------------------------------------- pickups and the flag
   let pickupId = 1;
-  function addPickup(kind, x, y, z, ammo) { const p = { id: pickupId++, kind, x, y, z, ready: true, ammo: ammo || null, dropped: !!ammo, at: game.timeIn }; game.pickups.push(p); emit('pickupAdd', p); return p; }
+  // Guns lying about the map besides the pads: `n` more, each a kind drawn by weight (rules.js LOOSE) on a spot somebody
+  // can stand on, away from the spawns, the pads and each other. From the match's own generator, so everybody sees the same.
+  function scatter(n) {
+    const floors = L.floors || [0], far = (x, z, list, d) => list.every(q => Math.hypot(q.x - x, q.z - z) > d);
+    const spawns = Array.isArray(L.spawns) ? L.spawns.flat() : [];
+    for (let k = 0; k < n; k++) for (let tries = 0; tries < 30; tries++) {
+      const x = BOUNDS.minX + 2 + rand() * (BOUNDS.maxX - BOUNDS.minX - 4), z = BOUNDS.minZ + 1.5 + rand() * (BOUNDS.maxZ - BOUNDS.minZ - 3);
+      // A built map: the ground, or now and then the top of something low. A storeyed one (Shake It Up): any of its floors.
+      const y0 = L.floors ? floors[(rand() * floors.length) | 0] : floorAt(L.boxes, x, z, rand() < .3 ? 2.2 : .6);
+      if (!(nav.stand ? nav.stand(x, z, y0) : nav.free(x, z, y0))) continue;
+      const y = L.floors ? floorAt(L.boxes, x, z, y0 + .6) : y0; if (Math.abs(y - y0) > .8) continue;
+      if (!far(x, z, spawns, 5) || !far(x, z, game.pickups.filter(q => q.ready), 3)) continue;
+      addPickup(looseKind(rand), x, y, z, null).loose = true; break;
+    }
+  }
+  function addPickup(kind, x, y, z, ammo) { const p = { id: pickupId++, kind, x, y, z, ready: true, ammo: ammo || null, dropped: !!ammo, at: game.timeIn, att: ammo ? ammo.att | 0 : WEAPONS[kind] && fitted() ? attFor(kind, rand) : 0 }; game.pickups.push(p); emit('pickupAdd', p); return p; }
   function take(f, p) {
     if (p.kind === 'frag') { if (f.frags >= rules.frag.max) return; f.frags = Math.min(rules.frag.max, f.frags + 2); }
     else if (p.kind === 'smoke') { if (!(f.smokes < rules.smoke.max)) return; f.smokes++; }
@@ -626,8 +652,8 @@ export function createSim(o) {
         const slot = f.bot ? (main >= 0 ? main : f.slot) : f.slot;
         if (f.bot && WEAPONS[f.weapons[slot].kind].power) return;
         const old = f.weapons[slot];
-        if (old && (old.mag || old.reserve)) addPickup(old.kind, f.x + .4, f.y, f.z + .3, { mag: old.mag, reserve: old.reserve });
-        f.weapons[slot] = { kind: p.kind, mag: p.ammo ? p.ammo.mag : W.mag, reserve: p.ammo ? p.ammo.reserve : W.reserve, cool: rules.sim ? W.draw || .3 : .3, reloading: 0, burstLeft: 0, burstCool: 0, bloom: 0, shots: 0, full: 0, seated: false };
+        if (old && (old.mag || old.reserve)) addPickup(old.kind, f.x + .4, f.y, f.z + .3, { mag: old.mag, reserve: old.reserve, att: old.att | 0 });
+        { const g = gunOf(p.kind, p.att | 0); if (p.ammo) { g.mag = p.ammo.mag; g.reserve = p.ammo.reserve; } g.cool = rules.sim ? W.draw || .3 : .3; f.weapons[slot] = g; }
         f.slot = slot; old && (old.mag = 0);
       }
     }
@@ -659,6 +685,7 @@ export function createSim(o) {
     for (const f of game.fighters) emit('figure', 'remove', f);
     Object.assign(game, { fighters: [], score: [0, 0], round: 0, roundWins: [], swapped: false, side: [-1, 1], holds: baseHolds, timeIn: 0, hist: null, histAt: 0, firstBlood: false, overtime: false });
     game.grenades.length = 0; emit('pickups'); game.pickups.length = 0;   // the page takes the pictures of the old ones down
+    if (L.breakable) { if (breachMend(L)) nav?.rebuild?.(); game.navDirty = null; game.navAt = 0; }   // what blasts broke stays broken round after round; only a new match mends it
     for (const c of game.clouds) c.on = false;
     rules = game.rules = rulesNow(); if (nav) nav.reach = rules.sim ? SIM.mantle + .05 : 99;
     if (game.practice) rules.ffa = false;   // the range is the player against three targets everywhere
@@ -694,17 +721,19 @@ export function createSim(o) {
     X?.round();   // the building as new
     // Pickups back on their pads; anything dropped last round is cleared.
     emit('pickups'); game.pickups.length = 0; game.shieldT = null;
-    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, game.round), p.x, p.y, p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
-    for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, p.y, p.z, null);   // a smoke beside each frag pickup
+    const padY = p => L.breach ? floorAt(L.boxes, p.x, p.z, p.y + .1) : p.y;   // on what is left of the thing a pad stood on
+    L.pickups.forEach((p, i) => { addPickup(padKind(p.kind, 1 + ((rand() * 12) | 0)), p.x, padY(p), p.z, null).pad = i; });   // each pad turns through its list (rules.js PADS)
+    for (const p of L.pickups) if (p.kind === 'frag') addPickup('smoke', p.x - Math.sign(p.x) * .7, padY(p), p.z, null);   // a smoke beside each frag pickup
     for (const n of game.grenades) n.t = -1; game.grenades.length = 0;
+    if (!game.practice) scatter(rules.loose | 0);
     for (const c of game.clouds) c.on = false;
     resetFlag(false);
     if (rules.ffa) for (const f of game.fighters) f.alive = false;   // placed one after the other, each away from those before
     for (const f of game.fighters) {
       const sp = rules.ffa ? openSpot(f) : L.spawns[spawnTeam(f.team)][f.slotIdx];
-      Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, rocket: rules.rocket?.first || 0, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
+      Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x: sp.x, y: sp.y || 0, z: sp.z, yaw: sp.yaw, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, frags: rules.frag.count, smokes: rules.smoke.count, rocket: rules.rocket?.first || 0, rk: 0, roundKills: 0, multi: 0, multiAt: -9, launch: null, crouch: 0, meleeCool: 0, swing: 0, lastHurt: -99, hurtThisRound: false, firedAt: -9, killedBy: null, scoped: false, dodgeAt: 0, sprinting: false, air: false, push: null }, FRESH);
       if (f.bot) f.k = blankKit();
-      arm(f, loadoutFor(game.round)); emit('figure', 'revive', f);
+      arm(f, kit(), fitted()); emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
       if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
     }
@@ -753,7 +782,7 @@ export function createSim(o) {
       const [x, z] = rangeSpot(f), y = floorAt(L.boxes, x, z, 3);
       Object.assign(f, { alive: true, shield: startShield(), health: rules.health, x, y, z, vx: 0, vz: 0, vy: 0, flag: false, launch: null, crouch: 0, air: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false });
       if (f.bot || !f.weapons.length) arm(f, loadoutFor(game.round));
-      else for (const w of f.weapons) { w.mag = WEAPONS[w.kind].mag; w.reserve = WEAPONS[w.kind].reserve; w.reloading = 0; w.burstLeft = 0; }
+      else for (const w of f.weapons) { w.mag = magOf(w); w.reserve = WEAPONS[w.kind].reserve; w.reloading = 0; w.burstLeft = 0; }
       emit('figure', 'revive', f);
       if (f.brain) { f.brain.B.memory.clear(); f.brain.B.path = []; f.brain.B.goal = null; f.brain.B.target = null; }
       if (!f.bot && f.ctl) { f.ctl.reset({ x, z, y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.ctlReset = true; }
@@ -788,12 +817,12 @@ export function createSim(o) {
   function comeBack(f) {
     Object.assign(f, openSpot(f), { alive: true, shield: startShield(), health: rules.health, pitch: 0, vx: 0, vz: 0, vy: 0, flag: false, launch: null, link: null, dash: null, crouch: 0, air: false, sprinting: false, push: null, downFor: 0, frags: rules.frag.count, smokes: rules.smoke.count, roundKills: 0, hurtThisRound: false, lastHurt: -99, firedAt: -9, killedBy: null, multi: 0, safeUntil: f.clock + 1.2 });
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
-    arm(f, loadoutFor(1 + ((rand() * 6) | 0))); emit('figure', 'revive', f);
+    arm(f, kit(), fitted()); emit('figure', 'revive', f);
     f.brain?.reset();
     if (!f.bot && f.ctl) { f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick }); f.k = blankKit(); f.in.yaw = f.yaw; f.in.pitch = 0; f.in.edges = 0; f.ctlReset = true; }
     emit('back', f);
   }
-  let tidy = 0;
+  let tidy = 0, looseT = 0;
   function stepFfa() {
     let back = 0;   // one a tick: a spot is a search
     for (const f of game.fighters) if (!f.alive && (f.downFor = (f.downFor || 0) + DT) >= rules.respawn && !back) { back = 1; comeBack(f); }
@@ -803,13 +832,14 @@ export function createSim(o) {
       let lying = 0; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.ready && p.dropped && (++lying > 12 || game.timeIn - p.at > 20)) { p.ready = false; emit('pickupGone', p); } if (!p.ready) P.splice(i, 1); }
       // The pads fill again: a power gun after 25 s, the rest after 12.
       for (let i = 0; i < L.pickups.length; i++) {
-        const p = L.pickups[i], kind = padKind(p.kind, 1 + (game.pads[i]?.n || 0)), c = game.pads[i] ||= { t: 0, n: 0 };
+        const p = L.pickups[i], c = game.pads[i] ||= { t: 0, n: 0, k: (rand() * 12) | 0 }, kind = padKind(p.kind, 1 + c.k);
         if (P.some(q => q.pad === i)) { c.t = 0; continue; }
-        if (++c.t < (WEAPONS[kind]?.power ? 25 : 12)) continue; c.t = 0; c.n++;
-        const y = floorAt(L.boxes, p.x, p.z, p.y + .1), q = addPickup(padKind(p.kind, 1 + c.n), p.x, y, p.z, null); q.pad = i;
+        if (++c.t < (WEAPONS[kind]?.power ? 25 : 12)) continue; c.t = 0; c.n++; c.k = (rand() * 12) | 0;
+        const y = floorAt(L.boxes, p.x, p.z, p.y + .1), q = addPickup(kind, p.x, y, p.z, null); q.pad = i;
         if (p.kind === 'frag' && !P.some(q => q.kind === 'smoke' && Math.hypot(q.x - p.x, q.z - p.z) < 1.5)) addPickup('smoke', p.x - Math.sign(p.x) * .7, y, p.z, null);
       }
     }
+    if (tidy === 0 && (looseT = (looseT || 0) + 1) >= 8) { looseT = 0; const lying = game.pickups.filter(p => p.ready && p.loose).length; if (lying < (rules.loose | 0)) scatter(1); }
     const top = ranking()[0];
     if (top.kills >= rules.toWin) endRound(top.team, `${top.bot ? top.name : 'YOU'} GOT TO ${rules.toWin}`);
     else if (game.timer <= 0) endRound(top.team, `TIME · ${top.bot ? top.name : 'YOU'} HAD THE MOST`);
@@ -830,7 +860,8 @@ export function createSim(o) {
   }
   function tickInner() {
     game.timeIn = (game.timeIn || 0) + DT;
-    for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); if (f.rocket > 0 && game.phase === 'live') f.rocket = Math.max(0, f.rocket - DT); if (f.flinch > 0) f.flinch = Math.max(0, f.flinch - DT * SIM.flinch.fade); }
+    if (game.navAt && !--game.navAt) { nav?.rebuild?.(game.navDirty); game.navDirty = null; }
+    for (const f of game.fighters) { f.clock += DT; f.meleeCool -= DT; f.swing = Math.max(0, f.swing - DT * 3); if (f.rk > 0) { const was = f.rk, at = rules.rocket.after; f.rk = f.alive && !(f.down > 0) ? Math.max(0, f.rk - DT) : 0; if (was > at && f.rk <= at && f.rk > 0) launchRocket(f); } if (f.rocket > 0 && game.phase === 'live') f.rocket = Math.max(0, f.rocket - DT); if (f.flinch > 0) f.flinch = Math.max(0, f.flinch - DT * SIM.flinch.fade); }
     // Clouds age, and who is scoped is looked at ten times a second.
     for (let i = 0; i < CLOUDS; i++) { const c = game.clouds[i]; if (c.on && (c.age += DT) >= c.life) c.on = false; }
     if ((scopeClock += DT) >= .1) { scopeClock = 0; tickScopes(); }

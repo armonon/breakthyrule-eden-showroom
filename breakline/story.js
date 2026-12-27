@@ -54,7 +54,7 @@ export function installStory(ctx) {
       const size = game.fighters.length / 2;
       if (!ctx.rules().ffa && s.all === size && size > 2) add(95, by, { kind: 'ace', say: `${by.name} took down all ${size}` });
       else if (s.n >= 2) add(30 + 20 * s.n, by, { kind: 'multi', say: `${by.name} · ${['', '', 'two', 'three', 'four'][Math.min(4, s.n)]} in a row` });
-      if (info.weapon === 'halflight' && d > 18) add(30 + d, by, { kind: 'long', say: `${by.name} · long shot from ${d | 0} m` });
+      if ((info.weapon === 'halflight' || info.weapon === 'evensong') && d > 18) add(30 + d, by, { kind: 'long', say: `${by.name} · long shot from ${d | 0} m` });
       if (info.kind === 'back') add(52, by, { kind: 'back', say: `${by.name} caught ${o.name} from behind` });
       else if (info.kind === 'pound') add(58, by, { kind: 'pound', say: `${by.name} slammed ${o.name} from above` });
       else if (info.kind === 'charge') add(50, by, { kind: 'charge', say: `${by.name} ran ${o.name} down` });

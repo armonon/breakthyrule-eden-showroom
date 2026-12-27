@@ -7,7 +7,7 @@ import { PRODUCT_DESIGNS, STUDIO_PRODUCTS, HEADWEAR_WEIGHTS, DAILY_APPLE_SIZES, 
 import { normalizeItem, priceItem, graphicName } from '/labkit/pricing.mjs';
 import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
-import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=eyes-3';
+import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=eyes-4';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
 import { METAL_COLORS, METAL_COLOR_ADD_CENTS, isMetalColor, metalFilter, tintMetal } from '/site/metal-color.mjs?v=1';
 const $=id=>document.getElementById(id);
@@ -99,7 +99,13 @@ function mountOptions(){
   // itself) leads them; one a visitor presses stays where it is, so tiles never move under the pointer.
   const all=h('button',{type:'button',className:'fw-all',textContent:'Show all '+FW27_GRAPHICS.length}),inkName=h('span',{className:'fw-name'}),inkInputs=new Map();
   const inks=h('div',{className:'fw-inks',role:'radiogroup',ariaLabel:'Graphic color'},...[['','As drawn',''],...Object.entries(FW27_INKS).map(([k,[n,c]])=>[k,n,c])].map(([k,n,c])=>{const input=h('input',{type:'radio',name:'ink',value:k,ariaLabel:n});inkInputs.set(k,input);const dot=h('span',{className:'fw-ink-dot'+(k?'':' is-own')});if(c)dot.style.background=c;return h('label',{className:'fw-ink',title:n},input,dot);}));
-  const graphics=h('fieldset',{className:'fw-front'},h('legend',{},'Front graphic: ',name),grid,all,h('p',{className:'fw-ink-head'},'Graphic color: ',inkName),inks);
+  // No choice of front graphics here (owner's request, 27 December 2026; do not bring the grid back): the page says which graphic it wears, and
+  // under it stand Graphic color and Garment color, nothing else. The grid is still built, unseen, as the page's own turning reads it.
+  const clothName=h('span',{className:'fw-name'}),clothBox=h('div',{className:'fw-cloth'});let clothKey='';
+  const clothSync=()=>{const key=state.labMode+'|'+(state.color==='custom');clothName.textContent=state.labMode==='random'?'Studio\u2019s choice':state.color==='custom'?'Custom':COLORS[state.color]?.name||'';
+   if(key!==clothKey){clothKey=key;clothBox.replaceChildren(...(state.labMode==='random'?[h('p',{className:'studio-small',textContent:'Random: the studio chooses your base and color.'})]:[h('div',{className:'studio-color-grid'},...['black','white','custom'].map(c=>radio('color',c,c==='custom'?'Custom +$40':COLORS[c].name,state.color===c))),...(state.color==='custom'?[h('label',{className:'studio-custom-color'},'Choose your color',h('input',{type:'color',name:'customColor',value:/^#[0-9a-f]{6}$/i.test(state.customColor)?state.customColor:'#87665c',ariaLabel:'Custom garment color'}))]:[])]));}
+   else for(const i of clothBox.querySelectorAll('[name=color]'))i.checked=i.value===state.color;};
+  const graphics=h('fieldset',{className:'fw-front'},h('legend',{},'Front graphic: ',name),h('p',{className:'fw-ink-head'},'Graphic color: ',inkName),inks,h('p',{className:'fw-ink-head'},'Garment color: ',clothName),clothBox);
   const lead=g=>{for(const[k,i]of inputs)i.parentNode.classList.toggle('is-lead',k===g);};
   const open=on=>{grid.classList.toggle('is-open',on);all.textContent=on?'Show fewer':'Show all '+FW27_GRAPHICS.length;all.setAttribute('aria-expanded',String(on));if(!on)lead(state.productDesign.graphic);};open(false);all.addEventListener('click',()=>open(!grid.classList.contains('is-open')));grid.addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))open(true);});
   versionHost.append(h('fieldset',{className:'studio-versions'},h('legend',{textContent:'Garment'}),h('div',{className:'sv-row'},h('div',{className:'sv-track'},...garments))),graphics);
@@ -118,7 +124,7 @@ function mountOptions(){
      x.globalCompositeOperation='source-over';x.drawImage(art.canvas,(ax+aw/2)*W-w/2,ay*H,w,k);c.classList.add('is-drawn');c.previousElementSibling.hidden=true;});
    }catch{drawn='';}
   }
-  strip={sync(){const g=state.productDesign.graphic,ink=state.productDesign.ink||'',input=inputs.get(g);graphics.hidden=state.artwork!=='product-design';name.textContent=graphicName(g);input.checked=true;(inkInputs.get(ink)||inkInputs.get('')).checked=true;inkName.textContent=ink?FW27_INKS[ink][0]:'As drawn';garments.forEach((a,i)=>{a.href='/product?item='+kinds[i][0]+'&art='+g+(ink?'&ink='+ink:'');});dress();
+  strip={sync(){const g=state.productDesign.graphic,ink=state.productDesign.ink||'',input=inputs.get(g);graphics.hidden=state.artwork!=='product-design';name.textContent=graphicName(g);input.checked=true;(inkInputs.get(ink)||inkInputs.get('')).checked=true;inkName.textContent=ink?FW27_INKS[ink][0]:'As drawn';garments.forEach((a,i)=>{a.href='/product?item='+kinds[i][0]+'&art='+g+(ink?'&ink='+ink:'');});clothSync();dress();
    // A chosen design is in the address, so a link or a reload shows the same piece.
    if(held&&!edit){const u=new URL(location.href);u.searchParams.set('art',g);if(ink)u.searchParams.set('ink',ink);else u.searchParams.delete('ink');history.replaceState(history.state,'',u);}}};
   let bag=[];const turnTo=()=>{if(held||printingBusy||state.artwork!=='product-design')return;if(!bag.length)bag=FW27_GRAPHICS.filter(g=>g!==state.productDesign.graphic);state.productDesign={id,graphic:bag.splice(Math.floor(Math.random()*bag.length),1)[0]};if(!grid.classList.contains('is-open'))lead(state.productDesign.graphic);strip.sync();updatePreview();};
@@ -134,7 +140,7 @@ function mountOptions(){
    if(state.size&&!sizes.includes(state.size))state.size=null;
    fields.append(field('How it is made',h('div',{className:'studio-mode-grid'},...['random','blank','cut-sew'].filter(mode=>design?.only?mode===design.only:mode!=='random'||offeringFor({construction:'canvas',garment:state.garment,labMode:mode,productDesign:design&&{id}})).map(mode=>{const c=mode==='cut-sew'?'cut-sew':'canvas',o=offeringFor({construction:c,garment:state.garment,labMode:mode,productDesign:design&&{id}});return radio('labMode',mode,mode==='random'?'Random':mode==='blank'?'Blank':'Cut & Sew',state.labMode===mode,{price:o?formatCents(o.priceCents+(design?secondPrintCents(design.id,state.garment,mode):0)):'—',small:mode==='random'?'Studio base + color':mode==='blank'?'Your chosen color':'Made from scratch',disabled:!o});}))));
    if(design.archiveShape&&!piece)fields.append(h('p',{className:'studio-small',textContent:'Archive silhouette shown. This design is reworked onto a '+(state.garment==='hoodie'?'hoodie':'tee')+' base in the Lab.'}));
-   if(state.labMode!=='random'){
+   if(design.core){}else if(state.labMode!=='random'){
     fields.append(field('Garment color',h('div',{className:'studio-color-grid'},...['black','white','custom'].map(c=>radio('color',c,c==='custom'?'Custom +$40':COLORS[c].name,state.color===c))),...(state.color==='custom'?[h('label',{className:'studio-custom-color'},'Choose your color',h('input',{type:'color',name:'customColor',value:/^#[0-9a-f]{6}$/i.test(state.customColor)?state.customColor:'#87665c',ariaLabel:'Custom garment color'}))]:[])));
    }else fields.append(h('p',{className:'studio-small',textContent:'The studio chooses your base and color. The model is a design reference.'}));
    const sizeHelp=h('p',{className:'studio-small',id:'product-size-help'},...(guide.href?[h('a',{href:guide.href,target:'_blank',rel:'noopener',textContent:guide.label+' ↗',ariaLabel:guide.label+' (opens in a new tab)',style:'text-decoration:underline;text-underline-offset:3px'}),h('br')]:[]),h('span',{textContent:guide.note}));

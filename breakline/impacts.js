@@ -15,7 +15,7 @@
 // instanced buffer (only the written range goes up) and moves and fades in its vertex shader on one time uniform, so
 // nothing is looped over per frame. Only flying cases are stepped on the CPU (a handful). All pools are fixed, all
 // shaders compile in prewarm. Phones get smaller pools and fewer bits per hit.
-import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=793952dc6341';
+import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=f699b737e2e9';
 
 export const MATS = ['plaster', 'brass', 'wood', 'glass', 'cobble', 'stone', 'fabric', 'metal', 'paper'];
 
@@ -385,7 +385,9 @@ export function install(ctx) {
   // The breakable building (shake-world.js): a hole goes with the wall it was in. heal(world): those with no cell behind them.
   function heal(W) { let any = false; for (let i = 0; i < HOLES; i++) { if (T - hI[i * 4 + 1] > hI[i * 4 + 2]) continue; const o = i * 12, x = hM[o + 3] - hM[o + 8] * .1, y = hM[o + 7] - hM[o + 9] * .1, z = hM[o + 11] - hM[o + 10] * .1, a = Math.floor((x + 27) * 2), b = Math.floor((z + 17) * 2); if (y > 0 && a >= 0 && b >= 0 && a < W.NX && b < W.NZ && !W.solidAt(a, b, Math.floor(y * 4))) { hI[i * 4 + 2] = 0; hLo = Math.min(hLo, i); hHi = Math.max(hHi, i); any = true; } } return any; }
   function clear() { for (let i = 0; i < HOLES; i++) hI[i * 4 + 2] = 0; hLo = 0; hHi = HOLES - 1; }
-  ctx.impacts = { heal, clear, materialAt, surfaceHit, hole, eject, list, caseList: () => C.filter(c => c.on).map(c => [+c.x.toFixed(2), +c.y.toFixed(3), +c.z.toFixed(2), c.fly ? 'fly' : 'rest']), stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
+  // A wall of boxes cut by a blast (breach-view.js): the marks on what went, go. h: [minX, minY, minZ, maxX, maxY, maxZ].
+  function wipe(h) { for (let i = 0; i < HOLES; i++) { if (T - hI[i * 4 + 1] > hI[i * 4 + 2]) continue; const o = i * 12, x = hM[o + 3], y = hM[o + 7], z = hM[o + 11]; if (x > h[0] - .05 && x < h[3] + .05 && y > h[1] - .05 && y < h[4] + .05 && z > h[2] - .05 && z < h[5] + .05) { hI[i * 4 + 2] = 0; hLo = Math.min(hLo, i); hHi = Math.max(hHi, i); } } }
+  ctx.impacts = { heal, clear, wipe, materialAt, surfaceHit, hole, eject, list, caseList: () => C.filter(c => c.on).map(c => [+c.x.toFixed(2), +c.y.toFixed(3), +c.z.toFixed(2), c.fly ? 'fly' : 'rest']), stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
   hooks.on('shot', (f, ex, ey, ez, wall) => {
     if (wall) onWall(f, ex, ey, ez);
     else onFighter(f, ex, ey, ez);

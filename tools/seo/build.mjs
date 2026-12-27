@@ -43,7 +43,7 @@ function page(url, { title, description, h1, body, image = '/assets/og-default.j
 <link rel="canonical" href="${SITE}${url}">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Break Thy Rule"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${SITE}${url}"><meta property="og:image" content="${SITE}${esc(image)}"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/centaur-icon-32.png?v=1"><link rel="apple-touch-icon" href="/assets/centaur-icon-180.png?v=1">
 <link rel="preload" href="/site/netlify-snippets/fonts/ballet-latin.woff2" as="font" type="font/woff2" crossorigin>${preload}
 <link rel="stylesheet" href="/site/shared-header.css?v=1"><link rel="stylesheet" href="/site/shared-header-layout.css?v=1"><link rel="stylesheet" href="/site/brand-logo.css?v=1"><link rel="stylesheet" href="/site/guide.css?v=1">
 <script defer src="/site/shared-header.js?v=1"></script>

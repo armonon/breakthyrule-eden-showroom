@@ -32,7 +32,7 @@ function duel({ arcade = false, map = 'hall', seed = 7 } = {}) {
   const events = [];
   for (const n of ['fire', 'hit', 'kit', 'reload', 'launch']) hooks.on(n, (...a) => events.push([n, ...a]));
   const ctl = arcade ? null : makeMover({}, L);
-  const sim = createSim({ game, L, nav, holds: findHolds(L, nav), hooks, settings: { size: 1, difficulty: 'normal', flag: false, arcade }, seed, makeController: ctl ? () => ctl : null });
+  const sim = createSim({ game, L, nav, holds: findHolds(L, nav), hooks, settings: { size: 1, difficulty: 'normal', flag: false, arcade, kit: 'turn' }, seed, makeController: ctl ? () => ctl : null });
   sim.newMatch({ size: 1, humans: ctl ? [0] : [] });
   const me = game.fighters[0], foe = game.fighters[1];
   const run = (secs, fn) => { for (let i = 0; i < Math.round(secs * 60); i++) { fn?.(i); sim.tick(); } };
@@ -342,7 +342,7 @@ test('a blast you live through: close in it floors you for a moment, further out
 test('the rocket: one, off on what it meets, the next one thirty seconds later', () => {
   const d = duel(); d.place(0, 0); const R = PRESET.rocket ?? d.sim.game?.rules?.rocket;
   d.run(16); d.place(0, 0); d.foe.x = 9; d.foe.z = 0; d.foe.y = 0; assert.equal(d.game.phase, 'live'); const hp = d.foe.health + d.foe.shield;
-  d.me.in.rocket = true; d.run(.05); assert.equal(d.game.grenades.filter(n => n.rocket).length, 1, 'in the air'); assert.ok(d.me.rocket > 29, 'the wait starts: ' + d.me.rocket);
+  d.me.in.rocket = true; d.run(.1); assert.ok(d.me.rk > 0 && d.game.grenades.length === 0, 'the tube comes up first'); d.run(.35); assert.equal(d.game.grenades.filter(n => n.rocket).length, 1, 'in the air'); assert.ok(d.me.rocket > 29, 'the wait starts: ' + d.me.rocket);
   d.me.in.rocket = true; d.run(.05); assert.equal(d.game.grenades.filter(n => n.rocket).length, 1, 'no second one');
-  d.run(.6); assert.equal(d.game.grenades.length, 0, 'gone off'); assert.ok(!d.foe.alive || d.foe.health + d.foe.shield < hp, 'it hurt');
+  d.run(.8); assert.equal(d.game.grenades.length, 0, 'gone off'); assert.equal(d.me.rk, 0, 'the tube is put away'); assert.ok(!d.foe.alive || d.foe.health + d.foe.shield < hp, 'it hurt');
 });

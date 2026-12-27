@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// The Garment Lab's six starting patterns, measured and drawn by the Lab's own pattern engine (size M), for the
+// The Garment Lab's eight starting patterns, measured and drawn by the Lab's own pattern engine (size M), for the
 // guides under /make/ (tools/seo/build.mjs). Writes site/data/pattern-blocks.json and images/patterns/<kind>.svg.
 //   node tools/seo/build-pattern-blocks.cjs
-// Needs Playwright. Run it when the engine (site/form/) or the marks (site/lab-pattern-marks.mjs) change.
+// Needs Playwright. Run it when a block (site/lab-blocks.mjs), the engine (site/form/) or the marks (site/lab-pattern-marks.mjs) change.
 const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '../..');
@@ -19,15 +19,15 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     const page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/blank`);
     const out = await page.evaluate(async () => {
-      const F = await import('/site/form/form-fabric.mjs'), M = await import('/site/lab-pattern-marks.mjs');
+      const F = await import('/site/form/form-fabric.mjs'), M = await import('/site/lab-pattern-marks.mjs'), B = await import('/site/lab-blocks.mjs');
       const result = { sizes: {}, blocks: {} };
-      for (const p of F.AVATAR_PRESETS) result.sizes[p.size] = p.measurements;
-      for (const kind of ['tshirt', 'hoodie', 'shorts', 'trousers', 'skirt', 'dress']) {
+      for (const size of B.BLOCK_SIZES) result.sizes[size] = B.bodyOfSize(size);
+      for (const { id: kind } of B.BLOCKS) {
         const block = { pieces: [], fabric: {} };
-        for (const preset of F.AVATAR_PRESETS) {
-          const g = F.createGarmentTemplate(kind, preset.size, { avatar: structuredClone(preset.measurements), avatarProfile: structuredClone(F.DEFAULT_AVATAR_PROFILE) });
-          try { const f = M.fabricNeeded(F, g, 1500); block.fabric[preset.size] = f; } catch (e) { block.fabric[preset.size] = null; }
-          if (preset.size !== 'M') continue;
+        for (const size of B.BLOCK_SIZES) {
+          const g = B.draftBlock(kind, { size, base: F.emptyGarmentProject() });
+          try { const f = M.fabricNeeded(F, g, 1500); block.fabric[size] = f; } catch (e) { block.fabric[size] = null; }
+          if (size !== 'M') continue;
           for (const q of g.pieces) {
             const o = F.patternOutline(q).points, xs = o.map(a => a.x), ys = o.map(a => a.y);
             block.pieces.push({ name: q.name, role: q.role, cut: q.cutQuantity, w: Math.round(Math.max(...xs) - Math.min(...xs)), h: Math.round(Math.max(...ys) - Math.min(...ys)), allowance: q.seamAllowance });

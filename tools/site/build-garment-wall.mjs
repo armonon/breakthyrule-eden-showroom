@@ -12,7 +12,13 @@ const window={};vm.runInNewContext(read('garment-catalog.js'),{window,console});
 const key=url=>{const m=/\/([^/?]+)\.(?:png|jpe?g|webp)(\?.*)?$/i.exec(url||'');return m?m[1].toLowerCase():null;};
 const thumbOf=k=>k&&fs.existsSync(path.join(root,'products/thumb',k+'.webp'))?'/products/thumb/'+k+'.webp':null;
 // A garment remade in 3D shows its new picture (images/remade/, tools/site/build-remade-stills.cjs) and turns in 3D under the pointer (`piece`).
-const still=id=>id&&fs.existsSync(path.join(root,'images/remade',id+'.webp'))?{piece:id,still:'/images/remade/'+id+'.webp?v='+crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'images/remade',id+'.webp'))).digest('hex').slice(0,8)}:{};
+// One scale for every piece (owner's request, 27 December 2026): a still and the turning shirt each fill their frame, so a tee was drawn
+// larger than a crewneck. `fit` is how much smaller a piece is shown than its frame, so that all are in the scale of the widest (REF, in the
+// models' own units: about a long sleeve with its arms out). Sizes are read from the bodies' files; the same stretch as `longer` in recreations.mjs.
+const REF=32000,FRAME=360/408,pieces=JSON.parse(fs.readFileSync(path.join(root,'site/data/recreations.json'),'utf8')).items,bodyInfo=JSON.parse(fs.readFileSync(path.join(root,'site/data/gallery-bodies.json'),'utf8')),sizes={};
+const sizeOf=body=>sizes[body]||=(()=>{const b=fs.readFileSync(path.join(root,bodyInfo[body].url)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));let lo=[1e9,1e9],hi=[-1e9,-1e9];for(const n of j.nodes){if(n.mesh==null)continue;const s=n.scale||[1,1,1];for(const p of j.meshes[n.mesh].primitives){const a=j.accessors[p.attributes.POSITION];for(let i=0;i<2;i++){lo[i]=Math.min(lo[i],a.min[i]*s[i]);hi[i]=Math.max(hi[i],a.max[i]*s[i]);}}}return[hi[0]-lo[0],hi[1]-lo[1]];})();
+const fitOf=id=>{const p=pieces.find(x=>x.id===id),b=p&&bodyInfo[p.body];if(!b)return 1;const[w,t]=sizeOf(p.body),long=p.tall?Math.min(1.12,Math.max(.88,p.tall/(b.h/b.w))):1;return Math.min(1,+(Math.max(w,t*long*FRAME)/REF).toFixed(3));};
+const still=id=>id&&fs.existsSync(path.join(root,'images/remade',id+'.webp'))?{piece:id,fit:fitOf(id),still:'/images/remade/'+id+'.webp?v='+crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'images/remade',id+'.webp'))).digest('hex').slice(0,8)}:{};
 const remade=JSON.parse(read('site/data/recreations.json')).items,shown=new Set();
 const items=[],seenThumb=new Set(),seenName=new Set(),byKey=new Map();
 const usd=n=>typeof n==='number'?'$'+n:(n&&/^\$/.test(n)?n:'');

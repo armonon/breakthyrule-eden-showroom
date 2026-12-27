@@ -13,9 +13,9 @@ const OLD_ASSET_HOSTS = /https:\/\/(?:apple-cover-assets|6af7f5f571b8f70fe0b07b0
 const OLD_PHOTO_HOST = /https:\/\/instagram-gallery-assets--breakthyrule-eden-showroom\.netlify\.app(?=\/)/g;
 
 // The site's own address is breakthyrule.com: links written with the Netlify address (the Knowledge Tree's
-// generated pages, old previews) go there, and a page without an icon gets the bitmap apple.
+// generated pages, old previews) go there, and a page without an icon gets the centaur.
 const OWN_HOST = /https:\/\/breakthyrule-eden-showroom\.netlify\.app(?=[\/"'\s?#)]|$)/g;
-const ICON = '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">';
+const ICON = '<link rel="icon" type="image/png" sizes="32x32" href="/assets/centaur-icon-32.png?v=1"><link rel="apple-touch-icon" href="/assets/centaur-icon-180.png?v=1">';
 
 export function brand(html) {
   let out = html.replace(OWN_HOST, 'https://breakthyrule.com');

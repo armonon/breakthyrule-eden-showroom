@@ -19,7 +19,7 @@ import { mapLayout, MAPS } from '../breakline/maps.js';
 import { navGrid } from '../breakline/arena.js';
 import { createHooks } from '../breakline/hooks.js';
 import { installMovement, makeMover } from '../breakline/sim-move.js';
-import { encodeEvent, SHIPPED, fighterRow, globals, grenadeRows, cloudRows, ownRow, checkInput, applyInput, TICK_BACK_MAX } from '../breakline/net-wire.js';
+import { encodeEvent, SHIPPED, packBreach, fighterRow, globals, grenadeRows, cloudRows, ownRow, checkInput, applyInput, TICK_BACK_MAX } from '../breakline/net-wire.js';
 
 const base = new URL('../', import.meta.url);
 // A person's own steps (see feed() below): at most `perTick` inputs a tick, never more than real time allows (a step of credit
@@ -83,7 +83,8 @@ export function createBreakline({ send, who = () => null, visitor = () => null, 
   function welcome(room, s) {
     const g = room.game;
     send(s.cid, { t: 'bl', k: 'welcome', room: room.id, you: s.idx, map: room.map, size: SIZE, match: room.matches, roster: roster(room), swapped: g.swapped ? 1 : 0,
-      pickups: g.pickups.filter(p => p.ready).map(p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1]) });
+      pickups: g.pickups.filter(p => p.ready).map(p => [p.id, p.kind, r2(p.x), r2(p.y), r2(p.z), p.ammo ? p.ammo.mag : -1, p.ammo ? p.ammo.reserve : -1]),
+      breach: packBreach(room.L.breach?.log || []) });
     s.rows = []; s.needCs = true; s.why = 'join';
     // A new match: the page numbers its inputs from 0 again (net.js welcome), so the count here starts again too (before, the
     // old count stayed and a rematch ignored every input until the new numbers passed the old ones).

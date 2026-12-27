@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=793952dc6341';
-import { createFigure as boxFigure } from './fighters.js?v=793952dc6341';
-import { createLooks } from './looks.js?v=793952dc6341';
+import { TEAM, floorAt } from './arena.js?v=f699b737e2e9';
+import { createFigure as boxFigure } from './fighters.js?v=f699b737e2e9';
+import { createLooks } from './looks.js?v=f699b737e2e9';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -22,7 +22,9 @@ const BLOW = { warden: 1.6, stinger: 1.4, lancer: 1.8, breach: 5.2, halflight: 3
 const LENGTH = { warden: .32, stinger: .5, lancer: .78, breach: .82, halflight: 1.15, hornet: .36, vesper: .6, quill: .3, maul: .36, sentry: .95, drifter: 1.0, cleaver: .55 };
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
+let WREF = null; const baseOf = k => WREF?.[k]?.like || k;   // a gun of rules.js `like` uses its base's table
 export function install(ctx) {
+  WREF = ctx.WEAPONS;
   const T = ctx.THREE, C = window.GardenCharacter, R = window.GardenCharacterRocketbox, A = window.GardenAnim, M = window.GardenCharacterMotion;
   const looks = createLooks(ctx); ctx.looks = looks; ctx.ownLookRecord = looks.record;
   let araMode = false;                     // the fighters are real Eden looks (otherwise the stock people)
@@ -387,7 +389,7 @@ export function install(ctx) {
       let w = guns.get(kind);
       if (!w) {
         w = new T.Group(); w.userData.heat = .22; const g = ctx.gunMesh(T, kind, 1, team); g.rotation.y = Math.PI; g.position.set(0, .09, -.075); g.traverse(o => { o.castShadow = true; o.raycast = () => {}; });
-        w.add(g); w.userData.length = g.userData.length || LENGTH[kind] || .5; w.visible = false; guns.set(kind, w);
+        w.add(g); w.userData.length = g.userData.length || LENGTH[baseOf(kind)] || .5; w.visible = false; guns.set(kind, w);
       }
       return w;
     }
@@ -486,7 +488,7 @@ export function install(ctx) {
       st.deadPos.copy(root.position);
       for (const o of guns.values()) o.visible = false;
       if (flag) flag.visible = false;
-      const force = BLOW[info?.kind] || BLOW[info?.weapon] || 1.6;
+      const force = BLOW[info?.kind] || BLOW[baseOf(info?.weapon)] || 1.6;
       // At most four ragdolls at once. A body that has had time to fall is put to sleep to make room; if all four are
       // still falling (one blast, many down) this one plays the recorded death instead, so nobody freezes upright.
       if (rag && live.length >= MAX_RAGDOLLS && (ctx.game.timeIn || 0) - live[0].st.deadAt > 1) live[0].freeze();
@@ -708,6 +710,14 @@ export function install(ctx) {
       reach(joints.upR, joints.loR, joints.wrR, tmp.d, tmp.c.copy(tmp.end));
       joints.wrR.getWorldPosition(tmp.d); wrap.position.copy(root.worldToLocal(tmp.e.copy(tmp.d)));   // where the hand really got to
       wrap.lookAt(tmp.aim); wrap.rotateY(Math.PI);
+      // The launcher on the right shoulder while it is up (f.rk): the gun hangs down meanwhile.
+      { const G = ctx.rules?.()?.rocket, on = G && f.rk > 0 && f.alive !== false;
+        if (on) { const k = Math.min(1, (G.up + G.after - f.rk) / (G.up * .85), f.rk / .22);
+          if (!st.tube) { const g = new T.CylinderGeometry(.05, .05, .95, 12); g.rotateX(Math.PI / 2); const g2 = new T.CylinderGeometry(.07, .052, .12, 12); g2.rotateX(Math.PI / 2); g2.translate(0, 0, -.5);
+            st.tube = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x4a5238, roughness: .7, metalness: .2 })); st.tube.add(new T.Mesh(g2, new T.MeshStandardMaterial({ color: 0x23261f, roughness: .6, metalness: .4 }))); root.add(st.tube); }
+          joints.upR.getWorldPosition(tmp.e); tmp.e.y += .13 * k - .3 * (1 - k); tmp.e.x += sinY * .12; tmp.e.z += cosY * .12;
+          st.tube.position.copy(root.worldToLocal(tmp.e)); st.tube.lookAt(tmp.aim); st.tube.visible = true; wrap.rotateX(-k * .9); wrap.rotateY(k * .3);
+        } else if (st.tube?.visible) st.tube.visible = false; }
       if (low > .01) { wrap.rotateX(-low * (pistol ? .55 : .8)); wrap.rotateY(low * (pistol ? 0 : .3)); wrap.rotateZ(Math.sin(ph * .5) * .1 * run); }   // down and across the body, rocking with the stride
       { const bob = Math.min(1, speed / 4) * (1 - low), still = 1 - up * .7, fl = Math.min(1, f.flinch || 0);
         wrap.rotateX(Math.sin(st.t * 1.9 + seat) * .009 * still + Math.sin(st.t * 8.4) * .014 * bob * still); wrap.rotateY(Math.sin(st.t * 1.3 + seat * 2) * .009 * still + Math.cos(st.t * 4.2) * .016 * bob * still);

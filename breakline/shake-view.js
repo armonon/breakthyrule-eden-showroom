@@ -14,10 +14,10 @@
 // pictures taken once). Water: a sheet a pool, that sinks as the pool drains, rings where people wade, runs out of holes.
 //
 // root.shake (used by shake-feel.js): update(dt, now) · falling(group) · landed(group) · lampAt(x, y, z) · splash(x, z, how) · stats()
-import { BOUNDS, BAY_X, TEAM, disposeTree } from './arena.js?v=793952dc6341';
-import { S, V, NX, NZ, PITCH, MATERIALS } from './shake-world.js?v=793952dc6341';
-import { SKINS, WINDOW, STONE, COBBLE, IRON, COMMON, loadSkin, dropSkin, skinTexture, blankSkin, wearSkin, wearLight } from './shake-skin.js?v=793952dc6341';
-import { setProbes, sampleProbes } from './atmos.js?v=793952dc6341';
+import { BOUNDS, BAY_X, TEAM, disposeTree } from './arena.js?v=f699b737e2e9';
+import { S, V, NX, NZ, PITCH, MATERIALS } from './shake-world.js?v=f699b737e2e9';
+import { SKINS, WINDOW, STONE, COBBLE, IRON, COMMON, loadSkin, dropSkin, skinTexture, blankSkin, wearSkin, wearLight } from './shake-skin.js?v=f699b737e2e9';
+import { setProbes, sampleProbes } from './atmos.js?v=f699b737e2e9';
 
 const BX = 18, BZ = 17, BY = 24;
 const LAMP_R = 8;
