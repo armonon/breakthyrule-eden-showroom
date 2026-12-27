@@ -135,7 +135,7 @@ function topSpec(id, b, o) {
   let length = id === 'dress' ? top + b.height * .26 : at(c.length, s); if (o.made && id !== 'dress') length = Math.min(length * b.height / at(GRADE.height, clamp(s, 0, 5)), torso + (knit ? 25 : 15)); length += o.length;
   const nw = b.neck * .2 + (id === 'hoodie' ? 14 : id === 'dress' ? 20 : 12), drop = clamp(spare * .55 + 10, 0, 90) + o.drop, sh = clamp(b.shoulder / 2 + drop, nw + 60, w - 6);
   const slope = .32, depth = b.bust * .175 + (knit ? 98 : 88) + spare * .3;
-  return { id, b, knit, chest, w, top, length, nw, sh, slope, depth, drop: sh - b.shoulder / 2, front: b.neck * .2 + (id === 'hoodie' ? 18 : 24) + o.neck, back: 20 + b.neck * .012, neckRib: id === 'tshirt' ? 20 : 25, hemRib: knit ? 65 : 0, cuffRib: knit ? 65 : 0, o };
+  return { id, b, knit, chest, w, top, length, nw, sh, slope, depth, drop: sh - b.shoulder / 2, front: b.neck * .2 + (id === 'hoodie' ? 18 : 24) + o.neck, back: 20 + b.neck * .012, neckRib: id === 'tshirt' ? 20 : 25, hemRib: knit && !o.plainHem ? 65 : 0, cuffRib: knit ? 65 : 0, o };
 }
 /** Front or back of a top. The front armhole is scooped deeper than the back, both square to the shoulder and to the side. */
 function torso(t, which) {
@@ -153,7 +153,7 @@ function torso(t, which) {
       .curve('left-side-lower', E1, H2, H).curve('left-side-middle', H1, W2, W).curve('left-side-upper', W1, U1, U);
   } else {
     // Straight and boxy; a ribbed body narrows a little into its band. Cut to somebody whose hips need more room, it widens to them.
-    const e = Math.max(w - (t.knit ? 10 : 2), Math.min(w + 45, t.b.hip / 4 + (t.o.fit === 'slim' ? 20 : 30)));
+    const e = Math.max(w - (t.hemRib ? 10 : 2), Math.min(w + 45, t.b.hip / 4 + (t.o.fit === 'slim' ? 20 : 30)));
     o.line('right-side', { x: -e, y: hemY }).line(t.hemRib ? 'band-join' : 'hem', { x: e, y: hemY }).line('left-side', U);
   }
   return o.curve(attach('left'), A2, A1, S).line('shoulder-left', N).curve(neck('left'), B1, B2, { x: 0, y: top - dip }).curve(neck('right'), m(B2), m(B1), m(N)).done();
@@ -302,10 +302,10 @@ function draftSkirt(id, b, o) {
 // ---------------------------------------------------------------- the public drafts
 const FABRIC = { jersey: { id: 'jersey', name: 'Cotton jersey', color: '#759083', weight: 180, thickness: .48, stretchWarp: 18, stretchWeft: 42, stretchBias: 35, bend: .35, friction: .48, shrinkage: 5 }, 'cotton-poplin': { id: 'cotton-poplin', name: 'Cotton poplin', color: '#d8d4c4', weight: 120, thickness: .28, stretchWarp: 2, stretchWeft: 3, stretchBias: 14, bend: .64, friction: .42, shrinkage: 3 } };
 export const fabricOf = id => LEGS.has(id) ? 'cotton-poplin' : 'jersey';
-const OPTIONS = { fit: 'regular', length: 0, width: 0, sleeve: 0, drop: 0, neck: 0 };
+const OPTIONS = { fit: 'regular', length: 0, width: 0, sleeve: 0, drop: 0, neck: 0, plainHem: false };
 const STEP_LIMITS = { length: [-160, 260], width: [-60, 160], sleeve: [-200, 420], drop: [-40, 60], neck: [-25, 90] };
 export function blockOptions(o = {}) {
-  const out = { ...OPTIONS, fit: ['slim', 'regular', 'relaxed'].includes(o.fit) ? o.fit : 'regular' };
+  const out = { ...OPTIONS, fit: ['slim', 'regular', 'relaxed'].includes(o.fit) ? o.fit : 'regular', plainHem: !!o.plainHem }; // plainHem: a crewneck without its hem band, which is a long-sleeve tee
   for (const [k, [lo, hi]] of Object.entries(STEP_LIMITS)) out[k] = clamp(Number(o[k]) || 0, lo, hi);
   return out;
 }
