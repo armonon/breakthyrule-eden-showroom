@@ -1,4 +1,4 @@
-// Rebuilds site/form/form-fabric.mjs and site/form/form-fabric-worker.mjs from a Form Studio checkout.
+// Rebuilds site/form/form-fabric.mjs from a Form Studio checkout.
 //   cd tools/lab/form-fabric && npm install && node build.mjs [path/to/form-studio]
 // Default path: ../form-studio next to this repository. See README.md.
 import * as esbuild from 'esbuild';
@@ -20,11 +20,5 @@ const toGlobalThree = { name: 'three-global', setup(b) {
 const common = { bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof', banner: { js: banner }, nodePaths: [path.join(here, 'node_modules')], logLevel: 'warning' };
 try {
   await esbuild.build({ ...common, entryPoints: [entry], outfile: path.join(out, 'form-fabric.mjs'), plugins: [toGlobalThree], loader: { '.json': 'json' } });
-  // The cloth solver runs in a worker with no window.THREE; it does not use three.
-  await esbuild.build({ ...common, entryPoints: [path.join(formApp, 'fabric-solver.worker.ts')], outfile: path.join(out, 'form-fabric-worker.mjs') });
-  // The Lab's own staged worker (settle on Form's body, morph to the character, rest), on Form's solver.
-  const staged = path.join(here, '.btr-cloth-worker.ts');
-  fs.writeFileSync(staged, fs.readFileSync(path.join(here, 'btr-cloth-worker.ts'), 'utf8').replaceAll('FORM_APP', formApp));
-  try { await esbuild.build({ ...common, entryPoints: [staged], outfile: path.join(out, 'btr-cloth-worker.mjs') }); } finally { fs.rmSync(staged, { force: true }); }
 } finally { fs.rmSync(entry, { force: true }); fs.rmSync(sdf, { force: true }); }
-console.log('Built site/form/form-fabric.mjs, form-fabric-worker.mjs and btr-cloth-worker.mjs from ' + formApp);
+console.log('Built site/form/form-fabric.mjs from ' + formApp);

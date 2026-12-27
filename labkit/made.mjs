@@ -8,13 +8,15 @@ import { OFFERINGS, COLORS } from './catalog.mjs';
 export const MADE_GARMENTS = {
   tshirt: { name: 'T-shirt', priced: 'tee', silhouette: 'tee' },
   hoodie: { name: 'Hoodie', priced: 'hoodie', silhouette: 'hoodie' },
+  crewneck: { name: 'Crewneck', priced: 'crewneck', silhouette: 'crewneck' },
+  cargo: { name: 'Cargo trousers', priced: 'sweatpants', silhouette: 'pants' },
   shorts: { name: 'Shorts', priced: 'shorts', silhouette: 'shorts' },
   trousers: { name: 'Trousers', priced: 'sweatpants', silhouette: 'pants' },
   skirt: { name: 'Skirt', priced: 'shorts', silhouette: 'shorts' },
   dress: { name: 'Dress', priced: 'hoodie', silhouette: 'longsleeve' },
   custom: { name: 'Your own pattern', priced: null, silhouette: 'tee' }
 };
-export const MADE_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+export const MADE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 export const MADE_DESIGN_ID = /^D-[A-Z2-9]{12}$/;
 export const MADE_THUMB_MAX = 60_000;
 // Cut & Sew is always 100% cotton: patterns in silk, wool or leather go to the studio for a quote instead.
@@ -31,9 +33,10 @@ export function colourCharge(hex) {
 export function pricedAs(kind, areaM2) {
   const g = MADE_GARMENTS[kind];
   if (!g) return null;
-  // The largest standard T-shirt takes 0.74 m², shorts 0.63 and a skirt 0.81. A pattern that has grown well past that
+  // The largest drafted T-shirt (XXL, relaxed, with its neck rib) takes 1.03 m², a crewneck 1.43, shorts 0.86 and a skirt 0.96. A pattern that has grown well past that
   // is a bigger garment, whatever it started from, and is priced by its cloth.
   if (g.priced === 'tee' && areaM2 > 1.05) return areaM2 <= 1.4 ? 'crewneck' : 'hoodie';
+  if (g.priced === 'crewneck' && areaM2 > 1.6) return 'hoodie';
   if (g.priced === 'shorts' && areaM2 > 1.4) return 'hoodie';
   if (g.priced) return g.priced;
   return areaM2 <= 0.8 ? 'tee' : areaM2 <= 1.4 ? 'crewneck' : 'hoodie';
@@ -92,6 +95,14 @@ const box = p => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infin
 // Facings are small strips inside a garment and come free up to this much cloth in all.
 const FREE_FACING_MM2 = 0.3e6;
 
+// A crewneck and cargo trousers are drafted as Form's 'hoodie' and 'trousers' and say which block they are in `block`.
+// A crewneck that has been given a hood is a hoodie again.
+const BLOCK_OF = { crewneck: 'hoodie', cargo: 'trousers' };
+function kindOf(project, pieces) {
+  const kind = Object.hasOwn(MADE_GARMENTS, project?.kind) ? project.kind : 'custom', block = project?.block;
+  if (typeof block !== 'string' || !Object.hasOwn(BLOCK_OF, block) || BLOCK_OF[block] !== kind) return Object.hasOwn(BLOCK_OF, kind) ? BLOCK_OF[kind] : kind;
+  return block === 'crewneck' && pieces.some(p => p?.stockPlacement?.region === 'hood' || p?.part === 'hood' || /hood/i.test(String(p?.name || ''))) ? 'hoodie' : block;
+}
 /** What the studio needs to know about a Form project, worked out the same way on both sides. */
 export function madeFacts(project) {
   const pieces = Array.isArray(project?.pieces) ? project.pieces : [];
@@ -105,7 +116,7 @@ export function madeFacts(project) {
   const clean = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
   const color = typeof project?.fabric?.color === 'string' && /^#[0-9a-f]{6}$/i.test(project.fabric.color) ? project.fabric.color.toLowerCase() : '#f2efe6';
   return {
-    kind: Object.hasOwn(MADE_GARMENTS, project?.kind) ? project.kind : 'custom',
+    kind: kindOf(project, pieces),
     name: clean(project?.name, 80),
     pieces: pieces.length,
     seams: Array.isArray(project?.seams) ? project.seams.filter(s => s?.enabled !== false).length : 0,

@@ -214,7 +214,7 @@ function mountOptions(){
   const viewer=media.viewer,free=()=>{printingBusy=false;save.disabled=!!graphicsEditor?.isUploading();};if(!viewer||(design.core&&!media.remade?.()))return free();// no 3D here: the choices can still be saved
   media.setPhotoMode?.(false);
   const chosen=JSON.parse(JSON.stringify(state)),keep=chosen.artwork==='product-design';
-  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=graphics-editor-7');
+  const {BLANKS,createPrinter}=await import('/site/garment-print.mjs?v=layers-1');
   // The piece as remade from its photographs, when the page shows it (site/product.js); your own graphics go on the same garment with nothing on it.
   const remade=media.remade?.();const front=design.core?':'+chosen.productDesign.graphic+(chosen.productDesign.ink?':'+chosen.productDesign.ink:''):'';if(remade&&currentURL===design.model)currentURL='remade:'+garment+(design.core?':'+openOn+(openInk?':'+openInk:''):'');
   const url=remade?(keep?'remade:':'plain:')+chosen.garment+(keep?front:''):keep?design.model:graphicBaseURL(design.model);

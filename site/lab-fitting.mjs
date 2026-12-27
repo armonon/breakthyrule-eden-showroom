@@ -7,8 +7,11 @@
 //    collides with.
 //  - Studio fit model: Form's own anatomical fitting body at a standard size.
 // Built bodies are cached per character and shared by every room on the page.
-import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=16';
+import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=17';
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
+import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
+import { makeLook } from './lab-cloth-look.mjs?v=1';
+import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=1';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -20,7 +23,7 @@ const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 // (capping every body moved a few cm of hip under the cloth and pushed through at the back on ordinary proportions).
 const INSEAM_LONG = .47, INSEAM_CAP = .45;
 export function bodyVariant(kind) { const legwear = LOWER_GARMENTS.has(kind) && kind !== 'dress'; return { top: legwear, wide: legwear }; }
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
 let F = null, T = null;
@@ -84,7 +87,7 @@ async function realBody(c, label, top = false, wide = top) {
   let made = null;
   const field = () => made ||= (async () => {
     let f = await storedField(fieldKey);
-    if (!f) { f = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (f) storeField(fieldKey, f); }
+    if (!f) { f = await quickSdf(fit.withBottoms, .012) || await F.buildBodySdf(fit.withBottoms, .012); if (f) storeField(fieldKey, f = floored(f, fit.skin.geometry.boundingBox.min.z)); }
     if (!f) throw new Error('No collision surface'); return f;
   })().catch(error => { made = null; throw error; });
   // Only a solve needs it: a ready-made person usually comes with the drape already settled, so theirs waits until then.
@@ -136,7 +139,7 @@ function sdfJob(meshes, grid) {
   if (sdfWorker !== false) {
     try {
       if (!sdfWorker) {
-        sdfWorker = new Worker(new URL('./lab-sdf-worker.mjs?v=1', import.meta.url), { type: 'module' });
+        sdfWorker = new Worker(new URL('./lab-sdf-worker.mjs?v=3', import.meta.url), { type: 'module' });
         sdfWorker.onmessage = ({ data }) => { const job = sdfWaiting.get(data.id); if (!job) return; sdfWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.values); };
         sdfWorker.onerror = e => { e.preventDefault?.(); const jobs = [...sdfWaiting.values()]; sdfWaiting.clear(); sdfWorker.terminate(); sdfWorker = false; for (const j of jobs) j.retry(); };
       }
@@ -153,26 +156,38 @@ function sdfJob(meshes, grid) {
 // in a worker (lab-topo-worker.js), loaded when a fitting room opens; the page does it itself if that fails.
 let topoWorker = null, topoJobs = 0;
 const topoWaiting = new Map();
-function topoJob(project, fine) {
+function topoJob(project, fine, onto = null) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=1', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=5', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
   return new Promise((ok, no) => {
     const id = ++topoJobs; topoWaiting.set(id, { ok, no });
-    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
+    try { topoWorker.postMessage({ id, project, fine, onto, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
     catch (e) { topoWaiting.delete(id); no(e); }
   });
 }
+/** The ground is solid too: a long hem lies on it and never hangs through. */
+function floored(f, floor) {
+  const [nx, ny, nz] = f.dimensions, h = (f.max[2] - f.min[2]) / Math.max(1, nz - 1); for (let k = 0; k < nz; k++) { const d = f.min[2] + k * h - floor; if (d > .3) break; for (let i = nx * ny * k; i < nx * ny * (k + 1); i++) if (f.values[i] > d) f.values[i] = d; } return f;
+}
+/** What a drafted block is dressed on (lab-launch.mjs): the character's collision field and joints, both sides averaged. */
+function characterMarks(body, field) {
+  const v = body.visual, bones = body.model?.byName; if (body.kind !== 'real' || !bones || !field) return null;
+  v.updateWorldMatrix(true, true); const M = v.matrix.clone().multiply(v.matrixWorld.clone().invert()), at = n => bones[n] && new T.Vector3().setFromMatrixPosition(bones[n].matrixWorld).applyMatrix4(M), marks = {};
+  for (const [name, bone] of [['shoulder', 'upperarm01'], ['elbow', 'lowerarm01'], ['wrist', 'wrist'], ['hip', 'upperleg01'], ['knee', 'lowerleg01'], ['ankle', 'foot']]) { const l = at(bone + '.L'), r = at(bone + '.R'); if (!l || !r) return null; marks['l-' + name] = [(Math.abs(l.x) + Math.abs(r.x)) / 2, (l.y + r.y) / 2, (l.z + r.z) / 2]; }
+  return { field: { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, marks, floor: body.box.min.z, rise: (body.box.min.z + body.box.max.z) / 2 };
+}
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
-async function clothTopology(project, fine) {
-  try { const t = await topoJob(project, fine); if (t?.positions) return t; } catch {}
+async function clothTopology(project, fine, onto = null) {
+  try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
+  const L = await import('./lab-launch.mjs?v=4'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
-  const { sdfField } = await import('./lab-sdf.mjs?v=1');
+  const { sdfField } = await import('./lab-sdf.mjs?v=3');
   let lap = performance.now();
   return sdfField(meshes, grid, async () => { if (performance.now() - lap < 80) return; await new Promise(r => setTimeout(r, 0)); lap = performance.now(); });
 }
@@ -181,7 +196,7 @@ async function inPage(meshes, grid) {
  * character, the generator's version and FIELD_VERSION. Raise FIELD_VERSION when fitCharacter, shiftFit or the field
  * itself changes, or bodies keep yesterday's field.
  */
-const FIELD_VERSION = 3, FIELD_KEEP = 6;
+const FIELD_VERSION = 6, FIELD_KEEP = 6;
 let fieldDbOpen = null;
 // Stores: 'field' holds collision fields, 'drape' settled cloth positions, 'used' only when each entry (named
 // 'field|key' or 'drape|key') was last used, so marking one as used (and pruning) never reads or rewrites megabytes.
@@ -222,7 +237,7 @@ async function storedField(key) {
 function storeField(key, field) { return keep('field', key, { min: [...field.min], max: [...field.max], dimensions: [...field.dimensions], values: field.values }, FIELD_KEEP); }
 // Settled drapes, so coming back to the same design on the same body shows it draped without solving again. Raise
 // DRAPE_VERSION when the solver, its settings or the cloth's cutting change.
-const DRAPE_VERSION = 2, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
+const DRAPE_VERSION = 6, DRAPE_KEEP = 16, drapeStoreKey = key => [DRAPE_VERSION, window.BTRAra?.WORKER, key].join('|');
 async function storedDrape(key) { const p = await kept('drape', drapeStoreKey(key)); return p instanceof Float32Array ? p : null; }
 /**
  * Form's fitting body's collision field (what F.builtInAvatarCollider returns: Form's buildAvatarMeshSdf over the
@@ -285,38 +300,29 @@ function skinMask(body) {
   }
   return body.mask = masks.length ? masks : null;
 }
-function maskUnderCloth(body, cloth, owner, legwearTop = null) {
-  const masks = skinMask(body); if (!masks) return;
+function maskUnderCloth(body, cloth, open, legwearTop = null, moving = null) {
+  // `moving` (kept between calls while the cloth moves): one part of the body a call, hair and face left for when it rests.
+  let masks = skinMask(body); if (!masks) return;
+  if (moving) { const parts = masks.filter(m => !m.discard || m.worn), k = moving.at = ((moving.at ?? -1) + 1) % parts.length; masks = [parts[k]]; if (!k) moving.grid = null; }
   const box = new T.Box3().setFromObject(cloth).expandByScalar(.03);
-  const cp = cloth.geometry.attributes.position.array, idx = cloth.geometry.index.array, cell = .03;
-  // The garment's real openings (neckline, hem, cuffs): edges used by one triangle, minus seams, where an edge of a
-  // different pattern piece lies within 2.5 cm.
-  const edges = new Map();
-  for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const k = a < b ? a + ':' + b : b + ':' + a; edges.set(k, (edges.get(k) || 0) + 1); }
-  const rim = new Set(); for (const [k, n] of edges) if (n === 1) for (const v of k.split(':')) rim.add(+v);
-  const grid = (list) => { const g = new Map(); for (const i of list) { const k = Math.floor(cp[i * 3] / cell) + ',' + Math.floor(cp[i * 3 + 1] / cell) + ',' + Math.floor(cp[i * 3 + 2] / cell); (g.get(k) || g.set(k, []).get(k)).push(i); } return g; };
-  const near = (g, x, y, z, r, test = () => true) => { const gx = Math.floor(x / cell), gy = Math.floor(y / cell), gz = Math.floor(z / cell), n = Math.ceil(r / cell); let best = Infinity;
-    for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) for (const i of g.get((gx + a) + ',' + (gy + b) + ',' + (gz + c)) || []) { if (!test(i)) continue; const d = (cp[i * 3] - x) ** 2 + (cp[i * 3 + 1] - y) ** 2 + (cp[i * 3 + 2] - z) ** 2; if (d < best) best = d; }
-    return Math.sqrt(best); };
-  const rimGrid = grid(rim), open = [...rim].filter(i => near(rimGrid, cp[i * 3], cp[i * 3 + 1], cp[i * 3 + 2], .025, j => owner[j] !== owner[i]) > .025);
-  const all = grid(Array.from({ length: cp.length / 3 }, (_, i) => i)), openGrid = grid(open);
-  const ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3(), probe = new T.Mesh(cloth.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
-  probe.matrixWorld.copy(cloth.matrixWorld);
+  // `open`: the particles on the garment's real openings (neckline, hem, cuffs), not on a seam.
+  const cp = cloth.geometry.attributes.position.array, grid = moving?.grid || clothGrid(cp, cloth.geometry.index.array, open), o = new T.Vector3(), d = new T.Vector3();
+  if (moving) moving.grid = grid;
   // The face is not masked like the rest: skin, brows and lashes in front of the ears (hairline to chin: 6–26 cm below
   // the crown, front half of the head) would show a hole for any stray hit. Only a face point the fabric actually lies
   // outside of (between it and the head's centre: a hood's rim across the brow) is tucked in.
   const top = body.box.max.z, sp = body.skin.geometry.attributes.position.array; let hx = 0, hy = 0, hn = 0;
   for (let i = 0; i < sp.length; i += 3) if (sp[i + 2] > top - .2) { hx += sp[i]; hy += sp[i + 1]; hn++; }
-  const headX = hn ? hx / hn : 0, headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01;
+  const headX = hn ? hx / hn : 0, headY = hn ? hy / hn : 0, isFace = (x, y, z) => z > top - .26 && z < top - .06 && y < headY + .01 && Math.abs(x - headX) < .085; // on a short model 26 cm reaches the shoulders: they are no part of the face
   const headC = new T.Vector3(headX, headY, top - .12);
   const faceOut = [];
-  const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); const dist = d.length(); if (dist < 1e-4) return false; ray.set(headC, d.normalize()); ray.far = dist; return ray.intersectObject(probe, false).length > 0; };
+  const pokedThrough = (x, y, z) => { o.set(x, y, z); d.copy(o).sub(headC); return d.lengthSq() > 1e-8 && grid.crosses(headC.x, headC.y, headC.z, x, y, z); };
   // The legwear's waistband rim, as its height in 48 directions round the body (open cloth edges within 20 cm of the
   // garment's top: the leg hems are lower).
   let rimAt = null;
   if (legwearTop != null && Number.isFinite(legwearTop)) {
     const bins = 48, sum = new Float32Array(bins), n = new Float32Array(bins), bin = (x, y) => ((Math.floor((Math.atan2(y - headY, x - headX) + Math.PI) / (2 * Math.PI) * bins) % bins) + bins) % bins;
-    for (const i of open) if (cp[i * 3 + 2] > legwearTop - .2) { const k = bin(cp[i * 3], cp[i * 3 + 1]); sum[k] += cp[i * 3 + 2]; n[k]++; }
+    for (let i = 0; i < open.length; i++) if (open[i] && cp[i * 3 + 2] > legwearTop - .2) { const k = bin(cp[i * 3], cp[i * 3 + 1]); sum[k] += cp[i * 3 + 2]; n[k]++; }
     if (n.some(Boolean)) {
       const rim = new Float32Array(bins);
       for (let k = 0; k < bins; k++) { let j = 0; while (!n[(k + j) % bins] && !n[(k - j + bins) % bins]) j++; const a = (k + j) % bins, b = (k - j + bins) % bins; rim[k] = n[a] ? sum[a] / n[a] : sum[b] / n[b]; }
@@ -324,43 +330,46 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
     }
   }
   for (const m of masks) {
-  const nrm = m.nrm;
-  m.hide.fill(0);
-  // The starter top under legwear: cut along a smooth line 1.5 cm under the waistband's rim (a value that changes
-  // smoothly from point to point, so the cut runs straight across its big triangles instead of zigzagging along them).
+  const nrm = m.nrm, was = m.was ||= new Float32Array(m.verts.length).fill(-1), sent = () => { let same = true; m.verts.forEach((v, k) => { if (was[k] !== m.hide[v]) { was[k] = m.hide[v]; same = false; } }); if (!same) m.mesh.geometry.attributes.labHide.needsUpdate = true; };
+  for (const v of m.verts) m.hide[v] = 0;
+  // The starter top under legwear: cut along a smooth line 2 cm under the waistband's rim (a value that changes
+  // smoothly from point to point and is not cut short, so the cut runs straight across its big triangles, at that height).
   if (m.worn && !m.lower && rimAt) {
-    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = Math.min(1, Math.max(0, .5 + (rimAt(x, y) - .015 - z) / .03)); }
-    m.mesh.geometry.attributes.labHide.needsUpdate = true; continue;
+    for (const v of m.verts) { const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; m.hide[v] = .5 + (rimAt(x, y) - .02 - z) / .03; }
+    sent(); continue;
   }
   // Under a top the fitting trousers stay whole (the top hangs over them); they are hidden where covered under legwear
   // and dresses (legwearTop: the height above which they go entirely, Infinity for a dress).
-  if (m.lower && legwearTop == null) { m.mesh.geometry.attributes.labHide.needsUpdate = true; continue; }
+  if (m.lower && legwearTop == null) { sent(); continue; }
   for (const v of m.verts) {
     if (isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) { if (!m.discard && box.containsPoint(o.set(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) && pokedThrough(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) faceOut.push(v * 3, m.pos); continue; }
     const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2]; o.set(x, y, z); if (!box.containsPoint(o)) continue;
+    // Bare skin by a hem, a cuff or a neckline can be seen from outside, up the sleeve: sunk there, an arm shows a step.
+    // It stays as built unless the cloth has slipped inside it.
+    if (!m.discard && z < top - .3 && grid.near(x, y, z, .06, true)) { d.set(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]).normalize(); if (grid.crosses(x - d.x * .03, y - d.y * .03, z - d.z * .03, x + d.x * .002, y + d.y * .002, z + d.z * .002)) m.hide[v] = 1; continue; }
     // Skin close to the fabric and away from its openings is inside the garment (this catches small seam gaps).
-    if (near(all, x, y, z, .03) < .03 && near(openGrid, x, y, z, .045) > .045) { m.hide[v] = 1; continue; }
+    if (grid.near(x, y, z, .03) && !grid.near(x, y, z, .045, true)) { m.hide[v] = 1; continue; }
     // The fitting trousers under legwear, by a hem (not the waistband): a ray from just below a flared hem would find the hem and cut a hole
     // in the trousers that shows through below it. Elsewhere the ray still hides them where they push through the cloth.
-    if (m.lower && legwearTop != null && z < legwearTop - .12 && near(openGrid, x, y, z, .045) <= .045) continue;
+    if (m.lower && legwearTop != null && z < legwearTop - .12 && grid.near(x, y, z, .045, true)) continue;
     // Fabric just outside this skin (covering it), or just inside it (the skin has pushed through): hide the skin.
     d.set(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]).normalize();
-    ray.set(o, d); ray.far = .05; let hit = ray.intersectObject(probe, false).length > 0;
-    if (!hit) { ray.set(o, d.negate()); ray.far = .05; hit = ray.intersectObject(probe, false).length > 0; }
-    if (hit) m.hide[v] = 1;
+    if (grid.crosses(x - d.x * .05, y - d.y * .05, z - d.z * .05, x + d.x * .05, y + d.y * .05, z + d.z * .05)) m.hide[v] = 1;
   }
   // Legwear: the fitting trousers above the garment's waistband sit under the top; hide them so no band peeks out.
-  if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop) m.hide[v] = 1;
+  if (m.lower && legwearTop != null) for (const v of m.verts) if (m.pos[v * 3 + 2] > legwearTop - .1) m.hide[v] = 1; // 10 cm lower: their triangles are large, and the garment covers all of that
   // Grow the sunk region by one ring of neighbours, so the edge of a covered patch never peeks out.
-  const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const grown = m.hide.slice(); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (m.hide[a] || m.hide[b] || m.hide[c]) for (const v of [a, b, c]) if (!isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) grown[v] = 1; } m.hide.set(grown); }
+  const idx = m.mesh.geometry.index?.array; if (idx && !m.worn) { const { hide } = m, grown = m.grown ||= new Uint8Array(hide.length); for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (hide[a] || hide[b] || hide[c]) grown[a] = grown[b] = grown[c] = 1; } for (const v of m.verts) { if (grown[v] && !hide[v] && !isFace(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2])) hide[v] = 1; grown[v] = 0; } }
   // Hair is drawn as many small strands: one partly covered would leave its uncovered end floating on the cloth, so a
-  // strand with any covered point goes whole. Large pieces (a scalp cap joined to its strands) are left as they are.
-  if (m.discard && idx) {
-    const n = m.hide.length, root = new Int32Array(n).map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
-    for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); if (a !== b) root[a] = b; const r = find(b); if (r !== c) root[c] = r; }
-    const size = new Int32Array(n), hit = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { const r = find(i); size[r]++; if (m.hide[i]) hit[r] = 1; }
-    for (let i = 0; i < n; i++) { const r = find(i); if (hit[r] && size[r] < n * .04 && !m.hide[i]) m.hide[i] = 1; }
+  // strand with any covered point goes whole. Large pieces (a scalp cap joined to its strands) are left as they are,
+  // and so is what is worn (trousers under a dress or shorts would go whole, and the legs with them).
+  if (m.discard && !m.worn && idx) {
+    if (!m.strands) {
+      const n = m.hide.length, root = new Int32Array(n).map((_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+      for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); if (a !== b) root[a] = b; const r = find(b); if (r !== c) root[c] = r; }
+      const by = new Map(); for (const v of m.verts) { const r = find(v); (by.get(r) || by.set(r, []).get(r)).push(v); } m.strands = [...by.values()].filter(l => l.length < n * .04);
+    }
+    for (const l of m.strands) if (l.some(v => m.hide[v])) for (const v of l) m.hide[v] ||= 1;
   }
   // On the head, covered skin whose sunk place is still outside the fabric is cut out (labHide 2), and so are covered
   // ears (beside the face, brow to jaw height): their normals run along the ear, so sinking slides them sideways.
@@ -371,25 +380,25 @@ function maskUnderCloth(body, cloth, owner, legwearTop = null) {
     const nl = Math.hypot(m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]) || 1;
     if (pokedThrough(m.pos[v * 3] - m.nrm[v * 3] / nl * .025, m.pos[v * 3 + 1] - m.nrm[v * 3 + 1] / nl * .025, m.pos[v * 3 + 2] - m.nrm[v * 3 + 2] / nl * .025)) m.hide[v] = 2;
   }
-  m.mesh.geometry.attributes.labHide.needsUpdate = true;
+  sent();
   }
   // Face points the cloth has slipped inside of (a hood's rim across the brow): the face stays as built and the cloth
   // near them is moved out from the head's centre to 4 mm outside the skin.
-  if (faceOut.length) {
+  if (faceOut.length && !moving) {
     // The triangle the ray from the head's centre crosses has its three corners moved out (twice: a move can bring a
     // neighbouring triangle in front of another point).
     const pos = cloth.geometry.attributes.position, pull = (i, r) => { const dx = cp[i * 3] - headC.x, dy = cp[i * 3 + 1] - headC.y, dz = cp[i * 3 + 2] - headC.z, cr = Math.hypot(dx, dy, dz); if (cr >= r || cr < 1e-6) return; const k = r / cr; cp[i * 3] = headC.x + dx * k; cp[i * 3 + 1] = headC.y + dy * k; cp[i * 3 + 2] = headC.z + dz * k; };
     for (let pass = 0; pass < 2; pass++) {
       for (let k = 0; k < faceOut.length; k += 2) {
-        const P = faceOut[k + 1], i3 = faceOut[k]; o.set(P[i3], P[i3 + 1], P[i3 + 2]); d.copy(o).sub(headC); const dist = d.length(); ray.set(headC, d.normalize()); ray.far = dist;
-        for (const h of ray.intersectObject(probe, false)) for (const i of [h.face.a, h.face.b, h.face.c]) pull(i, dist + .004);
+        const P = faceOut[k + 1], i3 = faceOut[k]; o.set(P[i3], P[i3 + 1], P[i3 + 2]); d.copy(o).sub(headC); const dist = d.length(), hit = []; grid.crosses(headC.x, headC.y, headC.z, o.x, o.y, o.z, (a, b, c) => hit.push(a, b, c));
+        for (const i of hit) pull(i, dist + .004);
       }
       pos.needsUpdate = true; cloth.geometry.computeBoundingSphere();
     }
     cloth.geometry.computeVertexNormals();
   }
 }
-function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.mesh.geometry.attributes.labHide.needsUpdate = true; } }
+function unmask(body) { for (const m of body?.mask || []) { m.hide.fill(0); m.was = null; m.mesh.geometry.attributes.labHide.needsUpdate = true; } }
 
 /**
  * Fit: room in the body of a top on top of Form's close-cut block (about 5 cm round the chest). Millimetres added at
@@ -508,12 +517,12 @@ function knitNormal() {
   return knitTex;
 }
 /** Cloth material for one pattern piece `b` (its graphic bounds, mm): knit at real scale, sheen, matte. */
-function clothMaterial(fabric, b) {
-  const knit = /jersey|knit|fleece|rib|terry/i.test(fabric?.name || fabric?.id || 'jersey'), tile = 32;
-  const normalMap = knitNormal().clone(); normalMap.needsUpdate = true; normalMap.repeat.set(Math.max(1, b.width / tile), Math.max(1, b.height / tile));
+function clothMaterial(fabric, b, piece = null) {
+  const knit = /jersey|knit|fleece|rib|terry/i.test(fabric?.name || fabric?.id || 'jersey'), tile = 32, rib = isRib(piece);
+  const normalMap = (rib ? ribNormal(T) : knitNormal()).clone(); normalMap.needsUpdate = true; normalMap.repeat.set(Math.max(1, b.width / tile), Math.max(1, b.height / tile));
   // Cloth sheen takes the colour of its own fibres: a little lighter than the cloth, never grey.
   const col = new T.Color(fabric?.color || '#777'), l = col.getHSL({}).l, sheenColor = col.clone().lerp(new T.Color(1, 1, 1), .18).multiplyScalar(l < .2 ? 1.6 : .6);
-  const m = new T.MeshPhysicalMaterial({ color: col, roughness: knit ? .86 : .7, metalness: 0, side: T.DoubleSide, normalMap, normalScale: new T.Vector2(knit ? .35 : .12, knit ? .35 : .12),
+  const m = new T.MeshPhysicalMaterial({ color: col, roughness: knit ? .86 : .7, metalness: 0, side: T.DoubleSide, normalMap, normalScale: rib ? new T.Vector2(.6, .6) : new T.Vector2(knit ? .35 : .12, knit ? .35 : .12),
     sheen: 1, sheenRoughness: .6, sheenColor });
   // The inside of a garment is in its own shade: where a seam or a hem turns it towards the eye it reads as a shadowed
   // fold, not as a pale lit sliver.
@@ -555,19 +564,33 @@ function hoodDown(pos, topo, project, owner) {
 }
 const drapeCache = new Map();
 /** What a drape depends on: the cut, the seams, the cloth's physical properties and the body (not names, colour or art). */
-function drapeKey(project, body) {
-  let geo = JSON.stringify([project.kind, project.pieces.map(p => [p.id, p.role, p.points, p.curves, p.edgeNames, p.position, p.rotation, p.grainAngle, p.stockPlacement]), project.seams.map(s => [s.a, s.b, s.type, s.enabled]), { ...project.fabric, color: 0, name: 0 }, project.avatar, project.avatarProfile, body.key]);
+function drapeKey(project, body, fine) {
+  let geo = JSON.stringify([project.kind, project.pieces.map(p => [p.id, p.role, p.points, p.curves, p.edgeNames, p.position, p.rotation, p.grainAngle, p.stockPlacement]), project.seams.map(s => [s.a, s.b, s.type, s.enabled]), { ...project.fabric, color: 0, name: 0 }, project.avatar, project.avatarProfile, body.key, fine]);
   // Piece ids are made up afresh for each new pattern: named by their order instead, so the same cut matches on another visit.
   project.pieces.forEach((p, i) => { if (p.id) geo = geo.replaceAll(JSON.stringify(p.id), '"#' + i + '"'); });
   let h = 2166136261; for (let i = 0; i < geo.length; i++) { h ^= geo.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36) + ':' + geo.length;
 }
 function remember(key, positions) { if (!positions) return; drapeCache.delete(key); drapeCache.set(key, positions.slice()); while (drapeCache.size > 12) drapeCache.delete(drapeCache.keys().next().value); keep('drape', drapeStoreKey(key), positions.slice(), DRAPE_KEEP); }
-/** The flat pattern's length of each structural constraint (metres), NaN for the rest (seams, bend, across pieces). */
-export function patternLengths(topo, owner) {
-  const M = topo.materialCoordinates, out = new Float32Array(topo.constraints.length).fill(NaN);
-  topo.constraints.forEach((c, i) => { if (c.kind !== 'structural' || owner[c.a] !== owner[c.b]) return; const l = Math.hypot(M[c.a * 2] - M[c.b * 2], M[c.a * 2 + 1] - M[c.b * 2 + 1]) / 1000; if (l > 1e-5) out[i] = l; });
-  return out;
+/**
+ * The cloth's own thread (lab-cloth-worker.mjs), one for each room, kept for as long as the room: the garment stays in it,
+ * hanging, so a change moves the cloth that is there. Without module workers the page runs the same code itself.
+ */
+function clothThread(hear) {
+  let worker = null, here = null; const has = [];
+  const inPage = async () => { const { createLiveCloth } = await import('./lab-cloth-live.mjs?v=1'); return createLiveCloth(m => setTimeout(() => hear(m)), fn => setTimeout(fn)); };
+  const start = () => {
+    if (worker || here) return;
+    try { worker = new Worker(new URL('./lab-cloth-worker.mjs?v=1', import.meta.url), { type: 'module' }); worker.onmessage = e => hear(e.data); worker.onerror = e => { e.preventDefault?.(); console.warn('Lab cloth worker:', e.message); worker?.terminate(); worker = null; here = inPage(); has.length = 0; hear({ type: 'failed', run: 0, error: 'worker' }); }; }
+    catch { worker = null; here = inPage(); }
+  };
+  const send = (m, move = []) => { start(); if (worker) worker.postMessage(m, move); else here.then(f => f(m)); };
+  return {
+    send,
+    /** The thread keeps the last four bodies by name (KEEP in lab-cloth-live.mjs); this side keeps the same list. */
+    field(key, f) { const at = has.indexOf(key); if (at >= 0) has.splice(at, 1); else send({ type: 'field', key, field: { min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values } }); has.push(key); if (has.length > 4) has.shift(); return key; },
+    forget() { has.length = 0; }
+  };
 }
 export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {}, size = () => 'M', frameLift = 0, onPick = null, onDraped = () => {} } = {}) {
   const room = { model: savedCharacter() ? 'yours' : 'random', view: 'model', character: savedCharacter(), body: null, project: null };
@@ -600,7 +623,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   // The still of the same person that stood here while everything loaded (lab-product-entry.js) goes once the 3D is dressed.
   const dropStill = (body = null, kind = 'tshirt') => { const still = el.querySelector('.fit-still:not(.is-gone)'); if (!still || (body?.person?.id === still.dataset.person && kind === 'tshirt' && !st.cloth?.visible)) return; still.classList.add('is-gone'); setTimeout(() => still.remove(), 600); };
   const progress = v => { bar.classList.toggle('is-busy', v === 'busy'); if (v == null) { bar.hidden = true; return; } bar.hidden = false; if (v === 'busy') { bar.removeAttribute('aria-valuenow'); return; } const pc = Math.round(Math.max(0, Math.min(1, v)) * 100); bar.firstChild.style.width = pc + '%'; bar.setAttribute('aria-valuenow', String(pc)); };
-  const st = { yaw: .45, pitch: .06, zoom: 1, frame: 0, solver: null, cloth: null, run: 0, focus: null, focusSize: 0, bodyBox: null };
+  const st = { yaw: .45, pitch: .06, zoom: 1, frame: 0, solving: false, cloth: null, hung: null, run: 0, focus: null, focusSize: 0, bodyBox: null };
   let bodyJob = 0, drag = null;
   el.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (!drag) return; st.yaw = drag.yaw + (e.clientX - drag.x) * .01; st.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .005, -.5, .6); render(); });
@@ -630,23 +653,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
   let fitMap = false;
   // Strain is measured from the solver's own positions (the drawn cloth is lifted off the body, which would read as
-  // stretch) against the flat pattern itself: how much the cut cloth has to stretch or gather to sit this way.
-  // Only the warp and weft links count: diagonals change length whenever cloth shears on the bias, which it does freely,
-  // so they would read a relaxed garment as tight. Stretch is judged against what the fabric gives in that direction
-  // (a jersey takes 18% lengthwise and 42% across, a denim 1–2%): per particle, the share of that allowance in use
-  // (0.5 = half of it); cloth gathered in (shorter than the pattern) reads as the negative strain itself.
-  function strainField() {
-    const c = st.cloth; if (!c || !st.launch || !st.links) return null;
-    const pos = st.simPositions || c.geometry.attributes.position.array, L = st.links, n = pos.length / 3;
-    const sum = new Float32Array(n), cnt = new Float32Array(n);
-    for (let k = 0; k < L.length; k += 4) {
-      const a = L[k], b = L[k + 1], strain = Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]) / L[k + 2] - 1;
-      const v = strain > 0 ? strain / L[k + 3] : strain;
-      sum[a] += v; sum[b] += v; cnt[a]++; cnt[b]++;
-    }
-    for (let i = 0; i < n; i++) sum[i] = cnt[i] ? sum[i] / cnt[i] : 0;
-    return sum;
-  }
+  // stretch) against the flat pattern itself, along the warp and the weft: how much the cut cloth has to stretch or
+  // gather to sit this way (strainOf in lab-cloth.mjs). 0.5 is half of what the fabric gives in that direction (a jersey
+  // 18% lengthwise and 42% across, a denim 1-2%); cloth gathered in reads as the negative strain itself.
+  const strainField = () => st.cloth && st.hung && st.simPositions ? strainOf(st.hung.cloth, st.simPositions, st.hung.fabric) : null;
   const TIGHT = .5, SNUG = .25, EASED = -.02;
   /**
    * The fit in words, per pattern piece: the share of its cloth using over half the fabric's stretch (tight), over a
@@ -669,13 +679,13 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   function strainColors() {
     const c = st.cloth, v = strainField(); if (!v) return;
-    const n = v.length, col = new Float32Array(n * 3), cold = new T.Color(0x3b6fd6), mid = new T.Color(0xf2efe6), hot = new T.Color(0xd2232a), tmp = new T.Color();
+    const n = v.length, had = c.geometry.attributes.color, col = had?.array || new Float32Array(n * 3), cold = new T.Color(0x3b6fd6), mid = new T.Color(0xf2efe6), hot = new T.Color(0xd2232a), tmp = new T.Color();
     let tight = 0;
     for (let i = 0; i < n; i++) {
       const k = v[i] > 0 ? Math.min(1, v[i] / (TIGHT * 1.4)) : Math.max(-1, v[i] / .04); if (v[i] > TIGHT) tight++;
       tmp.copy(mid).lerp(k > 0 ? hot : cold, Math.abs(k)); col.set([tmp.r, tmp.g, tmp.b], i * 3);
     }
-    c.geometry.setAttribute('color', new T.BufferAttribute(col, 3));
+    if (had) had.needsUpdate = true; else c.geometry.setAttribute('color', new T.BufferAttribute(col, 3));
     return { tightShare: n ? tight / n : 0 };
   }
   let fitMaterial = null, savedMaterials = null;
@@ -736,58 +746,35 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     room.body = next; onLabel(next.label);
     return next;
   }
-  /** Sews `project` and drapes it on the current body. Resolves when the solve is running. */
-  /** Start positions for an edit of the last drape on this body (see drape), or null to drape from the start. */
-  function warmStart(topo, project, body) {
-    const L = st.last;
-    if (!L?.positions || L.body !== body || L.kind !== project.kind || window.labCold) return null;
-    const out = new Float32Array(topo.positions.length), M = topo.materialCoordinates, PM = L.material, P = L.positions;
-    for (const r of topo.pieceParticleRanges) {
-      const o = L.ranges.find(x => x.pieceId === r.pieceId); if (!o) return null;
-      // Nearest old particle on the flat pattern, through a 40 mm grid of the old piece.
-      const cell = 40, grid = new Map(), key = (x, y) => x + ',' + y;
-      for (let j = o.offset; j < o.offset + o.count; j++) { const k = key(Math.floor(PM[j * 2] / cell), Math.floor(PM[j * 2 + 1] / cell)); (grid.get(k) || grid.set(k, []).get(k)).push(j); }
-      for (let i = r.offset; i < r.offset + r.count; i++) {
-        const x = M[i * 2], y = M[i * 2 + 1], gx = Math.floor(x / cell), gy = Math.floor(y / cell); let best = -1, bd = Infinity;
-        for (let ring = 0; ring < 6 && (best < 0 || ring < 2); ring++) for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
-          for (const j of grid.get(key(gx + dx, gy + dy)) || []) { const d = (PM[j * 2] - x) ** 2 + (PM[j * 2 + 1] - y) ** 2; if (d < bd) { bd = d; best = j; } }
-        }
-        if (best < 0 || bd > 150 * 150) return null; // the piece grew too far to start from the old cloth
-        out[i * 3] = P[best * 3]; out[i * 3 + 1] = P[best * 3 + 1]; out[i * 3 + 2] = P[best * 3 + 2];
-      }
-    }
-    return out;
-  }
+  /** Sews `project` and drapes it on the current body. Resolves when the cloth is on its way. */
   // `stale()` true means a newer drape is on its way: this one stops at its next wait instead of cutting and sewing a
   // pattern about to be replaced (Make's first drape waits for the body, and the pattern is then cut to it).
-  async function drape(project, { maxFrames = 240, stale = () => false } = {}) {
+  async function drape(project, { stale = () => false } = {}) {
+    const whole = project; // with the pieces that are cut but not draped: patch pockets are laid on afterwards
     project = clothOnly(project);
     room.project = project;
     const run = ++st.run;
-    st.solver?.terminate(); st.solver = null; progress('busy');
-    // The last drape stays on the model, dimmed, until the new one is ready to show: the model is never left bare
-    // while a change drapes.
-    const dispose = c => { if (!c) return; turn.remove(c); c.geometry.dispose(); for (const m of [].concat(c.material)) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } };
-    if (st.prev) dispose(st.prev);
-    st.prev = st.cloth; st.cloth = null; savedMaterials = null;
-    if (st.prev) for (const m of [].concat(st.prev.material)) { m.transparent = true; m.opacity = .55; m.depthWrite = false; m.needsUpdate = true; }
-    const dropPrev = () => { if (st.prev) { dispose(st.prev); st.prev = null; } };
+    // The garment on the model stays there until the next one is ready to show. When the next one is an edit of it (same
+    // block, same body), it goes on hanging and moving, and the new cut takes its place where it hangs.
+    const dispose = c => { if (!c) return; turn.remove(c); c.geometry.dispose(); for (const m of c.userData.cloth) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } };
+    const edit = () => !!st.hung && (st.hung.held || st.hung.prime) && st.hung.kind === project.kind && st.hung.block === project.block && st.hung.body === room.body && !!st.cloth && !window.labCold;
+    if (!edit()) { progress('busy'); st.hung && (st.hung.held = false); if (st.cloth) for (const m of st.cloth.userData.cloth) { m.transparent = true; m.opacity = .55; m.depthWrite = false; m.needsUpdate = true; } }
     let body = room.body || await prepareBody();
     // Legwear is fitted on the character wearing the creator's starter top; tops on the bare torso they drape over.
     const { top: wantsTop, wide: wantsWide } = bodyVariant(project.kind);
     if (body.kind === 'real' && (!!body.top !== wantsTop || !!body.wide !== wantsWide)) body = await prepareBody({ top: wantsTop, wide: wantsWide });
     if (run !== st.run || stale()) return;
-    if (st.prev && st.prevBody !== body) dropPrev();
-    if (body.pairs && !st.prev) unmask(body);
-    st.prevBody = body; dropStill(body, project.kind);
+    const dropCloth = () => { if (st.cloth) { dispose(st.cloth); st.cloth = null; st.hung = null; savedMaterials = null; } };
+    if (st.cloth && st.hung?.body !== body) dropCloth();
+    if (body.pairs && !st.cloth) unmask(body);
+    dropStill(body, project.kind);
     if (body.visual.parent !== turn) { await ready(body.visual); if (run !== st.run || stale()) return; turn.add(body.visual); }
     st.bodyBox = body.frameBox || body.box; body.visual.visible = room.view === 'model';
     const legs = LOWER_GARMENTS.has(project.kind);
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
     if (body.kind === 'real') showLowerBody(body.model, true);
     let field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
-    if (!project.pieces.length || !project.seams.length) { dropPrev(); progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
+    if (!project.pieces.length || !project.seams.length) { dropCloth(); progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
     // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
     // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
     // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead. Legwear
@@ -797,24 +784,28 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const { height, inseam } = project.avatar;
       if (inseam > height * INSEAM_LONG) project = { ...project, avatar: { ...project.avatar, inseam: Math.round(height * INSEAM_CAP) } };
     }
-    onStatus('Cutting and sewing the pattern…');
+    const warm = edit(); if (warm && !st.hung.held) st.hung.prime(); if (!warm) onStatus('Cutting and sewing the pattern…');
     await new Promise(r => setTimeout(r, 0));
     if (run !== st.run || stale()) return;
     try {
       // Bodies get a finer cloth (20 mm instead of 30 mm), so it follows the curve of the shoulders and an armhole is
-      // sewn at enough points that the sleeve cap can't bow away from the body between them.
+      // sewn at enough points that the sleeve cap can't bow away from the body between them. Phones cut a little coarser,
+      // unless this very garment is waiting ready-made at the fine cut.
       const cutAt = performance.now(), settled = body.person ? readyDrape(project, body.person).catch(() => null) : null; // fetched while the pattern is cut
-      const topo = await clothTopology(project, body.kind === 'real' || body.pairs ? 5 : 3);
+      const fine = !(body.kind === 'real' || body.pairs) ? 3 : phone && !(settled && await settled) ? 4 : 5, onto = project.draft && body.kind === 'real';
+      // A drafted block is dressed straight on the character, so it needs no turn from Form's body into theirs.
+      if (onto) { field ||= await body.field().catch(() => null); if (run !== st.run || stale()) return; }
+      const topo = await clothTopology(project, fine, onto ? characterMarks(body, field) : null);
       try { performance.measure('lab cut', { start: cutAt, end: performance.now() }); } catch {}
       if (run !== st.run || stale()) return;
       const geo = new T.BufferGeometry(), count = topo.inverseMass.length;
       geo.setAttribute('position', new T.BufferAttribute(topo.positions.slice(), 3));
-      const uv = new Float32Array(count * 2), owner = new Int32Array(count).fill(-1), mats = [];
+      const uv = new Float32Array(count * 2), owner = new Int32Array(count).fill(-1), mats = [], printed = [];
       for (const [k, range] of topo.pieceParticleRanges.entries()) {
         const p = project.pieces.find(x => x.id === range.pieceId), b = F.patternGraphicBounds(p);
         for (let i = range.offset; i < range.offset + range.count; i++) { uv.set(F.garmentUV(p, topo.materialCoordinates[i * 2], topo.materialCoordinates[i * 2 + 1], b), i * 2); owner[i] = k; }
-        const mat = clothMaterial(project.fabric, b); mats.push(mat);
-        F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== st.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; render(); }).catch(() => {});
+        const mat = clothMaterial(project.fabric, b, p); mats.push(mat);
+        printed.push(F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== st.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; render(); }).catch(() => {}));
       }
       geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
       // One draw group per pattern piece, so each piece carries its own printed texture.
@@ -822,169 +813,87 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       for (let t = 0; t < tris.length; t += 3) byPiece[Math.max(0, owner[tris[t]])].push(tris[t], tris[t + 1], tris[t + 2]);
       const index = []; byPiece.forEach((list, k) => { geo.addGroup(index.length, list.length, k); index.push(...list); });
       geo.setIndex(index); geo.computeVertexNormals();
-      st.cloth = new T.Mesh(geo, mats); await ready(st.cloth); if (run !== st.run || stale()) { geo.dispose(); for (const m of mats) m.dispose(); st.cloth = null; return; } turn.add(st.cloth); frameGarment(); render();
-      st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.ranges = topo.pieceParticleRanges.map(r => ({ ...r }));
-      // The warp and weft links inside each piece with their length on the flat pattern: what the fit map measures.
-      const patternRest = patternLengths(topo, owner), links = [];
-      // Each link's stretch allowance comes from the fabric (Form's stretchWarp / stretchWeft, %), by its direction
-      // against the piece's grain (0° = vertical, grain vector (sin a, cos a)).
-      const fab = project.fabric || {}, warp = (fab.stretchWarp ?? 2) / 100, weft = (fab.stretchWeft ?? 3) / 100, M0 = topo.materialCoordinates;
-      const grainOf = new Map(project.pieces.map(p => [p.id, (p.grainAngle || 0) * Math.PI / 180])), pieceOf = topo.pieceParticleRanges.map(r => r.pieceId);
-      topo.constraints.forEach((c, i) => {
-        if (!(patternRest[i] > 0)) return;
-        const g = grainOf.get(pieceOf[owner[c.a]]) || 0, dx = M0[c.b * 2] - M0[c.a * 2], dy = M0[c.b * 2 + 1] - M0[c.a * 2 + 1], d = Math.hypot(dx, dy) || 1;
-        const cos2 = ((dx * Math.sin(g) + dy * Math.cos(g)) / d) ** 2;
-        links.push(c.a, c.b, patternRest[i], Math.max(.01, warp * cos2 + weft * (1 - cos2)));
-      });
-      st.links = links; st.material = topo.materialCoordinates; st.launch = topo.positions.slice(); savedMaterials = null;
-      // Real characters drape in three stages (tools/lab/form-fabric/btr-cloth-worker.ts): Form's dressing on its fitting
-      // body built to the character's measurements, then that body morphs into the character (pins released), then rest.
-      // An edit to the garment last draped on this body starts from where that cloth lies: each particle takes the place
-      // of the nearest particle (on the flat pattern) of the same piece last time, and the cloth only settles again,
-      // in seconds instead of a full dressing. A new piece, another garment or another body drapes from the start.
-      const warm = warmStart(topo, project, body);
-      const staged = body.kind === 'real' && !warm, settle = 110, morph = 140, total = staged ? settle + morph + 150 : warm ? 130 : maxFrames;
-      // Stitch groups from Form's seam constraints (particles sewn together), found once per drape.
-      const parent = new Int32Array(count).map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
-      for (const c of topo.constraints) if (c.kind === 'seam') { const a = find(c.a), b = find(c.b); if (a !== b) parent[a] = b; }
-      const groupsOf = new Map(); for (let i = 0; i < count; i++) { const r = find(i); if (r !== i || groupsOf.has(r)) (groupsOf.get(r) || groupsOf.set(r, [r]).get(r)).push(i); }
-      const stitches = [...groupsOf.values()].filter(g => g.length > 1);
-      // Cloth beside a seam: the stitched particles and two rings around them. Drawn with three passes of smoothing, so the
-      // ridge the solver leaves where two panels meet reads as a seam, not as a fin of cloth.
-      const nbr = Array.from({ length: count }, () => new Set());
-      for (let t = 0; t < tris.length; t += 3) { const a = tris[t], b = tris[t + 1], c = tris[t + 2]; nbr[a].add(b).add(c); nbr[b].add(a).add(c); nbr[c].add(a).add(b); }
-      const near = new Set(); for (const g of stitches) for (const i of g) { near.add(i); for (const j of nbr[i]) { near.add(j); for (const k of nbr[j]) near.add(k); } }
-      const nearList = [...near], nbrList = nearList.map(i => [...nbr[i]]), tmp = new Float32Array(nearList.length * 3);
-      const smoothSeams = arr => {
-        for (let pass = 0; pass < 3; pass++) {
-          nearList.forEach((i, k) => { const N = nbrList[k]; let x = 0, y = 0, z = 0; for (const j of N) { x += arr[j * 3]; y += arr[j * 3 + 1]; z += arr[j * 3 + 2]; } const n = N.length || 1; tmp[k * 3] = arr[i * 3] * .5 + x / n * .5; tmp[k * 3 + 1] = arr[i * 3 + 1] * .5 + y / n * .5; tmp[k * 3 + 2] = arr[i * 3 + 2] * .5 + z / n * .5; });
-          nearList.forEach((i, k) => { arr[i * 3] = tmp[k * 3]; arr[i * 3 + 1] = tmp[k * 3 + 1]; arr[i * 3 + 2] = tmp[k * 3 + 2]; });
-          weld(arr, 3);
-        }
-      };
-      // The solver can leave buckles one cloth cell wide where cloth is squeezed sideways (a skirt between the legs);
-      // real cloth folds wider than that. The drawing (never the simulation) gets two rounds of Taubin smoothing, a
-      // shrink-free filter: cell-sized ripples wash out, folds and the garment's shape stay.
-      const off = new Int32Array(count + 1); for (let i = 0; i < count; i++) off[i + 1] = off[i] + nbr[i].size;
-      const adj = new Int32Array(off[count]); for (let i = 0; i < count; i++) { let k = off[i]; for (const j of nbr[i]) adj[k++] = j; }
-      const lap = new Float32Array(count * 3);
-      const taubin = arr => {
-        for (const f of [.5, -.53, .5, -.53]) {
-          for (let i = 0; i < count; i++) { const a = off[i], b = off[i + 1]; if (b === a) { lap[i * 3] = lap[i * 3 + 1] = lap[i * 3 + 2] = 0; continue; } let x = 0, y = 0, z = 0; for (let k = a; k < b; k++) { const j = adj[k]; x += arr[j * 3]; y += arr[j * 3 + 1]; z += arr[j * 3 + 2]; } const n = b - a; lap[i * 3] = x / n - arr[i * 3]; lap[i * 3 + 1] = y / n - arr[i * 3 + 1]; lap[i * 3 + 2] = z / n - arr[i * 3 + 2]; }
-          for (let i = 0; i < count * 3; i++) arr[i] += f * lap[i];
-          weld(arr, 3);
-        }
-      };
-      const weld = (arr, k) => {
-        for (const g of stitches) {
-          let x = 0, y = 0, z = 0; for (const i of g) { x += arr[i * k]; y += arr[i * k + 1]; z += arr[i * k + 2]; }
-          x /= g.length; y /= g.length; z /= g.length;
-          for (const i of g) { arr[i * k] = x; arr[i * k + 1] = y; arr[i * k + 2] = z; }
-        }
-      };
-      const sign = i => owner[i] >= 0 ? outward[owner[i]] : 1;
-      const weldNormals = nrm => {
-        for (const g of stitches) {
-          let x = 0, y = 0, z = 0; for (const i of g) { const k = sign(i); x += nrm[i * 3] * k; y += nrm[i * 3 + 1] * k; z += nrm[i * 3 + 2] * k; }
-          const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
-          for (const i of g) { const k = sign(i); nrm[i * 3] = x * k; nrm[i * 3 + 1] = y * k; nrm[i * 3 + 2] = z * k; }
-        }
-      };
-      // Every drape runs on the Lab's worker: rest lengths move from Form's launch shape to the flat pattern's.
-      // Drawing one solver frame: the cloth a hair off the body (its real thickness), so skin never flickers through a
-      // settled garment. Seams are welded for drawing: both sides of a stitch share one position and one normal, so the
-      // lift never opens a crack between panels.
-      // Which side of each piece is its outside. A mirrored copy is triangulated the other way round, so its front faces
-      // point into the body; the lift and the shading of the inside have to know. On a body the cloth is convex: the
-      // cloth round a point (within 12 cm) has its centre on the inner side, so a piece's outside is where most of its
-      // normals point away from that centre.
-      const outward = new Float32Array(mats.length).fill(1), pieceSample = mats.map(() => []);
-      for (let i = 0; i < count; i++) if (owner[i] >= 0) pieceSample[owner[i]].push(i);
-      pieceSample.forEach((l, k) => { const step = Math.max(1, Math.floor(l.length / 160)); pieceSample[k] = l.filter((_, j) => j % step === 0); });
-      const refStep = Math.max(1, Math.floor(count / 900)), refs = []; for (let i = 0; i < count; i += refStep) refs.push(i);
-      const orient = (pos, nrm) => {
-        const R2 = .12 * .12;
-        pieceSample.forEach((list, k) => {
-          let vote = 0;
-          for (const i of list) {
-            const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; let cx = 0, cy = 0, cz = 0, n = 0;
-            for (const j of refs) { const dx = pos[j * 3] - x, dy = pos[j * 3 + 1] - y, dz = pos[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz < R2) { cx += dx; cy += dy; cz += dz; n++; } }
-            if (n < 4) continue;
-            const d = -(nrm[i * 3] * cx + nrm[i * 3 + 1] * cy + nrm[i * 3 + 2] * cz) / n; vote += d > 0 ? 1 : d < 0 ? -1 : 0;
-          }
-          if (vote) outward[k] = vote > 0 ? 1 : -1; mats[k].userData.outward.value = outward[k];
-        });
-      };
-      let paints = 0;
-      const paint = positions => {
-        const out = geo.attributes.position.array; st.simPositions = positions; out.set(positions); weld(out, 3); taubin(out); smoothSeams(out); geo.computeVertexNormals();
-        const nrm = geo.attributes.normal.array, lift = body.kind === 'real' ? .005 : .004;
-        if (paints++ % 12 === 0) orient(out, nrm);
-        // Pieces either side of a seam can be wound opposite ways (a mirrored sleeve, the back): their raw normals point
-        // opposite ways, and a plain average cancels into a wrong normal that lights the seam as a pale or dark streak.
-        // Each side's normal is turned to the outside before the average and given back in its own winding.
-        weldNormals(nrm);
-        for (let i = 0; i < count; i++) { const l = lift * (owner[i] >= 0 ? outward[owner[i]] : 1); out[i * 3] += nrm[i * 3] * l; out[i * 3 + 1] += nrm[i * 3 + 1] * l; out[i * 3 + 2] += nrm[i * 3 + 2] * l; }
-        geo.attributes.position.needsUpdate = true;
-      };
-      const finish = () => {
-        progress(null); dropPrev();
-        st.last = { body, kind: project.kind, positions: st.simPositions?.slice(), material: topo.materialCoordinates, ranges: st.ranges };
-        if (fitMap) setTimeout(applyFitMap, 0);
-        if (staged || body.pairs) { st.cloth.visible = true; try { maskUnderCloth(body, st.cloth, owner, wantsTop ? new T.Box3().setFromObject(st.cloth).max.z - .02 : project.kind === 'dress' ? Infinity : null); } catch (err) { console.warn('Lab skin mask:', err); } }
-        frameGarment(); onStatus('Draped. Drag to turn it.'); render(); dropStill(); onDraped();
-      };
+      const mesh = new T.Mesh(geo, mats); mesh.userData.cloth = mats; mesh.frustumCulled = false; mesh.visible = false;
+      addPatches(T, mesh, { project: whole, ranges: topo.pieceParticleRanges, material: topo.materialCoordinates, triangles: topo.triangles, fabric: b => clothMaterial(project.fabric, b) });
+      const gone = () => { if (run === st.run && !stale()) return false; geo.dispose(); for (const m of mats) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } return true; };
+      // An edit swaps cloth for cloth, so the new one waits until its prints are on it.
+      await Promise.all([ready(mesh), warm && Promise.race([Promise.all(printed), new Promise(r => setTimeout(r, 1200))])]); if (gone()) return;
+      if (project.hoodDown !== false && !topo.dressed) hoodDown(topo.positions, topo, project, owner);
+      const cloth = clothOf(topo, project), lift = body.kind === 'real' ? .005 : .004, key = drapeKey(project, body, fine);
+      const hung = { run, body, kind: project.kind, fabric: project.fabric, cloth, mesh, geo, mats, owner, key, edit: warm, block: project.block, draft: project.draft?.sign, held: false, shaped: false, top: null,
+        ranges: topo.pieceParticleRanges.map(r => ({ ...r })) };
+      hung.legwearTop = () => wantsTop ? new T.Box3().setFromObject(mesh).max.z - .02 : project.kind === 'dress' ? Infinity : null;
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
       // changes (which do not move the cloth) show at once instead of solving again.
-      const dkey = drapeKey(project, body);
-      let hit = drapeCache.get(dkey);
-      if (!hit && !window.labStopAt) { hit = await storedDrape(dkey) || await settled; if (run !== st.run || stale()) return; }
-      if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); if (!field && body.field) setTimeout(() => body.field().catch(() => {}), 1500); return; } // ready for the first change
-      const fitField = staged ? await fitBodyField(project.avatarProfile, project.avatar) : null; if (run !== st.run) return;
-      field ||= await body.field(); if (run !== st.run) return;
-      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=6', import.meta.url), { type: 'module' }); st.solver = worker;
-      let frames = 0, still = 0, lastPos = null;
-      const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
-      if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
-      progress(0);
-      worker.onmessage = e => {
-        if (run !== st.run || !e.data.positions) return;
-        frames++;
-        const stage = e.data.stats?.stage;
-        // While the garment settles on Form's fitting body it is out of place on the character: keep it hidden until
-        // the body starts turning into the character (with reduced motion, until it has come to rest).
-        // Fit-check hook: window.labStopAt = n freezes the drape after n frames (shown, solver stopped).
-        if (!staged && frames === 1) dropPrev();
-        if (window.labStopAt && frames >= window.labStopAt) { dropPrev(); st.cloth.visible = true; const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals(); geo.attributes.position.needsUpdate = true; worker.terminate(); if (st.solver === worker) st.solver = null; render(); onStatus('Draped. Drag to turn it.'); return; }
-        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropStill(); dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / doneAt); return; } }
-        // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
-        // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
-        // opens a crack between panels.
-        paint(e.data.positions); if (frames < doneAt) progress(frames / doneAt);
-        if (frames % 20 === 0) frameGarment();
-        render();
-        if (staged && frames === settle + 1) onStatus('Settling onto your model…');
-        // Once it reads as draped the bar goes: the last few frames only settle small folds.
-        if (frames === doneAt) { onStatus('Draped. Drag to turn it.'); progress(null); }
-        // Settled cloth ends the drape early: once the rest lengths have reached the pattern's (the ramp is over), ten
-        // frames in a row where no particle moves more than 0.2 mm.
-        const p = e.data.positions;
-        if (frames > calm && lastPos && lastPos.length === p.length) { let most = 0; for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - lastPos[i]); if (d > most) most = d; } still = most < .0002 ? still + 1 : 0; }
-        lastPos = lastPos && lastPos.length === p.length ? (lastPos.set(p), lastPos) : p.slice();
-        if (frames > total || still >= 10 || (!staged && reduced && frames > 130)) {
-          worker.terminate(); if (st.solver === worker) st.solver = null;
-          remember(dkey, st.simPositions); finish();
-        }
+      let hit = drapeCache.get(key) || await storedDrape(key) || await settled; if (gone()) return;
+      if (hit && hit.length !== count * 3) hit = null;
+      const send = async (start, hanging = false) => {
+        const names = { body: 'body:' + body.key + (legs ? ':legs' : ''), fit: null }; let fit = null;
+        if (start !== 'hung' && body.kind === 'real' && !topo.onto) { names.fit = 'fit:' + JSON.stringify([project.avatarProfile, project.avatar]); fit = await fitBodyField(project.avatarProfile, project.avatar); }
+        field ||= await body.field(); if (hanging ? st.hung !== hung : st.run !== run) return false;
+        thread.field(names.body, field); if (fit) thread.field(names.fit, fit);
+        thread.send({ type: 'cut', run, cloth: start === 'hung' ? { ...cloth, positions: hit.slice() } : cloth, fabric: project.fabric, lift, start: start === 'dress' && topo.onto ? 'worn' : start, otherwise: topo.onto ? 'worn' : 'dress', redrawn: start === 'carry' && !!project.draft && !!st.hung?.draft && st.hung.draft !== project.draft.sign, ...names,
+          collar: !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null });
+        return true;
       };
-      const { positions, triangles, constraints, capsules, solverProfile } = topo; st.topo = topo;
-      if (warm) positions.set(warm); else if (project.hoodDown !== false) hoodDown(positions, topo, project, owner);
-      const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
-      worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
-        config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField || field), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
-      worker.postMessage({ type: 'start' });
-      if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
-    } catch (err) { dropPrev(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
+      const show = () => { if (st.cloth === mesh) return; if (st.cloth) dispose(st.cloth); dropStill(); savedMaterials = null; st.cloth = mesh; st.hung = hung; st.groupPieces = hung.ranges.map(r => r.pieceId); st.ranges = hung.ranges; st.material = cloth.material; mesh.visible = true; turn.add(mesh); if (body.pairs && !warm) unmask(body); };
+      hung.show = show;
+      if (hit) {
+        drapeCache.delete(key); drapeCache.set(key, hit); show(); st.simPositions = hit.slice();
+        const drawn = makeLook(cloth, structure(cloth), lift)(hit, geo.attributes.position.array, geo.attributes.normal.array); wear(hung, drawn.outward);
+        settledNow(hung);
+        // The thread takes the garment over as it hangs, so the first change moves it at once.
+        let primed = null; hung.prime = () => primed ||= send('hung', true).catch(() => { hung.prime = null; });
+        if (field) hung.prime(); else if (body.field) setTimeout(hung.prime, 1500);
+        return;
+      }
+      st.solving = true; st.next = hung; if (!warm) { progress(0); if (body.kind === 'real') onStatus('Fitting the garment to your model…'); else onStatus('Draping the cloth…'); }
+      if (warm && !st.hung?.held) await st.hung?.prime?.();
+      if (!await send(warm ? 'carry' : 'dress')) return;
+      // A drag that went on while this was being cut: its newest outline follows.
+      if (st.asked) for (const p of st.asked.pieces) if (JSON.stringify([p.points, p.curves]) !== JSON.stringify((q => [q?.points, q?.curves])(project.pieces.find(q => q.id === p.id)))) thread.send({ type: 'shape', run, piece: p.id, points: p.points, curves: p.curves });
+    } catch (err) { if (run !== st.run) return; st.solving = false; dropCloth(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
+  }
+  /** What a frame from the thread (or a kept drape) changes on the drawn garment. */
+  function wear(h, outward) { h.geo.attributes.position.needsUpdate = h.geo.attributes.normal.needsUpdate = true; h.geo.boundingBox = h.geo.boundingSphere = null; outward.forEach((o, k) => { h.mats[k].userData.outward.value = o; }); }
+  const mask = (h, moving = null) => { if (h.body.kind !== 'real' && !h.body.pairs) return; const at = performance.now(); try { maskUnderCloth(h.body, h.mesh, h.open ||= openEdges(h.cloth), h.legwearTop(), moving); } catch (err) { console.warn('Lab skin mask:', err); } st.maskAt = performance.now(); st.maskMs = st.maskAt - at; };
+  /** The cloth has come to rest. */
+  function settledNow(h) { st.solving = false; progress(null); mask(h); if (fitMap) applyFitMap(); frameGarment();
+    // After an edit the line may still say what was edited: it is left to be read first.
+    clearTimeout(st.saying); const say = () => { if (st.hung === h && !st.solving) onStatus('Draped. Drag to turn it.'); }; if (h.edit) st.saying = setTimeout(say, 1500); else say(); render(); dropStill(); onDraped(); }
+  const thread = clothThread(m => {
+    if (m.type === 'ready') { const h = st.hung; if (h?.run !== m.run) return; h.held = true; if (st.asked) { const a = st.asked; st.asked = null; for (const id of a.moved) live(a, id); } return; }
+    if (m.type === 'recut') { if (!st.asked || st.solving && st.next?.run !== m.run) return; if (!st.recutting) { st.recutting = true; drape(st.asked).finally(() => { st.recutting = false; }); } return; }
+    if (m.type === 'failed') { thread.forget(); if (m.run && m.run !== st.run) return; if (st.hung) st.hung.held = false; if (st.solving) { st.solving = false; progress(null); if (!m.run && st.next && !st.retried) { st.retried = true; drape(room.project); return; } onStatus('This garment could not be draped: ' + m.error, true); } return; }
+    const h = st.next?.run === m.run ? st.next : st.hung?.run === m.run ? st.hung : null;
+    if (m.type === 'stage') { if (h === st.next && h) progress(m.share); return; }
+    const back = () => thread.send({ type: 'back', buffers: [m.sim, m.pos, m.nrm] }, [m.sim.buffer, m.pos.buffer, m.nrm.buffer]);
+    if (!h) return back();
+    // Dressing for the first time is watched from the moment the fitting body turns into the wearer (with reduced motion,
+    // only once it has come to rest). An edit is watched all along.
+    if (reduced && m.stage === 'morph') { progress(m.share); return back(); }
+    if (h === st.next) { h.show(); h.held = true; if (m.stage === 'morph') onStatus('Settling onto your model…'); st.next = null; if (fitMap) applyFitMap(); frameGarment(); }
+    if (st.hung !== h) return back();
+    const at = performance.now();
+    h.geo.attributes.position.array.set(m.pos); h.geo.attributes.normal.array.set(m.nrm); wear(h, m.outward);
+    if (st.simPositions?.length === m.sim.length) st.simPositions.set(m.sim); else st.simPositions = m.sim.slice();
+    if (m.material) { h.cloth.material.set(m.material); h.shaped = true; }
+    st.frames = (st.frames || 0) + 1; st.stepMs = m.ms; if (st.frames % 20 === 0) frameGarment();
+    if (st.solving && h.run === st.run) progress(m.share < 1 ? m.share : null);
+    if (fitMap && !m.done) strainColors();
+    st.wearMs = performance.now() - at;
+    if (m.done) { if (!h.shaped && h.run === st.run && h.fabric === room.project?.fabric) remember(h.key, st.simPositions); if (h.run === st.run) settledNow(h); else mask(h); }
+    // Skin the cloth has just left or covered, a part of the body at a time while it moves.
+    else if (m.stage === 'live' && st.frames % 3 === 0 && performance.now() - st.maskAt > st.maskMs * 6) mask(h, h.moving ||= {});
+    render(); requestAnimationFrame(back);
+  });
+  /** `project` as it is this moment in a drag, `id` the piece being reshaped: the hanging cloth follows. */
+  function live(project, id) {
+    const p = project.pieces.find(q => q.id === id), h = st.hung; if (!p || p.role === 'facing') return false;
+    st.asked = { ...project, moved: new Set(st.asked?.moved).add(id) };
+    if (h && !h.held) h.prime?.();
+    if (!h?.held || h.kind !== project.kind || h.body !== room.body) return false;
+    thread.send({ type: 'shape', run: h.run, piece: id, points: p.points, curves: p.curves }); return true;
   }
   function frameGarment() {
     if (!st.cloth) return;
@@ -993,8 +902,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   return Object.assign(room, {
     /** For fit checks (site/lab-fitcheck.mjs): the live renderer, scene, camera and cloth. */
-    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: !!st.solver, st }),
-    prepareBody, drape, render,
+    debug: () => ({ renderer, scene, camera, turn, cloth: st.cloth, body: room.body, solving: st.solving, st, mask: () => st.hung && mask(st.hung) }),
+    prepareBody, drape: (project, options) => { st.asked = null; return drape(project, options); }, render, live,
+    /** The hanging garment is made of `fabric` from now on: it moves at once (drape follows with the new cut). */
+    refabric(fabric) { const h = st.hung; if (h?.held) { h.fabric = fabric; thread.send({ type: 'fabric', run: h.run, fabric }); } },
     /** Fit map on or off; returns { tightShare } (share of the cloth using over half the fabric's stretch) when on. */
     setFitMap(on) { fitMap = !!on; return applyFitMap(); },
     refreshFitMap() { return fitMap ? applyFitMap() : null; },
@@ -1013,6 +924,6 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       ctx.drawImage(src, (720 - src.width * k) / 2, (900 - src.height * k) / 2, src.width * k, src.height * k);
       return c.toDataURL('image/jpeg', .82);
     },
-    stop() { st.run++; st.solver?.terminate(); st.solver = null; progress(null); if (st.prev) { turn.remove(st.prev); st.prev = null; } }
+    stop() { st.run++; st.solving = false; st.next = null; thread.send({ type: 'stop' }); progress(null); }
   });
 }

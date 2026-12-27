@@ -56,7 +56,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   // Dart into the front hem, sewn and draped.
   const dart = await page.evaluate(id => {
     // A bust dart in the side seam: the back's side edge is split to match and both parts are sewn again.
-    const P = btrMake.project, p = P.pieces.find(x => x.id === id), side = p.edgeNames.findIndex(n => /right-side-chest/.test(n)), a = p.points[side], b = p.points[(side + 1) % p.points.length];
+    const P = btrMake.project, p = P.pieces.find(x => x.id === id), side = p.edgeNames.findIndex(n => /^right-side/.test(n)), a = p.points[side], b = p.points[(side + 1) % p.points.length];
     const n0 = p.points.length, s0 = P.seams.length; btrMake.dartClick(id, side, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     const q = btrMake.project.pieces.find(x => x.id === id), dartSeam = btrMake.project.seams.find(s => s.a.pieceId === id && s.b.pieceId === id);
     return { added: q.points.length - n0, seams: btrMake.project.seams.length - s0, dartSeam: !!dartSeam, status: document.getElementById('make-status').textContent };
@@ -68,7 +68,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   await page.evaluate(() => btrMake.undo());
 
   // Notch tool.
-  const notch = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id), a = p.points[1], b = p.points[2]; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); const n = btrMake.project.pieces.find(x => x.id === id).notches?.length || 0; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); return [n, btrMake.project.pieces.find(x => x.id === id).notches?.length || 0]; }, front);
+  const notch = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id), had = p.notches?.length || 0, a = p.points[1], b = p.points[2]; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); const n = (btrMake.project.pieces.find(x => x.id === id).notches?.length || 0) - had; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); return [n, (btrMake.project.pieces.find(x => x.id === id).notches?.length || 0) - had]; }, front);
   ok(notch[0] === 1 && notch[1] === 0, 'the Notch tool adds and removes a notch', JSON.stringify(notch));
 
   // Artwork on the 3D garment: with the Artwork tool and a graphic chosen, a tap on the draped cloth prints it there.

@@ -10,10 +10,10 @@ await p.goto((process.env.BASE||'http://127.0.0.1:8791')+'/lab');await p.waitFor
 await p.evaluate(async(BODY)=>{const s=await (await fetch('/character-schema-v2.json?v=5')).json();const a={};for(const [k,v] of Object.entries(s.numbers))a[k]=v.default;for(const [k,v] of Object.entries(s.choices))a[k]=v.default;for(const [k,v] of Object.entries(s.colors))a[k]=v.default;a.sex=1;a.weight=.55;for(const kv of BODY.split(',').filter(Boolean)){const [k,v]=kv.split('=');a[k]=+v;}
  localStorage.setItem('eden-character-worn-v2-guest',JSON.stringify({at:Date.now(),appearance:{version:2,name:'Fit',appearance:a,outfit:{}}}));},process.env.BODY||'');
 await p.goto((process.env.BASE||'http://127.0.0.1:8791')+'/lab#make');
-const rest=async()=>{await p.waitForTimeout(3000);for(let i=0;i<240;i++){await p.waitForTimeout(1000);const ok=await p.evaluate(()=>{const r=window.btrMake?.room;if(!r)return false;const d=r.debug();return !!d.cloth&&!d.solving&&/Draped/.test(document.getElementById('make-status').textContent);});if(ok)break;}await p.waitForTimeout(800);};
+const rest=async()=>{await p.waitForTimeout(3000);for(let i=0;i<240;i++){await p.waitForTimeout(1000);const ok=await p.evaluate(()=>{const r=window.btrMake?.room;if(!r)return false;const d=r.debug();return !!d.cloth&&!d.solving&&d.st.hung?.block===btrMake.project.block&&d.st.hung.draft===btrMake.project.draft?.sign&&/Draped/.test(document.getElementById('make-status').textContent);});if(ok)break;}await p.waitForTimeout(800);};
 await rest();
 for(const k of kinds){
- const cur=await p.evaluate(()=>btrMake.project.kind);if(cur!==k){await p.click(`#make-bases button[data-kind=${k}]`);await rest();}
+ const cur=await p.evaluate(()=>btrMake.project.block||btrMake.project.kind);if(cur!==k){await p.click(`#make-bases button[data-kind=${k}]`);await rest();}
  const r=await p.evaluate(async()=>{const m=await import('/site/lab-fitcheck.mjs?t='+Date.now());const x=await m.clipCheck(btrMake.room,{images:true});return x;});
  if(r.error){console.log(k,r.error);continue;}
  console.log(k.padEnd(9),'total',String(r.total).padStart(5),'|',r.views.map(v=>`${v.pitch>45?'top':v.yaw}:${v.clips}`).join(' '));

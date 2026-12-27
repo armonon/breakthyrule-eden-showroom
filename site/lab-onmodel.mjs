@@ -3,15 +3,15 @@
 // Form Studio garment and drapes it in the shared fitting room (site/lab-fitting.mjs) on your Eden character, a random
 // model, or the studio fit model. Graphics are placed at their real print sizes: up to 10 in across the chest, and the
 // back print at 16 × 20 in (full) or 12 × 13 in (medium). It is a preview; the studio places every print by hand.
-import { openCreator } from './lab-character.mjs?v=16';
+import { openCreator } from './lab-character.mjs?v=17';
 import { treatedGraphic } from '/site/graphic-treatment.mjs?v=1';
 import { layerOnPiece, layoutFrame } from '/labkit/graphic-layout.mjs';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=84';
+import { loadFabric, createFittingRoom, newRandomModel, bodyVariant } from './lab-fitting.mjs?v=86';
+import { draftBlock, fabricOf, nearestBlockSize } from './lab-blocks.mjs?v=1';
 
-const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'hoodie', longsleeve: 'hoodie', sweatpants: 'trousers', shorts: 'shorts' };
-const NO_HOOD = new Set(['crewneck', 'longsleeve']);
+const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'crewneck', longsleeve: 'crewneck', sweatpants: 'trousers', shorts: 'shorts' };
 const COLOR = { black: '#141414', white: '#f4f1ea' };
-const SIZE = { XS: 'XS', S: 'S', M: 'M', L: 'L', XL: 'XL', XXL: 'XL', '2XL': 'XL', '3XL': 'XL' };
+const SIZE = { XS: 'XS', S: 'S', M: 'M', L: 'L', XL: 'XL', XXL: 'XXL', '2XL': 'XXL', '3XL': 'XXL' };
 const IN = 25.4;
 const $ = id => document.getElementById(id);
 let F = null, room = null, design = null, timer = 0, mounted = false;
@@ -51,36 +51,22 @@ export async function designAsProject(cfg) {
   F ||= await loadFabric();
   return F.serializeGarment(await projectFor(cfg, { measurements: F.AVATAR_PRESETS[2].measurements, profile: F.DEFAULT_AVATAR_PROFILE }));
 }
-/** The standard size nearest a body by chest (hip for legwear). */
-function nearest(m, kind) { const key = ['trousers', 'shorts'].includes(kind) ? 'hip' : 'bust'; let best = 'M', d = Infinity; for (const p of F.AVATAR_PRESETS) { const e = Math.abs(p.measurements[key] - (m?.[key] ?? 920)); if (e < d) { d = e; best = p.size; } } return best; }
+/** A layer's picture at a size a pattern can carry, mirrored as the layer is. */
+function small(src, l) { const k = Math.min(1, 1200 / Math.max(src.width, src.height)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(src.width * k)), height: Math.max(1, Math.round(src.height * k)) }), x = c.getContext('2d'); x.translate(l.flipX ? c.width : 0, l.flipY ? c.height : 0); x.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c; }
 async function projectFor(cfg, body) {
   const kind = KIND[cfg.garment] || 'tshirt';
   // Our blanks come in standard sizes: the garment is cut to the size chosen (the model's nearest size until one is),
-  // so a size too small for the model looks it, and given a regular fit's room.
-  const size = SIZE[cfg.size] || nearest(body.measurements, kind), cut = F.avatarForSize(size);
-  let p = fitTemplateLength(widen(F.createGarmentTemplate(kind, size, { avatar: cut, avatarProfile: structuredClone(body.profile) }), EASE.regular), body);
-  if (NO_HOOD.has(cfg.garment)) {
-    // A crewneck / long sleeve: the hoodie's roomier body and long sleeves, without the hood, finished with the T-shirt's
-    // round neckline (both blocks share the shoulder points, so only the neck edge changes and every seam stays put).
-    const tee = widen(F.createGarmentTemplate('tshirt', size, { avatar: structuredClone(cut), avatarProfile: structuredClone(body.profile) }), EASE.regular);
-    const hood = new Set(p.pieces.filter(x => x.stockPlacement?.region === 'hood' || /hood/i.test(x.name)).map(x => x.id));
-    const crew = piece => {
-      const t = tee.pieces.find(x => x.role === piece.role && x.stockPlacement?.region === 'torso');
-      const keep = piece.points.findIndex((_, i) => /^attach-hood/.test(piece.edgeNames[i]));
-      if (!t || keep < 0) return piece;
-      const ti = t.edgeNames.findIndex(n => /^neck-0$/.test(n)), dx = piece.points[keep].x - t.points[ti].x, dy = piece.points[keep].y - t.points[ti].y;
-      const neck = t.points.slice(ti).map(q => ({ x: q.x + dx, y: q.y + dy })), names = t.edgeNames.slice(ti);
-      return { ...piece, points: [...piece.points.slice(0, keep), ...neck], edgeNames: [...piece.edgeNames.slice(0, keep), ...names], curves: piece.curves?.filter(c => c.edgeIndex < keep), notches: piece.notches?.filter(n => n.edgeIndex < keep), gradeRules: piece.gradeRules?.filter(r => r.pointIndex < keep) };
-    };
-    p = { ...p, name: cfg.garment === 'crewneck' ? 'Crewneck' : 'Long sleeve', pieces: p.pieces.filter(x => !hood.has(x.id)).map(x => x.stockPlacement?.region === 'torso' ? crew(x) : x), seams: p.seams.filter(s => !hood.has(s.a.pieceId) && !hood.has(s.b.pieceId)) };
-    if (cfg.garment === 'longsleeve') p.fabric = structuredClone(F.FABRIC_PRESETS.find(f => f.id === 'jersey') || p.fabric);
-  }
+  // so a size too small for the model looks it: the same drafted blocks Pattern starts from.
+  const size = SIZE[cfg.size] || nearestBlockSize(body.measurements, kind);
+  const cloth = F.FABRIC_PRESETS.find(f => f.id === fabricOf(kind));
+  const p = draftBlock(kind, { size, options: { plainHem: cfg.garment === 'longsleeve' }, fabric: cloth && structuredClone(cloth), base: { ...F.emptyGarmentProject(), avatarProfile: structuredClone(body.profile) } });
+  if (cfg.garment === 'longsleeve') p.name = 'Long sleeve ' + size;
   const color = cfg.color === 'custom' ? (/^#[0-9a-f]{6}$/i.test(cfg.customColor || '') ? cfg.customColor : '#7a1f2b') : COLOR[cfg.color] || '#8d8676';
   p.fabric = { ...p.fabric, color };
   p.graphics = [];
   const front = p.pieces.find(x => x.role === 'front' && (x.stockPlacement?.region === 'torso' || /front/i.test(x.name))) || p.pieces.find(x => x.role === 'front');
   const back = p.pieces.find(x => x.role === 'back' && (x.stockPlacement?.region === 'torso' || /back/i.test(x.name))) || p.pieces.find(x => x.role === 'back');
-  const picks = cfg.artwork === 'pick' ? cfg.picks || { front: [], back: [] } : { front: [], back: [] };
+  const picks = cfg.artwork === 'pick' && !cfg.art ? cfg.picks || { front: [], back: [] } : { front: [], back: [] };
   const print = cfg.print || { x: 0, y: 0, scale: 1 };
   // Prints are placed by their top edge, the way a print shop does: chest prints 3 in below the lowest point of the
   // neckline, back prints 4 in below the back neck. Tall art is narrowed so it never runs past the waist.
@@ -107,7 +93,7 @@ async function projectFor(cfg, body) {
   }
   };
   // Graphics the visitor placed themselves come over as placed: the same spot, size, turn and colours.
-  const placed = [], layout = cfg.artwork === 'pick' && !['sweatpants', 'shorts'].includes(cfg.garment) ? cfg.graphicLayout : null;
+  const placed = [], layout = cfg.artwork === 'pick' && !cfg.art && !['sweatpants', 'shorts'].includes(cfg.garment) ? cfg.graphicLayout : null;
   for (const [side, piece] of [['front', front], ['back', back]]) {
     const layers = piece && (layout?.[side] || []).filter(l => picks[side].includes(l.id)); if (!layers?.length || layers.length < picks[side].length) continue;
     const size = side === 'front' ? cfg.frontSize || 'standard' : cfg.backSize || 'full';
@@ -118,8 +104,24 @@ async function projectFor(cfg, body) {
       return { id: crypto.randomUUID(), name: String(layer.id), pieceId: piece.id, dataUrl: art.dataUrl, ...layerOnPiece(layer, frame, F.patternGraphicBounds(piece), { ratio: art.ratio, back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }), opacity: 1 };
     });
   }
+  // The Lab's layers: each its own graphic on the piece, so a pattern can go on moving them; a side whose layers mix with
+  // each other (blend, repeat) comes as the one picture they make together.
+  if (cfg.art) for (const [side, piece] of [['front', front], ['back', back]]) {
+    const layers = cfg.art[side].filter(l => !l.hidden), whole = cfg.sideFrame(side), known = layoutFrame(cfg.garment, side, 'all'); if (!piece || !layers.length || !known) continue;
+    const frame = { rect: whole, edge: known.edge }, spot = { back: side === 'back', drop: cfg.garment === 'hoodie' ? 70 : 50 }, b = F.patternGraphicBounds(piece), legs = ['sweatpants', 'shorts'].includes(cfg.garment),
+      made = (c, name, layer, ratio) => {
+        const at = layerOnPiece(layer, frame, b, { ratio, ...spot });
+        // A pattern's neckline can sit lower than the blank's: a print across the chest stays clear of it, as it does in Design.
+        const over = at.y + at.height / 2 - (neckLow(piece) - 20); if (!legs && over > 0 && Math.abs(at.x - b.minX - b.width / 2) < at.width / 2 && at.height < b.height * .6) at.y = Math.round(at.y - over);
+        return { id: crypto.randomUUID(), name, pieceId: piece.id, dataUrl: c.toDataURL('image/png'), ...at, opacity: 1 };
+      };
+    if (layers.length > 8 || layers.some(l => l.blend !== 'normal' || l.repeat)) jobs.push(async () => { const r = await cfg.printSide(layers, whole, { dpi: 110 }); return made(r.canvas, side === 'front' ? 'Front artwork' : 'Back artwork', { x: r.x, y: r.y, scale: r.scale, rotation: 0 }, r.ratio); });
+    else for (const l of layers) jobs.push(async () => { const c = small(await cfg.layerCanvas(l), l); return { ...made(c, l.name || l.text?.words || 'Graphic', l, c.width / c.height), opacity: l.opacity }; });
+  }
+  else {
   if (!placed.includes('front')) centred('front');
   if (!placed.includes('back')) centred('back');
+  }
   // Fetched together, laid down in their own order, so what was on top stays on top.
   for (const done of await Promise.allSettled(jobs.map(job => job()))) if (done.status === 'fulfilled') p.graphics.push(done.value); else console.warn('Lab print:', done.reason?.message);
   return p;
@@ -140,7 +142,7 @@ async function refresh() {
   // The visitor's own character is measured: Design suggests the size it would order (nearest by chest, hip for legwear).
   const own = $('stage-model-select')?.value === 'yours' && body.measurements;
   const kind = KIND[cfg.garment] || 'tshirt', legs = ['trousers', 'shorts'].includes(kind);
-  window.dispatchEvent(new CustomEvent('btr:lab-model-size', { detail: own ? { size: nearest(body.measurements, kind), by: legs ? 'hip' : 'chest', cm: Math.round((legs ? body.measurements.hip : body.measurements.bust) / 10) } : null }));
+  window.dispatchEvent(new CustomEvent('btr:lab-model-size', { detail: own ? { size: nearestBlockSize(body.measurements, kind), by: legs ? 'hip' : 'chest', cm: Math.round((legs ? body.measurements.hip : body.measurements.bust) / 10) } : null }));
   try { const p = await projectFor(cfg, body); if (cfg === design) { $('stage-model-note').textContent = note(cfg); room.drape(p, { maxFrames: 200 }); } }
   catch (err) { $('stage-model-status').textContent = 'This garment could not be shown on a model: ' + err.message; }
 }
