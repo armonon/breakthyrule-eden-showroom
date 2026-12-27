@@ -81,7 +81,7 @@ if (!THREE.NodeMaterialObserver.prototype.cowninjaSteady) {
 
 export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, style = 'photo' }) {
   const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
-  const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit };   // the safe ground is a rule of the game (config.js), not of the map
+  const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit, gates: data.points.gates?.map(g => g.kind === 'main' ? { ...g, lever: TUNE.mainLever } : g) };   // the safe ground is a rule of the game (config.js), not of the map
   const root = new THREE.Group(); root.name = 'COWNinja site'; scene.add(root);
   let clouds = null, view = null;   // the baked cloud layer; the camera (setCamera), for culling the scatter
   const walls2d = [], solids = [], dynamic = [], lights = [];

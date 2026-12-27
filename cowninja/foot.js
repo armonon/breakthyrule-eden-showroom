@@ -19,9 +19,20 @@ export function createFoot({ scene, world, moves = null, tumble = null, onEffect
   G.createExpeditionConstraints = ({ layout }) => (next) => { const [a, b, c, d] = layout.bounds; next.x = Math.max(a, Math.min(b, next.x)); next.z = Math.max(c, Math.min(d, next.z)); return next; };
   const walls = world.solids.filter(b => !b.roof && b.bottom < .5).map(b => [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxZ - b.minZ, b.top]);
   const surfaces = world.solids.filter(b => b.surface !== false || b.bottom < .5).map(b => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, top: b.top, bottom: b.bottom }));
-  // A gate that opens stops being in the way (the movement code reads these lists live).
-  for (const g of world.gates || []) { const w = walls.find(o => o[0] === g.x && o[1] === g.z && o[4] === g.height), f = surfaces.find(o => o.minX === g.solid.minX && o.minZ === g.solid.minZ && o.top === g.height); g.footParts = { w, f }; }
-  world.onGate?.(g => { const { w, f } = g.footParts || {}; if (w) { w[2] = 0; w[3] = 0; w[4] = -10; w[1] = 1e6; } if (f) { f.top = -10; f.bottom = -11; f.minX = f.maxX = 1e6; } });
+  // A gate that opens stops being in the way, and one shut again for a new run is back. The movement code (parkour.js) keeps
+  // its own copy of these lists and makes it again only when their LENGTHS change, so after a
+  // change it is asked once with a speck added far outside the map and once without (its snapshots carry the lengths, so they
+  // must end as they began). Without that an opened gate stayed an unseen wall for whoever was on foot.
+  const gateParts = (world.gates || []).map(g => ({ g, w: walls.find(o => o[0] === g.x && o[1] === g.z && o[4] === g.height), f: surfaces.find(o => o.minX === g.solid.minX && o.minZ === g.solid.minZ && o.top === g.height) })).map(q => ({ ...q, shut: { w: q.w && [...q.w], f: q.f && { ...q.f } }, open: false }));
+  function syncGates() {
+    let moved = false;
+    for (const q of gateParts) { if (q.g.open === q.open) continue; q.open = q.g.open; moved = true;
+      if (q.w) q.shut.w.forEach((v, i) => { q.w[i] = q.open ? [1e6, 1e6, 0, 0, -10][i] ?? v : v; });
+      if (q.f) Object.assign(q.f, q.shut.f, q.open ? { minX: 1e6, maxX: 1e6, minZ: 1e6, maxZ: 1e6, top: -10, bottom: -11 } : null); }
+    if (!moved || !controller) return;
+    surfaces.push({ minX: 1e6, maxX: 1e6, minZ: 1e6, maxZ: 1e6, top: -10, bottom: -11 }); controller.parkour.captureState(); surfaces.pop(); controller.parkour.captureState();
+  }
+  world.onGate?.(syncGates);
   // The roof's terraces are walkable too; pipes, ropes and bars come from the site (parkour.js reads this global).
   for (const [x0, x1, z0, z1, top, bottom] of world.roofSteps || []) surfaces.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, top, bottom });
   G.parkourGrips = { grips: (world.grips || []).map((g, id) => ({ ...g, id })), boxes: [] };   // parkour.js looks grips up by id
@@ -37,7 +48,7 @@ export function createFoot({ scene, world, moves = null, tumble = null, onEffect
 
   function enter(x, z, yaw) {
     if (!controller) return false;
-    cancelAction(); endFall(); wallClimb = null; mantle = null; slip = null; releasePose = null; pounce = null; state.busy = false;
+    syncGates(); cancelAction(); endFall(); wallClimb = null; mantle = null; slip = null; releasePose = null; pounce = null; state.busy = false;
     controller.reset({ x, z, y: 0, yaw, nextTick: controller.tick }); bodyYaw = yaw; state.active = true; holder.visible = true; read(); return true;
   }
   function leave() { cancelAction(); endFall(); pounce = null; state.active = false; state.busy = false; holder.visible = false; wallClimb = null; mantle = null; slip = null; releasePose = null; ninja?.person.motion.traversal?.(null); }
