@@ -87,7 +87,7 @@ const settle = async page => { let last = ''; for (;;) { await draped(page); awa
       await inTurns(all.people.filter(p => !rest.length || rest.includes(p.id)), async person => {
         person.drapes = []; fs.writeFileSync(index, JSON.stringify(all));
         const page = await lab(browser, wear(person.character));
-        for (const kind of ['first', 'tshirt', 'hoodie', 'dress', 'shorts', 'trousers', 'skirt']) {
+        for (const kind of ['first', 'tshirt', 'hoodie', 'crewneck', 'cargo', 'dress', 'shorts', 'trousers', 'skirt']) {
           if (kind !== 'first') { await page.evaluate(k => document.querySelector(`#make-bases [data-kind=${k}]`).click(), kind); await page.waitForTimeout(1200); } await settle(page);
           const made = await page.evaluate(async () => { const P = await import('/site/lab-people.mjs?v=1'), d = btrMake.room.debug(); return { person: d.body.person?.id, ...P.patternOf(btrMake.room.project), cloth: [...d.st.last.positions].map(v => Math.round(v / P.DRAPE_STEP)), ready: BTRAra.stats.ready }; });
           if (made.person !== person.id) throw Error(person.id + ' did not come from its file');
