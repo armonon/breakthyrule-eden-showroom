@@ -531,7 +531,7 @@ function renderFit() {
   const box = $('make-fit'); if (!box || !project?.pieces) return;
   if ($('make-size').value !== cutFor) $('make-size').value = cutFor;
   const m = room?.body?.measurements, near = nearestSize(m), cm = v => Math.round(v / 10);
-  $('make-size-hint').textContent = m ? (savedSize ? `Ordered as ${savedSize}, the size in your cart.` : cutFor === 'body' ? `Ordered as ${near}, the nearest size (chest ${cm(m.bust)} cm, waist ${cm(m.waist)} cm).` : near === cutFor ? `${cutFor} is this model’s size.` : `This model is nearest an ${near}.`) : '';
+  $('make-size-hint').textContent = m ? (savedSize ? `Ordered as ${savedSize}, the size in your cart.` : cutFor === 'body' ? `Ordered as ${near}, the nearest size (${['trousers', 'cargo', 'shorts', 'skirt'].includes(project?.kind) ? `hips ${cm(m.hip)}` : `chest ${cm(m.bust)}`} cm, waist ${cm(m.waist)} cm).` : near === cutFor ? `${cutFor} is this model’s size.` : `This model is nearest an ${near}.`) : '';
   const top = project.pieces.some(x => x.stockPlacement?.region === 'torso'), sleeve = project.pieces.some(x => x.stockPlacement?.region === 'sleeve');
   const drafted = !!project.draft, legs = drafted && !top;
   $('make-ease').hidden = !top && !legs;

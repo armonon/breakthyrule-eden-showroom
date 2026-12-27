@@ -34,7 +34,8 @@ export function bodyOfSize(size) { const i = BLOCK_SIZES.indexOf(size); if (i < 
 /** Where a measurement falls among the sizes: 0 is XS, 2 is M, 2.5 halfway to L. */
 const place = (key, mm) => { const v = GRADE[key], n = v.length; let i = 0; while (i < n - 2 && mm > v[i + 1]) i++; return clamp(i + (mm - v[i]) / (v[i + 1] - v[i]), -1, n); };
 const at = (v, s) => { const i = clamp(Math.floor(s), 0, v.length - 2); return v[i] + (v[i + 1] - v[i]) * (s - i); };
-export const nearestBlockSize = (body, id) => BLOCK_SIZES[clamp(Math.round(place(LEGS.has(id) ? 'hip' : 'bust', LEGS.has(id) ? body.hip : body.bust)), 0, 5)];
+// Trousers go by the hips, unless the waist is more than the elastic gives (about a seventh).
+export const nearestBlockSize = (body, id) => BLOCK_SIZES[clamp(Math.round(LEGS.has(id) ? Math.max(place('hip', body.hip), body.waist ? place('waist', body.waist / 1.14) : -1) : place('bust', body.bust)), 0, 5)];
 const LEGS = new Set(['cargo', 'trousers', 'shorts', 'skirt']);
 // The store's published size charts (labkit/sizing.mjs), S to XXL in inches laid flat; XS is one step below S.
 function chart(garment, label) {
