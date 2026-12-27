@@ -5,7 +5,9 @@
 import * as THREE from 'three/webgpu';
 import { createPhysics } from '/cowninja/physics.js';
 import { loadAssets } from '/cowninja/assets.js';
+import { createSqueeze } from '/cowninja/squeeze.js';
 import { createWorld } from '/cowninja/world.js';
+import { READ } from '/cowninja/wear.js';
 import { createCow, setSash } from '/cowninja/cow.js';
 import { createFarmers } from '/cowninja/farmers.js';
 import { createTruck } from '/cowninja/truck.js';
@@ -80,9 +82,10 @@ async function boot() {
   // The main game's character scripts take three as an argument; some of its helpers also look for the global.
   window.THREE ||= THREE;
   status.textContent = 'Loading the yard…';
+  const squeeze = createSqueeze({ renderer, off: query.get('squeeze') === '0' });   // pictures in the graphics card's own compressed formats
   const [physics, assets] = await Promise.all([
     createPhysics(),
-    loadAssets({ renderer, limit: (q => back.lite || q >= 3 || matchMedia?.('(pointer: coarse)').matches ? { props: 512, lite: true } : q >= 2 ? { props: 1024 } : {})(Number(query.get('q') ?? QUALITY[settings.quality] ?? 0)), onProgress: (done, total, waiting = [], bytes = new Map()) => {
+    loadAssets({ renderer, squeeze, limit: (q => back.lite || q >= 3 || matchMedia?.('(pointer: coarse)').matches ? { props: 512, lite: true } : q >= 2 ? { props: 1024 } : {})(Number(query.get('q') ?? QUALITY[settings.quality] ?? 0)), onProgress: (done, total, waiting = [], bytes = new Map()) => {
       // Name what is still coming, with megabytes for the big files, so a slow connection never looks like a hang.
       const mb = n => (n / 1048576).toFixed(1), big = waiting.filter(n => bytes.has(n)).map(n => `${n} ${mb(bytes.get(n)[0])}/${mb(bytes.get(n)[1])} MB`);
       const rest = waiting.length - big.length;
@@ -157,7 +160,7 @@ async function boot() {
   // ---- the hunt. With the alarm up they do not go back to their rounds: a few at a time are sent to where you were
   // last known to be, and officers walk in by the staff gate at every new stage and join in.
   const hardness = () => TUNE.difficulty[settings.difficulty] || TUNE.difficulty.night;
-  const hunt = { x: 0, z: 0, next: 0, stage: 1, teams: [], road: [] };
+  const hunt = { x: 0, z: 0, next: 0, stage: 1, teams: [], walkIn: [], road: [] };
   function updateHunt(now) {
     const H = TUNE.hunt, a = actor(); let seen = false;
     for (const f of farmers.farmers) if (f.state === 'chase' && !f.ragdoll && now / 1000 - f.seenAt < .4) { seen = true; break; }
@@ -168,8 +171,9 @@ async function boot() {
       nearest.forEach((f, i) => { let x = hunt.x, z = hunt.z; for (let k = 0; k < 6; k++) { const r = i ? H.spread * (.35 + Math.random() * .65) : 2, t = Math.random() * 6.283; x = hunt.x + Math.cos(t) * r; z = hunt.z + Math.sin(t) * r; if (!world.blocked(x, z, .5)) break; } farmers.sendTo(f, x, z, i ? '' : ['SPREAD OUT!', 'CHECK OVER THERE!', 'FIND THEM!'][Math.floor(Math.random() * 3)]); });
     }
     while (hunt.stage < response.stage) { hunt.stage++; const n = H.team[hunt.stage]; if (n) hunt.teams.push({ at: now + H.delay * 1000, n }); }
+    if (hunt.walkIn.length && now >= hunt.walkIn[0].at) { const { i } = hunt.walkIn.shift(), f = farmers.spawn('police', H.gate[0] + i * 1.8, H.gate[1], H.inside); f.route = [H.inside, ...H.posts.slice(i % 2 * 2), ...H.posts.slice(0, i % 2 * 2)]; }
     if (hunt.teams.length && now > hunt.teams[0].at && Math.hypot(a.x - H.gate[0], a.z - H.gate[1]) > 24) {
-      const { n } = hunt.teams.shift(); for (let i = 0; i < n; i++) { const f = farmers.spawn('police', H.gate[0] + i * 1.8, H.gate[1], H.inside); f.route = [H.inside, ...H.posts.slice(i % 2 * 2), ...H.posts.slice(0, i % 2 * 2)]; }
+      const { n } = hunt.teams.shift(); for (let i = 0; i < n; i++) hunt.walkIn.push({ i, at: now + i * 400 });
       say(n > 1 ? `${n} OFFICERS HAVE COME IN BY THE STAFF GATE` : 'AN OFFICER HAS COME IN BY THE STAFF GATE', 3.2); }
     if (hunt.road.length && now > hunt.road[0].at) { const { stop } = hunt.road.shift(); police.arrive(response.stage >= 5 ? 'heavy' : 'police', 2, stop); }
   }
@@ -595,7 +599,7 @@ async function boot() {
     cow.reset(); cow.setRider(false); cow.setShaken(false); foot.leave(); foot.state.boxed = false; foot.holder.visible = false;
     boxes.forEach((b, i) => { const [x, y, z, yaw] = TUNE.boxes.spots[i]; b.position.set(x, y, z); b.rotation.set(0, yaw, 0); });
     boxed = null; dragging = null; crouchOn = false; letGo = 0; flight = null; stone.visible = false; tracer.update(Infinity);
-    health = 100; hurtAt = 0; pulling = null; tipDone.clear(); hurtFlash = 0; shake = 0; alarm = false; alarmAt = 0; mode = 'foot'; calling = 0; whistleAt = 0; takedowns = 0; bodyAlarm = null; graceUntil = 0; bolt = null; dodgeAt = -1e9; leaveSure = 0; Object.assign(hunt, { x: 0, z: 0, next: 0, stage: 1 }); hunt.teams.length = hunt.road.length = 0; killFloor.reset(); harden();
+    health = 100; hurtAt = 0; pulling = null; tipDone.clear(); hurtFlash = 0; shake = 0; alarm = false; alarmAt = 0; mode = 'foot'; calling = 0; whistleAt = 0; takedowns = 0; bodyAlarm = null; graceUntil = 0; bolt = null; dodgeAt = -1e9; leaveSure = 0; Object.assign(hunt, { x: 0, z: 0, next: 0, stage: 1 }); hunt.teams.length = hunt.walkIn.length = hunt.road.length = 0; killFloor.reset(); harden();
     Object.assign(response, { aggression: 0, stage: 0, calledAt: 0 }); response.reasons.length = 0;
     shaken = false; shakenAt = 0; threatAt = 0; cine = null; checkpoint = null; missionBeat = -1; savedPens = 0; lastSaveAt = 0; commandAt = -1e9; orderFlash = 0; caughtAt = 0; throwAt = 0; hitStopUntil = 0;
     for (const k of Object.keys(stats)) delete stats[k]; Object.assign(stats, { knockouts: 0, herdKnockouts: 0, flips: 0, hits: 0, start: 0, time: 0, thrown: 0 });
@@ -1072,8 +1076,12 @@ async function boot() {
   // every mesh drawn regardless of the view, the pipelines are built asynchronously, then two real frames draw the
   // shadow maps and the effect passes. Nothing hitches the first time it appears in play.
   status.textContent = 'Preparing the picture…'; status.style.setProperty('--p', '100%');
-  { const t0 = performance.now(), undo = [police.warm(), blasts.warm(), blood.warm(), fx.warm(), searchlights.warm(), (blobs.update(underfoot()), blobs.warm())], shown = [], culled = [];
+  // The people's own pictures come by the main game's loader: packed here, once their clothes are on (at most a few seconds' wait).
+  if (squeeze.on) { const worn = new Set(); scene.traverse(o => { if (o.isSkinnedMesh) for (const m of [].concat(o.material)) worn.add(m); }); const ready = Promise.all([...worn].flatMap(m => [m.map, m.normalMap]).map(t => t?.image?.decode?.().catch(() => {})));
+    await Promise.race([ready.then(() => Promise.all([squeeze.materials(worn), ...world.sheets.map(t => squeeze.pack(t, { cutout: true }))])), new Promise(r => setTimeout(r, 8000))]).catch(() => {}); squeeze.finish(); }
+  { const t0 = performance.now(), undo = [farmers.warm(), police.warm(), blasts.warm(), blood.warm(), fx.warm(), searchlights.warm(), (blobs.update(underfoot()), blobs.warm())], shown = [], culled = [];
     for (const o of [foot.holder, orderMark, aimMark, stone, tracer.mesh, ...awareness.cones, ...slaughter.ropes]) if (!o.visible) { o.visible = true; shown.push(o); }
+    if (foot.ninja?.person?.skeleton) tumble.rigOf(foot.ninja.person);
     cow.setRider(true);
     world.root.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } });
     scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
@@ -1087,7 +1095,7 @@ async function boot() {
   status.hidden = true; $('cn-gate').hidden = false;
   renderer.setAnimationLoop(real => { if (rescue.gone) return; try { frame(real); rescue.ok(); } catch (error) { rescue.threw(error); try { post.render(); } catch { /* the next frame tries again */ } } });
   if (back.run) { pickUp(back.run); pauseGame(); $('cn-pause-title').textContent = 'YOU ARE BACK'; $('cn-pause-note').hidden = false; }
-  window.cowNinja = { rescue, moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
+  window.cowNinja = { READ, squeeze, tumble, rescue, moves, narrator, killFloor, hunt, dodge, pad, settings, harden, slaughter, music, gameNow, damage, fight, assets, renderer, scene, camera, cow, foot, farmers, truck, herd, blood, world, physics, audio, keys, stats, use, whistle, look, option, command, TUNE, cycleView, toggleCrouch, grass, boxes, get boxed() { return boxed; }, get crouchOn() { return crouchOn; }, blasts, police, response, throwStone, fx, searchlights, get dragging() { return dragging; }, provoke, raiseAlarm,
     stepDown(gpuBound = true) { owed = { gpuBound }; stepDown(); return quality; }, get running() { return run.auto || run.held; }, get post() { return post; }, get mode() { return mode; }, set yaw(v) { camYaw = v; }, get yaw() { return camYaw; },
     state: () => ({ phase, mode, health, alarm, quality, takedowns, level: farmers.alertLevel(), option: option()?.kind || null, cow: { ...cow.state, forward: cow.state.forward.toArray(), velocity: cow.state.velocity.toArray() }, foot: { ...foot.state, forward: foot.state.forward.toArray(), velocity: foot.state.velocity.toArray() }, out: farmers.out(), flips: stats.flips, herdFree: herd.free, saved: herd.saved, response: { stage: response.stage, name: STAGES[response.stage], aggression: response.aggression }, shaken, thrown: stats.thrown, lost: herd.lost, herd: { status: herd.status, order: herd.order.type, free: herd.freeCount, penned: herd.penned, count: herd.count }, gates: world.gates.filter(g => g.open).map(g => g.id), blood: blood.inspect(), truckFlipped: truck.flipped }),
     begin: () => $('cn-enter').click(), resetRun, get runs() { return runs; }, get warm() { return warm; },

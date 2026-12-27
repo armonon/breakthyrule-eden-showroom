@@ -30,6 +30,10 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
   if (level < 1) outputs.metalrough = vec2(metalness, roughness);
   if (level < 3) outputs.velocity = velocity;
   scenePass.setMRT(mrt(outputs));
+  // Each no larger than what it holds: these are the size of the screen, written and read every frame.
+  if (outputs.normal) scenePass.getTexture('normal').type = THREE.UnsignedByteType;
+  if (outputs.metalrough) { const t = scenePass.getTexture('metalrough'); t.type = THREE.UnsignedByteType; t.format = THREE.RGFormat; }
+  if (outputs.velocity) scenePass.getTexture('velocity').format = THREE.RGFormat;
   const color = scenePass.getTextureNode('output'), depth = scenePass.getTextureNode('depth');
   const normalTex = outputs.normal ? scenePass.getTextureNode('normal') : null, metalRough = outputs.metalrough ? scenePass.getTextureNode('metalrough') : null;
   // A sampleable view-normal node (the effects read it at their own coordinates).

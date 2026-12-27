@@ -40,6 +40,7 @@ export const TUNE = {
   staff: {
     roles: ['guard', 'worker', 'gunner', 'guard', 'worker', 'guard', 'gunner', 'guard', 'worker', 'guard', 'gunner'],
     reportPoints: [[-10.5, -53.5], [-20, 6], [30, -6]],   // gatehouse, office door, yard phone: a worker runs to the nearest
+    reserve: [['police', 8], ['heavy', 2]],   // made while the yard loads (farmers.js), so nobody's arrival is felt
     fleeSpeed: 4.8, bodySight: 10,   // how far away a body on the ground is noticed
     // On foot: how far you are seen, as a share of the full 24 m, and how fast a guard makes up his mind (crouched is slower).
     seen: { stand: .85, low: .62, lowMind: .8 },

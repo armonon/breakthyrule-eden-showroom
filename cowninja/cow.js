@@ -6,6 +6,7 @@
 //   Space        hop
 // Yaw 0 faces -z; forward is (sin yaw, 0, -cos yaw).
 import * as THREE from 'three/webgpu';
+import { readable } from '/cowninja/wear.js';
 import { uniform, positionGeometry, positionLocal, normalLocal, positionView, normalView, texture, uv, time, sin, max, mix, float, vec3, vec4, smoothstep, mx_noise_float, specularColor, specularColorBlended, specularF90 } from 'three/tsl';
 
 const TUNE = {
@@ -141,8 +142,8 @@ function outfit(m) {
   const red = vec3(sashColor).mul(weave).mul(mix(float(1), turns(p.z.mul(.2), y.mul(6)), .25));
   const skin = m.map ? texture(m.map, uv()).rgb : vec3(.4, .26, .18), eyeShade = between(y, 1.622, 1.652, .006).mul(.45).add(.55);
   n.colorNode = vec4(mix(mix(cloth, red, max(band, sash)), skin.mul(eyeShade), eyes), 1);
-  // A little moonlight along the edges, so black cloth still reads against a black yard.
-  const edge = normalView.dot(positionView.normalize().negate()).saturate().oneMinus().pow(2.6), above = normalView.y.mul(.5).add(.5); n.emissiveNode = vec3(.042, .062, .098).mul(edge).mul(above.mul(.8).add(.2)).mul(folds).mul(eyes.oneMinus());
+  // Black cloth in a black yard: a soft light from beside the camera and a stronger edge of moonlight keep him readable (wear.js).
+  n.emissiveNode = readable(mix(mix(cloth.mul(1.6).add(vec3(.006, .008, .012)), red, max(band, sash)), skin.mul(eyeShade), eyes), { edge: [.8, 1.05, 1.5], threat: false }).mul(folds.mul(.5).add(.5));
   // Cloth stands off the skin: the hood most, and the band and sash over it.
   // and loose cloth on the trunk, the upper arms and the thighs, gathered where the wrapping starts.
   const loose = between(y, .47, .97, .05).mul(legs).mul(.026).add(between(y, 1.08, 1.4, .05).mul(trunk).mul(.014)).add(between(x, .2, .39, .04).mul(legs.oneMinus()).mul(.018)).mul(mx_noise_float(vec3(p.x.mul(8), y.mul(7), p.z.mul(8))).mul(.45).add(1));

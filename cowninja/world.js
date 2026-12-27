@@ -202,6 +202,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   // than the view (everything close by is kept, for the edges of the screen and quick turns).
   let scatterYaw = 1e9, scatterTime = -1e9;
   const viewDir = new THREE.Vector3();
+  const sheets = [];   // the far plants' picture sheets (main.js packs them for the graphics card)
   function buildCards({ reach, near, jobs }) {
     const box = new THREE.Box3(), V = () => new THREE.Vector3();
     const per = jobs.map(j => { const ms = cardPieces(j.node).sort((a, b) => (a.material.name || '').localeCompare(b.material.name || '')); box.makeEmpty();
@@ -210,7 +211,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     const cells = per.length * 2, cols = Math.ceil(Math.sqrt(cells)), rows = Math.ceil(cells / cols), cell = Math.min(per[0].ms[0].material.map.image.width, Math.floor(2048 / cols));
     const canvas = document.createElement('canvas'); canvas.width = cols * cell; canvas.height = rows * cell; const g = canvas.getContext('2d');
     per.forEach((p, k) => { p.rects = p.ms.map((m, side) => { const i = k * 2 + side, x = (i % cols) * cell, y = Math.floor(i / cols) * cell; g.drawImage(m.material.map.image, x, y, cell, cell); return [x / canvas.width, y / canvas.height, cell / canvas.width, cell / canvas.height]; }); });
-    const atlas = new THREE.CanvasTexture(canvas); atlas.flipY = false; atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
+    const atlas = new THREE.CanvasTexture(canvas); atlas.flipY = false; atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4; sheets.push(atlas);
     // The first variant's two cards, centred and brought to unit size: every copy scales and moves it into place.
     const P0 = per[0], pos = [], nor = [], uvs = [], side = [], idx = [], v = V();
     P0.ms.forEach((m, k) => { const ga = m.geometry.attributes, base = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
@@ -686,7 +687,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   firstLoose = dynamic.length; for (const d of dynamic) { const t = d.body.read(); d.home = [...t.p]; d.homeQ = [...t.q]; }
   const api = {
     renderSky, setCamera(cam) { view = cam; }, batchStats, Frustum: THREE.Frustum, Matrix4: THREE.Matrix4,   /* the last two for audits in the console */
-    groundMask, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, reset, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, lineBlocked, blockedButGates, ajar, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
+    groundMask, sheets, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, reset, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, lineBlocked, blockedButGates, ajar, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
     grips: data.grips || [], hay: data.hay || [], roofSteps: data.roofSteps || [],
     inHay: (x, z) => (data.hay || []).some(h => Math.hypot(x - h[0], z - h[1]) < h[2] * .85),
     bushes: [], inBush(x, z) { return this.bushes.find(b => Math.hypot(x - b.x, z - b.z) < b.r * .85) || null; },

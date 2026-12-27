@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { createGrip } from '/cowninja/grip.js';
 import { animationPath, clearAnimationPath } from '/cowninja/animation-path.js';
 import { TUNE } from '/cowninja/config.js';
+import { wear } from '/cowninja/wear.js';
 import { mergeParts } from '/cowninja/merge.js';
 import { gameSeconds } from '/cowninja/clock.js';
 
@@ -17,6 +18,7 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
   const cube = new THREE.BoxGeometry(1, 1, 1), C = window.GardenCharacter;
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .4, metalness: .8 }), shaftWood = new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: .8 });
   const prodMat = new THREE.MeshStandardMaterial({ color: 0xd8b020, roughness: .5 });
+  const hipAt = new THREE.Vector3(), pool = [];   // officers made while the yard loads, waiting to be called
   const farmers = [], still = new THREE.Vector3(), grip = createGrip({ scene, physics });
   const lampPolice = new THREE.MeshBasicMaterial({ color: 0x7fb0ff }), lampHeavy = new THREE.MeshBasicMaterial({ color: 0xff8a20 }), emberMat = new THREE.MeshBasicMaterial({ color: 0xff5a10 });
 
@@ -33,9 +35,6 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
     let person = null;
     try { person = C?.create(THREE, look); } catch (error) { console.warn('[cowninja] farmer', error); }
     if (person) { person.root.castShadow = true; turn.add(person.root); }
-    // Police wear dark blue, heavy units drab green: the same people, their clothes tinted.
-    if (person && (role === 'police' || role === 'heavy')) { const cloth = new THREE.Color(role === 'police' ? 0x3a4a8c : 0x56604a);
-      person.root.traverse(o => { if (o.isSkinnedMesh) { const tint = m => { const c = m.clone(); c.color?.multiply(cloth); return c; }; o.material = Array.isArray(o.material) ? o.material.map(tint) : tint(o.material); } }); }
     const fork = new THREE.Group(); fork.position.set(.3, 1.05, -.2); group.add(fork);
     if (role === 'guard') {
       const shaft = new THREE.Mesh(cube, shaftWood); shaft.scale.set(.04, .04, 1.5); shaft.position.z = -.45; shaft.castShadow = true; fork.add(shaft);
@@ -48,9 +47,9 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
     }
     mergeParts(fork);
     scene.add(group);
-    const f = { group, person, fork, route, at: 0, p: { x: route[0][0], z: route[0][1] }, yaw: 0, state: 'patrol', alert: 0, strike: 0, ragdoll: null, down: 0, seenAt: 0, shadowed: null, role, aim: 0, cool: 0, ups: 0 };
+    const f = { tall: look.height, group, person, fork, route, at: 0, p: { x: route[0][0], z: route[0][1] }, yaw: 0, state: 'patrol', alert: 0, strike: 0, ragdoll: null, down: 0, seenAt: 0, shadowed: null, role, aim: 0, cool: 0, ups: 0 };
     if (role !== 'worker') f.grip = grip.make(fork, role === 'guard' ? { two: true, size: [.09, .03, .8], centre: [0, 0, -.5] } : { size: role === 'heavy' ? [.07, .07, .45] : role === 'drover' ? [.03, .03, .42] : [.03, .06, .13], centre: [0, 0, role === 'heavy' ? -.18 : role === 'drover' ? -.32 : -.08], mass: 1.5 });
-    group.position.set(f.p.x, 0, f.p.z); farmers.push(f); return f;
+    bound(f); group.position.set(f.p.x, 0, f.p.z); farmers.push(f); return f;
   }
   // A drover with a key goes through the pens' gates.
   function keyWalk(p, dx, dz) { const r = .35; if (!world.blockedButGates(p.x + dx, p.z + dz, r)) { p.x += dx; p.z += dz; return true; } if (!world.blockedButGates(p.x + dx, p.z, r)) { p.x += dx; return true; } if (!world.blockedButGates(p.x, p.z + dz, r)) { p.z += dz; return true; } return false; }
@@ -63,7 +62,10 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
   function startAct(f) { if (f.actLayer || !f.person?.motion?.play) return; const names = ACTS[f.act] || [f.act], A = window.GardenAnim, id = names.find(n => A?.has?.(n)); if (!id) return; f.actLayer = f.person.motion.play(id, { fade: .4, loop: true, mask: 'full', weight: 1 }) || true; }
   function stopAct(f) { if (!f.actLayer) return; const L = f.actLayer; f.actLayer = null; if (L !== true) f.person?.motion?.stop?.(L.id, .3); }
   // Someone arriving mid-mission (police.js): he walks to his post and holds it until he has a reason not to.
-  function spawn(role, x, z, post = [x, z], { yaw = Math.PI, act = null } = {}) { const f = make([[x, z]], farmers.length, role); f.route = [post]; f.yaw = yaw; f.postYaw = act ? yaw : null; f.act = act; return f; }
+  function spawn(role, x, z, post = [x, z], { yaw = Math.PI, act = null } = {}) {
+    const k = act ? -1 : pool.findIndex(o => o.role === role); let f = null;
+    if (k >= 0) { f = pool.splice(k, 1)[0]; f.p.x = x; f.p.z = z; f.group.position.set(x, 0, z); f.group.visible = true; farmers.push(f); } else f = make([[x, z]], farmers.length, role);
+    f.route = [post]; f.yaw = yaw; f.postYaw = act ? yaw : null; f.act = act; return f; }
   // Staff at fixed posts with a routine (config.js): two guards talking, a smoker, a guard watching from the gatehouse.
   // Everyone on the site at the start: the patrols, then the staff at their posts. Run again by reset().
   function populate() {
@@ -71,6 +73,14 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
     for (const p of S.posts || []) { const f = spawn(p.role, p.x, p.z, [p.x, p.z], { yaw: p.yaw, act: p.act }); if (p.act === 'smoke' && f.fork) { const ember = new THREE.Mesh(cube, emberMat); ember.scale.setScalar(.035); ember.position.set(-.05, .45, -.2); f.fork.add(ember); f.ember = ember; } }
   }
   populate();
+  // Making a person, or the physics of a body that falls, takes several milliseconds: enough to be seen as a hitch in a fight.
+  // Both are done ahead of time, behind the loading bar and at a retry.
+  function prepare() {
+    for (const [role, n] of S.reserve) while (pool.filter(o => o.role === role).length < n) { const f = make([[0, -50]], pool.length + 1, role); farmers.pop(); f.group.visible = false; pool.push(f); }
+    for (const f of [...farmers, ...pool]) if (f.person?.skeleton) try { tumble.rigOf(f.person); } catch (error) { console.warn('[cowninja] rig', error); }
+  }
+  // For the loading bar: everybody in reserve is shown, so that what draws them is built. Returns the undo.
+  function warm() { prepare(); for (const f of pool) { f.group.position.set(world.spawn?.x || 0, 0, world.spawn?.z || 0); f.group.visible = true; f.person?.motion.update(1 / 60, { velocity: still }); } return () => { for (const f of pool) f.group.visible = false; }; }
   // Dragging a body: pulled along the ground toward a point (behind whoever drags it); hidden once dropped in hay.
   function drag(b, x, z, dt) { if (!b.ragdoll?.translate) return false; const t = b.ragdoll.pelvis(), dx = x - t.x, dz = z - t.z, d = Math.hypot(dx, dz); if (d < .05) return true; const k = Math.min(d, 6 * dt) / d; b.ragdoll.translate(new THREE.Vector3(dx * k, 0, dz * k)); b.p.x = t.x + dx * k; b.p.z = t.z + dz * k; return true; }
   function hide(b) { b.hidden = true; b.found = true; b.group.visible = false; }
@@ -206,10 +216,9 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
   // A person's body is one skinned mesh that the character system never culls (its rest-pose bounds mean nothing once
   // it walks off). Here it gets a sphere that follows the hips (standing, thrown or lying as a ragdoll), so someone
   // behind the camera, or out of a lamp's or the moon's shadow reach, is not drawn into that pass.
-  const hipAt = new THREE.Vector3();
   function bound(f) {
     const P = f.person; if (!P?.skeleton) return;
-    if (f.boundFor !== P.skeleton) { f.boundFor = P.skeleton; f.bodies = []; f.hip = P.byName?.root || P.skeleton.bones?.[0] || null;   // the pelvis
+    if (f.boundFor !== P.skeleton) { f.boundFor = P.skeleton; f.bodies = []; const size = (P.appearance?.height || f.tall) / 176; P.root?.traverse?.(o => { if (o.isSkinnedMesh) o.material = Array.isArray(o.material) ? o.material.map(m => wear(m, f.role, size)) : wear(o.material, f.role, size); }); f.hip = P.byName?.root || P.skeleton.bones?.[0] || null;   // the pelvis
       P.root?.traverse?.(o => { if (o.isSkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0); f.bodies.push(o); } }); }
     if (!f.hip?.matrixWorld || !f.bodies.length) return; hipAt.setFromMatrixPosition(f.hip.matrixWorld);
     for (const o of f.bodies) { const b = o.boundingSphere; o.frustumCulled = true; o.worldToLocal(b.center.copy(hipAt)); b.radius = 1.9 / (o.matrixWorld.getMaxScaleOnAxis() || 1); }
@@ -220,7 +229,7 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
     const radio = farmers.some(o => !o.ragdoll && o.state === 'chase' && (o.role === 'police' || o.role === 'heavy') && time - o.seenAt < 2.5);
     let aiming = farmers.filter(o => !o.ragdoll && o.aim > 0).length, stabbing = farmers.filter(o => !o.ragdoll && (o.attack || o.windup > 0)).length;   // whose turn it is
     for (const f of farmers) {
-      bound(f);
+      bound(f); { const A = f.attack, want = f.ragdoll ? 0 : f.lunge > 0 ? 1 : A ? .35 + .65 * Math.max(0, 1 - f.windup / (A.windup || .6)) : f.aim > 0 ? .8 * Math.max(.2, 1 - f.aim) : 0; f.threat = (f.threat || 0) + (want - (f.threat || 0)) * Math.min(1, dt * (want ? 16 : 7)); if (f.bodies) for (const o of f.bodies) o.userData.threat = f.threat; }
       if (f.ragdoll) {
         f.down += dt; if (f.grip) grip.lie(f.grip, dt);
         if (f.ragdoll.apply) {
@@ -398,8 +407,8 @@ export function createFarmers({ scene, physics, world, cow, blood, moves = null,
       f.fork?.traverse(o => { if (o.isMesh && o.geometry !== cube) o.geometry.dispose(); });   // merged for this one person
       if (f.person) { try { C?.dispose?.(f.person); } catch (error) { console.warn('[cowninja] farmer reset', error); } }
     }
-    farmers.length = 0; stabAt = -9; chase = null; chaseAt = -9; reports.clear(); populate();
+    farmers.length = 0; stabAt = -9; chase = null; chaseAt = -9; reports.clear(); populate(); prepare();
   }
   const alertLevel = () => farmers.reduce((m, f) => f.ragdoll ? m : Math.max(m, f.state === 'chase' ? 1 : f.alert), 0);
-  return { farmers, update, spawn, sendTo, free, hard, reset, drag, hide, downNear, callout, setNav(n) { nav = n; }, knock, hurt, stun, beginTakedown, poseTakedown, cancelTakedown, finishTakedown, nearest, noise, alertLevel, standing: () => farmers.filter(f => !f.ragdoll), out: () => farmers.filter(f => f.ragdoll && !f.floored).length, fell, finish, gloat(c) { for (const f of farmers) if (!f.ragdoll && !f.rising && f.state === 'chase' && Math.hypot(f.p.x - c.x, f.p.z - c.z) < 14) { f.attack = null; f.windup = 0; moves?.idle(f.person?.motion, 'taunt', { fade: .3 }); } }, floored: () => farmers.filter(f => f.floored), alerted: () => farmers.some(f => f.state === 'chase') };
+  return { farmers, update, spawn, warm, sendTo, free, hard, reset, drag, hide, downNear, callout, setNav(n) { nav = n; }, knock, hurt, stun, beginTakedown, poseTakedown, cancelTakedown, finishTakedown, nearest, noise, alertLevel, standing: () => farmers.filter(f => !f.ragdoll), out: () => farmers.filter(f => f.ragdoll && !f.floored).length, fell, finish, gloat(c) { for (const f of farmers) if (!f.ragdoll && !f.rising && f.state === 'chase' && Math.hypot(f.p.x - c.x, f.p.z - c.z) < 14) { f.attack = null; f.windup = 0; moves?.idle(f.person?.motion, 'taunt', { fade: .3 }); } }, floored: () => farmers.filter(f => f.floored), alerted: () => farmers.some(f => f.state === 'chase') };
 }
