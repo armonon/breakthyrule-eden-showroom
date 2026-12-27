@@ -95,12 +95,16 @@ export function measure(cloth, s, fabric, out) {
 
 export const SETTLED = .012; // m/s: slower than this everywhere (nearly), a cloth has come to rest
 
+/** The share of its last pull a triangle or hinge begins the next substep with (see kernel.c). More would hold the weight more
+ *  exactly still, but stiff, light cloth (silk, nylon) begins to ring from about .7. HEFT bounds it, in N for each metre of width:
+ *  above what any garment weighs, far below what a knot of cloth in the making pulls with, which must not be kept. */
+const CARRY = .5, HEFT = 15;
 /** One garment in a kernel. */
 export function hang(K, cloth, fabric, { gap = null } = {}) {
   const s = structure(cloth), { n, to } = s, nt = s.tri.length / 3, nh = s.hinges.length;
   K.reset();
   const at = {}, make = (name, len, kind = Float32Array) => { at[name] = [K.alloc(Math.max(1, len) * 4), len, kind]; };
-  for (const [name, len, kind] of [['x', n * 3], ['p', n * 3], ['v', n * 3], ['w', n], ['tri', nt * 3, Int32Array], ['tr', nt * 6], ['hin', nh * 4, Int32Array], ['hk', nh * 5], ['anchor', n * 3], ['hold', n], ['mu', n], ['extra', n], ['slack', n], ['flatSlack', nt],
+  for (const [name, len, kind] of [['x', n * 3], ['p', n * 3], ['v', n * 3], ['w', n], ['tri', nt * 3, Int32Array], ['tr', nt * 6], ['hin', nh * 4, Int32Array], ['hk', nh * 5], ['anchor', n * 3], ['hold', n], ['mu', n], ['extra', n], ['slack', n], ['flatSlack', nt], ['lt', nt * 3], ['lh', nh * 3], ['press', n],
     ['ci', n * 4 * 4, Int32Array], ['cf', n * 4 * 5], ['cells', 4099 + 1, Int32Array], ['items', nt * 40, Int32Array], ['nearS', n + 1, Int32Array], ['nearI', s.nearI.length, Int32Array], ['order', n, Int32Array], ['over', nt, Int32Array]]) make(name, len, kind);
   // The kernel's memory moves when it grows: views are made afresh whenever it has.
   let buffer = null, views = {}; const A = name => { if (K.memory.buffer !== buffer) { buffer = K.memory.buffer; views = {}; } const [o, len, kind] = at[name]; return views[name] ||= new kind(buffer, o, len); };
@@ -115,7 +119,7 @@ export function hang(K, cloth, fabric, { gap = null } = {}) {
     cling(clinging);
   };
   let clinging = true; const cling = on => { clinging = on; K.layers(!on ? 0 : gap ?? .0035 + physics.thickness, n * 4, P('ci'), P('cf'), 4099, P('cells'), P('items'), nt * 40, P('nearS'), P('nearI'), P('order'), P('over')); };
-  K.garment(n, nt, nh, P('x'), P('p'), P('v'), P('w'), P('tri'), P('tr'), P('hin'), P('hk'), P('anchor'), P('hold'), P('mu'), P('extra'), P('slack'), P('flatSlack')); flat();
+  K.garment(n, nt, nh, P('x'), P('p'), P('v'), P('w'), P('tri'), P('tr'), P('hin'), P('hk'), P('anchor'), P('hold'), P('mu'), P('extra'), P('slack'), P('flatSlack')); const carry = (share, fold, cap) => K.pulls(P('lt'), P('lh'), share, fold, cap, P('press')); carry(CARRY, CARRY, HEFT); flat();
   const mean = Math.sqrt(A('tr').reduce((a, v, i) => i % 6 === 4 ? a + v : a, 0) / nt * 2.3);
   // Bodies: any number of fields kept in the kernel; one is in use.
   let inUse = null, band = null;
@@ -127,12 +131,12 @@ export function hang(K, cloth, fabric, { gap = null } = {}) {
     morph(a, b) { const out = { ...b, at: K.alloc(b.length * 4) }; return t => { K.blend(out.at, a.at, b.at, b.length, t); return out; }; },
     distance(x, y, z) { const o = K.distance(x, y, z); return new Float32Array(K.memory.buffer, o, 4); },
     /** Another cloth, or the flat pattern (cloth.material) has moved. */
-    flat, weigh,
+    flat, weigh, carry,
     /** Whether the garment's parts keep off one another. Not while it is being dressed: they would knot. */
     cling,
     /** Where every particle of the cut pattern is now (sewn ones share a place). */
     out(into = new Float32Array(s.all * 3)) { const x = A('x'); for (let i = 0; i < s.all; i++) { const j = to[i] * 3; into[i * 3] = x[j]; into[i * 3 + 1] = x[j + 1]; into[i * 3 + 2] = x[j + 2]; } return into; },
-    set(positions) { gather(positions, A('x')); A('p').set(A('x')); A('v').fill(0); },
+    set(positions) { gather(positions, A('x')); A('p').set(A('x')); A('v').fill(0); A('lt').fill(0); A('lh').fill(0); },
     /**
      * Moves the held points until they lie `offset` off the body, and shares the edge they are on out evenly between
      * them. A waistband moves level and keeps its height; a collar (`collar`: true) moves along the skin's own slope, and
@@ -148,7 +152,7 @@ export function hang(K, cloth, fabric, { gap = null } = {}) {
       for (const [i, [[a, la], [b, lb]]] of near) for (const k of [0, 1, 2]) x[i * 3 + k] += ((x[a * 3 + k] * lb + x[b * 3 + k] * la) / (la + lb) - x[i * 3 + k]) * (k < 2 ? .5 : .1) * share * 2;
     },
     still() { A('v').fill(0); },
-    step({ dt = 1 / 60, substeps = 12, thick = .009, gravity = 9.81, drag = 4, calm = .1, most = 3 } = {}) { const o = K.step(dt, substeps, thick, gravity, drag, calm, most, Math.max(.012, mean)), q = new Float32Array(K.memory.buffer, o, 4); return { energy: q[0], fastest: q[1], contacts: q[2], touching: q[3] }; }
+    step({ dt = 1 / 60, substeps = 16, thick = .009, gravity = 9.81, drag = 4, calm = .1, most = 3 } = {}) { const o = K.step(dt, substeps, thick, gravity, drag, calm, most, Math.max(.012, mean)), q = new Float32Array(K.memory.buffer, o, 4); return { energy: q[0], fastest: q[1], contacts: q[2], touching: q[3] }; }
   };
 }
 
@@ -251,8 +255,10 @@ export function carry(was, positions, now, reach = 160) {
 /**
  * Stretch of the settled cloth against its flat pattern, per particle: along each thread, the share of what the cloth
  * gives in that direction that is in use (1 = it has none left), or, where it is gathered in, how much shorter it lies
- * than it was cut (negative).
+ * than it was cut (negative). Cloths that give less than 4% are read as if they gave that: less is not seen in a drape
+ * this coarse, nor felt in a garment.
  */
+const LEAST = .04;
 export function strainOf(cloth, positions, fabric) {
   const all = cloth.positions.length / 3, M = cloth.material, T = cloth.triangles, sum = new Float32Array(all), weight = new Float32Array(all), base = physicsOf(fabric), of = new Int32Array(all); cloth.pieces.forEach((p, k) => of.fill(k, p.offset, p.offset + p.count));
   const each = cloth.pieces.map(p => p.cloth ? physicsOf({ ...fabric, ...p.cloth }) : base);
@@ -260,7 +266,7 @@ export function strainOf(cloth, positions, fabric) {
     const a = T[t], b = T[t + 1], c = T[t + 2], g = cloth.pieces[of[a]].grain, sn = Math.sin(g) / 1000, cs = Math.cos(g) / 1000, x1 = M[b * 2] - M[a * 2], y1 = M[b * 2 + 1] - M[a * 2 + 1], x2 = M[c * 2] - M[a * 2], y2 = M[c * 2 + 1] - M[a * 2 + 1];
     const u1 = x1 * sn + y1 * cs, u2 = x2 * sn + y2 * cs, v1 = x1 * cs - y1 * sn, v2 = x2 * cs - y2 * sn, det = u1 * v2 - u2 * v1; if (Math.abs(det) < 5e-6) continue;
     let warp = 0, weft = 0; for (let k = 0; k < 3; k++) { const e = positions[b * 3 + k] - positions[a * 3 + k], f = positions[c * 3 + k] - positions[a * 3 + k]; warp += ((e * v2 - f * v1) / det) ** 2; weft += ((f * u1 - e * u2) / det) ** 2; }
-    const q = each[of[a]]; warp = Math.sqrt(warp) - 1; weft = Math.sqrt(weft) - 1; const x = warp > 0 ? warp / q.limitWarp : warp, y = weft > 0 ? weft / q.limitWeft : weft, v = Math.max(x, y) > 0 ? Math.max(x, y) : (x + y) / 2, area = Math.abs(det);
+    const q = each[of[a]]; warp = Math.sqrt(warp) - 1; weft = Math.sqrt(weft) - 1; const x = warp > 0 ? warp / Math.max(LEAST, q.limitWarp) : warp, y = weft > 0 ? weft / Math.max(LEAST, q.limitWeft) : weft, v = Math.max(x, y) > 0 ? Math.max(x, y) : (x + y) / 2, area = Math.abs(det);
     for (const i of [a, b, c]) { sum[i] += v * area; weight[i] += area; }
   }
   for (let i = 0; i < all; i++) sum[i] = weight[i] ? sum[i] / weight[i] : 0;

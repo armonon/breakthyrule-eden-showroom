@@ -798,7 +798,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       await Promise.all([ready(mesh), warm && Promise.race([Promise.all(printed), new Promise(r => setTimeout(r, 1200))])]); if (gone()) return;
       if (project.hoodDown !== false && !topo.dressed) hoodDown(topo.positions, topo, project, owner);
       const cloth = clothOf(topo, project), lift = body.kind === 'real' ? .005 : .004, key = drapeKey(project, body, fine);
-      const hung = { run, body, kind: project.kind, fabric: project.fabric, cloth, mesh, geo, mats, owner, key, held: false, shaped: false, top: null,
+      const hung = { run, body, kind: project.kind, fabric: project.fabric, cloth, mesh, geo, mats, owner, key, edit: warm, held: false, shaped: false, top: null,
         ranges: topo.pieceParticleRanges.map(r => ({ ...r })) };
       hung.legwearTop = () => wantsTop ? new T.Box3().setFromObject(mesh).max.z - .02 : project.kind === 'dress' ? Infinity : null;
       // The same cut on the same body drapes the same way: a settled drape is kept, so undo, redo, artwork and colour
@@ -835,7 +835,9 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   function wear(h, outward) { h.geo.attributes.position.needsUpdate = h.geo.attributes.normal.needsUpdate = true; h.geo.boundingBox = h.geo.boundingSphere = null; outward.forEach((o, k) => { h.mats[k].userData.outward.value = o; }); }
   const mask = (h, moving = null) => { if (h.body.kind !== 'real' && !h.body.pairs) return; const at = performance.now(); try { maskUnderCloth(h.body, h.mesh, h.open ||= openEdges(h.cloth), h.legwearTop(), moving); } catch (err) { console.warn('Lab skin mask:', err); } st.maskAt = performance.now(); st.maskMs = st.maskAt - at; };
   /** The cloth has come to rest. */
-  function settledNow(h) { st.solving = false; progress(null); mask(h); if (fitMap) applyFitMap(); frameGarment(); onStatus('Draped. Drag to turn it.'); render(); dropStill(); onDraped(); }
+  function settledNow(h) { st.solving = false; progress(null); mask(h); if (fitMap) applyFitMap(); frameGarment();
+    // After an edit the line may still say what was edited: it is left to be read first.
+    clearTimeout(st.saying); const say = () => { if (st.hung === h && !st.solving) onStatus('Draped. Drag to turn it.'); }; if (h.edit) st.saying = setTimeout(say, 1500); else say(); render(); dropStill(); onDraped(); }
   const thread = clothThread(m => {
     if (m.type === 'ready') { const h = st.hung; if (h?.run !== m.run) return; h.held = true; if (st.asked) { const a = st.asked; st.asked = null; for (const id of a.moved) live(a, id); } return; }
     if (m.type === 'recut') { if (!st.asked || st.solving && st.next?.run !== m.run) return; if (!st.recutting) { st.recutting = true; drape(st.asked).finally(() => { st.recutting = false; }); } return; }

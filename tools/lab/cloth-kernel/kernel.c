@@ -35,6 +35,7 @@ static i32 *hin; static f32 *hk;    // hinges (edge a,b, opposite c,d); per hing
 static f32 *anchor, *hold;          // where a particle is held and how firmly (share per second)
 static f32 *mu;                     // friction against the body, per particle
 static f32 *extra;                  // extra distance to the body, per particle (open edges)
+static f32 *press;                  // how much closer to the body than its cushion a particle lies, because its cloth has no give left (m)
 static f32 *slack, *flatSlack;      // how far a particle (a triangle's middle) still is from the body: it need not ask again until it has moved that far
 void EXPORT(garment)(i32 n, i32 t, i32 h, f32 *x_, f32 *p_, f32 *v_, f32 *w_, i32 *tri_, f32 *tr_, i32 *hin_, f32 *hk_, f32 *an, f32 *ho, f32 *mu_, f32 *ex, f32 *sl, f32 *fs) {
   nv = n; nt = t; nh = h; x = x_; p = p_; v = v_; w = w_; tri = tri_; tr = tr_; hin = hin_; hk = hk_; anchor = an; hold = ho; mu = mu_; extra = ex; slack = sl; flatSlack = fs;
@@ -138,8 +139,29 @@ static void solveContacts(void) {
 }
 
 // ---- one substep's constraints
+// What each triangle and hinge pulled with in the last substep, kept: a substep begins with part of it already applied
+// and its one pass only has to find what has changed. Without this the pass has to hold the whole weight anew each time
+// and cannot: every cloth then hangs as soft as the substep is long, whatever its own stiffness and weight are.
+static f32 *lt, *lh, carried = .5f, folded = .5f, heft = 1e9f;
+void EXPORT(pulls)(f32 *triangles, f32 *hinges, f32 share, f32 fold, f32 cap, f32 *closer) { press = closer; lt = triangles; lh = hinges; carried = share; folded = fold; heft = cap; }
+static f32 h2; static inline f32 within(f32 v, f32 cap) { return v > cap ? cap : v < -cap ? -cap : v; }
+static void pull(void) {
+  for (i32 t = 0; t < nt; t++) {
+    const f32 *r = tr + t * 6; if (r[5] <= 0.f) continue; f32 *l = lt + t * 3; { f32 cap = heft * h2 * r[4] * r[5]; for (i32 c = 0; c < 3; c++) l[c] = within(l[c] * carried, cap); }
+    i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3, s = r[0], q = r[1], o = -(s + q), s2 = r[2], q2 = r[3], o2 = -(s2 + q2);
+    f32 ux = A[0] * o + B[0] * s + C[0] * q, uy = A[1] * o + B[1] * s + C[1] * q, uz = A[2] * o + B[2] * s + C[2] * q, qx = A[0] * o2 + B[0] * s2 + C[0] * q2, qy = A[1] * o2 + B[1] * s2 + C[1] * q2, qz = A[2] * o2 + B[2] * s2 + C[2] * q2;
+    f32 lu = SQRT(ux * ux + uy * uy + uz * uz), lq = SQRT(qx * qx + qy * qy + qz * qz); if (lu < 1e-6f || lq < 1e-6f) continue;
+    // The two directions' pull on the cloth, shared out to the corners by how each one stretches it.
+    f32 m = l[0] / lu, k = l[1] / lq, e = l[2], X = ux * m + qx * e, Y = uy * m + qy * e, Z = uz * m + qz * e, X2 = qx * k + ux * e, Y2 = qy * k + uy * e, Z2 = qz * k + uz * e, wa = w[a], wb = w[b], wc = w[c];
+    A[0] += (X * o + X2 * o2) * wa; A[1] += (Y * o + Y2 * o2) * wa; A[2] += (Z * o + Z2 * o2) * wa; B[0] += (X * s + X2 * s2) * wb; B[1] += (Y * s + Y2 * s2) * wb; B[2] += (Z * s + Z2 * s2) * wb; C[0] += (X * q + X2 * q2) * wc; C[1] += (Y * q + Y2 * q2) * wc; C[2] += (Z * q + Z2 * q2) * wc;
+  }
+  for (i32 h = 0; h < nh; h++) {
+    const f32 *k = hk + h * 5; f32 *l = lh + h * 3; if (folded <= 0.f) { l[0] = l[1] = l[2] = 0.f; continue; } l[0] *= folded; l[1] *= folded; l[2] *= folded;
+    for (i32 c = 0; c < 4; c++) { i32 i = hin[h * 4 + c]; f32 m = w[i] * k[c]; x[i * 3] += l[0] * m; x[i * 3 + 1] += l[1] * m; x[i * 3 + 2] += l[2] * m; }
+  }
+}
 static inline void stretch(i32 t, f32 idt2) {
-  i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; const f32 *r = tr + t * 6; f32 wa = w[a], wb = w[b], wc = w[c]; if (wa + wb + wc <= 0.f || r[5] <= 0.f) return;
+  i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; const f32 *r = tr + t * 6; f32 *had = lt + t * 3, wa = w[a], wb = w[b], wc = w[c]; if (wa + wb + wc <= 0.f || r[5] <= 0.f) return;
   f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3, k = r[4] * r[5];
   for (i32 way = 0; way < 2; way++) {
     f32 s = r[way * 2], q = r[way * 2 + 1], o = -(s + q); // how the three corners pull on this direction
@@ -147,9 +169,9 @@ static inline void stretch(i32 t, f32 idt2) {
     f32 l = SQRT(fx_ * fx_ + fy_ * fy_ + fz_ * fz_); if (l < 1e-6f) continue;
     f32 e = l - 1.f, sum = wa * o * o + wb * s * s + wc * q * q; if (sum <= 0.f) continue;
     f32 stiff = (way ? kWeft : kWarp) * k; if (e < 0.f) stiff *= squash;
-    f32 give = e * sum / (sum + idt2 / stiff), lim = way ? limWeft : limWarp;
-    if (e - give > lim) give = e - lim;
-    f32 m = -give / (sum * l); fx_ *= m; fy_ *= m; fz_ *= m;
+    f32 soft = idt2 / stiff, more = (-e - soft * had[way]) / (sum + soft), lim = way ? limWeft : limWarp;
+    if (e + more * sum > lim) more = (lim - e) / sum;
+    had[way] += more; f32 m = more / l; fx_ *= m; fy_ *= m; fz_ *= m;
     f32 ga = wa * o, gb = wb * s, gc = wc * q;
     A[0] += fx_ * ga; A[1] += fy_ * ga; A[2] += fz_ * ga; B[0] += fx_ * gb; B[1] += fy_ * gb; B[2] += fz_ * gb; C[0] += fx_ * gc; C[1] += fy_ * gc; C[2] += fz_ * gc;
   }
@@ -158,18 +180,20 @@ static inline void stretch(i32 t, f32 idt2) {
   f32 cs = ux * qx + uy * qy + uz * qz;
   f32 gax = qx * o + ux * o2, gay = qy * o + uy * o2, gaz = qz * o + uz * o2, gbx = qx * s + ux * s2, gby = qy * s + uy * s2, gbz = qz * s + uz * s2, gcx = qx * q + ux * q2, gcy = qy * q + uy * q2, gcz = qz * q + uz * q2;
   f32 sum = wa * (gax * gax + gay * gay + gaz * gaz) + wb * (gbx * gbx + gby * gby + gbz * gbz) + wc * (gcx * gcx + gcy * gcy + gcz * gcz); if (sum <= 1e-12f) return;
-  f32 m = -cs / (sum + idt2 / (kShear * k)); wa *= m; wb *= m; wc *= m;
+  f32 soft = idt2 / (kShear * k), m = (-cs - soft * had[2]) / (sum + soft); had[2] += m; wa *= m; wb *= m; wc *= m;
   A[0] += gax * wa; A[1] += gay * wa; A[2] += gaz * wa; B[0] += gbx * wb; B[1] += gby * wb; B[2] += gbz * wb; C[0] += gcx * wc; C[1] += gcy * wc; C[2] += gcz * wc;
 }
 // Cloth gives as far as it gives and no further, and pushed together it folds instead of shrinking: triangles still
 // beyond either, once more. Most are not, and cost a glance.
 #define PACKED .8f
-static inline void limit(i32 t) {
+#define CLOSEST .0065f
+static inline void limit(i32 t, f32 closer) {
   i32 a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2]; const f32 *r = tr + t * 6; if (r[5] <= 0.f) return;
   f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3;
   for (i32 way = 0; way < 2; way++) {
     f32 s = r[way * 2], q = r[way * 2 + 1], o = -(s + q), lim = 1.f + (way ? limWeft : limWarp);
     f32 X = A[0] * o + B[0] * s + C[0] * q, Y = A[1] * o + B[1] * s + C[1] * q, Z = A[2] * o + B[2] * s + C[2] * q, l = X * X + Y * Y + Z * Z; if (l <= lim * lim) { if (l >= PACKED * PACKED || l < 1e-8f) continue; lim = PACKED; }
+    else if (closer > 0.f && l > lim * lim * 1.01f) { press[a] = min2(CLOSEST, press[a] + closer); press[b] = min2(CLOSEST, press[b] + closer); press[c] = min2(CLOSEST, press[c] + closer); }
     f32 ga = w[a] * o, gb = w[b] * s, gc = w[c] * q, sum = ga * o + gb * s + gc * q; if (sum <= 0.f) continue;
     l = SQRT(l); f32 m = (lim - l) / (sum * l); X *= m; Y *= m; Z *= m;
     A[0] += X * ga; A[1] += Y * ga; A[2] += Z * ga; B[0] += X * gb; B[1] += Y * gb; B[2] += Z * gb; C[0] += X * gc; C[1] += Y * gc; C[2] += Z * gc;
@@ -179,8 +203,8 @@ static inline void bend(i32 h, f32 idt2) {
   i32 a = hin[h * 4], b = hin[h * 4 + 1], c = hin[h * 4 + 2], d = hin[h * 4 + 3]; const f32 *k = hk + h * 5;
   f32 *A = x + a * 3, *B = x + b * 3, *C = x + c * 3, *D = x + d * 3;
   f32 sum = w[a] * k[0] * k[0] + w[b] * k[1] * k[1] + w[c] * k[2] * k[2] + w[d] * k[3] * k[3]; if (sum <= 0.f || k[4] <= 0.f) return;
-  f32 m = -1.f / (sum + idt2 / k[4]);
-  f32 lx = (A[0] * k[0] + B[0] * k[1] + C[0] * k[2] + D[0] * k[3]) * m, ly = (A[1] * k[0] + B[1] * k[1] + C[1] * k[2] + D[1] * k[3]) * m, lz = (A[2] * k[0] + B[2] * k[1] + C[2] * k[2] + D[2] * k[3]) * m;
+  f32 soft = idt2 / k[4], m = -1.f / (sum + soft), *had = lh + h * 3;
+  f32 lx = (A[0] * k[0] + B[0] * k[1] + C[0] * k[2] + D[0] * k[3] + soft * had[0]) * m, ly = (A[1] * k[0] + B[1] * k[1] + C[1] * k[2] + D[1] * k[3] + soft * had[1]) * m, lz = (A[2] * k[0] + B[2] * k[1] + C[2] * k[2] + D[2] * k[3] + soft * had[2]) * m; had[0] += lx; had[1] += ly; had[2] += lz;
   f32 ga = w[a] * k[0], gb = w[b] * k[1], gc = w[c] * k[2], gd = w[d] * k[3];
   A[0] += lx * ga; A[1] += ly * ga; A[2] += lz * ga; B[0] += lx * gb; B[1] += ly * gb; B[2] += lz * gb; C[0] += lx * gc; C[1] += ly * gc; C[2] += lz * gc; D[0] += lx * gd; D[1] += ly * gd; D[2] += lz * gd;
 }
@@ -189,13 +213,13 @@ static inline void bend(i32 h, f32 idt2) {
 // and still instead of being thrown from side to side.
 static inline f32 room(f32 want, f32 d) { f32 least = want * .3f, soft = (want - d) * .2f; return d < least && least - d > soft ? least - d : soft; }
 static i32 touching;
-static void collide(f32 thick) {
+static void collide(f32 thick, f32 loosen) {
   touching = 0; if (!field) return;
   for (i32 i = 0; i < nv; i++) {
     if (w[i] <= 0.f) continue;
     f32 *X = x + i * 3, *P = p + i * 3, dx = X[0] - P[0], dy = X[1] - P[1], dz = X[2] - P[2];
     f32 s = slack[i] - SQRT(dx * dx + dy * dy + dz * dz); if (s > 0.f) { slack[i] = s; continue; }
-    f32 g[3], d = sample(X[0], X[1], X[2], g), want = thick + extra[i];
+    f32 g[3], d = sample(X[0], X[1], X[2], g), want = max2(thick + extra[i] - press[i], .002f); press[i] = max2(0.f, press[i] - loosen);
     if (d >= want) { slack[i] = (d - want) * .7f; continue; }
     slack[i] = 0.f; touching++;
     f32 l = SQRT(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]); if (l < 1e-6f) continue;
@@ -214,7 +238,7 @@ static void collide(f32 thick) {
       const f32 *PA = p + a * 3, *PB = p + b * 3, *PC = p + c * 3; f32 dx = A[0] + B[0] + C[0] - PA[0] - PB[0] - PC[0], dy = A[1] + B[1] + C[1] - PA[1] - PB[1] - PC[1], dz = A[2] + B[2] + C[2] - PA[2] - PB[2] - PC[2];
       s -= SQRT(dx * dx + dy * dy + dz * dz) * (1.f / 3.f); if (s > 0.f) { flatSlack[t] = s; continue; }
     }
-    f32 g[3], d = sample((A[0] + B[0] + C[0]) * (1.f / 3.f), (A[1] + B[1] + C[1]) * (1.f / 3.f), (A[2] + B[2] + C[2]) * (1.f / 3.f), g), want = thick * .8f + (extra[a] + extra[b] + extra[c]) * (1.f / 3.f);
+    f32 g[3], d = sample((A[0] + B[0] + C[0]) * (1.f / 3.f), (A[1] + B[1] + C[1]) * (1.f / 3.f), (A[2] + B[2] + C[2]) * (1.f / 3.f), g), want = thick * .8f + (extra[a] + extra[b] + extra[c] - press[a] - press[b] - press[c]) * (1.f / 3.f);
     if (d >= want) { flatSlack[t] = (d - want) * .7f; continue; }
     flatSlack[t] = 0.f; f32 sum = w[a] + w[b] + w[c], l = SQRT(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]); if (l < 1e-6f || sum <= 0.f) continue;
     f32 push = room(want, d); if (push > .02f) push = .02f; push *= 3.f / (sum * l); f32 ka = push * w[a], kb = push * w[b], kc = push * w[c];
@@ -237,16 +261,16 @@ f32 *EXPORT(step)(f32 dt, i32 n, f32 thick, f32 gravity, f32 drag, f32 calm, f32
       V[2] -= gravity * h; X[0] += V[0] * h; X[1] += V[1] * h; X[2] += V[2] * h;
       f32 k = hold[i] * h; if (k > 0.f) { if (k > .9f) k = .9f; for (i32 c = 0; c < 3; c++) { f32 m = (anchor[i * 3 + c] - X[c]) * k; X[c] += m; P[c] += m; } }
     }
-    for (i32 t = 0; t < nt; t++) stretch(t, idt2); for (i32 k = 0; k < nh; k++) bend(k, idt2);
-    for (i32 t = nt - 1; t >= 0; t--) limit(t);
-    for (i32 t = 0; t < nt; t++) limit(t);
+    h2 = h * h; pull(); for (i32 t = 0; t < nt; t++) stretch(t, idt2); for (i32 k = 0; k < nh; k++) bend(k, idt2);
+    for (i32 t = nt - 1; t >= 0; t--) limit(t, h * .02f);
+    for (i32 t = 0; t < nt; t++) limit(t, 0.f);
     solveContacts();
-    collide(thick);
+    collide(thick, h * .004f);
     for (i32 i = 0; i < nv; i++) {
       if (w[i] <= 0.f) continue;
       f32 *X = x + i * 3, *P = p + i * 3, *V = v + i * 3, dx = X[0] - P[0], dy = X[1] - P[1], dz = X[2] - P[2], l = SQRT(dx * dx + dy * dy + dz * dz);
       if (l > far) { f32 k = far / l; dx *= k; dy *= k; dz *= k; X[0] = P[0] + dx; X[1] = P[1] + dy; X[2] = P[2] + dz; l = far; }
-      f32 k = ih * keep; if (slack[i] <= 0.f) k *= .85f; /* lying on something: what little it moves dies away */ V[0] = dx * k; V[1] = dy * k; V[2] = dz * k;
+      f32 k = ih * keep; if (slack[i] <= 0.f) k *= 1.f - .2f * min2(mu[i], .75f); /* lying on something that grips: what little it moves dies away */ V[0] = dx * k; V[1] = dy * k; V[2] = dz * k;
       if (q == n - 1) { if (l > fastest) fastest = l; energy += l * l; }
     }
     if (calm > 0.f) for (i32 t = 0; t < nt; t++) {
