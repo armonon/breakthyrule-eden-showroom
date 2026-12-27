@@ -978,3 +978,7 @@ html body .garment-wall.gw-bare .gw-foot,html body .garment-wall.gw-bare .gw-foo
 /* Each shirt's own turning picture lies over its still (site/garment-wall-shape.mjs mountGrid). */
 .garment-wall .gw-shirt-pic canvas.gw-turning{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .25s}
 .garment-wall .gw-shirt.is-live canvas.gw-turning{opacity:1}
+/* One scale for every piece: a still is shown as much smaller than its frame as its turning shirt is (--gw-fit, build-garment-wall.mjs). */
+.garment-wall .gw-shirt-pic img{transform:rotate(var(--gw-turn,0deg)) scale(var(--gw-fit,1))}
+/* The Garment Lab button under See all (product pages). */
+.garment-wall a.gw-more.gw-lab{display:flex;width:max-content;align-items:center;justify-content:center;margin-top:12px;text-decoration:none;box-sizing:border-box}
