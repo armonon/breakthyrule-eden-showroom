@@ -72,7 +72,7 @@
 #photo-story .is-bare .discovery-loading{left:0;right:0;bottom:40px;text-align:center}
 @media(max-width:700px){#photo-story .is-bare .discovery-object{height:min(112vw,64svh);min-height:340px}}
 
-/* The house's name behind the piece (site/hero-words.mjs) */
+/* The house's name behind the piece; it never moves when the piece changes (owner's choice) */
 @font-face{font-family:'Hero Ballet';src:url('/fonts/ballet-latin.woff2') format('woff2');font-display:block}
 #photo-story .is-bare .discovery-object{container-type:inline-size}
 html body #photo-story .discovery-words{position:absolute;z-index:0;top:.42em;left:0;right:0;margin:0;max-width:none;display:flex;justify-content:center;gap:.24em;font:400 14.4cqw/1.15 'Hero Ballet',Georgia,cursive;letter-spacing:0;color:#e9e3d3;white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
