@@ -16,7 +16,7 @@
 import { makeKernel, hang, structure, resample, shaper, carry } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
 
-const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4;
+const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015;
 const ease = t => t * t * (3 - 2 * t);
 
 /** `post(message, transfer)` answers the page; `later(fn)` runs fn after waiting messages have been heard. */
@@ -36,8 +36,17 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
     G = garment; job = J; look = makeLook(cloth, garment.s, m.lift); waiting = 0; spare = [];
     if (J.idle) post({ type: 'ready', run: J.run }); else run();
   }
-  /** The garment is on its wearer: a top hangs from the shoulders by its own weight, legwear stays held at the waist. */
-  function settleIn(g, J) { g.body(J.body); g.cling(true); g.array('hold').fill(0); if (!J.waist) { g.held.fill(0); g.weigh(); } g.array('extra').set(g.s.rim.map(r => r ? .003 : 0)); }
+  /** Where a top's shoulder seams meet its neckline: points of the neckline that a front and a back share. */
+  function shoulders(g) {
+    const of = new Map(); g.cloth.pieces.forEach((p, k) => { if (p.role !== 'hood' && !p.side) for (let i = p.offset; i < p.offset + p.count; i++) if (g.cloth.held[i]) { const j = g.s.to[i]; of.has(j) ? of.get(j).add(k) : of.set(j, new Set([k])); } });
+    return [...of].filter(([, l]) => l.size > 1).map(([i]) => i);
+  }
+  /**
+   * The garment is on its wearer: legwear stays held at the waist, and a top hangs from the shoulders by its own weight.
+   * Its neck may settle by SLIP and no further: the wearer would pull it up again, where a narrow sleeve drags it down.
+   */
+  function settleIn(g, J) {
+    if (!J.waist) { const x = g.array('x'); J.neck = shoulders(g).map(i => [i, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]]); } g.body(J.body); g.cling(true); g.array('hold').fill(0); if (!J.waist) { g.held.fill(0); g.weigh(); } g.array('extra').set(g.s.rim.map(r => r ? .003 : 0)); }
   const snap = J => { if (J.waist) G.snap(.013); };
   function advance(J) {
     const i = J.frame++; let q;
@@ -49,7 +58,9 @@ export function createLiveCloth(post, later, { js = false, now = () => performan
       const t = ease((i - J.dress + 1) / J.morph); G.body(J.mix(t)); if (J.collar) G.snap(.018, { collar: true, neckZ: J.collar.neckZ }); else snap(J);
       G.step({ drag: 15, calm: .2, most: 1.5, thick: .008 + .0025 * t }); if (i === J.dress + J.morph - 1) settleIn(G, J); return 'morph';
     }
-    snap(J); q = G.step({ thick: .0105 });
+    snap(J);
+    if (J.neck?.length) { const x = G.array('x'), a = G.array('anchor'), h = G.array('hold'); for (const [k, X, Y, Z] of J.neck) { const at = k * 3, dx = x[at] - X, dy = x[at + 1] - Y, dz = x[at + 2] - Z, l = Math.hypot(dx, dy, dz), m = l > SLIP ? SLIP / l : 1; a[at] = X + dx * m; a[at + 1] = Y + dy * m; a[at + 2] = Z + dz * m; h[k] = l > SLIP ? 60 : 0; } }
+    q = G.step({ thick: .0105 });
     // At rest once all but one point in a hundred have stopped (a tight fold in an armhole can go on trembling).
     const v = G.array('v'); let moving = 0; for (let k = 0; k < v.length; k += 3) if (v[k] * v[k] + v[k + 1] * v[k + 1] + v[k + 2] * v[k + 2] > .0009) moving++;
     J.still = moving < G.n * .01 ? J.still + 1 : 0; return J.live ? 'live' : 'rest';
