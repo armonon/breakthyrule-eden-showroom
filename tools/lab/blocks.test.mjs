@@ -156,3 +156,14 @@ test('the graded set is one nest: every size of every piece in the DXF, the SVG 
     const pdf = Buffer.from(M.nestPdf(F, sets)).toString('latin1'); assert.ok(pdf.startsWith('%PDF-1.4') && !/NaN|undefined/.test(pdf));
   }
 });
+test('no cutting line crosses itself', async () => {
+  const { cutLine } = await import('../../site/lab-pattern-marks.mjs');
+  const side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  for (const { id } of B.BLOCKS) for (const size of B.BLOCK_SIZES) for (const p of B.draftBlock(id, { size }).pieces) {
+    const l = cutLine(F, p).filter((q, i, a) => { const n = a[(i + 1) % a.length]; return Math.hypot(q.x - n.x, q.y - n.y) > .01; });
+    for (let i = 0; i < l.length; i++) for (let j = i + 2; j < l.length; j++) {
+      if (i === 0 && j === l.length - 1) continue; const a = l[i], b = l[i + 1], c = l[j], d = l[(j + 1) % l.length];
+      assert.ok(!(side(a, b, c) * side(a, b, d) < -1e-6 && side(c, d, a) * side(c, d, b) < -1e-6), `${id} ${size} ${p.name}`);
+    }
+  }
+});

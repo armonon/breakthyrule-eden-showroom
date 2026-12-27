@@ -44,7 +44,9 @@ export function cutLine(F, p) {
     // Corner with the previous edge: where the two offset lines meet.
     const pa = prev[prev.length - 2] || prev[0], pb = prev[prev.length - 1], ca = pts[0], cb = pts[1] || pts[0];
     const x = lineX(pb, sub(pb, pa), ca, sub(cb, ca)), corner = E[i][0];
-    if (x && Math.hypot(x.x - corner.x, x.y - corner.y) <= d * 4) out.push(x); else out.push(pb, ca);
+    // Where two edges run on almost in line with different allowances their offset lines meet far off: a plain step instead.
+    const u = unit(sub(pb, pa)), w = unit(sub(cb, ca)), step = allowanceOf(p, i) !== allowanceOf(p, (i - 1 + off.length) % off.length) && u.x * w.x + u.y * w.y > .8;
+    if (!step && x && Math.hypot(x.x - corner.x, x.y - corner.y) <= d * 4) out.push(x); else out.push(pb, ca);
     for (let k = 1; k < pts.length - 1; k++) out.push(pts[k]);
   });
   return out;
