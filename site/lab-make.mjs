@@ -44,6 +44,14 @@ function nearestSize(m, kind = project?.kind) {
 let savedSize = null, opening = false;
 const orderSize = kind => savedSize ? savedSize : cutFor === 'body' ? nearestSize(room?.body?.measurements || project?.avatar, kind) : cutFor;
 /** What a drafted block is cut to: the model's own measurements, or a standard size from the grade table. */
+let handX = 0, followEnds = 0;
+/** Piece `id` is being reshaped: the cloth on the model follows. On a phone, where the pattern hides the 3D view, that view
+ *  shows small in the corner away from the finger meanwhile, and for 2.5 seconds after (`is-following` in lab-make.css). */
+function follow(id) {
+  const make = $('make'); room?.live(project, id);
+  if (make.dataset.phone === 'pattern' && !make.classList.contains('is-following')) make.classList.toggle('follow-left', handX > innerWidth / 2);
+  make.classList.add('is-following'); clearTimeout(followEnds); followEnds = setTimeout(() => make.classList.remove('is-following'), 2500);
+}
 const cutTo = (body, kind) => { const own = cutFor === 'body' && !savedSize && room?.body === body; return { size: orderSize(kind), body: own ? body.measurements : null, torso: own ? Math.round((body.torsoDrop || 0) * 1000) : 0 }; };
 /** A pattern begun from a drafted block, for another size, body or fit: drafted again, with every change to it kept. */
 function redraft(to) {
@@ -305,12 +313,14 @@ function onPointerDown(e) {
   clearTimeout(hold?.timer); hold = null;
   if (e.pointerType !== 'mouse' && tool === 'select' && (e.target.dataset.point != null || e.target.dataset.piece)) {
     const target = e.target, x = e.clientX, y = e.clientY;
-    hold = { x, y, timer: setTimeout(() => {
+    const held = () => {
       if (!hold) return; hold = null;
       if (dragging) { const d = dragging; dragging = null; history.pop(); $('make-undo').disabled = !history.length; if (d.kind === 'piece') {} }
       onDoubleClick({ target, clientX: x, clientY: y });
       navigator.vibrate?.(15);
-    }, 550) };
+    };
+    // A second, short wait lets finger moves queued behind a slow frame be read first: a drag is never taken for a hold.
+    hold = { x, y, timer: setTimeout(() => { if (hold) hold.timer = setTimeout(held, 60); }, 520) };
   }
   const target = e.target;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -359,7 +369,7 @@ function onPointerDown(e) {
   $('make-svg').setPointerCapture(e.pointerId); drawPattern(); renderPiecePanel();
 }
 function onPointerMove(e) {
-  if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
+  if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 3) { clearTimeout(hold.timer); hold = null; }
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (!dragging) return;
   if (dragging.kind === 'pinch') {
@@ -404,7 +414,7 @@ function tryStep(next) {
   try { F.updatePatternPiece(project, next); } catch (err) { if (!dragging.warned) { dragging.warned = true; status(err.message || 'That would make the outline cross itself.', true); } return; }
   if (dragging.warned) { dragging.warned = false; status('Reshaping…'); }
   project = { ...project, pieces: project.pieces.map(x => x.id === next.id ? next : x) }; drawPattern();
-  room?.live(project, next.id); // the cloth on the model follows
+  follow(next.id); // the cloth on the model follows
 }
 function onPointerUp(e) {
   clearTimeout(hold?.timer); hold = null;
@@ -1446,6 +1456,7 @@ export async function mountMake() {
   phoneView('pattern');
   $('make-fitmap').onclick = () => { fitMapOn = !fitMapOn; $('make-fitmap').setAttribute('aria-pressed', String(fitMapOn)); $('make-fitmap-legend').hidden = !fitMapOn; const r = room?.setFitMap(fitMapOn); if (r) status(`Fit map: red is tight (using over half the cloth's stretch, ${Math.round(r.tightShare * 100)}% of it), blue is eased. ${fitWords() || ''}`.trim()); };
   $('make-front').onclick = () => room?.turnTo('front'); $('make-back').onclick = () => room?.turnTo('back');
+  $('make-svg').addEventListener('pointermove', e => { handX = e.clientX; }, { passive: true });
   const svg = $('make-svg'); svg.addEventListener('wheel', onWheel, { passive: false }); svg.addEventListener('pointerdown', onPointerDown); svg.addEventListener('pointermove', onPointerMove); svg.addEventListener('pointerup', onPointerUp); svg.addEventListener('pointercancel', onPointerUp); svg.addEventListener('dblclick', onDoubleClick);
   addEventListener('keydown', e => {
     if (document.querySelector('.make-panel')?.hidden || e.target.closest?.('input,textarea,select')) return;
@@ -1478,7 +1489,7 @@ export async function mountMake() {
       e.preventDefault(); const step = selPoint != null ? (e.shiftKey ? 10 : 1) : (e.shiftKey ? 50 : 5), dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
       if (selPoint != null) {
         const q = sp.points[selPoint]; let next; try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); F.updatePatternPiece(project, next); } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
-        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern(); room?.live(project, sp.id);
+        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern(); follow(sp.id);
         clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { changed({ soon: true }); announcePoint(); }, 400); return;
       }
       if (!e.repeat) remember(); sp.position = { x: sp.position.x + dx, y: sp.position.y + dy }; drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed({ drape: false }), 400); return;

@@ -15,7 +15,7 @@ let failed = 0; const ok = (c, label, extra = '') => { console.log(`${c ? 'PASS'
   const settled = (ms = 110000) => page.waitForFunction(() => { const d = window.btrMake?.room?.debug(); return d?.cloth?.visible && !d.solving && d.st.hung?.held && !d.st.asked && /Draped/.test(document.getElementById('make-status')?.textContent || ''); }, null, { timeout: ms, polling: 200 });
   const t0 = Date.now(); await page.goto(base + '/lab#make'); await settled(); console.log('open and hanging', Date.now() - t0, 'ms');
   if (flag('kind')) { const t = Date.now(); await page.click(`#make [data-kind="${flag('kind')}"]`); await page.waitForTimeout(700); await settled(); console.log(flag('kind') + ' dressed', Date.now() - t, 'ms'); }
-  const shot = n => page.locator('#make-3d').screenshot({ path: path.join(out, n + '.png') }).catch(() => page.screenshot({ path: path.join(out, n + '.png') }));
+  const shot = n => page.locator('#make-3d').screenshot({ path: path.join(out, n + '.png'), timeout: 3000 }).catch(() => page.screenshot({ path: path.join(out, n + '.png') }));
   await shot('before'); console.log('opened');
   const draw = on => flag('no-draw') && page.evaluate(on => { const r = btrMake.room.debug().renderer; r.liveDraw ||= r.render; r.render = on ? r.liveDraw : () => {}; if (on) btrMake.room.render(); }, on);
   const drag = async (name, find, dx, dy) => {

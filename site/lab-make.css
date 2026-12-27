@@ -294,6 +294,11 @@ html body #build #make .mk-swatch[aria-pressed=true]{outline:3px solid #0b100b;o
  html body #build #make .make-phone-switch{display:flex;gap:0;position:sticky;top:0;z-index:6;margin:0 0 10px;padding:6px 0;background:#0b100b}
  html body #build #make .make-phone-switch button{flex:1 1 0;min-height:44px;text-align:center}
  #make[data-phone=pattern] .make-stage,#make[data-phone="3d"] .make-side{display:none}
+ /* While a finger reshapes the pattern, the cloth is seen following it in the corner away from the finger. */
+ html body #build #make[data-phone=pattern].is-following .make-stage{display:block;position:fixed;z-index:7;top:66px;right:8px;left:auto;width:42vw;height:52vw;min-height:0;margin:0;padding:0;pointer-events:none}
+ html body #build #make[data-phone=pattern].is-following.follow-left .make-stage{right:auto;left:8px}
+ html body #build #make[data-phone=pattern].is-following .make-stage>:not(.make-3d){display:none}
+ html body #build #make[data-phone=pattern].is-following .make-stage>.make-3d{width:100%;height:100%;min-height:0;max-height:none}
 }
 #make .make-phone-switch [data-phone-view="3d"].is-new::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#d4e568;vertical-align:middle}
 html body #build .make-panel #make-size-hint{color:#2b3224!important;font-size:12px;line-height:1.35}

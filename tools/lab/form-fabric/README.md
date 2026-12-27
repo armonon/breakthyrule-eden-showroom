@@ -70,7 +70,9 @@ than half makes light, stiff cloth ring. Cloth that has no give left may lie up 
 **A drag.** Each step of a drag calls `room.live(project, piece)`. While the piece keeps its corners and seams its inner
 points move with the outline and nothing is cut again. When a triangle would turn over or grow out of shape, or a point
 is added, the thread asks for a new cut (`recut`), which starts from where the cloth hangs. On release the pattern is cut
-again properly in the same way. Phones cut a little coarser.
+again properly in the same way. Phones cut a little coarser,
+and while a finger reshapes the pattern there the 3D view shows small in the corner away from it (`follow` in
+`site/lab-make.mjs`).
 
 **Starting.** `worn`: a drafted block, launched sewn on the wearer by `site/lab-launch.mjs`; it only settles. `dress`:
 anything else, in three stages:
