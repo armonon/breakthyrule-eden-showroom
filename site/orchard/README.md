@@ -1,0 +1,14 @@
+# Knowledge Tree explorer
+
+The shared header loads app.js on the Knowledge Tree home page. The explorer reads the existing search index and chapter HTML. It keeps the original SVG and branch controls available. WebGL 2 is required for 3D. Saved books and reader position are stored per browser and origin.
+
+Rebuild from this directory with Node 22 or newer.
+
+```sh
+npm install --no-save --package-lock=false three@0.188.0 esbuild@0.28.2
+sh build.sh
+```
+
+Run the build in a development checkout. Commit the compiled app.js alongside its source. Serve the repository root over HTTP and visit /knowledge/. Test the original tree as well as the 3D view. The model is generated directly from tree.mjs with one fruit per catalog book. Keep its layout array and the numbered branch key in sync when adding new branches.
+
+The knowledge folder is regenerated externally. Carry the Water label comparison in knowledge/assets/site.js into the generator when available. Replacing that line with unconditional text writes will trigger the branch panel observer repeatedly.
