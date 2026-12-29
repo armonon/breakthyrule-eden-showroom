@@ -18,7 +18,7 @@ async function start(){
  const view=make('div',{id:'ko-view'}),wrap=make('section',{id:'orchard'}),dialog=make('dialog',{id:'ko-read'})
  document.head.append(make('style',{textContent:css}))
  view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">Original tree</button><button data-shelf>Books</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to read</small>'
- wrap.innerHTML='<div id="ko-side" aria-label="Explore branches" role="region"></div><div class="ko-world"><div id="ko-stage"></div><div class="ko-tools">'+[['left','↶','Rotate left'],['out','−','Zoom out'],['home','Reset','Reset tree'],['in','+','Zoom in'],['right','↷','Rotate right']].map(([op,t,a])=>'<button data-op="'+op+'" aria-label="'+a+'">'+t+'</button>').join('')+'</div></div>'
+ wrap.innerHTML='<div id="ko-side" aria-label="Explore branches" role="region"></div><div class="ko-world"><div id="ko-stage"></div><div class="ko-tools">'+[['left','↶','Rotate left'],['out','−','Zoom out'],['home','Reset','Reset tree'],['in','+','Zoom in'],['right','↷','Rotate right'],['motion','Ⅱ','Pause breeze']].map(([op,t,a])=>'<button data-op="'+op+'" aria-label="'+a+'">'+t+'</button>').join('')+'</div></div>'
  original.before(view,wrap);document.body.append(dialog)
  dialog.setAttribute('aria-label','Book reader')
  let tree,active=-1,mode='3d',chosen=null,library=false,tab=false,query='',chapter=0,loading=false,token=0
@@ -32,8 +32,9 @@ async function start(){
  }
  function reveal(){
   side.scrollTop=0
-  if(mobile())wrap.scrollIntoView({block:'start'})
-  else if(view.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) view.scrollIntoView({block:'start'})
+  const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+  if(mobile())wrap.scrollIntoView({block:'start',behavior})
+  else if(view.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) view.scrollIntoView({block:'start',behavior})
  }
  const back=t=>'<button data-back>← '+t+'</button>'
  function list(){
@@ -62,6 +63,10 @@ async function start(){
   active=branches.findIndex(x=>x.books.includes(b));tree?.focus(active,branches[active].books.indexOf(b))
   let m=marks[b.u],yes=saved.includes(b.u)
   side.innerHTML='<div class="ko-actions">'+back(library?'Books':branches[active].name)+'<button data-save aria-pressed="'+yes+'">'+(yes?'Saved ✓':'Save')+'</button></div><h2>'+esc(b.name)+'</h2><p>'+esc(b.by)+'</p><button class="ko-primary" data-start>'+(m?'Resume chapter '+(m.n+1):'Start reading')+' →</button><p>'+esc(b.x.split(/(?<=[.!?]) (?=[A-Z])/)[0])+'</p><a href="'+address(b.u)+'">Full notes &amp; analysis ↗</a><div class="ko-head">'+b.ch.length+' chapters</div>'+b.ch.map((c,n)=>'<button class="ko-ch" data-ch="'+n+'">'+(m?.n===n?'◆ ':'')+esc(c.t.split(' — ')[0])+'</button>').join('')
+  if(pins[b.u]?.length){
+   const section=make('div',{innerHTML:'<div class="ko-head">Marked passages</div>'+pins[b.u].map(({n,text},k)=>'<button class="ko-ch" data-pin="'+k+'"><small>Chapter '+(n+1)+'</small><br>'+esc(text)+'…</button>').join('')})
+   side.querySelector('[data-start]').after(section)
+  }
   reveal()
  }
  document.querySelectorAll('.kt-bar a,.card.book,.card.area').forEach(link=>{
@@ -92,10 +97,43 @@ async function start(){
   else if('save'in d){
    let u=chosen.u,yes=!saved.includes(u);saved=yes?[...saved,u]:saved.filter(x=>x!==u)
    let ok=store('saved',saved);a.setAttribute('aria-pressed',yes);a.textContent=yes?(ok?'Saved ✓':'Saved this session'):'Save'
-  }else if(d.ch!=null)open(+d.ch)
+  }else if(d.pin!=null){let pin=pins[chosen.u][+d.pin];open(pin.n,false,pin)}
+  else if(d.ch!=null)open(+d.ch)
   else if('start'in d)open(marks[chosen.u]?.n||0,true)
  }
- let pending
+ let pending,quiet=false,lastScroll=0
+ const pins=read('pins',{})
+ function settle(on){
+  if(!on)dialog.querySelector('.ko-toast').textContent=''
+  quiet=on
+  dialog.classList.toggle('quiet',on)
+  dialog.querySelector('[data-do=quiet]').setAttribute('aria-pressed',String(on))
+ }
+ function togglePin(){
+  if(loading)return
+  const paras=[...dialog.querySelectorAll('article > p')]
+  const p=paras.findIndex(el=>el.getBoundingClientRect().bottom>dialog.clientHeight*.28)
+  if(p<0)return
+  const id=chosen.u,list=pins[id]??=[],at=list.findIndex(q=>q.n===chapter&&q.p===p)
+  const rect=paras[p].getBoundingClientRect()
+  const within=Math.max(0,(dialog.clientHeight*.28-rect.top)/rect.height)
+  const text=paras[p].textContent
+  const start=Math.max(0,text.lastIndexOf(' ',Math.floor(text.length*within)))
+  if(at<0)list.push({n:chapter,p,within,text:text.slice(start,start+85).trim()})
+  else list.splice(at,1)
+  paras[p].classList.toggle('ko-pinned',at<0)
+  const msg=dialog.querySelector('.ko-toast')
+  msg.textContent=(at<0?'Passage marked':'Mark removed')+(store('pins',pins)?'':' · this session')
+  clearTimeout(msg.timer);msg.timer=setTimeout(()=>msg.textContent='',2300)
+ }
+ dialog.addEventListener('keydown',e=>{
+  if(e.target.matches('select,input')||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.key==='Tab')settle(false)
+  if(e.key==='f')settle(!quiet)
+  if(e.key==='ArrowRight'&&chapter<chosen.ch.length-1)open(chapter+1)
+  if(e.key==='ArrowLeft'&&chapter>0)open(chapter-1)
+ })
+ 
  function progress(){
   if(loading||!dialog.open||!chosen)return
   let pos=dialog.scrollTop/Math.max(1,dialog.scrollHeight-dialog.clientHeight)
@@ -104,14 +142,21 @@ async function start(){
   clearTimeout(pending);pending=setTimeout(save,180)
  }
  function save(){if(recent){store('last',recent);store('marks',marks)}resume()}
- window.addEventListener('pagehide',save);dialog.onscroll=progress
+ window.addEventListener('pagehide',save);dialog.onscroll=()=>{
+  progress()
+  if(loading)return
+  const y=dialog.scrollTop
+  if(y<8||dialog.scrollHeight-dialog.clientHeight-y<18||y<lastScroll-28){if(quiet)settle(false);lastScroll=y}
+  else if(y>lastScroll+95){if(y>150)settle(true);lastScroll=y}
+ }
  dialog.onclose=()=>{token++;save();book(chosen)}
- async function open(n,restore=false){
+ async function open(n,restore=false,passage=null){
   let b=chosen,c=b.ch[n];if(!c)return
   let id=++token;loading=true;chapter=n
   let fraction=restore&&marks[b.u]?.n===n?marks[b.u].pos:0
   dialog.classList.toggle('light',light);dialog.style.setProperty('--ko-size',size)
-  dialog.innerHTML='<header><button data-do="exit">← Book</button><select aria-label="Chapter">'+b.ch.map((x,j)=>'<option value="'+j+'" '+(n===j?'selected':'')+'>'+(j+1)+'. '+esc(x.t.split(' — ')[0])+'</option>').join('')+'</select><button data-do="smaller" aria-label="Smaller text">A−</button><button data-do="larger" aria-label="Larger text">A+</button><button data-do="theme">'+(light?'Dark':'Paper')+'</button><progress max="1" value="0"></progress></header><div class="ko-paper"><div class="ko-title">'+esc(b.t)+'</div><h1>'+esc(c.t.split(' — ')[0])+'</h1><article class="chaptertext">Opening chapter…</article><a href="'+address(c.u)+'">Original reader &amp; audio ↗</a></div><footer><button data-do="prev" '+(n?'':'disabled')+'>← Previous</button><span>'+(n+1)+' / '+b.ch.length+'</span><button data-do="next">'+(n===b.ch.length-1?'Back to book':'Next →')+'</button></footer>'
+  dialog.classList.remove('quiet');quiet=false
+  dialog.innerHTML='<header><button data-do="exit">← Book</button><select aria-label="Chapter">'+b.ch.map((x,j)=>'<option value="'+j+'" '+(n===j?'selected':'')+'>'+(j+1)+'. '+esc(x.t.split(' — ')[0])+'</option>').join('')+'</select><button data-do="smaller" aria-label="Smaller text">A−</button><button data-do="larger" aria-label="Larger text">A+</button><button data-do="theme">'+(light?'Dark':'Paper')+'</button><button data-do="mark" title="Mark or unmark the passage near the top of the page">Mark</button><button data-do="quiet" title="Hide controls · F" aria-pressed="false">Focus</button></header><progress aria-label="Chapter progress" max="1" value="0"></progress><div class="ko-toast" role="status"></div><div class="ko-paper"><div class="ko-title">'+esc(b.t)+'</div><div class="ko-meta"></div><h1>'+esc(c.t.split(' — ')[0])+'</h1><div class="ko-leaf" aria-hidden="true">❦</div><article class="chaptertext">Opening chapter…</article><a href="'+address(c.u)+'">Original reader &amp; audio ↗</a></div><footer><button data-do="prev" '+(n?'':'disabled')+'>← Previous</button><span>'+(n+1)+' / '+b.ch.length+'</span><button data-do="next">'+(n===b.ch.length-1?'Back to book':'Next →')+'</button></footer>'
   if(!dialog.open)dialog.showModal()
   dialog.querySelector('select').onchange=e=>open(+e.target.value)
   const article=dialog.querySelector('article')
@@ -124,14 +169,31 @@ async function start(){
    }
    if(token!==id)return
    article.innerHTML=text
+   const first=article.querySelector('h3')
+   if(first&&dialog.querySelector('h1').textContent.toLowerCase().startsWith(first.textContent.trim().toLowerCase()))first.hidden=true
+   const paras=article.querySelectorAll(':scope > p')
+   const opening=[...paras].find(el=>el.textContent.trim().length>90)
+   if(opening)opening.classList.add('ko-drop')
+   for(const pin of pins[b.u]||[])if(pin.n===n)paras[pin.p]?.classList.add('ko-pinned')
+   const words=article.textContent.trim().split(/\s+/).length
+   dialog.querySelector('.ko-meta').textContent='Chapter '+(n+1)+' of '+b.ch.length+'   ·   '+Math.max(1,Math.round(words/225))+' min read'
+   dialog.querySelector('progress').value=0
    await Promise.race([document.fonts.ready,new Promise(done=>setTimeout(done,400))])
    if(token!==id)return
    dialog.scrollTop=fraction*(dialog.scrollHeight-dialog.clientHeight)
+   if(passage&&paras[passage.p]){
+    let rect=paras[passage.p].getBoundingClientRect()
+    dialog.scrollTop+=rect.top+rect.height*(passage.within||0)-dialog.clientHeight*.28+1
+   }
+   lastScroll=dialog.scrollTop
    loading=false;progress();save()
   }catch{article.textContent='This chapter could not load. Open the original reader below.'}
  }
  dialog.onclick=e=>{
   let op=e.target.dataset.do
+  if(op==='mark')togglePin()
+  if(op==='quiet'){settle(true);const el=dialog.querySelector('.ko-toast');el.textContent='Tap the page to show controls';setTimeout(()=>el.textContent='',2000)}
+  if(!op&&!e.target.closest('header,footer,a,button,select,details')&&!window.getSelection()?.toString())settle(!quiet)
   if(op==='exit'||op==='next'&&chapter===chosen.ch.length-1)dialog.close()
   if(op==='next'&&chapter<chosen.ch.length-1)open(chapter+1)
   if(op==='prev')open(chapter-1)
