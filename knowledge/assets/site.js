@@ -204,7 +204,9 @@
     (root || document).querySelectorAll('.water').forEach(function (btn) {
       var on = !!watered[btn.getAttribute('data-water')];
       btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.classList.toggle('on', on);
-      var l = btn.querySelector('.wl'); if (l) l.textContent = on ? 'Watered' : 'Water';
+      var l = btn.querySelector('.wl'), label = on ? 'Watered' : 'Water';
+      // The panel observes childList changes, including text replacements.
+      if (l && l.textContent !== label) l.textContent = label;
     });
     document.querySelectorAll('.bloom[data-id]').forEach(function (g) { g.classList.toggle('watered', !!watered[g.getAttribute('data-id')]); });
   };
