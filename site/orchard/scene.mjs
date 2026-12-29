@@ -72,7 +72,7 @@ export function scene(host,branches,pick){
  }
  function draw(now){
   frame=0
-  if(!w||!h||!visible||document.hidden||document.querySelector('#ko-read[open]'))return
+  if(!w||!h||!visible||document.hidden||document.querySelector('#ko-read[open],#ko-volume[open]'))return
   const dt=previous?Math.min(100,now-previous):0
   previous=now
   if(route){
@@ -102,7 +102,7 @@ export function scene(host,branches,pick){
  }
  function update(){clearTimeout(timer);if(!frame)frame=requestAnimationFrame(draw)}
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)update()}).observe(host)
- document.addEventListener('visibilitychange',update)
+ document.addEventListener('visibilitychange',update);document.addEventListener('ko-wake',update)
  document.querySelector('#ko-read').addEventListener('close',update)
  reduced.onchange=()=>{motionLabel();update()}
  function resize(){
@@ -130,7 +130,7 @@ export function scene(host,branches,pick){
  }
  canvas.onpointercancel=()=>{drag=null}
  canvas.onpointerleave=()=>glow(selected)
- canvas.onpointerup=e=>{if(!drag)return;let tap=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7;drag=null;if(tap){let a=hit(e);if(a)pick(a.i,a.j)}}
+ canvas.onpointerup=e=>{if(!drag)return;let tap=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7;drag=null;if(tap){let a=hit(e);if(a)pick(a.i,a.j,{x:e.clientX,y:e.clientY})}}
  return {focus(i,j){
    selected=fruit.find(a=>a.i===i&&a.j===j)
    active=i;angle=i<0?0:-anchors[i].x*.038;zoom=1

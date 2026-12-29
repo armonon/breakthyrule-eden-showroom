@@ -110,3 +110,51 @@ body:has(#ko-read[open]){overflow:hidden}
 #ko-read .ko-pinned{padding-left:0;box-shadow:-4px 0 var(--ko-rule)}
 .ko-world{background:radial-gradient(ellipse at 36% 9%,#d1b5752e,transparent 48%),radial-gradient(ellipse at 50% 89%,#39432a55,transparent 40%),radial-gradient(ellipse at 48% 42%,#354b32,#14271f 57%,#0c1713 88%)}
 @media(max-width:820px) and (prefers-reduced-motion:no-preference){.ko-world{transition:height .5s cubic-bezier(.4,0,.2,1)}}
+
+body:has(#ko-volume[open]){overflow:hidden}
+#ko-volume[open]{width:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;border:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#f7efd9;font:500 14px/1.4 var(--sans);background:radial-gradient(ellipse at 45% 44%,#39483a,#18251f 56%,#0c1613);isolation:isolate}
+#ko-volume::backdrop{background:#08120da6}
+#ko-volume .kv-top,#ko-volume .kv-bottom{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;z-index:2;box-sizing:border-box}
+#ko-volume .kv-top{padding:max(12px,env(safe-area-inset-top)) 12px 8px}
+#ko-volume .kv-bottom{padding:10px 10px max(14px,env(safe-area-inset-bottom));text-align:center;gap:20px}
+#ko-volume .kv-bottom strong,#ko-volume .kv-bottom small{display:block}
+#ko-volume .kv-bottom small{color:#b5c5b8;font-size:12px;margin-top:2px}
+#ko-volume .kv-bottom strong{font-size:14px;font-weight:560}
+#ko-volume .kv-bottom button{font:22px/1 var(--sans);min-width:54px}
+#ko-volume button,#ko-volume select{margin:0;padding:8px 14px;min-height:44px;min-width:44px;border:1px solid #b7cbac42;border-radius:11px;background:#22332b;color:inherit;font:600 14px/1.2 var(--sans);cursor:pointer}
+#ko-volume select{flex:1;max-width:460px;min-width:0;text-overflow:ellipsis}
+#ko-volume button:disabled{opacity:.36;cursor:default}
+#ko-volume button:hover:not(:disabled),#ko-volume :focus-visible{color:#f3d297;border-color:#f3d297}
+#ko-volume .kv-stage{position:relative;min-width:0;min-height:0}
+#ko-volume canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:pinch-zoom;filter:drop-shadow(0 14px 16px #050a07a8)}
+#ko-volume .kv-state{position:absolute;inset:42% 0 auto;text-align:center;pointer-events:none}
+#ko-volume .kv-copy{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+#orchard .ko-scroll{display:block;width:100%;margin:2px 0 12px}
+@media(max-width:650px){
+ #ko-volume .kv-top{flex-wrap:wrap;gap:6px;padding:8px 10px 3px}
+ #ko-volume .kv-top button{padding:6px 10px;font-size:13px}
+ #ko-volume select{flex-basis:100%;order:1;max-width:none;font-size:15px}
+ #ko-volume .kv-bottom{gap:8px;padding-inline:6px;justify-content:space-evenly}
+ #ko-volume .kv-bottom strong{font-size:13px}
+ #ko-volume .kv-bottom small{font-size:11px}
+ #ko-volume .kv-bottom button{min-width:44px;padding:6px}
+}
+@media(max-height:530px){
+ #ko-volume .kv-top{flex-wrap:nowrap;padding:3px 6px;gap:4px}
+ #ko-volume .kv-top button,#ko-volume .kv-top select{min-height:34px;font-size:12px;padding:5px}
+ #ko-volume .kv-bottom{padding:2px}
+ #ko-volume .kv-bottom button{min-height:34px}
+ #ko-volume .kv-bottom small{display:none}
+}
+@media(prefers-reduced-motion:no-preference){#ko-volume[open]{animation:kv-enter .42s ease-out}@keyframes kv-enter{from{opacity:0}to{opacity:1}}}
+#ko-volume[open]{grid-template-columns:minmax(0,1fr)}
+#ko-volume .kv-top,#ko-volume .kv-bottom{min-width:0;max-width:100%}
+#ko-volume .kv-top select{width:100%;box-sizing:border-box}
+#ko-volume .kv-copy{pointer-events:none}
+@media(max-width:370px){#ko-volume .kv-top button{padding:6px;min-width:40px}#ko-volume .kv-top{gap:4px}}
+
+#ko-volume .kv-bottom>div{width:min(38vw,330px);min-width:0}
+#ko-volume .kv-bottom input{display:block;box-sizing:border-box;width:100%;height:21px;cursor:pointer;margin:0;padding:0;accent-color:#d5b87d;background:transparent;border:0}
+#ko-volume .kv-bottom small{margin:0}
+@media(max-width:650px){#ko-volume .kv-bottom>div{width:calc(100% - 112px)}}
+@media(max-height:530px){#ko-volume .kv-bottom>div{width:min(50vw,300px)}}
