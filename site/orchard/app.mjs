@@ -1,10 +1,14 @@
 import '../../books.js'
 import {BOXES,planNow} from '../bookcase-still.mjs'
-import repairs from './repairs.json'
+import {openFromPage,route} from '../reader.mjs'
+import {place} from '../reading-store.mjs'
+import {book as edition} from '../reading-data.mjs'
+import readerCSS from '../reading-room.css'
+import {research} from './research.mjs'
 import scans from './scans.json'
-import {repair} from './transcription.mjs'
+
 const forest='/site/orchard/forest.webp'
-import {volume} from './volume.mjs'
+
 import {scene} from './scene.mjs'
 import css from './orchard.css'
 const $=s=>document.querySelector(s),make=(tag,props={})=>Object.assign(document.createElement(tag),props)
@@ -12,7 +16,6 @@ const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const read=(key,d)=>{try{return JSON.parse(localStorage.getItem('ko-'+key))??d}catch{return d}}
 function store(key,v){try{localStorage.setItem('ko-'+key,JSON.stringify(v));return true}catch{return false}}
 const base=new URL('./',document.baseURI),address=u=>new URL(u,base).href
-const compressed=async str=>new Response(new Blob([Uint8Array.from(atob(str),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
 async function start(){
  const original=$('#tree'),index=window.koIndex||await fetch(address('search.json')).then(r=>r.json())
  const keys=[...original.querySelectorAll('.tree-key button')],books=index.filter(x=>x.k==='Book'),chapters=index.filter(x=>x.k==='Chapter')
@@ -21,15 +24,15 @@ async function start(){
   return {...b,h:key.style.getPropertyValue('--h'),name:key.lastChild.textContent.trim(),books:books.filter(x=>x.a===b.t)}
  })
  books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ')})
- let marks=read('marks',{}),saved=read('saved',[]),recent=read('last',''),size=read('size',1),light=read('light',false)
- const view=make('div',{id:'ko-view'}),wrap=make('section',{id:'orchard'}),dialog=make('dialog',{id:'ko-read'})
+ let marks=read('marks',{}),saved=read('saved',[]),recent=read('last','')
+ const view=make('div',{id:'ko-view'}),wrap=make('section',{id:'orchard'})
  document.head.append(make('style',{textContent:css}))
  view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">2D tree</button><button data-shelf>My books</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to open a book</small>'
  wrap.innerHTML='<div id="ko-side" aria-label="Explore branches" role="region"></div><div class="ko-world"><div id="ko-stage"></div><div class="ko-tools">'+[['left','↶','Rotate left'],['out','−','Zoom out'],['home','Reset','Reset tree'],['in','+','Zoom in'],['right','↷','Rotate right'],['motion','Ⅱ','Pause breeze']].map(([op,t,a])=>'<button data-op="'+op+'" aria-label="'+a+'">'+t+'</button>').join('')+'</div></div>'
  const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero')
  original.before(haven)
  haven.append(hero,view,wrap)
- document.body.append(dialog)
+ document.head.append(make('style',{textContent:readerCSS.replaceAll('#archive-market','body.ko-library')}))
  document.body.classList.add('ko-library');document.body.style.setProperty('--ko-forest','url('+forest+')')
  const navigation=$('.kt-bar .nav')
  const menu=make('button',{type:'button',className:'ko-menu',textContent:'Explore ▾'})
@@ -111,7 +114,7 @@ async function start(){
   const option=e.target.closest('[data-layout]')
   if(option){if(option.dataset.layout==='case')find.value='';layout(option.dataset.layout==='list');return}
   const ref=e.target.closest('[data-ref]')
-  if(ref){switchMode('3d');library=false;book(books[+ref.dataset.ref]);if('chapter'in ref.dataset)open(+ref.dataset.chapter)}
+  if(ref)readBook(books[+ref.dataset.ref],ref.dataset.chapter==null?null:+ref.dataset.chapter)
  }
  layout(false)
  if(info)info.innerHTML='<p>Public-domain editions · Automated transcription corrections · Original scans via Internet Archive</p><p><a href="https://breakthyrule.com/archive">Archive</a> · <a href="'+address('about.html')+'">About the collection</a></p>'
@@ -128,8 +131,8 @@ async function start(){
   preview.innerHTML='<small>'+esc(branches[i].name)+'</small><strong>'+esc(b.name)+'</strong><span>'+esc(b.by)+'</span>'
  }
 
- dialog.setAttribute('aria-label','Book reader')
- let previousView=null,tree,active=-1,mode='3d',chosen=null,library=false,tab=false,query='',chapter=0,loading=false,token=0
+
+ let previousView=null,tree,active=-1,mode='3d',chosen=null,library=false,tab=false,query=''
  const side=$('#ko-side'),mobile=()=>matchMedia('(max-width:820px)').matches
  function resume(){
   const b=books.find(x=>x.u===recent)
@@ -192,41 +195,42 @@ async function start(){
   side.querySelector('a[href="#ko-catalog"]').onclick=e=>{e.preventDefault();catalog.scrollIntoView()}
   side.querySelector('input').oninput=e=>{query=e.target.value;results()};results();reveal()
  }
- async function load(c){
-  return repair(await source(c),repairs[c.u])
+ const pins=read('pins',{})
+ function sync(){
+  let last=0
+  for(const b of books){
+   const saved=place(b.u.split('/')[1])
+   if(saved?.c>=0){marks[b.u]={n:saved.c,b:saved.b};if(saved.at>last){last=saved.at;recent=b.u}}
+  }
+  if(recent){store('last',recent);store('marks',marks)}
+  resume()
  }
- async function source(c){
-  if(window.koPages)return compressed(window.koPages[c.u])
-  const res=await fetch(address(c.u));if(!res.ok)throw Error()
-  const raw=await res.text()
-  const body=raw.match(/<article class="chaptertext">([\s\S]*?)<\/article>/)
-  if(!body)throw Error('Chapter missing')
-  return body[1]
+ function readBook(b,n=null,block=0){
+  const slug=b.u.split('/')[1],m=place(slug)
+  return openFromPage(slug,n??m?.c??marks[b.u]?.n??0,n==null?m?.b||0:block,{resumePage:n==null})
  }
  function bound(origin){
-  const b=chosen,m=marks[b.u]
-  const wake=()=>document.dispatchEvent(new Event('ko-wake'))
-  const backToTree=previousView;previousView=null
-  const track=(n,pos)=>{recent=b.u;marks[b.u]={n,pos,volume:true};save()}
-  const plain=(n,pos)=>{wake();track(n,pos);open(n,true)}
-  try{
-   volume({book:b,n:m?.n||0,position:m?.pos||0,origin,load,onProgress:track,
-    scroll:plain,leave(){wake();if(backToTree)backToTree();else book(b)}})
-  }catch(err){console.warn(err);plain(m?.n||0,m?.pos||0)}
+  readBook(chosen)
+  if(origin&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const root=$('#btr-reader')
+   if(root)root.animate([{opacity:0,transform:'scale(.55)',transformOrigin:origin.x+'px '+origin.y+'px'},{opacity:1,transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.7,.2,1)'})
+  }
  }
+ async function open(n,restore=false,pin=null){
+  const b=chosen
+  if(!pin)return readBook(b,restore?null:n)
+  const ch=(await edition(b.u.split('/')[1])).chapters[n]
+  readBook(b,n,Math.max(0,ch.b.findIndex(row=>row[0]==='p'&&row[1].includes(pin.text.slice(0,38)))))
+ }
+ document.addEventListener('btr:reader-closed',()=>{
+  sync();previousView?.();previousView=null;document.dispatchEvent(new Event('ko-wake'))
+ })
+
  function book(b){
   chosen=b;wrap.dataset.detail=''
   active=branches.findIndex(x=>x.books.includes(b));tree?.focus(active,branches[active].books.indexOf(b))
   let m=marks[b.u],yes=saved.includes(b.u)
   side.innerHTML='<div class="ko-actions">'+back(library?'Books':branches[active].name)+'<button data-save aria-pressed="'+yes+'">'+(yes?'Saved ✓':'Save')+'</button></div><h2>'+esc(b.name)+'</h2><p>'+esc(b.by)+'</p><button class="ko-primary" data-start>'+(m?'Resume chapter '+(m.n+1):'Start reading')+' →</button><p>'+esc(b.a)+'</p><a rel="noopener" target="_blank" href="'+scans[b.u]+'">Original scan ↗</a><div class="ko-head">'+b.ch.length+' chapters</div>'+b.ch.map((c,n)=>'<button class="ko-ch" data-ch="'+n+'">'+(m?.n===n?'◆ ':'')+esc(c.t.split(' — ')[0])+'</button>').join('')
-  const primary=side.querySelector('[data-start]')
-  if(tree){
-   primary.textContent='Scroll view'
-   primary.className='ko-scroll'
-   const pages=make('button',{className:'ko-primary',textContent:m?'Resume 3D book →':'Open 3D book →'})
-   pages.onclick=e=>bound({x:e.clientX,y:e.clientY})
-   primary.before(pages)
-  }
   if(pins[b.u]?.length){
    const section=make('div',{innerHTML:'<div class="ko-head">Marked passages</div>'+pins[b.u].map(({n,text},k)=>'<button class="ko-ch" data-pin="'+k+'"><small>Chapter '+(n+1)+'</small><br>'+esc(text)+'…</button>').join('')})
    side.querySelector('[data-start]').after(section)
@@ -250,7 +254,7 @@ async function start(){
   let a=e.target.closest('button');if(!a)return
   if(a.dataset.mode)switchMode(a.dataset.mode)
   if(a.hasAttribute('data-shelf')){query='';tab=false;shelf()}
-  if(a.hasAttribute('data-resume')){switchMode('3d');library=false;book(books.find(b=>b.u===recent));if(marks[recent]?.volume&&tree)bound();else open(marks[recent]?.n||0,true)}
+  if(a.hasAttribute('data-resume')){switchMode('3d');library=false;book(books.find(b=>b.u===recent));bound()}
  }
  wrap.onclick=e=>{
   let a=e.target.closest('button');if(!a)return
@@ -267,108 +271,12 @@ async function start(){
   else if(d.ch!=null)open(+d.ch)
   else if('start'in d)open(marks[chosen.u]?.n||0,true)
  }
- let pending,quiet=false,lastScroll=0
- const pins=read('pins',{})
- function settle(on){
-  if(!on)dialog.querySelector('.ko-toast').textContent=''
-  quiet=on
-  dialog.classList.toggle('quiet',on)
-  dialog.querySelector('[data-do=quiet]').setAttribute('aria-pressed',String(on))
- }
- function togglePin(){
-  if(loading)return
-  const paras=[...dialog.querySelectorAll('article > p')]
-  const p=paras.findIndex(el=>el.getBoundingClientRect().bottom>dialog.clientHeight*.28)
-  if(p<0)return
-  const id=chosen.u,list=pins[id]??=[],at=list.findIndex(q=>q.n===chapter&&q.p===p)
-  const rect=paras[p].getBoundingClientRect()
-  const within=Math.max(0,(dialog.clientHeight*.28-rect.top)/rect.height)
-  const text=paras[p].textContent
-  const start=Math.max(0,text.lastIndexOf(' ',Math.floor(text.length*within)))
-  if(at<0)list.push({n:chapter,p,within,text:text.slice(start,start+85).trim()})
-  else list.splice(at,1)
-  paras[p].classList.toggle('ko-pinned',at<0)
-  const msg=dialog.querySelector('.ko-toast')
-  msg.textContent=(at<0?'Passage marked':'Mark removed')+(store('pins',pins)?'':' · this session')
-  clearTimeout(msg.timer);msg.timer=setTimeout(()=>msg.textContent='',2300)
- }
- dialog.addEventListener('keydown',e=>{
-  if(e.target.matches('select,input')||e.ctrlKey||e.metaKey||e.altKey)return
-  if(e.key==='Tab')settle(false)
-  if(e.key==='f')settle(!quiet)
-  if(e.key==='ArrowRight'&&chapter<chosen.ch.length-1)open(chapter+1)
-  if(e.key==='ArrowLeft'&&chapter>0)open(chapter-1)
- })
-
- function progress(){
-  if(loading||!dialog.open||!chosen)return
-  let pos=dialog.scrollTop/Math.max(1,dialog.scrollHeight-dialog.clientHeight)
-  dialog.querySelector('progress').value=pos
-  marks[chosen.u]={n:chapter,pos};recent=chosen.u
-  clearTimeout(pending);pending=setTimeout(save,180)
- }
- function save(){if(recent){store('last',recent);store('marks',marks)}resume()}
- window.addEventListener('pagehide',save);dialog.onscroll=()=>{
-  progress()
-  if(loading)return
-  const y=dialog.scrollTop
-  if(y<8||dialog.scrollHeight-dialog.clientHeight-y<18||y<lastScroll-28){if(quiet)settle(false);lastScroll=y}
-  else if(y>lastScroll+95){if(y>150)settle(true);lastScroll=y}
- }
- dialog.onclose=()=>{token++;save();book(chosen)}
- async function open(n,restore=false,passage=null){
-  let b=chosen,c=b.ch[n];if(!c)return
-  let id=++token;loading=true;chapter=n
-  let fraction=restore&&marks[b.u]?.n===n?marks[b.u].pos:0
-  dialog.classList.toggle('light',light);dialog.style.setProperty('--ko-size',size)
-  dialog.classList.remove('quiet');quiet=false
-  dialog.innerHTML='<header><button data-do="exit">← Book</button><select aria-label="Chapter">'+b.ch.map((x,j)=>'<option value="'+j+'" '+(n===j?'selected':'')+'>'+(j+1)+'. '+esc(x.t.split(' — ')[0])+'</option>').join('')+'</select><button data-do="smaller" aria-label="Smaller text">A−</button><button data-do="larger" aria-label="Larger text">A+</button><button data-do="theme">'+(light?'Dark':'Paper')+'</button><button data-do="mark" title="Mark or unmark the passage near the top of the page">Mark</button><button data-do="quiet" title="Hide controls · F" aria-pressed="false">Focus</button></header><progress aria-label="Chapter progress" max="1" value="0"></progress><div class="ko-toast" role="status"></div><div class="ko-paper"><div class="ko-title">'+esc(b.t)+'</div><div class="ko-meta"></div><h1>'+esc(c.t.split(' — ')[0])+'</h1><div class="ko-leaf" aria-hidden="true">❦</div><article class="chaptertext">Loading…</article><a href="'+address(c.u)+'">Original reader &amp; audio ↗</a></div><footer><button data-do="prev" '+(n?'':'disabled')+'>← Previous</button><span>'+(n+1)+' / '+b.ch.length+'</span><button data-do="next">'+(n===b.ch.length-1?'Back to book':'Next →')+'</button></footer>'
-  if(!dialog.open)dialog.showModal()
-  dialog.querySelector('select').onchange=e=>open(+e.target.value)
-  const article=dialog.querySelector('article')
-  article.after(make('a',{href:scans[b.u],textContent:'Original scan ↗',target:'_blank',rel:'noopener'}))
-  try{
-   const text=await load(c)
-   if(token!==id)return
-   article.innerHTML=text
-   const first=article.querySelector('h3')
-   if(first&&dialog.querySelector('h1').textContent.toLowerCase().startsWith(first.textContent.trim().toLowerCase()))first.hidden=true
-   const paras=article.querySelectorAll(':scope > p')
-   const opening=[...paras].find(el=>el.textContent.trim().length>90)
-   if(opening)opening.classList.add('ko-drop')
-   for(const pin of pins[b.u]||[])if(pin.n===n)paras[pin.p]?.classList.add('ko-pinned')
-   const words=article.textContent.trim().split(/\s+/).length
-   dialog.querySelector('.ko-meta').textContent='Chapter '+(n+1)+' of '+b.ch.length+'   ·   '+Math.max(1,Math.round(words/225))+' min read'
-   dialog.querySelector('progress').value=0
-   await Promise.race([document.fonts.ready,new Promise(done=>setTimeout(done,400))])
-   if(token!==id)return
-   dialog.scrollTop=fraction*(dialog.scrollHeight-dialog.clientHeight)
-   if(passage&&paras[passage.p]){
-    let rect=paras[passage.p].getBoundingClientRect()
-    dialog.scrollTop+=rect.top+rect.height*(passage.within||0)-dialog.clientHeight*.28+1
-   }
-   lastScroll=dialog.scrollTop
-   loading=false;progress();save()
-  }catch{article.textContent='This chapter could not load. Open the original reader below.'}
- }
- dialog.onclick=e=>{
-  let op=e.target.dataset.do
-  if(op==='mark')togglePin()
-  if(op==='quiet'){settle(true);const el=dialog.querySelector('.ko-toast');el.textContent='Tap the page to show controls';setTimeout(()=>el.textContent='',2000)}
-  if(!op&&!e.target.closest('header,footer,a,button,select,details')&&!window.getSelection()?.toString())settle(!quiet)
-  if(op==='exit'||op==='next'&&chapter===chosen.ch.length-1)dialog.close()
-  if(op==='next'&&chapter<chosen.ch.length-1)open(chapter+1)
-  if(op==='prev')open(chapter-1)
-  if(op==='theme'){light=!light;dialog.classList.toggle('light',light);e.target.textContent=light?'Dark':'Paper';store('light',light)}
-  if(op==='larger'||op==='smaller'){
-   let ratio=dialog.scrollTop/Math.max(1,dialog.scrollHeight-dialog.clientHeight)
-   size=Math.min(1.65,Math.max(.8,size+(op==='larger'?.1:-.1)));store('size',size);dialog.style.setProperty('--ko-size',size);dialog.scrollTop=ratio*(dialog.scrollHeight-dialog.clientHeight)
-  }
- }
  try{tree=scene($('#ko-stage'),branches,pick,showPreview)}catch(error){
   console.warn('3D unavailable',error);wrap.querySelector('.ko-world').hidden=true;wrap.style.display='block';view.querySelector('[data-mode="3d"]').textContent='List'
  }
- list();resume();switchMode(tree?read('mode','3d'):'2d')
+ list();sync();switchMode(tree?read('mode','3d'):'2d')
+ research(catalog,navigation)
+ route()
  const deep=new URLSearchParams(location.search).get('read')
  if(deep){
   const b=books.find(x=>x.u.split('/')[1]===deep.split('/')[0])

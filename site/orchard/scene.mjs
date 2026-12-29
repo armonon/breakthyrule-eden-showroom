@@ -156,7 +156,7 @@ export function scene(host,branches,pick,preview){
  }
  function draw(now){
   frame=0
-  if(!w||!h||!visible||document.hidden||document.querySelector('#ko-read[open],#ko-volume[open]'))return
+  if(!w||!h||!visible||document.hidden||document.querySelector('#btr-reader:not([hidden])'))return
   const dt=previous?Math.min(120,now-previous):0
   previous=now
   if(route){
@@ -195,7 +195,7 @@ export function scene(host,branches,pick,preview){
  function update(){clearTimeout(timer);if(!frame)frame=requestAnimationFrame(draw)}
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)update()},{rootMargin:'12px'}).observe(host)
  document.addEventListener('visibilitychange',update);document.addEventListener('ko-wake',update)
- document.querySelector('#ko-read').addEventListener('close',update)
+
  reduced.onchange=()=>{motionLabel();update()}
  function resize(){
   last=NaN;w=host.clientWidth;h=host.clientHeight;if(!w||!h)return

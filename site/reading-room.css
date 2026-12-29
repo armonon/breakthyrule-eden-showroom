@@ -1015,3 +1015,4 @@ html.bkv-open{overflow:hidden}
 @font-face{font-family:'BTR Ballet';src:url('/site/netlify-snippets/fonts/ballet-latin.woff2') format('woff2');font-display:swap}
 @keyframes rr-own-say{from{clip-path:inset(-30% 100% -30% 0)}to{clip-path:inset(-30% -5% -30% 0)}}
 @media(prefers-reduced-motion:reduce){#archive-market .bc-own-say{animation:none}}
+#archive-market .rdr-sel{max-width:calc(100vw - 16px);flex-wrap:wrap}
