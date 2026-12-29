@@ -1,3 +1,5 @@
+import '../../books.js'
+import {BOXES,planNow} from '../bookcase-still.mjs'
 import repairs from './repairs.json'
 import scans from './scans.json'
 import {repair} from './transcription.mjs'
@@ -22,12 +24,11 @@ async function start(){
  let marks=read('marks',{}),saved=read('saved',[]),recent=read('last',''),size=read('size',1),light=read('light',false)
  const view=make('div',{id:'ko-view'}),wrap=make('section',{id:'orchard'}),dialog=make('dialog',{id:'ko-read'})
  document.head.append(make('style',{textContent:css}))
- view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">2D tree</button><button data-shelf>Books</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to open a book</small>'
+ view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">2D tree</button><button data-shelf>My books</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to open a book</small>'
  wrap.innerHTML='<div id="ko-side" aria-label="Explore branches" role="region"></div><div class="ko-world"><div id="ko-stage"></div><div class="ko-tools">'+[['left','↶','Rotate left'],['out','−','Zoom out'],['home','Reset','Reset tree'],['in','+','Zoom in'],['right','↷','Rotate right'],['motion','Ⅱ','Pause breeze']].map(([op,t,a])=>'<button data-op="'+op+'" aria-label="'+a+'">'+t+'</button>').join('')+'</div></div>'
- const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero'),hook=$('#hook')
+ const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero')
  original.before(haven)
  haven.append(hero,view,wrap)
- original.after(hook)
  document.body.append(dialog)
  document.body.classList.add('ko-library');document.body.style.setProperty('--ko-forest','url('+forest+')')
  const navigation=$('.kt-bar .nav')
@@ -55,20 +56,64 @@ async function start(){
 
  document.querySelectorAll('#hook, #tvn, .spark-of-day, #areas, .adult-toggle, #adultNote, #whatsnew, .hero .lede, .figures li:nth-child(3)').forEach(el=>el.remove())
  for(const a of navigation.querySelectorAll('a'))if(!['./','areas.html','reading-list.html','timeline.html'].includes(a.getAttribute('href')))a.remove()
- const catalog=make('section',{id:'ko-catalog'})
- $('#main>section:last-of-type').replaceWith(catalog)
- catalog.innerHTML='<div class="ko-catalog-head"><h2>Catalog</h2><label>Sort by <select><option>Title</option><option>Year</option><option>Branch</option></select></label></div><div class="grid"></div>'
- function renderCatalog(){
-  const key=catalog.querySelector('select').value
-  const ordered=books.slice().sort((a,b)=>key==='Year'?parseInt(a.by.match(/\d{4}/)?.[0])-parseInt(b.by.match(/\d{4}/)?.[0]):key==='Branch'?a.a.localeCompare(b.a):a.name.localeCompare(b.name))
-  catalog.querySelector('.grid').innerHTML=ordered.map(b=>'<button class="card book" data-ref="'+books.indexOf(b)+'"><span class="ko-jacket" aria-hidden="true" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span><span class="ct">'+esc(b.name)+'</span><span class="cm">'+esc(b.by)+' · '+b.ch.length+' chapters</span></button>').join('')
+ const catalog=$('#ko-catalog')||make('section',{id:'ko-catalog'})
+ if(!catalog.isConnected)$('#main>section:last-of-type').replaceWith(catalog)
+ const pdfs=window.showroomBooks||[]
+ const images={desk:'desk-1b7186f9eb',tablet:'tablet-5e8a0f8591',large:'large-a76104af52',phone:'phone-330a29dcda'}
+ catalog.innerHTML=`<div class="ko-catalog-head"><h2>Library</h2><div class="ko-actions"><button data-layout="case" aria-pressed="true">Bookcase</button><button data-layout="list" aria-pressed="false">List</button></div></div>
+ <button class="ko-current" hidden></button>
+ <input type="search" aria-label="Search titles, authors, subjects and chapter headings" placeholder="Title, author, subject or chapter heading">
+ <div class="ko-summary"><span role="status"></span><a href="/archive.html#read">Archive ↗</a></div>
+ <div class="ko-case"><img alt="" loading="lazy"><div class="ko-bindings"></div></div><div class="grid" hidden></div>`
+ const find=catalog.querySelector('input'),rack=catalog.querySelector('.ko-case'),grid=catalog.querySelector('.grid')
+ const items=[...pdfs.map((b,i)=>({key:'pdf-'+i,title:b.title,by:b.author,area:b.tag,pdf:b.url})),...books.map((b,i)=>({key:b.u.split('/')[1],title:b.name,by:b.by,area:b.a,i}))]
+ function binding(x,content,attr=''){
+  const label=esc(x.title+' — '+x.by+(x.pdf?' · PDF ↗':''))
+  const tag=x.pdf?'a':'button'
+  return '<'+tag+(x.pdf?' target="_blank" rel="noopener" href="'+esc(x.pdf)+'"':' type="button" data-ref="'+x.i+'"')+' aria-label="'+label+'" title="'+label+'" '+attr+'>'+content+'</'+tag+'>'
  }
- renderCatalog()
- catalog.querySelector('select').onchange=renderCatalog
+ let plan
+ function drawShelf(){
+  const next=planNow().name
+  if(plan===next)return
+  plan=next
+  rack.querySelector('img').src=window.koShelf?.[plan]||'/images/bookcase/'+images[plan]+'.webp'
+  rack.querySelector('.ko-bindings').innerHTML=items.map(x=>{
+   const bounds=BOXES[plan][x.key]
+   if(!bounds)return ''
+   const [l,t,w,h]=bounds
+   return binding(x,'','style="left:'+l+'%;top:'+t+'%;width:'+w+'%;height:'+h+'%"')
+  }).join('')
+ }
+ drawShelf();addEventListener('resize',drawShelf)
+ function filterShelf(){
+  const terms=find.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const matches=text=>terms.every(t=>text.toLowerCase().includes(t))
+  const rows=[]
+  for(const x of items.slice().sort((a,b)=>a.title.localeCompare(b.title))){
+   const meta=[x.title,x.by,x.area,x.pdf?'PDF':''].join(' ')
+   if(matches(meta))rows.push(binding(x,'<b>'+esc(x.title)+'</b><small>'+esc(x.by)+' · '+esc(x.area)+(x.pdf?' · PDF ↗':'')+'</small>','class="ko-result"'))
+   else if(!x.pdf)books[x.i].ch.forEach((c,n)=>{
+    const heading=c.t.split(' — ')[0]
+    if(matches(meta+' '+heading))rows.push('<button class="ko-result" data-ref="'+x.i+'" data-chapter="'+n+'"><b>'+esc(heading)+'</b><small>'+esc(x.title)+' · '+esc(x.by)+'</small></button>')
+   })
+  }
+  grid.innerHTML=rows.join('')
+  catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in titles, authors, subjects or chapter headings.'):(books.length+' books · '+pdfs.length+' PDFs')
+ }
+ function layout(list){
+  rack.hidden=list;grid.hidden=!list
+  for(const button of catalog.querySelectorAll('[data-layout]'))button.setAttribute('aria-pressed',String(list===(button.dataset.layout==='list')))
+  filterShelf()
+ }
+ find.oninput=()=>layout(!!find.value.trim())
  catalog.onclick=e=>{
+  const option=e.target.closest('[data-layout]')
+  if(option){if(option.dataset.layout==='case')find.value='';layout(option.dataset.layout==='list');return}
   const ref=e.target.closest('[data-ref]')
-  if(ref){switchMode('3d');library=false;book(books[+ref.dataset.ref])}
+  if(ref){switchMode('3d');library=false;book(books[+ref.dataset.ref]);if('chapter'in ref.dataset)open(+ref.dataset.chapter)}
  }
+ layout(false)
  if(info)info.innerHTML='<p>Public-domain editions · Automated transcription corrections · Original scans via Internet Archive</p><p><a href="https://breakthyrule.com/archive">Archive</a> · <a href="'+address('about.html')+'">About the collection</a></p>'
  document.querySelectorAll('.tree .blabel,.tree .bcount,.tree-key button').forEach(el=>{
   for(const node of el.childNodes)if(node.nodeType===3)node.textContent=node.textContent.replace(/(\d+) read/g,'$1 available')
@@ -89,6 +134,12 @@ async function start(){
  function resume(){
   const b=books.find(x=>x.u===recent)
   view.querySelector('[data-resume]').hidden=continuation.hidden=!b
+  const current=catalog.querySelector('.ko-current')
+  current.hidden=!b
+  if(b){
+   current.innerHTML='<span>Continue reading</span><b>'+esc(b.name)+'</b><span>Chapter '+((marks[b.u]?.n||0)+1)+' →</span>'
+   current.onclick=continuation.onclick
+  }
   if(b)continuation.innerHTML='<span>Last opened</span><b>'+esc(b.name)+'</b><small>Chapter '+((marks[b.u]?.n||0)+1)+' →</small>'
  }
  function switchMode(m){
@@ -137,7 +188,8 @@ async function start(){
  function shelf(){
   switchMode('3d');library=true;chosen=null;active=-1;tree?.focus(-1);wrap.dataset.detail=''
   side.innerHTML=back('Branches')+'<h2>Books</h2><div class="ko-actions"><button data-tab="all" aria-pressed="'+!tab+'">All books</button><button data-tab="saved" aria-pressed="'+tab+'">Saved ('+saved.length+')</button></div><input type="search" placeholder="Title, author or branch" aria-label="Find a book" value="'+esc(query)+'"><div id="ko-results"></div>'
-  side.insertAdjacentHTML('beforeend','<a href="#ko-catalog">Catalog ↓</a>')
+  side.insertAdjacentHTML('beforeend','<a href="#ko-catalog">Bookcase ↓</a>')
+  side.querySelector('a[href="#ko-catalog"]').onclick=e=>{e.preventDefault();catalog.scrollIntoView()}
   side.querySelector('input').oninput=e=>{query=e.target.value;results()};results();reveal()
  }
  async function load(c){
@@ -188,7 +240,7 @@ async function start(){
    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
    e.preventDefault()
    if(u==='areas.html'){switchMode('3d');list();side.scrollIntoView({block:'start'});return}
-   if(u==='reading-list.html'){tab=false;query='';shelf();return}
+   if(u==='reading-list.html'){find.focus({preventScroll:true});catalog.scrollIntoView({block:'start'});return}
    if(u==='./'){if(mode==='3d')list();view.scrollIntoView();return}
    switchMode('3d');library=false
    if(b)book(b);else pick(i)
