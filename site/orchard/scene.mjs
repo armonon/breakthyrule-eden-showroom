@@ -63,30 +63,80 @@ export function scene(host,branches,pick,preview){
  world.add(dust)
  const ray=new T.Raycaster(),pointer=new T.Vector2()
  const badges=branches.map((b,i)=>{
-  const el=document.createElement('button');el.className='ko-dot';el.textContent=i+1;el.title=b.t;el.setAttribute('aria-label',b.t);el.style.setProperty('--h',b.h);el.onclick=()=>pick(i);host.append(el);return el
+  const el=document.createElement('button');el.hidden=true;el.className='ko-dot';el.textContent=i+1;el.title=b.t;el.setAttribute('aria-label',b.t);el.style.setProperty('--h',b.h);el.onclick=()=>pick(i);host.append(el);return el
  })
  let last=NaN,scale=1,w,h,active=-1,angle=0,zoom=1,drag,frame=0,offset=0,panY=0
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  function screen(p){let v=p.clone().applyMatrix4(root.matrixWorld).project(cam);return [(v.x+1)*w/2,(1-v.y)*h/2]}
  root.children[0].material.onBeforeCompile=shader=>{
   shader.uniforms.koTime=wind
-  shader.fragmentShader='varying vec3 koLocal;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='varying vec2 blade; varying vec3 koLocal;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   if(diffuseColor.r>diffuseColor.g){
+   if(blade.y>.001){
+    float edge=abs(blade.x-.5)*2.;
+    float vein=1.-smoothstep(.01,.045,edge);
+    float fine=abs(fract(8.*blade.y-1.65*edge)-.5);
+    float contrast=1.-smoothstep(.05,.35,fwidth(blade.y)*6.);
+    diffuseColor.rgb*=1.+contrast*(.31*vein+.11*(1.-smoothstep(.0,.08,fine)));
+    if(edge>.955+.045*sin(blade.y*86.))discard;
+   }else if(diffuseColor.r>diffuseColor.g){
     float cut=sin(koLocal.x*105.+koLocal.z*87.+4.*sin(koLocal.y*4.+koLocal.z*11.));
     diffuseColor.rgb*=.83+.17*cut+.1*sin(koLocal.z*216.+koLocal.x*148.+koLocal.y*13.);
    }
   `)
-  shader.vertexShader='uniform float koTime; attribute float flex; varying vec3 koLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='uniform float koTime; attribute float flex; varying vec2 blade; varying vec3 koLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    koLocal=position;
+    koLocal=position;blade=uv;
     float wave=sin(koTime*1.4+position.x*1.5+position.z*.5);
     float flutter=sin(koTime*3.5+position.y*3.1+position.z*2.);
-    transformed.x+=smoothstep(.5,5.,position.y)*(.042*wave+.034*flex*flutter);
+    transformed.x+=smoothstep(.5,5.,position.y)*(.028*wave+.046*flex*flutter);
     transformed.y+=flex*.037*(wave+flutter*.65);
   `)
  }
  // Each move starts at the current pose, including when the previous move is interrupted.
+ // Static wood and foliage share a material. Fruit transforms remain independent.
+ const wood=root.children.filter(m=>m.geometry?.attributes.flex)
+ const combined=new T.BufferGeometry()
+ for(const name of Object.keys(wood[0].geometry.attributes)){
+  const attrs=wood.map(m=>m.geometry.attributes[name])
+  const array=new Float32Array(attrs.reduce((len,v)=>len+v.array.length,0))
+  let off=0;for(const v of attrs){array.set(v.array,off);off+=v.array.length}
+  combined.setAttribute(name,new T.BufferAttribute(array,attrs[0].itemSize))
+ }
+ const faces=new Uint32Array(wood.reduce((len,m)=>len+m.geometry.index.count,0))
+ let face=0,base=0
+ for(const m of wood){
+  for(const i of m.geometry.index.array)faces[face++]=i+base
+  base+=m.geometry.attributes.position.count;root.remove(m);m.geometry.dispose()
+ }
+ combined.setIndex(new T.BufferAttribute(faces,1))
+ root.add(new T.Mesh(combined,wood[0].material))
+ const batches=[0,1,2].map(slot=>{
+  const ref=fruit[0].group.children[slot],mat=ref.material
+  if(!slot){
+   // Keep the apple shader and apply a separate color to each instance.
+   const rendererMat=mat.clone()
+   rendererMat.color.setHex(0xffffff);rendererMat.onBeforeCompile=mat.onBeforeCompile
+   ref.userData.batchMaterial=rendererMat
+  }
+  const batch=new T.InstancedMesh(ref.geometry,ref.userData.batchMaterial||ref.material,fruit.length)
+  batch.frustumCulled=false;root.add(batch)
+  for(const a of fruit){a.group.visible=false;a.group.children[slot].updateMatrix()}
+  return batch
+ })
+ const matrix=new T.Matrix4(),shade=new T.Color()
+ function syncFruit(){
+  for(let i=0;i<fruit.length;i++){
+   const {body,group}=fruit[i]
+   group.updateMatrix()
+   for(let slot=0;slot<3;slot++)batches[slot].setMatrixAt(i,matrix.multiplyMatrices(group.matrix,group.children[slot].matrix))
+   shade.copy(body.material.color)
+   shade.add(body.material.emissive)
+   batches[0].setColorAt(i,shade)
+  }
+  batches[0].instanceColor.needsUpdate=true
+  for(const batch of batches)batch.instanceMatrix.needsUpdate=true
+ }
  let route,selected,visible=true,timer,paused=false,time=0,previous=0
  const motion=host.parentElement.querySelector('[data-op=motion]')
  function moving(){return !paused&&!reduced.matches}
@@ -107,7 +157,7 @@ export function scene(host,branches,pick,preview){
  function draw(now){
   frame=0
   if(!w||!h||!visible||document.hidden||document.querySelector('#ko-read[open],#ko-volume[open]'))return
-  const dt=previous?Math.min(100,now-previous):0
+  const dt=previous?Math.min(120,now-previous):0
   previous=now
   if(route){
    const t=moving()?Math.min(1,(now-route.start)/route.duration):1
@@ -123,9 +173,9 @@ export function scene(host,branches,pick,preview){
    f.group.rotation.z=f.baseRot+.046*Math.sin(1.42*time+f.group.position.x*1.5+f.j*.26)
   }
   cam.position.x=offset;cam.position.y=6.5+panY;cam.zoom=scale;cam.updateProjectionMatrix()
-  renderer.render(world,cam)
+  syncFruit();renderer.render(world,cam)
   const pose=[root.rotation.y,cam.zoom,offset,panY,active].join('/')
-  if(!route&&last===pose&&badges[0].style.transform){if(moving())timer=setTimeout(update,Math.max(small.matches?65:42,Math.min(250,(performance.now()-now)*2)));return}
+  if(!route&&last===pose&&badges[0].style.transform){idle(now);return}
   last=pose
   let used=[]
   anchors.forEach((p,i)=>{
@@ -135,7 +185,12 @@ export function scene(host,branches,pick,preview){
    if(!hide){used.push([x,y]);badges[i].style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'}
   })
   if(route)update()
-  else if(moving())timer=setTimeout(update,Math.max(small.matches?62:42,Math.min(260,(performance.now()-now)*2)))
+  else idle(now)
+ }
+ function idle(now){
+  if(!moving())return
+  const budget=small.matches?66:43,cost=performance.now()-now
+  timer=setTimeout(update,Math.max(8,budget-cost-12,Math.min(210,cost*.8)))
  }
  function update(){clearTimeout(timer);if(!frame)frame=requestAnimationFrame(draw)}
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)update()},{rootMargin:'12px'}).observe(host)
@@ -144,7 +199,8 @@ export function scene(host,branches,pick,preview){
  reduced.onchange=()=>{motionLabel();update()}
  function resize(){
   last=NaN;w=host.clientWidth;h=host.clientHeight;if(!w||!h)return
-  renderer.setPixelRatio(Math.min(small.matches?1.32:1.6,devicePixelRatio));renderer.setSize(w,h,false)
+  const ratio=Math.min(small.matches?1.35:1.65,devicePixelRatio,Math.sqrt((small.matches?340000:1200000)/(w*h)))
+  renderer.setDrawingBufferSize(w,h,ratio)
   let tall=Math.max(10.15,10.95*h/w)
   cam.top=tall/2;cam.bottom=-cam.top;cam.right=tall*w/h/2;cam.left=-cam.right;update()
  }
@@ -152,8 +208,8 @@ export function scene(host,branches,pick,preview){
  function hit(e){
   let box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
   pointer.set(x/w*2-1,1-y/h*2);ray.setFromCamera(pointer,cam)
-  let first=ray.intersectObjects(fruit.map(a=>a.body),false)[0]
-  if(first)return fruit.find(a=>a.body===first.object)
+  let first=ray.intersectObject(batches[0],false)[0]
+  if(first)return fruit[first.instanceId]
   let nearest,dist=e.pointerType==='touch'?19:10
   for(let apple of fruit){let [u,v]=screen(apple.group.position),d=Math.hypot(x-u,y-v);if(d<dist){nearest=apple;dist=d}}
   return nearest

@@ -6,14 +6,17 @@ export function grow(counts,compact=false){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),r=()=>rand()-.5
  const root=new T.Group(),fruit=[],anchors=[],solid=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide})
  root.name='The Knowledge Tree'
- let pos=[],col=[],idx=[],flex=[]
- function point(p,c,bend=0){flex.push(bend);pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b)}
+ let pos=[],col=[],idx=[],flex=[],uv=[]
+ function point(p,c,bend=0,u=0,v=0){uv.push(u,v);flex.push(bend);pos.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b)}
  function flush(name){
   const geo=new T.BufferGeometry()
-  geo.setAttribute('flex',new T.Float32BufferAttribute(flex,1));geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals()
-  let mesh=new T.Mesh(geo,solid);mesh.name=name;root.add(mesh);pos=[];col=[];idx=[];flex=[]
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('flex',new T.Float32BufferAttribute(flex,1));geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals()
+  let mesh=new T.Mesh(geo,solid);mesh.name=name;root.add(mesh);pos=[];col=[];idx=[];flex=[];uv=[]
  }
  function limb(path,start,end,sides=8,n=10){
+  // Coarser twig cross-sections on phones. Preserve the same random sequence.
+  const initialN=n,initialSides=sides
+  if(compact&&start<.1){sides=4;n=3}
   const curve=new T.CatmullRomCurve3(path),f=curve.computeFrenetFrames(n,false),base=pos.length/3
   const bark=Array.from({length:sides},()=>new T.Color().setHSL(.065+rand()*.014,.33+rand()*.13,.16+rand()*.15))
   for(let i=0;i<=n;i++){
@@ -24,25 +27,48 @@ export function grow(counts,compact=false){
     if(i)idx.push(k-sides,l-sides,k,l-sides,l,k)
    }
   }
+  for(let q=(4+n)*sides;q<(4+initialN)*initialSides;q++)rand()
  }
  function leaves(p,scale=1,n=52){
+  // Leaves alternate along short woody spurs. The vein and two halves form a folded blade.
+  const phase=p.x*5+p.z*3+p.y, axes=[]
+  for(let l=0;l<5;l++){
+   const a=phase+2.39996*l
+   const v=V(Math.cos(a),.52+.35*Math.sin(a*2),Math.sin(a)).normalize()
+   axes.push(v)
+   if(compact&&l%2===1)continue
+   const k=pos.length/3,off=V(-v.z,0,v.x).multiplyScalar(.014*scale)
+   const c=new T.Color(0x685033)
+   point(p.clone().add(off),c);point(p.clone().sub(off),c)
+   point(p.clone().addScaledVector(v,.52*scale),c,.25);idx.push(k,k+1,k+2)
+  }
   for(let i=0;i<n;i++){
-   let a=rand()*pi*2,v=V(Math.cos(a),r()*1.6+.18,Math.sin(a)).normalize(),w=V(-v.z,r(),v.x).normalize()
-   let b=p.clone().addScaledVector(v,rand()*.48*scale),s=(.19+rand()*.29)*scale,m=b.clone().addScaledVector(v,s*.52),k=pos.length/3
-   let c=new T.Color().setHSL(.198+rand()*.144,.37+rand()*.34,.147+rand()*.205)
-   // Fold each blade down from a raised midrib and shade its base.
-   let lit=.58+.50*rand()+.18*v.y+.09*p.z
-   c.multiplyScalar(Math.max(.32,lit))
-   if(compact&&i%3===2)continue
-   point(b,c.clone().multiplyScalar(.49),.12)
-   for(let row=0;row<2;row++){
-    let f=row?.68:.31,center=b.clone().addScaledVector(v,s*f),width=s*(row?.188:.236)
-    point(center.clone().addScaledVector(w,width),c,f)
-    point(center.clone().add(V(0,s*.085,0)),c.clone().multiplyScalar(1.18),f)
-    point(center.clone().addScaledVector(w,-width),c.clone().multiplyScalar(.81),f)
+   let a=phase+i*2.39996+rand()*.44,axis=axes[i%5]
+   let v=V(Math.cos(a),r()*1.25+.18,Math.sin(a)).addScaledVector(axis,.82).normalize()
+   let w=V(-v.z,r()*.72,v.x).normalize()
+   let b=p.clone().addScaledVector(axis,(.045+.46*rand())*scale)
+   let size=(.23+rand()*.26)*scale,k=pos.length/3
+   const tint=rand(),sat=rand(),val=rand(),light=rand()
+   if(compact&&(i%5===1||i%5===3))continue
+   const c=new T.Color().setHSL(.204+.104*tint,.39+.31*sat,.145+.164*val)
+   c.multiplyScalar(Math.max(.37,.67+.4*light+.23*v.y+.11*p.z))
+   point(b,c.clone().multiplyScalar(.52),.06,.5,0)
+   let rows=compact?1:3
+   for(let t=1;t<=rows;t++){
+    const u=t/(rows+1),sag=.21*u*u
+    const center=b.clone().addScaledVector(v,size*u).add(V(0,-size*sag,0))
+    const width=size*.265*Math.pow(Math.sin(u*pi),.78)*(1.13-u*.24)
+    const twist=w.clone().multiplyScalar(width);twist.y+=size*.035*Math.sin(a+4*u)
+    point(center.clone().add(twist),c,u,1,u)
+    point(center.clone().add(V(0,size*.078,0)),c.clone().multiplyScalar(1.22),u,.5,u)
+    point(center.clone().sub(twist),c.clone().multiplyScalar(.8),u,0,u)
+    const j=k+1+(t-1)*3
+    if(t===1)idx.push(k,j,j+1,k,j+1,j+2)
+    else idx.push(j-3,j,j+1,j-3,j+1,j-2,j-2,j+1,j+2,j-2,j+2,j-1)
    }
-   point(b.clone().addScaledVector(v,s).add(V(0,-s*.13,0)),c.clone().multiplyScalar(1.27),1)
-   for(let j of [0,1,2,0,2,3,1,4,5,1,5,2,2,5,6,2,6,3,4,7,5,5,7,6])idx.push(k+j)
+   const end=pos.length/3
+   point(b.clone().addScaledVector(v,size).add(V(0,-size*.21,0)),c.clone().multiplyScalar(1.1),1,.5,1)
+   idx.push(end-3,end,end-2,end-2,end,end-1)
   }
  }
  const trunk=[V(0,0,0),V(-.2,.66,.1),V(.06,1.48,0),V(-.16,2.3,-.15),V(.2,3.4,-.28),V(-.23,4.6,-.42),V(.18,5.68,-.5),V(0,6.84,-.4)]
@@ -54,7 +80,7 @@ export function grow(counts,compact=false){
  flush('Twisted trunk and roots')
  // Branch endpoints are arranged in depth in an open crown.
  const layout=[[-3.68,2.68,.5],[-2.6,3.95,1.65],[-3.64,5.05,-.65],[-2.45,6.28,.23],[-1.27,5.1,1.61],[0,7.13,.1],[1.44,6.07,1.21],[3.08,5.55,-.38],[3.83,3.92,.5],[2.7,2.56,1.14],[1.34,3.75,1.84],[-1.1,3.14,2.25],[.08,4.44,2.32]]
- const skin=new T.LatheGeometry([[0,-.75],[.28,-.9],[.57,-.87],[.83,-.6],[.98,-.19],[1,.31],[.88,.69],[.62,.87],[.39,.89],[.21,.79],[0,.59]].map(([x,y])=>new T.Vector2(x,y)),32)
+ const skin=new T.LatheGeometry([[0,-.75],[.28,-.9],[.57,-.87],[.83,-.6],[.98,-.19],[1,.31],[.88,.69],[.62,.87],[.39,.89],[.21,.79],[0,.59]].map(([x,y])=>new T.Vector2(x,y)),compact?18:32)
  // Five slight lobes around the calyx keep the apples from reading as spheres.
  const vertices=skin.attributes.position
  for(let k=0;k<vertices.count;k++){
@@ -66,7 +92,7 @@ export function grow(counts,compact=false){
  for(let i=0;i<vertices.count;i++){
   if(Math.hypot(vertices.getX(i),vertices.getZ(i))<.0001)normals.setXYZ(i,0,Math.sign(vertices.getY(i)),0)
  }
- const stem=new T.CylinderGeometry(.039,.062,.58,7),leaf=new T.SphereGeometry(1,10,6)
+ const stem=new T.CylinderGeometry(.039,.062,.58,7),leaf=new T.SphereGeometry(1,compact?6:10,compact?4:6)
  const bladeV=leaf.attributes.position
  for(let i=0;i<bladeV.count;i++){
   let x=bladeV.getX(i),y=bladeV.getY(i),z=bladeV.getZ(i)
@@ -85,7 +111,8 @@ export function grow(counts,compact=false){
  layout.forEach(([x,y,z],i)=>{
   const anchor=V(x,y,z),tip=V(x,y+.4,z-.34),start=trunk[Math.max(1,Math.floor(y-1.65))],mid=start.clone().lerp(tip,.54).add(V(r()*.65,-.27,r()*.36))
   anchors.push(anchor)
-  limb([start,mid,tip.clone().lerp(mid,.26).add(V(.18,.08,-.23)),tip],.21,.043,11,16)
+  const fork=start.clone().lerp(mid,.44).add(V((i%2?-.2:.17),.18,.14*Math.sin(i)))
+  limb([start,fork,mid,tip.clone().lerp(mid,.26).add(V(.18,.08,-.23)),tip],.225,.043,11,16)
   for(let t=0;t<12;t++){
    let a=t*2.4,dist=.45+rand()*.61,end=tip.clone().add(V(Math.cos(a)*dist,r()*.86+.13,Math.sin(a)*.63-.48)),base=t%3?tip:mid
    limb([base,base.clone().lerp(end,.6).add(V(.14*r(),.25,.12)),end],.048,.009,5,5)
@@ -93,8 +120,20 @@ export function grow(counts,compact=false){
   }
   for(let j=0;j<counts[i];j++){
    let p=anchor.clone().add(V(counts[i]>2?(j%3-1)*.61:(j-(counts[i]-1)/2)*.71,counts[i]>2?.23-Math.floor(j/3)*.64+Math.sin(j*3.7)*.11:r()*.27,.96+rand()*.12))
-   limb([tip,p.clone().add(V(.05,.45,-.24)),p.clone().add(V(.02,.26,0))],.031,.012,5,5);apple(p,i,j)
+   limb([tip,p.clone().add(V(.05,.49,-.24)),p.clone().add(V(.035,.30,0))],.041,.013,5,5);apple(p,i,j)
   }
+  // Short fruiting spurs with lateral leaves framing each pedicel.
+  const before=seed
+  for(const a of fruit.filter(item=>item.i===i)){
+   let p=a.group.position
+   const q=p.clone().add(V(.035,.32,-.03))
+   for(let sign of [-1,1]){
+    const end=q.clone().add(V(sign*.24,.13+rand()*.13,-.08))
+    limb([q,q.clone().lerp(end,.5).add(V(0,.036,0)),end],.013,.004,4,3)
+    leaves(end,.36,compact?4:6)
+   }
+  }
+  seed=before
   flush('Bough '+(i+1))
  })
  for(let i=0;i<14;i++){

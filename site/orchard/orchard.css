@@ -288,3 +288,14 @@ body.ko-library{--bg:#0b1714;--bg2:#10201b;--card:#172b24;--ink:#f7edd4;--accent
 
 .ko-library #main:has(> #tree #ktTree)>#hook{position:relative;z-index:1;border-left:0}
 #ko-haven .ko-world:after{background-image:linear-gradient(#0b1714,transparent 20%,transparent 76%,#0b1714 96%),var(--ko-forest)}
+#ko-catalog .ko-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px}
+#ko-catalog h2{margin:0;font:500 2rem var(--serif)}
+#ko-catalog select{font:inherit;background:var(--bg2);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:9px}
+#ko-catalog button.card{font-family:var(--sans);text-align:left;color:var(--ink);cursor:pointer;grid-template-rows:1fr auto}
+#ko-catalog button.card .cm{line-height:1.4}
+#ko-catalog button.card .ct{font:500 1.1rem/1.23 var(--serif)}
+#ko-catalog .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,318px),1fr))}
+.ko-library #main #ko-catalog{margin-top:36px;position:relative;z-index:2}
+.ko-library #ko-view button,.ko-library .kt-bar .ko-menu{min-height:44px}
+.ko-library .kt-bar .ko-menu{padding-inline:8px}
+@media(max-width:820px){.ko-library .kt-bar{grid-template-columns:1fr auto;grid-template-areas:"bra menu" "nav nav"}}
