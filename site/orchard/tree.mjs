@@ -1,7 +1,7 @@
 // Geometry is seeded so every book keeps its position across visits.
 import * as T from 'three'
 const V=(...a)=>new T.Vector3(...a), pi=Math.PI
-export function grow(counts){
+export function grow(counts,compact=false){
  let seed=9871
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),r=()=>rand()-.5
  const root=new T.Group(),fruit=[],anchors=[],solid=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide})
@@ -33,6 +33,7 @@ export function grow(counts){
    // Fold each blade down from a raised midrib and shade its base.
    let lit=.58+.50*rand()+.18*v.y+.09*p.z
    c.multiplyScalar(Math.max(.32,lit))
+   if(compact&&i%3===2)continue
    point(b,c.clone().multiplyScalar(.49),.12)
    for(let row=0;row<2;row++){
     let f=row?.68:.31,center=b.clone().addScaledVector(v,s*f),width=s*(row?.188:.236)
@@ -66,11 +67,17 @@ export function grow(counts){
   if(Math.hypot(vertices.getX(i),vertices.getZ(i))<.0001)normals.setXYZ(i,0,Math.sign(vertices.getY(i)),0)
  }
  const stem=new T.CylinderGeometry(.039,.062,.58,7),leaf=new T.SphereGeometry(1,10,6)
+ const bladeV=leaf.attributes.position
+ for(let i=0;i<bladeV.count;i++){
+  let x=bladeV.getX(i),y=bladeV.getY(i),z=bladeV.getZ(i)
+  bladeV.setXYZ(i,x,y*(1.06-x*x)*.28+.18*Math.sin(x*3),z*(1.06-x*x))
+ }
+ leaf.computeVertexNormals()
  const twigMat=new T.MeshStandardMaterial({color:0x623011}),leafMat=new T.MeshStandardMaterial({color:0x99cf38})
  function apple(p,i,j){
   const group=new T.Group(),mat=new T.MeshStandardMaterial({color:new T.Color().setHSL((.984+rand()*.028)%1,.9,.4+rand()*.085),roughness:.32,metalness:.018})
   const body=new T.Mesh(skin,mat),stick=new T.Mesh(stem,twigMat),blade=new T.Mesh(leaf,leafMat)
-  stick.position.set(.06,.9,0);stick.rotation.z=-.25;blade.position.set(.45,1.07,0);blade.scale.set(.45,.16,.24);blade.rotation.z=.48
+  stick.position.set(.06,.9,0);stick.rotation.z=-.25;blade.position.set(.63,1.22,0);blade.scale.set(.68,.32,.28);blade.rotation.z=.48;blade.rotation.x=.8
   group.add(body,stick,blade);group.position.copy(p);group.rotation.set(.15,r()*1.9,r()*.3)
   group.scale.setScalar(i===7?.216:.26);group.name='Branch '+(i+1)+' • Book '+(j+1);root.add(group)
   fruit.push({group,body,i,j})
@@ -85,7 +92,7 @@ export function grow(counts){
    leaves(end,.75+rand()*.5,39)
   }
   for(let j=0;j<counts[i];j++){
-   let p=anchor.clone().add(V(counts[i]>2?(j%3-1)*.55:(j-(counts[i]-1)/2)*.71,counts[i]>2?.22-Math.floor(j/3)*.64:r()*.13,.94+rand()*.09))
+   let p=anchor.clone().add(V(counts[i]>2?(j%3-1)*.61:(j-(counts[i]-1)/2)*.71,counts[i]>2?.23-Math.floor(j/3)*.64+Math.sin(j*3.7)*.11:r()*.27,.96+rand()*.12))
    limb([tip,p.clone().add(V(.05,.45,-.24)),p.clone().add(V(.02,.26,0))],.031,.012,5,5);apple(p,i,j)
   }
   flush('Bough '+(i+1))
@@ -107,8 +114,34 @@ export function grow(counts){
   }
  }
  flush('Back canopy and ground cover')
+ // Break up the bare scaffold with short crooked shoots and leaf fans.
+ for(let i=0;i<31;i++){
+  const x=(i%2?-1:1)*(.58+rand()*2.45),y=2.72+rand()*3.4,z=rand()*1.65-.25
+  const mid=V(x*.51,y-.52,z*.65),tip=V(x,y,z)
+  limb([trunk[2+Math.floor((y-2.7)*.68)],mid,tip.clone().add(V(-.27,.05,-.2)),tip],.086,.014,6,8)
+  for(let j=0;j<3;j++)leaves(tip.clone().add(V(r()*.68,r()*.38,r()*.78)),.72,25)
+ }
+ flush('Young shoots')
  let ground=new T.Mesh(new T.SphereGeometry(1,48,16),new T.MeshStandardMaterial({color:0x24391f,roughness:1}))
- ground.scale.set(2.33,.27,2.33);ground.position.y=-.21;root.add(ground)
+ ground.scale.set(2.33,.27,2.33);ground.position.y=-.21;ground.name='Moss';root.add(ground)
+ // Prune only the leaves in front of the picking zone at the default angle.
+ for(const m of root.children){
+  const q=m.geometry?.attributes.position,flex=m.geometry?.attributes.flex
+  if(!flex)continue
+  const vertices=m.geometry.index.array,kept=[]
+  for(let k=0;k<vertices.length;k+=3){
+   const i=vertices[k],j=vertices[k+1],l=vertices[k+2]
+   if(flex.getX(i)>0){
+    const x=(q.getX(i)+q.getX(j)+q.getX(l))/3,y=(q.getY(i)+q.getY(j)+q.getY(l))/3,z=(q.getZ(i)+q.getZ(j)+q.getZ(l))/3
+    if(fruit.some(f=>{
+     const p=f.group.position
+     return z>p.z-.05&&Math.abs(x-p.x)<.34&&(x-p.x)**2+(y-p.y-(z-p.z)*.115)**2<.108
+    }))continue
+   }
+   kept.push(i,j,l)
+  }
+  m.geometry.setIndex(kept)
+ }
  // Bake soft canopy shadows once into vertex colors. No real-time shadow map.
  const shadow=new Float32Array(144*144)
  function cell(x,y,z){

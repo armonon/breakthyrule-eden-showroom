@@ -54,7 +54,7 @@ function paginate(article,title,w,h,size){
 export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
  const dialog=document.createElement('dialog')
  dialog.id='ko-volume';dialog.setAttribute('aria-label',book.name)
- dialog.innerHTML='<div class="kv-top"><button data-k="leave">← Tree</button><select aria-label="Choose chapter"></select><button data-k="down" aria-label="Smaller text">A−</button><button data-k="up" aria-label="Larger text">A+</button><button data-k="scroll">Scroll view</button></div><div class="kv-stage"><div class="kv-state" role="status">Opening book…</div></div><div class="kv-bottom"><button data-k="prev" aria-label="Previous page">←</button><div><strong aria-live="polite"></strong><input type="range" min="1" value="1" aria-label="Jump to page"><small></small></div><button data-k="next" aria-label="Next page">→</button></div><div class="kv-copy"></div>'
+ dialog.innerHTML='<div class="kv-top"><button data-k="leave">← Tree</button><select aria-label="Choose chapter"></select><button data-k="down" aria-label="Smaller text">A−</button><button data-k="up" aria-label="Larger text">A+</button><button data-k="scroll">Scroll view</button></div><div class="kv-stage"><div class="kv-state" role="status">Opening book…</div></div><div class="kv-bottom"><button data-k="prev" aria-label="Previous page">←</button><div><strong aria-live="polite">&#8203;</strong><input type="range" min="1" value="1" aria-label="Jump to page"><small>&#8203;</small></div><button data-k="next" aria-label="Next page">→</button></div><div class="kv-copy"></div>'
  const $=s=>dialog.querySelector(s),stage=$('.kv-stage'),state=$('.kv-state'),select=$('select'),range=$('input')
  book.ch.forEach((c,i)=>select.add(new Option((i+1)+' · '+short(c.t),i)))
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})
@@ -66,6 +66,13 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
  let resources=[],sheets=[],observer,cache=new Map(),prevAt=0,opening=false
  const keep=x=>(resources.push(x),x)
  const group=new T.Group();world.add(group)
+ const grain=document.createElement('canvas');grain.width=grain.height=164
+ const gc=grain.getContext('2d'),noise=gc.createImageData(164,164)
+ for(let i=0;i<noise.data.length;i+=4){
+  const v=Math.random()*250
+  noise.data.set([v,v,v,26],i)
+ }
+ gc.putImageData(noise,0,0)
  const hue=['#224733','#653229','#253c55','#4b2d3c'][book.name.length%4]
  function disposeLayout(){
   group.clear();for(const v of resources)v.dispose()
@@ -78,19 +85,41 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
  function texture(num,side,cover=false){
   const key=cover?'cover':num+':'+side
   if(cache.has(key))return cache.get(key)
-  const el=document.createElement('canvas'),c=el.getContext('2d'),d=Math.min(2,2048/Math.max(w,h))
+  const el=document.createElement('canvas'),c=el.getContext('2d'),d=Math.min(2,1800/Math.max(w,h))
   el.width=Math.round(w*d);el.height=Math.round(h*d);c.scale(el.width/w,el.height/h)
   c.fillStyle=cover?hue:'#f8efd9';c.fillRect(0,0,w,h)
   let shade=c.createLinearGradient(side<0?w:0,0,side<0?0:w,0)
   for(const [p,v] of [[0,.29],[.014,.14],[.056,.04],[.16,0],[.73,0],[.99,.046],[1,.14]])shade.addColorStop(p,'rgba(56,31,9,'+v+')')
   c.fillStyle=shade;c.fillRect(0,0,w,h)
+  // Use the same fine stock on both sides. Stamp the cover foil above the leather grain.
+  c.save();c.globalCompositeOperation='overlay';c.globalAlpha=cover?.94:.55
+  c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,w,h);c.restore()
+  if(cover){
+   const leather=c.createLinearGradient(0,0,w,h)
+   for(const [pos,col] of [[0,'#0007'],[.29,'#ffffff24'],[.55,'#0001'],[1,'#0007']])leather.addColorStop(pos,col)
+   c.fillStyle=leather;c.fillRect(0,0,w,h)
+   for(const x of [.027,.031,.036,.041]){
+    c.fillStyle=x===.031?'#f8deb855':'#0d080866';c.fillRect(w*x,0,1.6,h)
+   }
+   for(const y of [.1,.14,.86,.9]){c.fillStyle='#dbaa59';c.fillRect(0,y*h,w*.027,2)}
+   for(const x of [.067,.933])for(const y of [w*.067,h-w*.067]){
+    c.save();c.translate(w*x,y);c.scale(x>.5?-1:1,y>h/2?-1:1);c.strokeStyle='#efda98';c.lineWidth=1.1
+    for(let j=1;j<=3;j++){c.beginPath();c.arc(0,0,w*(.018*j),0,Math.PI/2);c.stroke()}
+    c.restore()
+   }
+   c.shadowColor='#0e0806aa';c.shadowOffsetY=1.3
+  }
   c.textAlign='center'
   const rule=(x,y,len)=>{c.fillRect(x,y,len,.85)}
   if(cover){
-   c.strokeStyle=c.fillStyle='#dfbc72';c.lineWidth=1.4
+   const foil=c.createLinearGradient(0,0,w*.48,h)
+   for(const [v,col] of [[0,'#ba8433'],[.26,'#ffe5a2'],[.42,'#d7a052'],[.6,'#fff1c2'],[.93,'#e2ab54']])foil.addColorStop(v,col)
+   c.strokeStyle=c.fillStyle=foil;c.lineWidth=1.4
    for(let a of [.05,.063])c.strokeRect(w*a,w*a,w*(1-2*a),h-2*w*a)
    c.font='bold '+Math.min(w*.029,13)+'px sans-serif';c.fillText('B R E A K   T H Y   R U L E',w/2,h*.18)
-   c.font=w*.109+'px '+serif;c.fillText('❦',w/2,h*.32)
+   c.save();c.translate(w/2,h*.285);c.lineWidth=1
+   for(const k of [1,1.12]){c.beginPath();c.arc(0,0,w*.079*k,0,Math.PI*2);c.stroke()}
+   c.font=w*.097+'px '+serif;c.fillText('❦',0,w*.032);c.restore()
    let fs=Math.min(w*.076,h*.064),title
    do{title=lines(book.name,w*.76,fs+'px '+serif);if(title.length*fs*1.16<h*.31)break;fs-=1}while(fs>10)
    c.font=fs+'px '+serif
@@ -131,7 +160,7 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
    for(let j=0;j<=1;j++){
     const k=i+j*(strips+1)
     // Foreshorten the lifted paper while keeping the resting text pixel-aligned.
-    const lift=(depth-z)/w,perspective=1+lift*.082
+    const lift=(depth-z)/w,perspective=1+lift*.067
     p.setXYZ(k,x*perspective+(rigid?0:roll*(j-.5)*u*32),(.5-j)*h*perspective,depth+(rigid?0:roll*(j-.5)*u*14))
     c.setXYZ(k,light,light,light)
    }
@@ -184,12 +213,12 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
   for(const child of group.children)if(!sheets.includes(child))child.visible=!opening||child.position.x>=0||t>.995
   renderer.render(world,cam)
  }
- function present(){
-  busy=false;opening=false;ready=true
+ function present(preserve=false){
+  raf=0;busy=false;opening=false;ready=true
   const end=Math.min(layout.pages.length,at+count)
-  position=layout.pages[at][0].offset/layout.offset
+  if(!preserve||position===1)position=layout.pages[at][0].offset/layout.offset
   onProgress(n,position)
-  range.disabled=layout.pages.length<=count;range.max=layout.pages.length;range.value=at+1;range.setAttribute('aria-valuetext','Page '+(at+1)+' of '+layout.pages.length)
+  range.disabled=layout.pages.length<=count;range.step=count;range.max=1+Math.floor((layout.pages.length-1)/count)*count;range.value=at+1;range.setAttribute('aria-valuetext','Page '+(at+1)+' of '+layout.pages.length)
   $('.kv-copy').textContent=layout.pages.slice(at,end).flat().map(row=>row.str).join(' ')
   $('.kv-bottom strong').textContent='Chapter '+(n+1)+' · '+(end>at+1?'Pages '+(at+1)+'–'+end:'Page '+end)+' of '+layout.pages.length
   $('.kv-bottom small').textContent=count===1?'Swipe or tap the page edges':'Click a page or use the arrow keys'
@@ -214,6 +243,7 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
  }
  async function show(chapter,fraction,intro=false){
   if(disposed)return
+  start=null;direction=pull=0
   busy=true;ready=false;range.disabled=true;serial++;const request=serial
   cancelAnimationFrame(raf)
   n=chapter;position=fraction;select.value=String(n)
@@ -227,8 +257,8 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
     opening=true;paint(0)
     const rect=stage.getBoundingClientRect(),from=origin||{x:innerWidth/2,y:innerHeight*.65}
     canvas.animate([{transform:'translate('+(from.x-rect.left-W/2)+'px,'+(from.y-rect.top-H/2)+'px) scale(.045) rotate(-10deg)',opacity:.35},{transform:'none',opacity:1}],{duration:580,easing:'cubic-bezier(.2,.72,.2,1)'})
-    animate(1430,t=>paint(smooth(clamp((t-.36)/.64))),present)
-   }else present()
+    animate(1430,t=>paint(smooth(clamp((t-.36)/.64))),()=>present(true))
+   }else present(true)
   }catch(err){console.warn(err);close(true)}
  }
  function turn(dir){
@@ -251,7 +281,7 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
   if(k==='leave')close()
   if(k==='scroll')close(true)
   if(k==='next'||k==='prev')turn(k==='next'?1:-1)
-  if((k==='up'||k==='down')&&!busy){extra=clamp(extra+(k==='up'?2:-2),-2,8);setup();if(!disposed)present()}
+  if((k==='up'||k==='down')&&!busy){extra=clamp(extra+(k==='up'?2:-2),-2,8);setup();if(!disposed)present(true)}
  }
  range.oninput=()=>{if(!busy)$('.kv-bottom strong').textContent='Page '+range.value+' of '+layout.pages.length}
  range.onchange=()=>{
@@ -265,11 +295,41 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
   if(e.target===range||e.target===select||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}
  }
- canvas.onpointerdown=e=>{if(!busy&&e.isPrimary){start=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}}
- canvas.onpointercancel=()=>start=null
+ // Follow the fingertip as the sheet bends. A short pull springs back.
+ let pull=0,direction=0
+ function release(commit){
+  const dir=direction,t=pull
+  start=null;direction=0;pull=0
+  if(!dir)return
+  busy=true;range.disabled=true
+  animate(460*(commit?1-t:t)+65,q=>paint(t+((commit?1:0)-t)*q,dir),()=>{
+   if(commit)at=prevAt
+   present()
+  })
+ }
+ canvas.onpointerdown=e=>{
+  if(!busy&&e.isPrimary&&e.button===0){
+   start=[e.clientX,e.clientY]
+   canvas.setPointerCapture(e.pointerId)
+  }
+ }
+ canvas.onpointermove=e=>{
+  if(!start||busy||!e.isPrimary||reduce.matches)return
+  const dx=e.clientX-start[0],dy=e.clientY-start[1]
+  if(!direction&&(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)))return
+  const dir=direction||(dx<0?1:-1)
+  const target=at+dir*count
+  if(target<0||target>=layout.pages.length)return
+  direction=dir;prevAt=target
+  pull=clamp(-dir*dx/(w*.88),0,.98)
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(direction)paint(pull,direction)})
+ }
+ canvas.onpointercancel=()=>release(false)
  canvas.onpointerup=e=>{
-  if(!start||busy)return
-  const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null
+  if(!start||busy||!e.isPrimary)return
+  const dx=e.clientX-start[0],dy=e.clientY-start[1]
+  if(direction){release(-direction*dx>Math.min(66,w*.14));return}
+  start=null
   if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy))turn(dx<0?1:-1)
   else if(Math.hypot(dx,dy)<10)turn(e.clientX<innerWidth*(count===1?.34:.5)?-1:1)
  }
@@ -277,7 +337,7 @@ export function volume({book,n,position,origin,load,onProgress,leave,scroll}){
  observer=new ResizeObserver(()=>{
   if(!layout||disposed||W===stage.clientWidth&&H===stage.clientHeight)return
   if(!ready&&!opening)return
-  cancelAnimationFrame(raf);setup();if(!disposed)present()
+  cancelAnimationFrame(raf);start=null;direction=pull=0;setup();if(!disposed)present(true)
  })
  observer.observe(stage)
  show(n,position,true)
