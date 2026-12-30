@@ -1,6 +1,9 @@
+import {pattern,names} from './lexicon.mjs'
+import {mapState,network} from './constellation.mjs'
+export {network as mapView} from './constellation.mjs'
 // Concordance over the transcriptions. No requests to an inference service.
 import {books,book,pageAt} from '../reading-data.mjs'
-import {reference,saveRef} from '../research-store.mjs'
+import {reference,saveRef,desk,writeDesk} from '../research-store.mjs'
 import {bySubject} from './paths.mjs'
 export const categories={
  People:'Aristotle|Plato|Socrates|Plutarch|Homer|Herodotus|Pausanias|Strabo|Newton|Galileo|Ampère|Faraday|Franklin|Pythagoras|Vitruvius|Hippocrates|Darwin|Shakespeare|Ruskin|Kepler|Archimedes|Mesmer|Bacon|Aristophanes|Ptolemy|Cicero|Seneca|Euclid|Copernicus',
@@ -9,12 +12,8 @@ export const categories={
  Concepts:'incubation|temple|dreams|sleep|memory|attention|imagination|animal magnetism|mesmerism|hypnotism|electricity|alchemy|symbolism|architecture|labyrinth|solstice|equinox|sun worship|astronomy|geometry|ritual|navigation|agriculture|fermentation|irrigation|nutrition|gardening|mythology|physiology|psychology|eclipse|pyramid|cathedral|oracle|magnetism|galvanism|medicine|healing|invention|excavation|initiation|fasting|cultivation|maize|herbs',
  Works:'Iliad|Odyssey|Aeneid|Republic|Metamorphoses|Paradise Lost|Natural History|The Golden Bough|Pilgrim’s Progress|Divine Comedy|Arabian Nights|Origin of Species|Almagest|Apocalypse|Book of the Dead|Genesis'
 }
-const variants=['Epidaurus|Epidauros','Asklepios|Asclepius|Aesculapius|Æsculapius|Asklepius','Daedalus|Dædalus','Giza|Gizeh|Ghizeh','Ampère|Ampere','Cuzco|Cusco','sun worship|sun-worship','Knossos|Cnossos'].map(s=>s.split('|'))
 const norm=s=>s.toLowerCase()
 const labels=Object.entries(categories).flatMap(([kind,s])=>s.split('|').map(name=>({kind,name})))
-const forms=s=>variants.find(a=>a.some(w=>norm(w)===norm(s)))||[s]
-const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
-const pattern=s=>new RegExp('(?<![\\p{L}\\p{N}])(?:'+forms(s).map(escape).join('|').replaceAll(' ','\\s+')+')(?![\\p{L}\\p{N}])','iu')
 for(const a of labels)a.re=pattern(a.name)
 export const entities=text=>labels.filter(t=>t.re.test(text))
 export const element=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text??'',className:cls||''})
@@ -53,18 +52,35 @@ export async function volumes(next,alive=()=>true){
 }
 export async function concordance(query,alive,context=''){
  const re=pattern(query),hits=[],anchor=entities(context)
+ const contextWords=new Set((context.toLowerCase().match(/[a-z]{6,}/g)||[]).filter(w=>!query.toLowerCase().includes(w)))
  const missing=await volumes(d=>{
   const found=[]
   d.chapters.forEach((ch,c)=>ch.b.forEach(([tag,text],b)=>{
    if(tag!=='p')return
    const m=re.exec(text)
-   if(m)found.push({c,b,find:m[0],score:Number(text.length>95)+anchor.reduce((n,x)=>n+Number(x.re.test(text)),0)})
+   if(m){
+    const echoes=new Set((text.toLowerCase().match(/[a-z]{6,}/g)||[]).filter(w=>contextWords.has(w)))
+    const score=Number(text.length>95)+anchor.reduce((n,x)=>n+Number(x.re.test(text)),0)+Math.min(4,echoes.size)*.6+Number(re.test(ch.t))*.8
+    found.push({c,b,find:m[0],score})
+   }
   }))
   found.sort((a,b)=>b.score-a.score)
   if(found.length)hits.push({d,found})
  },alive)
  hits.sort((a,b)=>b.found[0].score-a.found[0].score||Number(a.d.year)-Number(b.d.year))
  return {hits,missing}
+}
+export function recentQueries(){
+ try{return JSON.parse(localStorage.getItem('btr-queries'))||[]}catch{return []}
+}
+export function rememberQuery(q,subject=''){
+ try{localStorage.setItem('btr-queries',JSON.stringify([{q,subject},...recentQueries().filter(a=>a.q!==q||a.subject!==subject)].slice(0,16)))}catch{}
+}
+function marked(text,find){
+ const el=element('span'),s=excerpt(text,find),i=s.toLowerCase().indexOf(find.toLowerCase())
+ if(i<0)el.textContent=s
+ else el.append(s.slice(0,i),element('mark',s.slice(i,i+find.length)),s.slice(i+find.length))
+ return el
 }
 export function queryBox(host,initial,open,{context='',seen=[],back,subject='',origin}={}){
  const panel=element('section',null,'atlas'),form=element('form'),input=element('input'),out=element('div')
@@ -79,15 +95,39 @@ export function queryBox(host,initial,open,{context='',seen=[],back,subject='',o
   const ticket=++version,alive=()=>panel.isConnected&&ticket===version
   out.replaceChildren(element('p','Searching…'))
   try{
+   rememberQuery(q,subject)
    const {hits,missing}=await concordance(q,alive,context)
    if(!alive())return
    const n=hits.reduce((s,a)=>s+a.found.length,0)
-   out.replaceChildren(element('small',n+' '+(n===1?'passage':'passages')+' · '+hits.length+' books'+(missing?' · '+missing+' unavailable':'')))
+   out.replaceChildren(element('small',n+' '+(n===1?'passage':'passages')+' · '+hits.length+(hits.length===1?' book':' books')+(missing?' · '+missing+' unavailable':'')))
    if(!n){
     const add=action('Add to research queue',()=>{add.textContent=request(q)?'Queued':'Storage unavailable'})
     out.append(add);return
    }
+   if(hits.length>1){
+    const graph=element('div')
+    const toggle=action('Map results',()=>{
+     if(!graph.hidden){graph.hidden=true;toggle.textContent='Map results';return}
+     graph.hidden=false;toggle.textContent='Hide map'
+     const drawer=panel.closest('.rdr-drawer')
+     if(drawer)drawer.dataset.size='92'
+     requestAnimationFrame(()=>toggle.scrollIntoView({block:'start'}))
+     const steps=hits.map(({d,found})=>({slug:d.slug,title:d.title,...found[0],read:seen.includes(d.slug)}))
+     const name='“'+q+'”'
+     network(graph,{subject:name,steps,
+      open:(s,c,b,o)=>open(s,c,b,{find:o.find,via:q,subject,seen}),
+      save:()=>{const d=desk();return pinMap(name,steps,d.projects[d.current],()=>writeDesk(d),subject)},
+      search:term=>{input.value=term;run()}
+     })
+    })
+    graph.hidden=true;toggle.className='word-graph';out.append(toggle,graph)
+   }
    const group=element('div',null,'at-branches')
+   const expansion='btr-expanded:'+subject+'/'+q.toLowerCase()
+   let restored=null
+   try{restored=JSON.parse(localStorage.getItem(expansion))}catch{}
+   const opened=new Set(Array.isArray(restored)?restored:[])
+   const remember=()=>{try{localStorage.setItem(expansion,JSON.stringify([...opened]))}catch{}}
    if(origin)out.append(element('p',origin,'at-origin'))
    out.append(group)
    for(const {d,found} of hits.sort((a,b)=>Number(seen.includes(a.d.slug))-Number(seen.includes(b.d.slug)))){
@@ -100,70 +140,29 @@ export function queryBox(host,initial,open,{context='',seen=[],back,subject='',o
      more.remove()
      for(const hit of found.slice(offset,offset+4)){
       const {c,b,find}=hit,x=rowAt(d,c,b),go=action('',()=>open(d.slug,c,b,{find,via:q,subject}))
-      go.append(element('small',x.heading+(x.page?' · p. '+x.page:'')),element('span',excerpt(x.text,find)))
+      go.append(element('small',x.heading+(x.page?' · p. '+x.page:'')),marked(x.text,find))
       const pin=action('Pin passage',()=>{pin.textContent=saveRef({...x,find,topic:subject})})
       body.append(go,pin)
      }
      offset+=4;if(offset<found.length)body.append(more)
     }
-    node.ontoggle=()=>{if(node.open&&!offset)paint()}
-    if(group.children.length===1)node.open=true
+    node.ontoggle=()=>{if(node.open&&!offset)paint();if(node.open)opened.add(d.slug);else opened.delete(d.slug);remember()}
+    if(restored?opened.has(d.slug):group.children.length===1)node.open=true
    }
   }catch{if(alive())out.textContent='Search unavailable. Retry.'}
  }
  form.onsubmit=e=>{e.preventDefault();run()}
- if(initial)run();else input.focus()
-}
-export function mapView(host,{subject,steps=[],open,search,near=[],topic,save,current,back}){
- const panel=element('section',null,'atlas at-map'),head=element('div',null,'at-actions')
- host.replaceChildren(panel)
- if(back)head.append(action('← Back',back))
- if(save)head.append(action('Pin map',e=>{e.currentTarget.textContent=save()}))
- const root=element('h3',subject||steps[0]?.title||'Reading trail','at-origin')
- panel.append(head,root)
- const visited=new Set(steps.map(s=>s.slug)),nodes=steps.map(s=>({...s,read:true}))
- for(const [slug,c,b,,find] of bySubject[subject]||[]){
-  if(!visited.has(slug)){nodes.push({slug,c,b,find});visited.add(slug)}
- }
- const tree=element('ol',null,'at-branches')
- const connections=new Map(),items=new Map()
- const cross=element('div')
- panel.append(cross)
- panel.append(tree)
- for(const x of nodes){
-  const item=element('li'),go=action('',()=>open(x.slug,x.c,x.b,{find:x.find,subject,seen:steps.map(s=>s.slug)}))
-  tree.append(item);item.append(go)
-  go.textContent=x.title||'…'
-  if(x.slug===current)item.classList.add('at-current')
-  book(x.slug).then(d=>{
-   if(!panel.isConnected)return
-   const text=d.chapters[x.c]?.b[x.b]?.[1]
-   go.replaceChildren(element('small',[x.slug===current?'Open':x.read?'Visited':'Unvisited',x.via||x.find,d.year].filter(Boolean).join(' · ')),element('b',d.title),element('small',d.author))
-   if(typeof text!=='string')return
-   const tags=element('div',null,'at-actions')
-   const terms=entities(text)
-   for(const a of terms.slice(0,5))tags.append(action(a.name,()=>search(a.name,text)))
-   for(const a of terms){
-    const matches=connections.get(a.name)||[]
-    matches.push(item);connections.set(a.name,matches)
-   }
-   items.set(item,{d,go})
-   drawLinks(cross,tree,connections,items)
-   if(tags.childElementCount)item.append(tags)
-  }).catch(()=>{go.textContent=x.title||x.slug})
- }
- if(near.length&&topic){
-  panel.append(element('small','Related subjects'))
-  for(const n of near)panel.append(action(n+' →',()=>topic(n)))
+ if(initial)run();else {
+  for(const {q} of recentQueries().slice(0,5))out.append(action(q,()=>{input.value=q;run()}))
+  input.focus()
  }
 }
-
-export function pinMap(subject,steps,project,commit){
+export function pinMap(subject,steps,project,commit,origin){
  if(!steps.length&&!subject)return 'No passages'
  const maps=project.maps??=[]
  const name=subject||steps[0].title
  const i=maps.findIndex(m=>m.name===name&&(!m.steps.length||m.steps[0]?.slug===steps[0]?.slug))
- const value={name,subject,steps:steps.map(({slug,c,b,title,find,via})=>({slug,c,b,title,find,via}))}
+ const value={name,subject,origin,snapshot:mapState(subject,steps),steps:steps.map(({slug,c,b,title,find,via,read})=>({slug,c,b,title,find,via,read}))}
  if(i>=0)maps[i]=value;else maps.unshift(value)
  return commit()?'Map pinned':'Storage unavailable'
 }
@@ -175,12 +174,12 @@ export function platesView(host,open,announce){
  let group=[],start=0
  function paint(){
   for(const {d,p} of group.slice(start,start+12)){
-   const cell=element('article'),img=element('img'),button=action('',()=>open(d.slug,p.c,Math.max(0,p.b)))
+   const cell=element('article'),img=element('img'),button=action('',()=>inspect(group.findIndex(x=>x.p===p)))
    img.loading='lazy';img.alt=p.cap;img.src=window.koPlates?.[p.src]||p.src
    const x=reference(d,p.c,Math.max(0,p.b),p.cap,pageAt(d.chapters[p.c],p.b))
    const pin=action('Pin',()=>announce(saveRef({...x,picture:p.src})))
    button.append(img,element('b',p.cap),element('small',d.title+' · '+d.author+' · '+d.year))
-   cell.append(button,pin)
+   cell.append(button,action('Read',()=>open(d.slug,p.c,Math.max(0,p.b))),pin)
    if(d.scan){
     const link=element('a','Scan ↗');link.href=scanURL(x);link.target='_blank';link.rel='noopener';cell.append(link)
    }
@@ -189,6 +188,23 @@ export function platesView(host,open,announce){
    grid.append(cell)
   }
   start+=12;more.hidden=start>=group.length
+ }
+ function inspect(i){
+  const modal=element('dialog',null,'plate-glass'),tools=element('div'),frame=element('div'),label=element('p')
+  let zoom=1
+  function draw(j){
+   i=(j+group.length)%group.length
+   const {p,d}=group[i],image=element('img')
+   image.alt=p.cap;image.src=window.koPlates?.[p.src]||p.src
+   frame.replaceChildren(image);zoom=1
+   label.textContent=[p.cap,d.title,d.author,d.year,d.chapters[p.c].t].join(' · ')
+   tools.replaceChildren(action('←',()=>draw(i-1)),element('span',(i+1)+' / '+group.length),action('→',()=>draw(i+1)),action('−',()=>resize(zoom/1.45)),action('+',()=>resize(zoom*1.45)),action('Read',()=>{modal.close();open(d.slug,p.c,Math.max(0,p.b))}),action('Close',()=>modal.close()))
+   function resize(z){zoom=Math.max(1,Math.min(6,z));image.style.width=zoom*100+'%';image.style.height=zoom*100+'%'}
+   image.onclick=()=>resize(zoom>1?1:2.4)
+  }
+  modal.append(tools,frame,label);document.body.append(modal);modal.onclose=()=>modal.remove()
+  modal.onkeydown=e=>{if(e.key==='ArrowLeft')draw(i-1);if(e.key==='ArrowRight')draw(i+1)}
+  draw(i);modal.showModal()
  }
  function filter(){
   const q=norm(input.value.trim()).split(/\s+/)
@@ -220,6 +236,13 @@ export function indexView(host,open){
   const browse=()=>{
    status.textContent=counts.size+' entries · book counts'+(missing?' · '+missing+' unavailable':'')
    body.replaceChildren()
+   const extra=element('details'),list=element('div',null,'at-actions')
+   extra.append(element('summary','Recurring names & phrases · '+names.size),list)
+   extra.ontoggle=()=>{
+    if(!extra.open||list.children.length)return
+    for(const [word,total] of [...names].sort((a,b)=>a[0].localeCompare(b[0])))list.append(action(word+' · '+total,()=>queryBox(body,word,open,{back:browse})))
+   }
+   body.append(extra)
    for(const kind of Object.keys(categories)){
     const tags=element('div',null,'at-actions')
     body.append(element('h3',kind),tags)
@@ -280,45 +303,4 @@ export function queueView(host,topic){
  }
  group.ontoggle=()=>{if(group.open)paint()}
  host.append(group)
-}
-
-// Book-to-term graph. Every edge comes from the text of the indexed paragraph.
-function drawLinks(host,tree,links,items){
- const rows=[...tree.children]
- if(items.size!==rows.length||rows.length<2)return
- const pairs=[...links].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0])).slice(0,Math.min(rows.length+1,6))
- if(!pairs.length)return
- const graph=element('div',null,'at-network')
- const height=52*Math.max(rows.length,pairs.length)
- graph.style.height=height+'px'
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
- svg.setAttribute('viewBox','0 0 100 '+height);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true')
- graph.append(svg)
- const y=(i,n)=>(i+.5)*height/n
- const place=(el,i,n)=>{el.style.top=y(i,n)-22+'px';graph.append(el)}
- rows.forEach((row,i)=>{
-  const {d,go}=items.get(row)
-  const book=action(d.author.split(' ').at(-1)+' · '+d.year,()=>go.click())
-  book.title=d.title;book.setAttribute('aria-label',d.title);book.className='at-volume'
-  place(book,i,rows.length)
- })
- pairs.forEach(([name,targets],j)=>{
-  const pick=action(name,()=>{
-   const on=pick.getAttribute('aria-pressed')!=='true'
-   for(const el of graph.querySelectorAll('.at-term'))el.setAttribute('aria-pressed','false')
-   pick.setAttribute('aria-pressed',String(on))
-   for(const row of rows)row.hidden=on&&!targets.includes(row)
-   for(const path of svg.children)path.style.opacity=!on||path.dataset.term===name?'1':'.1'
-  })
-  pick.className='at-term';pick.setAttribute('aria-pressed','false')
-  place(pick,j,pairs.length)
-  for(const row of targets){
-   const path=document.createElementNS(svg.namespaceURI,'path')
-   const a=y(rows.indexOf(row),rows.length),b=y(j,pairs.length)
-   path.setAttribute('d','M0 '+a+' C55 '+a+' 45 '+b+' 100 '+b)
-   path.setAttribute('stroke',['#d4ab6a','#7db8a2','#cb8a72','#bba6df','#a1ba62','#cba25d'][j])
-   path.dataset.term=name;svg.append(path)
-  }
- })
- host.replaceChildren(graph)
 }

@@ -14,6 +14,7 @@ const forest='/site/orchard/forest.webp'
 
 import {scene} from './scene.mjs'
 import css from './orchard.css'
+import design from './study.css'
 const $=s=>document.querySelector(s),make=(tag,props={})=>Object.assign(document.createElement(tag),props)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const read=(key,d)=>{try{return JSON.parse(localStorage.getItem('ko-'+key))??d}catch{return d}}
@@ -46,10 +47,15 @@ async function start(){
  const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero')
  original.before(haven)
  haven.append(hero,view,wrap)
+ hero.querySelector('h1').textContent='The Knowledge Tree'
+ hero.querySelector('.hero-text').prepend(make('div',{className:'library-kicker',textContent:'Living Library'}))
  document.head.append(make('style',{textContent:readerCSS.replaceAll('#archive-market','body.ko-library')}))
+ document.head.append(make('style',{textContent:design}))
  document.body.classList.add('ko-library');document.body.style.setProperty('--ko-forest','url('+forest+')')
  const navigation=$('.kt-bar .nav')
- navigation.innerHTML=['Tree','Library','Search','My library'].map((label,i)=>'<a href="#'+['tree','library','search','projects'][i]+'" data-page="'+i+'">'+label+'</a>').join('')
+ navigation.innerHTML=['Explore','Library','Search','My desk'].map((label,i)=>'<a href="#'+['tree','library','search','projects'][i]+'" data-page="'+i+'">'+label+'</a>').join('')
+ const icons=['M12 22V4m0 12C6 16 3 12 3 7c6 0 9 4 9 9Zm0-4c6 0 9-4 9-9-6 0-9 4-9 9Z','M3 4h4v16H3zM9 4h4v16H9zM15 5l4-1 3 15-4 1z','M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6','M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14']
+ for(const [i,a] of [...navigation.children].entries())a.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>')
  const navLinks=[...navigation.children]
  const dock=navigation.cloneNode(true);dock.className='ko-dock';dock.setAttribute('aria-label','Library navigation')
  document.body.append(dock)
@@ -79,6 +85,7 @@ async function start(){
   lastBrowse=location.hash;restoring=false
  }
  function display(n,current=n){
+  document.body.dataset.section=['grove','shelf','research','desk'][n]
   page=n
   haven.hidden=n!==0;original.hidden=n!==0||mode!=='2d';catalog.hidden=n!==1
   study.root.hidden=n<2
@@ -241,7 +248,7 @@ async function start(){
   mode=m;wrap.hidden=false;original.hidden=m==='3d';wrap.classList.toggle('flat',m==='2d');if(m==='2d')wrap.before(original);else haven.after(original)
   view.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.mode===m))
   haven.classList.toggle('flat',m==='2d')
-  hint.textContent=matchMedia('(pointer:coarse)').matches?'Tap for book · Hold for details · Drag to rotate':'Apples open books · Numbers select branches'
+  hint.textContent=matchMedia('(pointer:coarse)').matches?'Tap an apple · Drag to rotate':'Select an apple to read · Drag to rotate'
   store('mode',m)
  }
  function reveal(){
@@ -254,7 +261,7 @@ async function start(){
  function list(){
   remember('tree')
   original.hidden=mode!=='2d';topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
-  side.innerHTML='<div class="ko-head">Subjects <span>65 topics</span></div><div class="ko-grid">'+branches.map((b,i)=>'<button class="ko-row" data-i="'+i+'"><span class="ko-number" style="--h:'+b.h+'">'+(i+1)+'</span>'+esc(b.name)+'<small aria-hidden="true">›</small></button>').join('')+'</div>'
+  side.innerHTML='<div class="ko-head">Subjects <span>65 topics</span></div><div class="ko-grid">'+branches.map((b,i)=>'<button class="ko-row" data-i="'+i+'"><span class="ko-number" style="--h:'+b.h+'">'+['✧','⌖','◷','♜','⚙','☼','◇','☾','❧','◒','✳','✴','⚖'][i]+'</span>'+esc(b.name)+'<small aria-hidden="true">›</small></button>').join('')+'</div>'
   side.scrollTop=0
   for(const el of side.querySelectorAll('[data-i]')){
    el.onpointerenter=()=>tree?.highlight(+el.dataset.i)

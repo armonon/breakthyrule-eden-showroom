@@ -1,3 +1,4 @@
+import {excerpt} from './orchard/atlas.mjs'
 import {mapView,queryBox,scanURL,action,element,entities,bridge,pinMap,request} from './orchard/atlas.mjs'
 import {adjacent} from './orchard/paths.mjs'
 import {writeDesk} from './research-store.mjs'
@@ -54,6 +55,11 @@ function build() {
   ui.listen = button('Listen', { icon: 'play', className: 'rdr-tool', title: 'Read aloud from here (L)', onclick: () => voice.toggle() });
   ui.mark = button('Bookmark', { icon: 'mark', className: 'rdr-tool', title: 'Bookmark this place (B)', pressed: false, hideLabel: true, onclick: bookmark });
   ui.progress = h('i');
+  ui.words=button('Explore',{className:'rdr-tool rdr-words',title:'Tap a word to explore',pressed:false,onclick:()=>{
+   const on=ui.words.getAttribute('aria-pressed')!=='true'
+   ui.words.setAttribute('aria-pressed',String(on));root.classList.toggle('word-mode',on)
+   drawer(null);if(on)toast('Tap a word to explore')
+  }})
   ui.bar = h('header', { className: 'rdr-bar' },
     button('Back', { icon: 'back', className: 'rdr-tool rdr-back', title: 'Return to previous source or close (Esc)', onclick: retrace }),
     h('div', { className: 'rdr-where' }, ui.title, ui.chapter),
@@ -62,8 +68,8 @@ function build() {
       ui.listen, ui.mark,
       button('More', {icon:'down',className:'rdr-tool rdr-extra',hideLabel:true,onclick:()=>drawer('tools')}),
       button('Sources', { icon: 'book', className: 'rdr-tool rdr-links', title:'Related sources', onclick:()=>drawer('sources') }),
-      button('Notes', { icon: 'note', className: 'rdr-tool', title: 'Your bookmarks, highlights and notes (N)', hideLabel: true, onclick: () => drawer('notes') }),
-      button('Text', { icon: 'type', className: 'rdr-tool', title: 'Look and text size', hideLabel: true, onclick: () => drawer('type') })),
+      ui.words,button('Notes', { icon: 'note', className: 'rdr-tool rdr-notes-toggle', title: 'Your bookmarks, highlights and notes (N)', hideLabel: true, onclick: () => drawer('notes') }),
+      button('Text', { icon: 'type', className: 'rdr-tool rdr-text-toggle', title: 'Look and text size', hideLabel: true, onclick: () => drawer('type') })),
     h('div', { className: 'rdr-progress', role: 'progressbar', ariaLabel: 'Place in the book', ariaValuemin: '0', ariaValuemax: '100' }, ui.progress));
   ui.page = h('article', { className: 'rdr-page', tabIndex: -1 });
   ui.scroll = h('div', { className: 'rdr-scroll' });
@@ -77,6 +83,19 @@ function build() {
   ui.pop = h('div', { className: 'rdr-pop', hidden: true, role: 'dialog', ariaLabel: 'Note' });
   ui.player = h('div', { className: 'rdr-player', hidden: true, role: 'group', ariaLabel: 'Read aloud' });
   root = h('div', { id: 'btr-reader', className: 'rdr', role: 'dialog', ariaModal: 'true', hidden: true }, ui.bar, ui.scroll, ui.drawer, ui.sel, ui.slip, ui.pop, ui.player);
+  ui.rail=h('aside',{className:'study-rail',ariaLabel:'Reading desk'})
+  root.append(ui.rail)
+  const grip=button('Resize panel',{className:'rdr-grip',hideLabel:true,title:'Resize panel'})
+  ui.drawer.prepend(grip)
+  let origin,dragged=false
+  const snap=n=>{ui.drawer.dataset.size=n;grip.setAttribute('aria-label','Panel height '+n+'%, change height')}
+  grip.onpointerdown=e=>{origin=e.clientY;dragged=false;grip.setPointerCapture(e.pointerId)}
+  grip.onpointermove=e=>{
+   if(!grip.hasPointerCapture(e.pointerId)||Math.abs(e.clientY-origin)<9)return
+   dragged=true;const y=e.clientY/innerHeight
+   snap(y>.57?32:y>.26?61:92)
+  }
+  grip.onclick=()=>{if(!dragged)snap(({32:61,61:92,92:32})[ui.drawer.dataset.size]||92);dragged=false}
   document.body.append(root); makeVoice();
   let settleSize = 0, sized = ''; new ResizeObserver(([entry]) => { const { width, height } = entry.contentRect, now = Math.round(width) + 'x' + Math.round(height); if (now === sized || !width) return; const known = sized; sized = now; if (!known && ui.book.fits()) return; clearTimeout(settleSize); settleSize = setTimeout(() => { if (at && !root.hidden) relay(); }, 70); }).observe(ui.scroll);
   document.fonts?.addEventListener?.('loadingdone', () => { if (at && !root.hidden && ui.book.on) relay(); });
@@ -157,6 +176,12 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
   at = { slug, data, entry, list, c, find, public: [], total: data.chapters.reduce((n, ch) => n + wordsOf(ch), 0), saved };
   root.setAttribute('aria-label', 'Reading ' + data.title);
   ui.title.textContent = data.title;
+  const rail=element('section',null,'atlas')
+  rail.append(element('small',trip?.subject||'Reading desk'),cover(entry,'rr-cover-s'),element('h3',data.title),element('small',[data.author,data.year].filter(Boolean).join(' · ')),
+   action('Related sources ↗',()=>drawer('sources')),action('Research map ↗',showMap),action('Explore a word ↗',()=>exploreTerm('')))
+  if(data.scan)rail.append(action('Original scan ↗',()=>scanPanel(topBlock())))
+  if(trail.length)rail.append(action('← '+trail.at(-1).title,retrace))
+  ui.rail.replaceChildren(rail)
   if(trip){
     if(!trip.seen.includes(slug))trip.seen.push(slug)
     recordTrip(trip.id,trip.subject,{slug,c,b,find,via,title:data.title,heading:data.chapters[c]?.t})
@@ -195,7 +220,7 @@ export function route() {
   const match = /^#read\/([a-z0-9-]+|ia-[A-Za-z0-9][A-Za-z0-9._-]{0,99})(?:\/(\d+))?(?:\/b(\d+))?$/.exec(location.hash);
   if (!match) { if (root && !root.hidden) { const back = cameFromPage; cameFromPage = false; close(); cameFromPage = back; } return false; }
   const c = match[2] ? Number(match[2]) - 1 : null, b = match[3] ? Number(match[3]) : 0;
-  if (at && !root.hidden && at.slug === match[1] && at.c === (c ?? -1)) { if (b) jump(b, true); return true; }
+  if (at && !root.hidden && at.slug === match[1] && at.c === (c ?? -1)&&trail.length===(history.state?.trail?.length||0)) { if (b) jump(b, true); return true; }
   if(at)rememberLeaf()
   if(root)drawer(null)
   const state=history.state
@@ -222,7 +247,7 @@ export function openFromPage(slug, c = null, b = 0, options = {}) {
     const saved=options.resumePage&&journeys().find(t=>t.steps.some(s=>s.slug===slug))
     trip={id:options.tripId||saved?.id||Date.now().toString(36),subject:options.subject||saved?.subject||'',
       seen:[...(options.seen||saved?.steps.map(s=>s.slug)||[])]}
-  }else if(at&&at.slug!==slug){
+  }else if(at&&(at.slug!==slug||options.via&&hash!==location.hash)){
     trip??={id:Date.now().toString(36),subject:options.subject||'',seen:[at.slug]}
     const block=topBlock()
     rememberLeaf();address(block)
@@ -230,7 +255,7 @@ export function openFromPage(slug, c = null, b = 0, options = {}) {
     if(!trip.subject&&options.subject)trip.subject=options.subject
     drawer(null)
   }
-  if(location.hash!==hash)history[active&&at?.slug===slug?'replaceState':'pushState'](historyData(),'',new URL(hash,location.href).href)
+  if(location.hash!==hash)history[active&&at?.slug===slug&&!options.via?'replaceState':'pushState'](historyData(),'',new URL(hash,location.href).href)
   return open(slug,c,b,{...options,fromPage:cameFromPage})
 }
 
@@ -558,6 +583,14 @@ function pageClick(event) {
   if (!row || event.target.closest('.rdr-notes,.rdr-gut,button,a')) return;
   // a tap on a highlight you made brings its tools back
   const b = Number(row.dataset.b), spot = document.caretPositionFromPoint?.(event.clientX, event.clientY) || (r => r && { offsetNode: r.startContainer, offset: r.startOffset })(document.caretRangeFromPoint?.(event.clientX, event.clientY));
+  if(root.classList.contains('word-mode')&&spot?.offsetNode===at.blocks.get(b)?.text.firstChild){
+   const text=spot.offsetNode.data
+   for(const m of text.matchAll(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)){
+    if(spot.offset>=m.index&&spot.offset<=m.index+m[0].length){
+     focusBlock=b;at.find=m[0];paint();exploreTerm(m[0],b);return
+    }
+   }
+  }
   const hit = spot && spot.offsetNode === at.blocks.get(b)?.text.firstChild && mineHere().find(item => item.b === b && spot.offset >= item.s && spot.offset <= item.e);
   if (!hit && voice.on && spot?.offsetNode === at.blocks.get(b)?.text.firstChild) { voice.from(b, spot.offset); return; }
   if (hit) { const range = rangeIn(b, hit.s, hit.e); showSel([{ b, s: hit.s, e: hit.e }], range.getBoundingClientRect(), hit); return; }
@@ -578,6 +611,9 @@ function showSel(parts, rect, existing = null) {
     !at.data.outside && button('Project', { icon:'book', className:'rdr-sel-btn', onclick:()=>{const b=parts[0].b;toast(saveRef(reference(at.data,at.c,b,text,pageAt(at.data.chapters[at.c],b))));done()} }),
     button('Quote card', { icon: 'image', className: 'rdr-sel-btn', onclick: () => { done(); quote(text, parts[0].b); } }),
     button('Copy', { icon: 'copy', className: 'rdr-sel-btn', onclick: async () => { try { await navigator.clipboard.writeText(`“${text}”\n— ${cite()}\nhttps://breakthyrule.com/archive#read/${at.slug}/${at.c + 1}/b${parts[0].b}`); toast('Copied with its source.'); } catch { toast('Copying is blocked in this browser.'); } done(); } }));
+  const extra=[...ui.sel.children].slice(3)
+  const more=button('More',{className:'rdr-sel-btn',onclick:()=>{more.remove();ui.sel.append(...extra);place(ui.sel,rect)}})
+  extra.forEach(n=>n.remove());ui.sel.append(more)
   ui.sel.hidden = false;
   place(ui.sel, rect);
   if (!matchMedia('(hover:none)').matches && document.activeElement?.closest?.('.rdr-gut')) ui.sel.querySelector('button').focus();
@@ -645,6 +681,7 @@ async function quote(text, b) {
 
 // ---------- the side panel: contents, search, notes, text ----------
 function drawer(mode, keepOpen = false) {
+  if(mode)ui.drawer.dataset.size='61'
   if(mode!=='scan')ui.drawerBody.querySelector('iframe')?.remove()
   if (!mode || (!keepOpen && !ui.drawer.hidden && ui.drawer.dataset.mode === mode)) { ui.drawer.hidden = true; root.classList.remove('has-drawer'); return; }
   if (!at) return;
@@ -652,7 +689,7 @@ function drawer(mode, keepOpen = false) {
   const titles = { tools:'Reading tools',sources:'Related sources', contents: 'Contents', search: 'Search this book', notes: 'Your marks', type: 'Look & text', voice: 'Voice' };
   ui.drawerTitle.textContent = titles[mode];
   if (mode === 'contents') ui.drawerBody.replaceChildren(button('Cover & about the book', { className: 'rdr-ghost rdr-wide', onclick: () => { drawer(null); go(-1); } }), contentsList());
-  else if(mode==='tools')ui.drawerBody.replaceChildren(...[ui.listen,ui.mark].map(control=>
+  else if(mode==='tools')ui.drawerBody.replaceChildren(button('Text & appearance',{className:'rdr-ghost rdr-wide',onclick:()=>drawer('type')}),button('Notes & bookmarks',{className:'rdr-ghost rdr-wide',onclick:()=>drawer('notes')}),...[ui.listen,ui.mark].map(control=>
     button(control===ui.listen?(voice.on?'Stop listening':'Listen'):control.title.replace(/ \([A-Z]\)$/,''),{className:'rdr-ghost rdr-wide',onclick:()=>{drawer(null);control.click()}})))
   else if(mode==='sources')sourcesPanel();
   else if (mode === 'search') searchPanel();
@@ -667,6 +704,7 @@ function retrace(){
  rememberLeaf();drawer(null);history.back()
 }
 function researchPane(mode,label){
+ ui.drawer.dataset.size=['map','scan'].includes(mode)?'92':'61'
  ui.drawer.hidden=false;root.classList.add('has-drawer')
  ui.drawer.dataset.mode=mode;ui.drawerTitle.textContent=label
  ui.drawerBody.replaceChildren()
@@ -674,7 +712,7 @@ function researchPane(mode,label){
 }
 function follow(slug,c,b,options){
  drawer(null)
- if(slug===at.slug){
+ if(slug===at.slug&&(!options.via||c===at.c&&b===topBlock())){
   at.find=options.find||'';focusBlock=b;at.c=c;render(b);return
  }
  return openFromPage(slug,c,b,options)
@@ -783,6 +821,12 @@ function sourcesPanel(){
    if(passage?.[0]!=='p'||!target.isConnected)return
    const year=Number(other.year)-Number(data.year)
    relation.textContent=[section===subject?find:bridge(source,passage[1],label),year<0?'Earlier publication':year>0?'Later publication':''].filter(Boolean).join(' · ')
+   const common=label.split(' · ').find(w=>source.toLowerCase().includes(w.toLowerCase())&&passage[1].toLowerCase().includes(w.toLowerCase()))
+   if(common||section===subject){
+    const evidence=element('details',null,'atlas source-evidence')
+    evidence.append(element('summary','Compare passages'),element('small',data.title),element('p',excerpt(source,common||at.find)),element('small',other.title),element('p',excerpt(passage[1],common||find)))
+    target.after(evidence)
+   }
    const offset=Math.max(0,passage[1].toLowerCase().indexOf(find.toLowerCase())-68)
    const s=offset?'…'+passage[1].slice(passage[1].lastIndexOf(' ',offset)+1):passage[1],cut=s.length>210?s.lastIndexOf(' ',210):s.length
    preview.textContent=cut>0&&cut<s.length?s.slice(0,cut)+'…':s

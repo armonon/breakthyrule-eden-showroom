@@ -1,3 +1,4 @@
+import {related} from './lexicon.mjs'
 import {paths,byPassage,bySubject} from './paths.mjs'
 
 export function onward({slug,c,b,subject='',seen=[],literal=false}){
@@ -6,7 +7,10 @@ export function onward({slug,c,b,subject='',seen=[],literal=false}){
  const exact=byPassage[key]||[]
  // Never inherit a second subject solely because it shares a chapter or block.
  const choices=literal?[]:subject?exact.filter(r=>r[3]===subject):exact
- const candidates=subject?[...choices,...(bySubject[subject]||[])]:[...choices,...(paths[key]||[])]
+ const semantic=related(key)
+ const overlap=new Set(semantic.map(r=>r.slice(0,3).join('/')))
+ const ranked=[...choices].sort((a,b)=>Number(overlap.has(b.slice(0,3).join('/')))-Number(overlap.has(a.slice(0,3).join('/'))))
+ const candidates=subject?[...ranked,...(bySubject[subject]||[])]:[...semantic,...ranked,...(paths[key]||[])]
  const result=[]
  for(const r of candidates){
   if(blocked.has(r[0]))continue

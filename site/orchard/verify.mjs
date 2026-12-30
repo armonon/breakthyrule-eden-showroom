@@ -95,3 +95,26 @@ assert.equal(scanURL({scan:hamilton.scan,page:7},true),'https://archive.org/embe
 const allPlates=[...books.values()].flatMap(d=>(d.pics||[]).filter(p=>p.cap&&p.src&&d.chapters[p.c]))
 for(const p of allPlates)assert(fs.existsSync(new URL('../..'+p.src,import.meta.url)),p.src)
 console.log(allPlates.length,'captioned illustrations')
+
+import {paragraphCount,pattern,related} from './lexicon.mjs'
+let links=0,indexed=0
+for(const [slug,d] of books){
+ d.chapters.forEach((ch,c)=>ch.b.forEach(([tag,s],b)=>{
+  if(tag!=='p')return
+  indexed++
+  const list=related([slug,c,b].join('/'))
+  assert.equal(list.length,new Set(list.map(r=>r[0])).size)
+  for(const ref of list){
+   assert.notEqual(ref[0],slug)
+   for(const term of ref[3].split(' · ')){
+    assert(s.toLowerCase().includes(term),term)
+    assert(passage(ref).toLowerCase().includes(term),term)
+   }
+   links++
+  }
+ }))
+}
+assert.equal(paragraphCount,indexed)
+for(const [query,text] of [['temple sleep','temple-sleep'],['dream','dreams'],['dreams','dream'],['Asclepius','Asklepios'],['dream','drearn'],['cities','city']])assert(pattern(query).test(text),query)
+assert(!pattern('dream').test('daydream'))
+console.log(indexed,'paragraphs indexed,',links,'locally ranked links verified')

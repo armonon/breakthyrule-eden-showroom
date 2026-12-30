@@ -46,3 +46,17 @@ Select a phrase and choose Explore. In Sources, use Map to inspect visited and u
 The scan panel opens Internet Archive on demand. The printed page comes from the nearest preceding page marker. Check the image and use the adjacent page controls when a paragraph crosses pages or the scan numbering differs. Offline reading, caption search and map traversal in the packed preview do not require a scan connection.
 
 Run node verify.mjs after rebuilding the topic index. The illustration check needs the images/book-pictures directory. Open Dream Temples, select Homer in Hamilton, open Clodd, then reopen Map. Both volumes should connect to Homer. Test a pinned passage and a map in My library after reload.
+
+## Local passage matching
+
+From site/orchard, rebuild neighbors.mjs with the following commands.
+
+```sh
+OPENBLAS_NUM_THREADS=2 VECLIB_MAXIMUM_THREADS=2 uv run --with scikit-learn python semantic.py
+node verify.mjs
+sh build.sh
+```
+
+The local TF-IDF and truncated SVD model fits the full transcription corpus. Only cross-volume candidates passing the similarity and lexical evidence checks are exported. These supplement the existing Nomic links. The recurring names and phrases in the index are automatically extracted candidates across multiple books. Check the printed source for spelling and OCR errors.
+
+In the reader, enable word exploration to tap a word directly. Test Compare with two passages and check Both on mobile. In Sacred Architecture, page through the map and check that the source details follow the selected book. Map state and desk items stay in the current browser.

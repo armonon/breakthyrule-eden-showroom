@@ -66,7 +66,7 @@ export function scene(host,branches,pick,preview){
  world.add(dust)
  const ray=new T.Raycaster(),pointer=new T.Vector2()
  const badges=branches.map((b,i)=>{
-  const el=document.createElement('button');el.hidden=true;el.className='ko-dot';el.textContent=i+1;el.title=b.t;el.setAttribute('aria-label',b.t);el.style.setProperty('--h',b.h);el.onclick=()=>pick(i);host.append(el);return el
+  const el=document.createElement('button');el.hidden=true;el.className='ko-dot';el.textContent=['✧','⌖','◷','♜','⚙','☼','◇','☾','❧','◒','✳','✴','⚖'][i];el.dataset.label=b.t;el.title=b.t;el.setAttribute('aria-label',b.t);el.style.setProperty('--h',b.h);el.onclick=()=>pick(i);host.append(el);return el
  })
  let last=NaN,scale=1,w,h,active=-1,angle=0,zoom=1,drag,frame=0,offset=0,panY=0
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
