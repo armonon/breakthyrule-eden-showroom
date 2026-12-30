@@ -31,11 +31,14 @@ export function scene(host,branches,pick,preview){
  const speckle=new T.CanvasTexture(skin);speckle.colorSpace=T.SRGBColorSpace
  for(let a of fruit){
   a.body.material.map=speckle
-  a.body.material.roughness=.26
+  a.body.material.roughness=.37
   a.body.material.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
     #include <map_fragment>
     float fleck=smoothstep(.89,1.,texture2D(map,vMapUv).g);
+    float blush=smoothstep(.48,.99,vMapUv.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.31,.052),.38*blush);
+    diffuseColor.rgb*=.87+.13*smoothstep(.0,.22,vMapUv.y);
     diffuseColor.rgb+=vec3(.045,.031,.011)*fleck;
    `)
   }
@@ -77,6 +80,7 @@ export function scene(host,branches,pick,preview){
     float vein=1.-smoothstep(.01,.045,edge);
     float fine=abs(fract(8.*blade.y-1.65*edge)-.5);
     float contrast=1.-smoothstep(.05,.35,fwidth(blade.y)*6.);
+    diffuseColor.rgb*=.91+.09*sin(koLocal.y*3.+koLocal.x*.8+koLocal.z*1.2);
     diffuseColor.rgb*=1.+contrast*(.31*vein+.11*(1.-smoothstep(.0,.08,fine)));
     if(edge>.955+.045*sin(blade.y*86.))discard;
    }else if(diffuseColor.r>diffuseColor.g){
@@ -87,10 +91,11 @@ export function scene(host,branches,pick,preview){
   shader.vertexShader='uniform float koTime; attribute float flex; varying vec2 blade; varying vec3 koLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     koLocal=position;blade=uv;
-    float wave=sin(koTime*1.4+position.x*1.5+position.z*.5);
+    float gust=.67+.33*sin(koTime*.51+position.x*.4);
+    float wave=gust*sin(koTime*1.4+position.x*1.5+position.z*.5);
     float flutter=sin(koTime*3.5+position.y*3.1+position.z*2.);
-    transformed.x+=smoothstep(.5,5.,position.y)*(.028*wave+.046*flex*flutter);
-    transformed.y+=flex*.037*(wave+flutter*.65);
+    transformed.x+=smoothstep(.5,5.,position.y)*(.024*wave+.039*flex*flutter);
+    transformed.y+=flex*.037*(wave+flutter*.65); transformed.z+=flex*.055*wave;
   `)
  }
  // Each move starts at the current pose, including when the previous move is interrupted.
@@ -218,7 +223,7 @@ export function scene(host,branches,pick,preview){
   return nearest
  }
  let held,hovered
- function glow(item){hovered=item;for(let a of fruit){let focus=item===a;a.body.material.emissive.setHex(focus?0xff6317:a.i===active?0x751400:0x290000);a.group.scale.setScalar((a.i===7?.216:.26)*(focus?1.2:1))}update()}
+ function glow(item){hovered=item;for(let a of fruit){let focus=item===a;a.body.material.emissive.setHex(focus?0xff6317:a.i===active?0x751400:0x290000);a.group.scale.setScalar((a.i===7?.216:.26)*(1+.069*Math.sin(21*a.i+9*a.j))*(focus?1.2:1))}update()}
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   if(!e.isPrimary)return

@@ -1,9 +1,11 @@
+import artwork from './artwork.json'
 import '../../books.js'
 import {BOXES,planNow} from '../bookcase-still.mjs'
 import {openFromPage,route} from '../reader.mjs'
 import topics from './topics.json'
 import {place,starred,toggleStar} from '../reading-store.mjs'
-import {book as edition} from '../reading-data.mjs'
+import {cover} from '../reading-ui.mjs'
+import {books as catalogEntries,book as edition} from '../reading-data.mjs'
 import readerCSS from '../reading-room.css'
 import {research} from './research.mjs'
 import scans from './scans.json'
@@ -19,10 +21,12 @@ function store(key,v){try{localStorage.setItem('ko-'+key,JSON.stringify(v));retu
 const base=new URL('./',document.baseURI),address=u=>new URL(u,base).href
 async function start(){
  const original=$('#tree'),index=window.koIndex||await fetch(address('search.json')).then(r=>r.json())
+ const entries=await catalogEntries()
+ const bindings=new Map(entries.map(e=>[e.slug,e]))
  const keys=[...original.querySelectorAll('.tree-key button')],books=index.filter(x=>x.k==='Book'),chapters=index.filter(x=>x.k==='Chapter')
  const branches=keys.map((key,i)=>{
   let b=index.find(x=>x.k==='Branch'&&x.u==='areas/'+key.dataset.branch+'/')
-  return {...b,h:key.style.getPropertyValue('--h'),name:b.t,topics:topics[key.dataset.branch],books:books.filter(x=>x.a===b.t)}
+  return {...b,h:key.style.getPropertyValue('--h'),name:b.t,area:key.dataset.branch,topics:topics[key.dataset.branch],books:books.filter(x=>x.a===b.t)}
  })
  books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ')})
  let marks=read('marks',{}),saved=read('saved',[]),recent=read('last','')
@@ -78,6 +82,7 @@ async function start(){
   page=n
   haven.hidden=n!==0;original.hidden=n!==0||mode!=='2d';catalog.hidden=n!==1
   study.root.hidden=n<2
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)(n===0?haven:n===1?catalog:study.root).animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})
   for(const a of [...navLinks,...dock.children]){if(+a.dataset.page===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   if(!n)document.dispatchEvent(new Event('ko-wake'))
  }
@@ -85,7 +90,7 @@ async function start(){
   display(n)
   if(n!==1)remember(destinations[n])
   if(n===0){list();switchMode(mode)}
-  if(n===1){if(topicContext)topicContext.shelf();else if(active>=0&&!branches[active].books.length)scope(active,[...new Set(branches[active].topics.flatMap(t=>t.refs.map(r=>r[0])))]);else scope(active)}
+  if(n===1){if(topicContext?.refs.length||topicContext?.pdf)topicContext.shelf();else if(active>=0&&!branches[active].books.length)scope(active,[...new Set(branches[active].topics.flatMap(t=>t.refs.map(r=>r[0])))]);else scope(active)}
   if(n===2)study.search()
   if(n===3)study.show('Projects')
   window.scrollTo({top:0,behavior:'instant'})
@@ -124,6 +129,7 @@ async function start(){
  <div class="ko-summary"><span role="status"></span><a href="/archive.html#read">Archive ↗</a></div>
  <div class="ko-case"><img alt="" loading="lazy"><div class="ko-bindings"></div></div><div class="grid" hidden></div>`
  const find=catalog.querySelector('input'),rack=catalog.querySelector('.ko-case'),grid=catalog.querySelector('.grid')
+ const gathered=make('div',{className:'rs-shelf ko-gathered',hidden:true});rack.before(gathered)
  const items=[...pdfs.map((b,i)=>({key:'pdf-'+i,title:b.title,by:b.author,area:b.tag,pdf:b.url})),...books.map((b,i)=>({key:b.u.split('/')[1],title:b.name,by:b.by,area:b.a,i}))]
  function binding(x,content,attr=''){
   const label=esc(x.title+' — '+x.by+(x.pdf?' · PDF ↗':''))
@@ -167,11 +173,17 @@ async function start(){
    })
   }
   grid.innerHTML=rows.join('')
-  for(const node of rack.querySelectorAll('[data-key]')){
-   const dim=scoped&&!scoped.includes(node.dataset.key)
-   node.classList.toggle('ko-dim',!!dim);node.inert=!!dim
+  gathered.hidden=!scoped||grid.hidden===false
+  if(!gathered.hidden){
+   rack.hidden=true;gathered.replaceChildren()
+   for(const id of scoped){
+    const item=items.find(x=>x.key===id)
+    if(!item)continue
+    const node=make('div',{innerHTML:binding(item,'<b>'+esc(item.title)+'</b><small>'+esc(item.by)+'</small>')})
+    node.firstChild.prepend(item.pdf?make('img',{alt:'',src:pdfs[+id.slice(4)].cover}):cover(bindings.get(id)))
+    gathered.append(node)
+   }
   }
-  if(scoped&&rack.hidden===false)grid.hidden=false
   catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in titles, authors, subjects or chapter headings.'):scoped?scoped.length+' matching titles':(books.length+' books · '+pdfs.length+' PDFs')
  }
  function layout(list){
@@ -220,10 +232,10 @@ async function start(){
   const current=catalog.querySelector('.ko-current')
   current.hidden=!b
   if(b){
-   current.innerHTML='<span>Continue reading</span><b>'+esc(b.name)+'</b><span>Chapter '+((marks[b.u]?.n||0)+1)+' →</span>'
+   current.innerHTML='<span>Continue reading</span><b>'+esc(b.name)+'</b><span>Resume →</span>'
    current.onclick=continuation.onclick
   }
-  if(b)continuation.innerHTML='<span>Last opened</span><b>'+esc(b.name)+'</b><small>Chapter '+((marks[b.u]?.n||0)+1)+' →</small>'
+  if(b)continuation.innerHTML='<span>Last opened</span><b>'+esc(b.name)+'</b><small>Resume →</small>'
  }
  function switchMode(m){
   mode=m;wrap.hidden=false;original.hidden=m==='3d';wrap.classList.toggle('flat',m==='2d');if(m==='2d')wrap.before(original);else haven.after(original)
@@ -250,7 +262,7 @@ async function start(){
    el.onfocus=el.onpointerenter;el.onblur=el.onpointerleave
   }
  }
- const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+(marks[b.u]?'Resume · Chapter '+(marks[b.u].n+1):b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
+ const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+(marks[b.u]?'Resume':b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
  function pick(i,j,origin){
   const b=branches[i]
 
@@ -266,6 +278,27 @@ async function start(){
   original.hidden=true
   wrap.dataset.detail=''
   side.innerHTML=back('All subjects')+'<h2>'+esc(b.t)+'</h2><div class="ko-topics">'+b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+'<span>›</span></button>').join('')+'</div>'+(b.books.length?'<button class="ko-shelf-link" data-related>On the shelf · '+b.books.length+' ↗</button>'+b.books.map(card).join(''):'<button class="ko-shelf-link" data-related>Related books ↗</button>')
+  const art=artwork[b.area]
+  if(art){
+   const visual=make('button',{className:'ko-plate',title:art.title})
+   const img=make('img',{src:window.koPlates?.[art.src]||art.src,alt:art.cap})
+   visual.append(img,make('span',{textContent:art.cap}))
+   visual.onclick=()=>openFromPage(art.slug,art.c,Math.max(0,art.b))
+   side.querySelector('h2').after(visual)
+  }
+  if(!art){
+   const entry=bindings.get(b.books.length?slug(b.books[0]):b.topics.find(t=>t.refs.length)?.refs[0][0])
+   if(entry){
+    const figure=make('button',{className:'ko-plate ko-source'})
+    figure.append(cover(entry,'rr-cover-s'),make('span',{textContent:entry.title+' · '+entry.year}))
+    figure.onclick=()=>openFromPage(entry.slug)
+    side.querySelector('h2').after(figure)
+   }
+  }
+  for(const button of side.querySelectorAll('[data-book]')){
+   const entry=bindings.get(slug(books[+button.dataset.book]))
+   if(entry)button.querySelector('.ko-jacket').replaceWith(cover(entry,'rr-cover-s'))
+  }
   reveal()
  }
  function topic(k){
@@ -314,9 +347,9 @@ async function start(){
   chosen=b;wrap.dataset.detail=''
   active=branches.findIndex(x=>x.books.includes(b));tree?.focus(active,branches[active].books.indexOf(b))
   let m=marks[b.u],yes=favorite(b)
-  side.innerHTML='<div class="ko-actions">'+back(branches[active].name)+'<button data-save aria-pressed="'+yes+'">'+(yes?'Saved ✓':'Save')+'</button></div><h2>'+esc(b.name)+'</h2><p>'+esc(b.by)+'</p><button class="ko-primary" data-start>'+(m?'Resume chapter '+(m.n+1):'Start reading')+' →</button><p>'+esc(b.a)+'</p><a rel="noopener" target="_blank" href="'+scans[b.u]+'">Original scan ↗</a><div class="ko-head">'+b.ch.length+' chapters</div>'+b.ch.map((c,n)=>'<button class="ko-ch" data-ch="'+n+'">'+(m?.n===n?'◆ ':'')+esc(c.t.split(' — ')[0])+'</button>').join('')
+  side.innerHTML='<div class="ko-actions">'+back(branches[active].name)+'<button data-save aria-pressed="'+yes+'">'+(yes?'Saved ✓':'Save')+'</button></div><h2>'+esc(b.name)+'</h2><p>'+esc(b.by)+'</p><button class="ko-primary" data-start>'+(m?'Resume':'Start reading')+' →</button><p>'+esc(b.a)+'</p><a rel="noopener" target="_blank" href="'+scans[b.u]+'">Original scan ↗</a><div class="ko-head">'+b.ch.length+' chapters</div>'+b.ch.map((c,n)=>'<button class="ko-ch" data-ch="'+n+'">'+(m?.n===n?'◆ ':'')+esc(c.t.split(' — ')[0])+'</button>').join('')
   if(pins[b.u]?.length){
-   const section=make('div',{innerHTML:'<div class="ko-head">Marked passages</div>'+pins[b.u].map(({n,text},k)=>'<button class="ko-ch" data-pin="'+k+'"><small>Chapter '+(n+1)+'</small><br>'+esc(text)+'…</button>').join('')})
+   const section=make('div',{innerHTML:'<div class="ko-head">Marked passages</div>'+pins[b.u].map(({n,text},k)=>'<button class="ko-ch" data-pin="'+k+'"><small>'+esc(bindings.get(slug(b)).chapters[n])+'</small><br>'+esc(text)+'…</button>').join('')})
    side.querySelector('[data-start]').after(section)
   }
   reveal()
@@ -351,7 +384,11 @@ async function start(){
   console.warn('3D unavailable',error);wrap.querySelector('.ko-world').hidden=true;wrap.style.display='block';view.querySelector('[data-mode="3d"]').textContent='List'
  }
  list();sync();switchMode(tree?read('mode','3d'):'2d')
- study=research(catalog,{home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
+ study=research(catalog,{entries,branches,artwork,topic(name){
+  const i=branches.findIndex(a=>a.topics.some(t=>t.name===name))
+  if(i<0)return
+  display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
+ },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
  lastBrowse=null
  if(location.hash.startsWith('#read/')){navigate(0);restoring=false}
  else restore()

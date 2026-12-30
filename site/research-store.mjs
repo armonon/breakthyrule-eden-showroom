@@ -19,4 +19,4 @@ export function saveRef(ref){
  return writeDesk(d)?'Saved to '+d.projects[d.current].name:'Storage unavailable'
 }
 export const link=x=>'https://breakthyrule.com/archive#read/'+x.slug+'/'+(x.c+1)+'/b'+x.b
-export const cite=x=>[x.author,x.title,x.year,'ch. '+(x.c+1),'block '+(x.b+1),x.page?'p. '+x.page:''].filter(Boolean).join(', ')
+export const cite=x=>[x.author,x.title,x.year,x.heading,x.page?'p. '+x.page:''].filter(Boolean).join(', ')

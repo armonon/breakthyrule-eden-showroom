@@ -53,7 +53,7 @@ export function figure(pic, data) {
   });
   img.addEventListener('error', () => { if (img.src.startsWith('blob:')) { made.delete(pic.src); img.src = pic.src; return; } if (tries++ < 2) { setTimeout(() => { img.src = pic.src + (pic.src.startsWith('/') ? (pic.src.includes('?') ? '&' : '?') + 'again=' + tries : ''); }, 1500 * tries); return; } open.remove(); box.classList.add('is-gone'); if (!pic.cap) box.hidden = true; });
   if (pic.src.startsWith('https:')) img.crossOrigin = 'anonymous';
-  img.src = made.get(pic.src) || pic.src; return box;
+  img.src = made.get(pic.src) || window.koPlates?.[pic.src] || pic.src; return box;
 }
 // One picture large, over the book.
 function enlarge(pic, data, from) {

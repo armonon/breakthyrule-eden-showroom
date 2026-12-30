@@ -1016,3 +1016,12 @@ html.bkv-open{overflow:hidden}
 @keyframes rr-own-say{from{clip-path:inset(-30% 100% -30% 0)}to{clip-path:inset(-30% -5% -30% 0)}}
 @media(prefers-reduced-motion:reduce){#archive-market .bc-own-say{animation:none}}
 #archive-market .rdr-sel{max-width:calc(100vw - 16px);flex-wrap:wrap}
+#archive-market .rdr-source-choice{width:100%;display:grid;grid-template-columns:60px 1fr;align-items:center;text-align:left;gap:14px;padding:14px 0;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);cursor:pointer}
+#archive-market .rdr-source-choice .rr-cover{width:58px;font-size:7px}
+#archive-market .rdr-source-choice strong{display:block;font:500 19px/1.23 Georgia,serif;margin:5px 0}
+#archive-market .rdr-source-choice small{color:var(--soft);font:13px/1.5 Arial,sans-serif}
+#archive-market .rdr-source-choice:hover strong{color:var(--accent)}
+#archive-market .rdr-more{display:block;margin:12px auto;font:600 14px var(--ui);cursor:pointer}
+@media(max-width:650px){#archive-market .rdr-bar{gap:4px;padding-inline:4px}#archive-market .rdr-tools{gap:0}#archive-market .rdr-tool{padding:5px;min-width:34px}#archive-market .rdr-links .rdr-btn-label{display:none}}
+#archive-market .rdr-cross-preview{grid-column:1/-1;display:block;font:16px/1.48 var(--face);text-align:left}
+#archive-market .rdr-cross-preview:empty{display:none}

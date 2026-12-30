@@ -1,3 +1,4 @@
+import {proof} from './orchard/proof.mjs'
 import {edition} from './orchard/edition.mjs'
 // The reading room's books, as written by tools/site/build-reading-room.mjs into site/data/reading/.
 const BASE = '/site/data/reading/';
@@ -19,7 +20,7 @@ export async function book(slug) {
   if (shards.has(slug)) return shards.get(slug);
   if (outside(slug)) { shards.set(slug, fetchOutside(slug).catch(error => { shards.delete(slug); throw error; })); return shards.get(slug); }
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('unknown book');
-  shards.set(slug, rev().then(v => json(slug + '.json?v=' + v)).then(edition).catch(error => { shards.delete(slug); throw error; }));
+  shards.set(slug, rev().then(v => json(slug + '.json?v=' + v)).then(edition).then(proof).catch(error => { shards.delete(slug); throw error; }));
   return shards.get(slug);
 }
 

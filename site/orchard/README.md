@@ -31,6 +31,8 @@ Run node migrate.cjs from this directory only when updating repairs or editions.
 
 ## Subjects and navigation
 
-Run `node topics.mjs` in site/orchard after updating knowledge/areas.html or the Archive corpus, then rebuild app.js. The subject names and order come from the existing tree and all 65 topic labels come from the area index. The local BM25 ranking uses explicit vocabulary, a boost for titles catalogued in the selected subject, and a limit of two paragraphs per title and five titles per topic. Related passages are lexical matches, not editorial classifications. The World's Fairs topic links to the Archive PDF. A plate is shown only when supplied by the same chapter as a matched passage.
+The tree and area index supply the subject and topic names. To regenerate the references, run a local llama.cpp embedding server on 127.0.0.1 port 18977 using nomic-embed-text with mean pooling and a 4096-token batch. In this folder run `node topics.mjs`, `node verify.mjs`, then `sh build.sh`. EMBED_CACHE optionally names a local JSONL file of embeddings outside the repository. Use a fresh cache for each model version. The published reader uses the generated references directly and requires no inference service.
+
+BM25 supplies candidates. Semantic similarity, source terms and subject membership determine which passages appear. The category labels describe retrieval matches. The chapter links favor other volumes with the same topic, then chapter excerpts with both semantic similarity and shared vocabulary. Each illustration identifies its own chapter, which may differ from the excerpt. The separate PDFs are excluded from the paragraph index.
 
 Check a subject, a topic and its filtered bookcase using the Back button. For example, #subject/sun-sky/1 opens Sun Temples. Test the archive reader via an apple, via a topic, and via the 2D tree. The fixed phone navigation should leave room for the last item in each view.

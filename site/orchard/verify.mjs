@@ -1,0 +1,30 @@
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import {paths} from './paths.mjs'
+import {edition} from './edition.mjs'
+import {proof} from './proof.mjs'
+const read=f=>JSON.parse(fs.readFileSync(new URL(f,import.meta.url)))
+const books=new Map(read('../data/reading/index.json').books.map(({slug})=>[slug,proof(edition(read('../data/reading/'+slug+'.json')))]))
+const topics=Object.values(read('topics.json')).flat()
+assert.equal(topics.length,65)
+function passage([slug,c,b]){
+ const row=books.get(slug)?.chapters[c]?.b[b]
+ assert.equal(row?.[0],'p',slug+'/'+c+'/'+b)
+ return row[1]
+}
+for(const t of topics){
+ assert(t.refs.length||t.near.length)
+ for(const r of t.refs){
+  const s=passage(r)
+  for(const word of r[3])assert(s.includes(word),word)
+  if(t.name==='Permaculture')assert(!s.includes('Maize Hill'))
+ }
+ for(const name of t.near)assert(topics.some(a=>a.name===name&&a.refs.length))
+}
+for(const [from,links] of Object.entries(paths)){
+ const [id,c]=from.split('/')
+ assert(books.get(id)?.chapters[c])
+ assert(new Set(links.map(x=>x[0])).size===links.length)
+ for(const r of links){assert.notEqual(id,r[0]);passage(r)}
+}
+console.log(topics.flatMap(t=>t.refs).length,'passages,',Object.keys(paths).length,'chapters,',Object.values(paths).flat().length,'cross-book links')

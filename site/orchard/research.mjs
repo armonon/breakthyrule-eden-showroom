@@ -33,7 +33,7 @@ function passage(x,words=[]){
 export function research(catalog,flow){
  const root=el('section');root.id='research'
  catalog.before(root)
- let subject,previous='Search'
+ let subject,previous='Search',compareSide=0
  const trail=el('div',null,'rs-trail')
  root.append(trail)
  const header=el('div',null,'rs-row'),tabs=el('div',null,'rs-tabs'),panel=el('div'),message=el('div',null,'rs-message')
@@ -60,19 +60,29 @@ export function research(catalog,flow){
   mode=name;const g=++generation;updateTabs();panel.replaceChildren()
   trail.replaceChildren()
   if(name==='Topic'){
-   trail.append(btn('← '+subject.subject,subject.back),btn('On the shelf ↗',subject.shelf))
+   trail.append(btn('← '+subject.subject,subject.back));if(subject.refs.length||subject.pdf)trail.append(btn('On the shelf ↗',subject.shelf))
    subjectPage(g)
   }else if(name==='Compare'){
    trail.append(btn('← '+(previous==='Topic'?subject.name:previous),()=>{show(previous);top()}),btn('Clear comparison',()=>{compare=[];show(previous);top()}))
   }else if(name==='Discover')trail.append(btn('← Tree',flow.home))
   if(mode==='Search'){panel.append(field,results);if(searching){field.requestSubmit();return}if(connections){connect(connections);return}if(last&&!connections)renderHits();if(!last&&!connections)results.replaceChildren(el('small','567 chapters · Quotation marks match a phrase. PDFs are excluded.'))}
+  if(mode==='Search'&&!last&&!connections)explore(results,'')
   if(mode==='Discover')discover(g)
   if(mode==='Compare')comparison(g)
   if(mode==='Projects')projects()
  }
  function tools(x,words=[],full=false){
   const bar=el('div',null,'rs-tools')
-  bar.append(btn('Read',()=>openFromPage(x.slug,x.c,x.b,{find:words[0]||''})))
+  bar.append(btn('Read',()=>{
+   const node=bar.closest('article')
+   document.addEventListener('btr:reader-closed',()=>setTimeout(()=>{
+    if(node?.isConnected&&node.getBoundingClientRect().top<40){
+     node.scrollIntoView({block:'start',behavior:'instant'})
+     node.classList.add('rs-return');setTimeout(()=>node.classList.remove('rs-return'),1400)
+    }
+   },160),{once:true})
+   openFromPage(x.slug,x.c,x.b,{find:words[0]||''})
+  }))
   if(!full)bar.append(btn('Connections',()=>connect(x)))
   if(mode!=='Compare')bar.append(btn('Compare',()=>{
    if(compare.some(y=>y&&key(x)===key(y))){show('Compare');top();return}
@@ -86,15 +96,19 @@ export function research(catalog,flow){
    catch{const t=el('textarea');t.value=citation(x);t.setAttribute('aria-label','Quotation and citation');bar.after(t);t.select()}
   }))
   if(x.scan){const a=el('a','Scan ↗');a.href=scan(x);a.target='_blank';a.rel='noopener';bar.append(a)}
+  const menu=el('details',null,'rs-options'),label=el('summary','More')
+  menu.append(label)
+  for(const child of [...bar.children])if(['Compare','Copy citation','Scan ↗'].includes(child.textContent))menu.append(child)
+  bar.append(menu)
   return bar
  }
  function card(x,words=[],full=false){
   const box=el('article',null,'rs-card')
-  box.append(el('small',[x.author,x.year].filter(Boolean).join(' · ')),el('h3',x.title),el('small','Ch. '+(x.c+1)+' · Block '+(x.b+1)+(x.page?' · p. '+x.page:'')+' · '+x.heading))
+  box.append(el('small',[x.author,x.year].filter(Boolean).join(' · ')),el('h3',x.title),el('small',x.heading+(x.page?' · p. '+x.page:'')))
   const q=passage(x,words);box.append(q)
   if(!full&&x.text.length>620){
    const at=Math.max(0,x.text.toLowerCase().indexOf((words[0]||'').toLowerCase()))
-   const first=Math.max(0,at-180),end=first+540
+   const first=at>180?x.text.lastIndexOf(' ',at-180)+1:0,end=x.text.indexOf(' ',first+500)<0?x.text.length:x.text.indexOf(' ',first+500)
    const short=passage({text:(first?'…':'')+x.text.slice(first,end)+(end<x.text.length?'…':'')},words)
    q.replaceWith(short)
    const more=btn('Full paragraph',()=>{short.replaceWith(q);more.remove()})
@@ -102,6 +116,39 @@ export function research(catalog,flow){
   }
   box.append(tools(x,words,full))
   return box
+ }
+ function explore(host,q){
+  const group=el('section',null,'rs-explore'),terms=q.toLowerCase().replaceAll('"','').split(/\s+/).filter(Boolean)
+  const match=s=>terms.every(t=>s.toLowerCase().includes(t))
+  const topics=flow.branches.flatMap(b=>b.topics.map(t=>({...t,area:b.name})))
+  const matches=q?topics.filter(t=>match(t.name+' '+t.area)):topics.filter(t=>['Dream Temples','Solar Mythology','Historical Maps','Mechanical Automata','Labyrinths','Alchemy'].includes(t.name))
+  const links=el('div',null,'rs-trail')
+  for(const t of matches)links.append(btn(t.name,()=>flow.topic(t.name)))
+  if(!q){
+   const browse=el('div',null,'rs-trail')
+   for(const term of ['Egypt','Nineveh','Athens','Rome','India','London'])browse.append(btn(term,()=>{input.value=term;field.requestSubmit()}))
+   group.append(el('h3','Places'),browse)
+  }
+  if(matches.length)group.append(el('h3','Topics'),links)
+  const titles=q?flow.entries.filter(a=>match(a.title+' '+a.author+' '+a.area)):flow.personal().slice(0,4).map(a=>a.entry)
+  if(titles.length){
+   group.append(el('h3',q?'Books & authors':'Recently opened'))
+   for(const a of titles)group.append(btn(a.title+' · '+a.author,()=>openFromPage(a.slug)))
+  }
+  if(q){
+   const headingHits=flow.entries.flatMap(e=>e.chapters.map((title,c)=>({title,c,e}))).filter(h=>match(h.title))
+   if(headingHits.length){group.append(el('h3','Chapters'));for(const h of headingHits.slice(0,6))group.append(btn(h.title+' · '+h.e.author,()=>openFromPage(h.e.slug,h.c)))}
+  }
+  const plates=Object.values(flow.artwork).filter(a=>!q||match(a.cap+' '+a.title))
+  if(plates.length){
+   const row=el('div',null,'rs-gallery')
+   for(const a of plates.slice(0,q?12:4)){
+    const item=btn('',()=>openFromPage(a.slug,a.c,Math.max(0,a.b)))
+    item.append(Object.assign(el('img'),{alt:'',loading:'lazy',src:window.koPlates?.[a.src]||a.src}),el('span',a.cap));row.append(item)
+   }
+   group.append(el('h3','Illustrations'),row)
+  }
+  host.prepend(group)
  }
  field.onsubmit=async e=>{
   e.preventDefault()
@@ -131,7 +178,7 @@ export function research(catalog,flow){
   const count=groups.reduce((n,a)=>n+a.found.length,0)
   summary.append(el('small',count+' matching paragraphs · '+groups.length+' books'+(missing?' · '+missing+' unavailable':'')+' · '+last))
   if(hits.length)summary.append(select([['','All books'],...hits.map(({d,found})=>[d.slug,d.title+' ('+found.length+')'])],filter,v=>{filter=v;renderHits()},'Filter by book'))
-  results.replaceChildren(summary,out)
+  results.replaceChildren(summary,out);explore(results,last)
   let i=0,j=0,n=0
   const next=btn('More passages',()=>{
    for(let stop=Math.min(count,n+8);n<stop;){
@@ -173,7 +220,7 @@ export function research(catalog,flow){
     d.chapters.forEach((ch,c)=>ch.b.forEach(([t,s],b)=>{
      if(t!=='p'||s.length<70)return
      const shared=[...new Set(terms(s).filter(w=>model.has(w)))]
-     if(!shared.length||(shared.length===1&&df.get(shared[0])>total*.002))return
+     if(shared.length<2||!shared.some(w=>df.get(w)<total*.012))return
      const score=shared.reduce((n,w)=>n+model.get(w),0)/Math.pow(160+s.length,.28)
      if(score>high){high=score;winner={score,x:row(d,c,b),shared}}
     }))
@@ -213,6 +260,13 @@ export function research(catalog,flow){
   const columns=el('div',null,'rs-columns');panel.append(columns)
   try{
    const all=await books()
+   const picker=el('div',null,'rs-sides')
+   function selectSide(i){
+    compareSide=i;columns.dataset.side=i
+    for(const [k,b] of [...picker.children].entries())b.setAttribute('aria-pressed',String(i===k))
+   }
+   for(let i=0;i<2;i++)picker.append(btn((i?'B':'A')+' · '+(compare[i]?.title||'Choose book'),()=>selectSide(i)))
+   columns.before(picker);selectSide(compareSide)
    for(let i=0;i<2;i++){
     if(g!==generation)return
     const col=el('section',null,'rs-col');columns.append(col)
@@ -227,7 +281,7 @@ export function research(catalog,flow){
     if(!x)continue
     const d=await book(x.slug);if(g!==generation)return
     const ch=d.chapters[x.c],indices=ch.b.flatMap(([t],b)=>t==='p'?[b]:[]),pos=indices.indexOf(x.b)
-    col.append(select(d.chapters.map((c,n)=>[n,(n+1)+'. '+c.t]),x.c,c=>change(x.slug,+c),'Chapter '+(i+1)))
+    col.append(select(d.chapters.map((c,n)=>[n,c.t]),x.c,c=>change(x.slug,+c),'Chapter '+(i+1)))
     const bar=el('div',null,'rs-row')
     for(const step of [-1,1]){
      const move=btn(step<0?'← Previous':'Next →',()=>change(x.slug,x.c,indices[pos+step]));move.disabled=indices[pos+step]==null;bar.append(move)
@@ -238,12 +292,18 @@ export function research(catalog,flow){
  }
  async function subjectPage(g){
   const shelf=el('div',null,'rs-shelf'),out=el('div',null,'rs-grid')
+  const next=el('div',null,'rs-trail')
+  for(const name of subject.near)next.append(btn(name+' →',()=>flow.topic(name)))
+  const onwards=()=>panel.append(el('h3','Related topics'),next)
   panel.append(shelf)
   if(subject.pdf){
    const a=el('a',subject.pdf.title+' · PDF ↗','rs-pdf')
    a.href=subject.pdf.url;a.target='_blank';a.rel='noopener';shelf.append(a)
   }
-  if(!subject.refs.length)return
+  if(!subject.refs.length){
+   if(!subject.pdf){shelf.remove();panel.append(el('p','No close passage matches in the current collection.'))}
+   onwards();return
+  }
   const status=el('small','Loading passages…')
   panel.append(status,out)
   try{
@@ -253,29 +313,33 @@ export function research(catalog,flow){
    for(const d of sources){
     const entry=entries.find(a=>a.slug===d.slug)
     const item=el('div'),open=btn('',()=>openFromPage(d.slug))
-    open.append(cover({...entry,cover:null}),el('b',d.title),el('small',d.author+' · '+d.year))
+    open.append(cover(entry),el('b',d.title),el('small',d.author+' · '+d.year))
     const save=btn(flow.favorite(entry)?'Saved ✓':'Save book',()=>{save.textContent=flow.star(entry)?'Saved ✓':'Save book'})
     item.append(open,save);shelf.append(item)
    }
-   status.textContent='Related passages · Matched terms highlighted'
-   let plate=false
-   for(const [slug,c,b,words] of subject.refs){
+   status.textContent='Further passages'
+   let plate=false,lead=true
+   for(const [slug,c,b,words,kind] of subject.refs){
     const d=sources.find(a=>a.slug===slug)
     if(d.chapters[c]?.b[b]?.[0]!=='p')continue
-    const box=card(row(d,c,b),words)
+    const box=card(row(d,c,b),words);box.prepend(el('strong',kind))
     if(!plate){
-     const pic=d.pics?.find(p=>p.c===c&&p.cap&&p.src)
+     const chapterImage=d.pics?.find(p=>p.c===c&&p.cap&&p.src&&Math.abs(p.b-b)<=10)
+     const chosen=Object.values(flow.artwork).find(a=>a.slug===slug)
+     const pic=chapterImage||chosen
      if(pic){
       const figure=el('figure'),img=el('img'),a=el('a')
-      a.href=pic.big||pic.src;a.target='_blank';a.rel='noopener'
+      a.href='#read/'+slug+'/'+(pic.c+1);a.onclick=e=>{e.preventDefault();openFromPage(slug,pic.c,Math.max(0,pic.b))}
       img.alt=pic.cap;img.loading='lazy';img.src=window.koPlates?.[pic.src]||pic.src
       img.onerror=()=>figure.remove()
-      a.append(img);figure.append(a,el('figcaption',pic.cap+' · Ch. '+(c+1)))
+      a.append(img);figure.append(a,el('figcaption',pic.cap+' · '+d.chapters[pic.c].t))
       box.querySelector('blockquote').before(figure);plate=true
      }
     }
-    out.append(box)
+    if(lead){lead=false;box.classList.add('rs-lead');shelf.before(box)}else out.append(box)
    }
+   if(!out.children.length){out.remove();status.remove()}
+   onwards()
   }catch{status.textContent='Passages unavailable.';status.after(btn('Retry',()=>show('Topic')))}
  }
  function projects(){
@@ -285,15 +349,27 @@ export function research(catalog,flow){
   bar.append(select(d.projects.map((a,i)=>[i,a.name]),d.current,v=>{d.current=+v;commit()},'Current project'),name,btn('New project',()=>{if(!name.value.trim()){name.focus();return}d.current=d.projects.push({name:name.value.trim(),items:[]})-1;commit()}),btn('Export text',()=>{
    const a=el('a');a.download=project.name+'.txt';a.href=URL.createObjectURL(new Blob([[project.name,...project.items.map(x=>citation(x)+'\n'+x.note)].join('\n\n')],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   }))
-  panel.replaceChildren(bar,el('small',project.items.length+' saved · This browser only · Save a passage or select text in a book and choose Project.'),out)
+  const manage=el('details',null,'rs-manage'),selectProject=bar.firstChild
+  manage.append(el('summary','Manage projects'),bar)
+  panel.replaceChildren(el('h3','Notebooks'),selectProject,manage,el('small',project.items.length+' passages · This browser only'),out)
   const personal=el('div',null,'rs-personal')
-  for(const item of flow.personal()){
-   const line=el('div')
-   line.append(btn((item.chapter>=0?'Resume · Ch. '+(item.chapter+1)+'  —  ':'')+item.name,item.open),btn(item.saved?'Saved ✓':'Save book',()=>{item.star();projects()}))
-   personal.append(line)
+  const collection=flow.personal(),current=collection.find(x=>x.chapter>=0)
+  const shelf=el('div',null,'rs-shelf')
+  for(const item of collection){
+   const line=el('div'),read=btn('',item.open)
+   read.append(cover(item.entry),el('b',item.name),el('small',item.by))
+   line.append(read,btn(item.saved?'Saved ✓':'Save book',()=>{item.star();projects()}))
+   if(item.saved)shelf.append(line)
+   if(item.chapter>=0)personal.append(btn(item.name+' · '+item.entry.chapters[item.chapter],item.open))
   }
-  if(!personal.children.length)personal.append(el('small','Saved books and reading history appear here.'))
-  panel.prepend(personal,el('h3','Projects'))
+  if(personal.children.length)panel.prepend(el('h3','Reading history'),personal)
+  if(shelf.children.length)panel.prepend(el('h3','Saved books'),shelf)
+  if(current){
+   const resume=btn('',current.open);resume.className='rs-resume'
+   const copy=el('span')
+   copy.append(el('small','Continue reading'),el('b',current.name),el('span',current.entry.chapters[current.chapter]),el('em','Resume →'))
+   resume.append(cover(current.entry),copy);panel.prepend(resume)
+  }else panel.prepend(btn('Explore the tree →',flow.home))
   project.items.forEach((x,i)=>{
    const box=card(x),note=el('textarea');note.value=x.note;note.placeholder='Private note';note.setAttribute('aria-label','Note on '+x.title)
    note.oninput=()=>{x.note=note.value;try{localStorage.setItem('btr-research-v1',JSON.stringify(d))}catch{announce('Note could not be stored')}}
@@ -304,5 +380,5 @@ export function research(catalog,flow){
  addEventListener('storage',e=>{if(e.key==='btr-research-v1'&&mode==='Projects')projects()})
  document.addEventListener('btr:research',()=>{if(mode==='Projects')projects()})
  document.addEventListener('btr:projects',flow.projects)
- return {root,show,topic(t){subject=t;connections=null;show('Topic')},search(){connections=null;show('Search');input.focus({preventScroll:true})}}
+ return {root,show,topic(t){subject=t;connections=null;show('Topic')},search(){connections=null;show('Search');if(!matchMedia('(pointer:coarse)').matches)input.focus({preventScroll:true})}}
 }
