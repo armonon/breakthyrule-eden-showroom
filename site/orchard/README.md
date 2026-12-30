@@ -28,3 +28,9 @@ Keep forest.webp beside app.js when publishing. The forest asset is static and c
 The tree bundles the same reader.mjs, reading-store.mjs, reading-data.mjs and reading-room.css as the Archive. Rebuild with sh build.sh after editing any shared reader file. The published site uses the Archive JSON on demand. The standalone preview has compressed copies embedded. The nine separately linked PDFs have no paragraph index.
 
 Run node migrate.cjs from this directory only when updating repairs or editions. The generated edition.mjs contains matches scoped to the original chapter, block, offset and token. Existing block identifiers are retained for links. Projects use browser storage shared within one origin and export as plain text. Connections use paragraph document frequencies learned in the browser from the current 24 volumes, with matches grouped by book.
+
+## Subjects and navigation
+
+Run `node topics.mjs` in site/orchard after updating knowledge/areas.html or the Archive corpus, then rebuild app.js. The subject names and order come from the existing tree and all 65 topic labels come from the area index. The local BM25 ranking uses explicit vocabulary, a boost for titles catalogued in the selected subject, and a limit of two paragraphs per title and five titles per topic. Related passages are lexical matches, not editorial classifications. The World's Fairs topic links to the Archive PDF. A plate is shown only when supplied by the same chapter as a matched passage.
+
+Check a subject, a topic and its filtered bookcase using the Back button. For example, #subject/sun-sky/1 opens Sun Temples. Test the archive reader via an apple, via a topic, and via the 2D tree. The fixed phone navigation should leave room for the last item in each view.

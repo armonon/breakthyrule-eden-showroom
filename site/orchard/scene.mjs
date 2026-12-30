@@ -132,6 +132,9 @@ export function scene(host,branches,pick,preview){
    for(let slot=0;slot<3;slot++)batches[slot].setMatrixAt(i,matrix.multiplyMatrices(group.matrix,group.children[slot].matrix))
    shade.copy(body.material.color)
    shade.add(body.material.emissive)
+   if(active>=0&&fruit[i].i!==active)shade.multiplyScalar(.35)
+   else if(i%4===1)shade.g+=.068
+   else if(i%4===2)shade.multiplyScalar(.8)
    batches[0].setColorAt(i,shade)
   }
   batches[0].instanceColor.needsUpdate=true
@@ -146,7 +149,7 @@ export function scene(host,branches,pick,preview){
   let point=selected?.group.position||anchors[active]
   if(!point)return [0,0,zoom]
   let p=point.clone().applyAxisAngle(up,angle)
-  return [p.x,p.y-3.95-p.z*.115,(selected?2.65:2.02)*zoom]
+  return [p.x,p.y-3.95-p.z*.115,(selected?2.25:1.62)*zoom]
  }
  function travel(duration=850){
   angle=root.rotation.y+Math.atan2(Math.sin(angle-root.rotation.y),Math.cos(angle-root.rotation.y))

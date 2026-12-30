@@ -1,7 +1,8 @@
 import '../../books.js'
 import {BOXES,planNow} from '../bookcase-still.mjs'
 import {openFromPage,route} from '../reader.mjs'
-import {place} from '../reading-store.mjs'
+import topics from './topics.json'
+import {place,starred,toggleStar} from '../reading-store.mjs'
 import {book as edition} from '../reading-data.mjs'
 import readerCSS from '../reading-room.css'
 import {research} from './research.mjs'
@@ -21,13 +22,22 @@ async function start(){
  const keys=[...original.querySelectorAll('.tree-key button')],books=index.filter(x=>x.k==='Book'),chapters=index.filter(x=>x.k==='Chapter')
  const branches=keys.map((key,i)=>{
   let b=index.find(x=>x.k==='Branch'&&x.u==='areas/'+key.dataset.branch+'/')
-  return {...b,h:key.style.getPropertyValue('--h'),name:key.lastChild.textContent.trim(),books:books.filter(x=>x.a===b.t)}
+  return {...b,h:key.style.getPropertyValue('--h'),name:b.t,topics:topics[key.dataset.branch],books:books.filter(x=>x.a===b.t)}
  })
  books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ')})
  let marks=read('marks',{}),saved=read('saved',[]),recent=read('last','')
+ const slug=b=>b.u.split('/')[1]
+ const record=b=>({slug:slug(b),title:b.name,author:b.by,url:'/archive#read/'+slug(b)})
+ const favorite=b=>starred(record(b))||saved.includes(b.u)
+ function star(b){
+  const old=saved.includes(b.u)
+  if(old){saved=saved.filter(u=>u!==b.u);store('saved',saved)}
+  if(!old||starred(record(b)))toggleStar(record(b))
+  return favorite(b)
+ }
  const view=make('div',{id:'ko-view'}),wrap=make('section',{id:'orchard'})
  document.head.append(make('style',{textContent:css}))
- view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">2D tree</button><button data-shelf>My books</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to open a book</small>'
+ view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">2D tree</button><button data-explore>Discover</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to open a book</small>'
  wrap.innerHTML='<div id="ko-side" aria-label="Explore branches" role="region"></div><div class="ko-world"><div id="ko-stage"></div><div class="ko-tools">'+[['left','↶','Rotate left'],['out','−','Zoom out'],['home','Reset','Reset tree'],['in','+','Zoom in'],['right','↷','Rotate right'],['motion','Ⅱ','Pause breeze']].map(([op,t,a])=>'<button data-op="'+op+'" aria-label="'+a+'">'+t+'</button>').join('')+'</div></div>'
  const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero')
  original.before(haven)
@@ -35,11 +45,55 @@ async function start(){
  document.head.append(make('style',{textContent:readerCSS.replaceAll('#archive-market','body.ko-library')}))
  document.body.classList.add('ko-library');document.body.style.setProperty('--ko-forest','url('+forest+')')
  const navigation=$('.kt-bar .nav')
- const menu=make('button',{type:'button',className:'ko-menu',textContent:'Explore ▾'})
- navigation.before(menu)
- menu.setAttribute('aria-expanded','false')
- menu.onclick=()=>{const expanded=navigation.classList.toggle('ko-expanded');menu.setAttribute('aria-expanded',expanded);menu.textContent=expanded?'Close ×':'Explore ▾'}
- navigation.addEventListener('click',()=>{if(navigation.classList.contains('ko-expanded'))menu.click()})
+ navigation.innerHTML=['Tree','Library','Search','My library'].map((label,i)=>'<a href="#'+['tree','library','search','projects'][i]+'" data-page="'+i+'">'+label+'</a>').join('')
+ const navLinks=[...navigation.children]
+ const dock=navigation.cloneNode(true);dock.className='ko-dock';dock.setAttribute('aria-label','Library navigation')
+ document.body.append(dock)
+ let page=0,study,restoring=true,lastBrowse=''
+ const destinations=['tree','library','search','projects']
+ function remember(path){
+  if(restoring||!study)return
+  const hash='#'+path
+  if(hash===location.hash)return
+  history.pushState({browse:true},'',new URL(hash,location.href).href)
+  lastBrowse=hash
+ }
+ function restore(){
+  if(location.hash.startsWith('#read/')||lastBrowse===location.hash&&study)return
+  restoring=true
+  const [name,area,number]=location.hash.slice(1).split('/')
+  const i=branches.findIndex(b=>b.u==='areas/'+area+'/')
+  if(i>=0){
+   display(0);pick(i)
+   if(branches[i].topics[Number(number)])topic(Number(number))
+   if(name==='library')navigate(1)
+  }else if(name==='discover'){display(2,0);study.show('Discover')}
+  else{
+   if(name==='library'){active=-1;topicContext=null}
+   navigate(Math.max(0,destinations.indexOf(name)))
+  }
+  lastBrowse=location.hash;restoring=false
+ }
+ function display(n,current=n){
+  page=n
+  haven.hidden=n!==0;original.hidden=n!==0||mode!=='2d';catalog.hidden=n!==1
+  study.root.hidden=n<2
+  for(const a of [...navLinks,...dock.children]){if(+a.dataset.page===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  if(!n)document.dispatchEvent(new Event('ko-wake'))
+ }
+ function navigate(n){
+  display(n)
+  if(n!==1)remember(destinations[n])
+  if(n===0){list();switchMode(mode)}
+  if(n===1){if(topicContext)topicContext.shelf();else if(active>=0&&!branches[active].books.length)scope(active,[...new Set(branches[active].topics.flatMap(t=>t.refs.map(r=>r[0])))]);else scope(active)}
+  if(n===2)study.search()
+  if(n===3)study.show('Projects')
+  window.scrollTo({top:0,behavior:'instant'})
+ }
+ for(const bar of [navigation,dock])bar.onclick=e=>{
+  const a=e.target.closest('[data-page]');if(!a)return
+  e.preventDefault();navigate(+a.dataset.page)
+ }
  const continuation=make('button',{className:'ko-cont',hidden:true})
  wrap.after(continuation)
  continuation.onclick=()=>view.querySelector('[data-resume]').click()
@@ -58,12 +112,13 @@ async function start(){
  })
 
  document.querySelectorAll('#hook, #tvn, .spark-of-day, #areas, .adult-toggle, #adultNote, #whatsnew, .hero .lede, .figures li:nth-child(3)').forEach(el=>el.remove())
- for(const a of navigation.querySelectorAll('a'))if(!['./','areas.html','reading-list.html','timeline.html'].includes(a.getAttribute('href')))a.remove()
+
  const catalog=$('#ko-catalog')||make('section',{id:'ko-catalog'})
  if(!catalog.isConnected)$('#main>section:last-of-type').replaceWith(catalog)
  const pdfs=window.showroomBooks||[]
  const images={desk:'desk-1b7186f9eb',tablet:'tablet-5e8a0f8591',large:'large-a76104af52',phone:'phone-330a29dcda'}
  catalog.innerHTML=`<div class="ko-catalog-head"><h2>Library</h2><div class="ko-actions"><button data-layout="case" aria-pressed="true">Bookcase</button><button data-layout="list" aria-pressed="false">List</button></div></div>
+ <div class="ko-context"></div>
  <button class="ko-current" hidden></button>
  <input type="search" aria-label="Search titles, authors, subjects and chapter headings" placeholder="Title, author, subject or chapter heading">
  <div class="ko-summary"><span role="status"></span><a href="/archive.html#read">Archive ↗</a></div>
@@ -75,6 +130,15 @@ async function start(){
   const tag=x.pdf?'a':'button'
   return '<'+tag+(x.pdf?' target="_blank" rel="noopener" href="'+esc(x.pdf)+'"':' type="button" data-ref="'+x.i+'"')+' aria-label="'+label+'" title="'+label+'" '+attr+'>'+content+'</'+tag+'>'
  }
+ let scoped=null
+ function scope(i,keys,label){
+  remember(i<0?'library':'library/'+branches[i].u.split('/')[1]+(topicContext?'/'+topicContext.k:''))
+  scoped=keys|| (i>=0?branches[i].books.map(slug):null)
+  if(!scoped?.length)scoped=null
+  const context=catalog.querySelector('.ko-context')
+  context.innerHTML=scoped?'<button data-return>← '+esc(label||branches[i].name)+'</button><button data-clear>All titles</button>':''
+  catalog.classList.toggle('filtered',!!scoped);find.value='';layout(false)
+ }
  let plan
  function drawShelf(){
   const next=planNow().name
@@ -85,7 +149,7 @@ async function start(){
    const bounds=BOXES[plan][x.key]
    if(!bounds)return ''
    const [l,t,w,h]=bounds
-   return binding(x,'','style="left:'+l+'%;top:'+t+'%;width:'+w+'%;height:'+h+'%"')
+   return binding(x,'','data-key="'+x.key+'" style="left:'+l+'%;top:'+t+'%;width:'+w+'%;height:'+h+'%"')
   }).join('')
  }
  drawShelf();addEventListener('resize',drawShelf)
@@ -94,6 +158,7 @@ async function start(){
   const matches=text=>terms.every(t=>text.toLowerCase().includes(t))
   const rows=[]
   for(const x of items.slice().sort((a,b)=>a.title.localeCompare(b.title))){
+   if(scoped&&!scoped.includes(x.key))continue
    const meta=[x.title,x.by,x.area,x.pdf?'PDF':''].join(' ')
    if(matches(meta))rows.push(binding(x,'<b>'+esc(x.title)+'</b><small>'+esc(x.by)+' · '+esc(x.area)+(x.pdf?' · PDF ↗':'')+'</small>','class="ko-result"'))
    else if(!x.pdf)books[x.i].ch.forEach((c,n)=>{
@@ -102,7 +167,12 @@ async function start(){
    })
   }
   grid.innerHTML=rows.join('')
-  catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in titles, authors, subjects or chapter headings.'):(books.length+' books · '+pdfs.length+' PDFs')
+  for(const node of rack.querySelectorAll('[data-key]')){
+   const dim=scoped&&!scoped.includes(node.dataset.key)
+   node.classList.toggle('ko-dim',!!dim);node.inert=!!dim
+  }
+  if(scoped&&rack.hidden===false)grid.hidden=false
+  catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in titles, authors, subjects or chapter headings.'):scoped?scoped.length+' matching titles':(books.length+' books · '+pdfs.length+' PDFs')
  }
  function layout(list){
   rack.hidden=list;grid.hidden=!list
@@ -111,13 +181,23 @@ async function start(){
  }
  find.oninput=()=>layout(!!find.value.trim())
  catalog.onclick=e=>{
+  if(e.target.closest('[data-clear]')){scope(-1);return}
+  if(e.target.closest('[data-return]')){if(topicContext){topic(topicContext.k)}else{display(0);pick(active)};return}
   const option=e.target.closest('[data-layout]')
   if(option){if(option.dataset.layout==='case')find.value='';layout(option.dataset.layout==='list');return}
   const ref=e.target.closest('[data-ref]')
   if(ref)readBook(books[+ref.dataset.ref],ref.dataset.chapter==null?null:+ref.dataset.chapter)
  }
  layout(false)
- if(info)info.innerHTML='<p>Public-domain editions · Automated transcription corrections · Original scans via Internet Archive</p><p><a href="https://breakthyrule.com/archive">Archive</a> · <a href="'+address('about.html')+'">About the collection</a></p>'
+ original.addEventListener('click',e=>{
+  const link=e.target.closest('.fruit,.limb-link,.tree-key button');if(!link||e.ctrlKey||e.metaKey)return
+  const item=books.find(b=>slug(b)===link.dataset.id)
+  const i=keys.findIndex(k=>k.dataset.branch===link.dataset.branch)
+  if(!item&&i<0)return
+  e.preventDefault();e.stopPropagation()
+  if(item)readBook(item);else pick(i)
+ },true)
+ if(info)info.innerHTML='<a href="/archive.html#read">Archive</a> · <a href="timeline.html">Timeline</a> · <span>Transcribed editions may contain OCR errors.</span>'
  document.querySelectorAll('.tree .blabel,.tree .bcount,.tree-key button').forEach(el=>{
   for(const node of el.childNodes)if(node.nodeType===3)node.textContent=node.textContent.replace(/(\d+) read/g,'$1 available')
  })
@@ -132,7 +212,7 @@ async function start(){
  }
 
 
- let previousView=null,tree,active=-1,mode='3d',chosen=null,library=false,tab=false,query=''
+ let topicContext=null,previousView=null,tree,active=-1,mode='3d',chosen=null
  const side=$('#ko-side'),mobile=()=>matchMedia('(max-width:820px)').matches
  function resume(){
   const b=books.find(x=>x.u===recent)
@@ -146,7 +226,7 @@ async function start(){
   if(b)continuation.innerHTML='<span>Last opened</span><b>'+esc(b.name)+'</b><small>Chapter '+((marks[b.u]?.n||0)+1)+' →</small>'
  }
  function switchMode(m){
-  mode=m;wrap.hidden=m!=='3d';original.hidden=m==='3d'
+  mode=m;wrap.hidden=false;original.hidden=m==='3d';wrap.classList.toggle('flat',m==='2d');if(m==='2d')wrap.before(original);else haven.after(original)
   view.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.mode===m))
   haven.classList.toggle('flat',m==='2d')
   hint.textContent=matchMedia('(pointer:coarse)').matches?'Tap for book · Hold for details · Drag to rotate':'Apples open books · Numbers select branches'
@@ -155,13 +235,14 @@ async function start(){
  function reveal(){
   side.scrollTop=0
   const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
-  if(mobile())(library?side:wrap).scrollIntoView({block:'start',behavior})
+  if(mobile()||mode==='2d')window.scrollTo({top:0,behavior:'instant'})
   else if(view.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) view.scrollIntoView({block:'start',behavior})
  }
  const back=t=>'<button data-back>← '+t+'</button>'
  function list(){
-  active=-1;chosen=null;library=false;tree?.focus(-1);wrap.removeAttribute('data-detail')
-  side.innerHTML='<div class="ko-head">Branches <span>'+books.length+' books</span></div><div class="ko-grid">'+branches.map((b,i)=>'<button class="ko-row" data-i="'+i+'"><span class="ko-number" style="--h:'+b.h+'">'+(i+1)+'</span>'+esc(b.name)+'<small>'+b.books.length+'</small></button>').join('')+'</div>'
+  remember('tree')
+  original.hidden=mode!=='2d';topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
+  side.innerHTML='<div class="ko-head">Subjects <span>65 topics</span></div><div class="ko-grid">'+branches.map((b,i)=>'<button class="ko-row" data-i="'+i+'"><span class="ko-number" style="--h:'+b.h+'">'+(i+1)+'</span>'+esc(b.name)+'<small aria-hidden="true">›</small></button>').join('')+'</div>'
   side.scrollTop=0
   for(const el of side.querySelectorAll('[data-i]')){
    el.onpointerenter=()=>tree?.highlight(+el.dataset.i)
@@ -169,31 +250,34 @@ async function start(){
    el.onfocus=el.onpointerenter;el.onblur=el.onpointerleave
   }
  }
- const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+(marks[b.u]?'Resume · Chapter '+(marks[b.u].n+1):b.ch.length+' chapters')+(saved.includes(b.u)?' · Saved':'')+'</small></button>'
+ const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+(marks[b.u]?'Resume · Chapter '+(marks[b.u].n+1):b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
  function pick(i,j,origin){
   const b=branches[i]
+
   if(j!==undefined){
-   if(origin?.inspect){library=false;book(b.books[j]);return}
+   if(origin?.inspect){book(b.books[j]);return}
    const from=tree.snapshot(),old=chosen,branch=active,oldY=scrollY
    chosen=b.books[j];tree.focus(i,j)
    previousView=()=>{chosen=old;active=branch;tree.restore(from);window.scrollTo({top:oldY,behavior:'instant'})}
    return bound(origin)
   }
-  active=i;library=false;chosen=null;tree?.focus(i)
+  remember('subject/'+b.u.split('/')[1])
+  topicContext=null;active=i;chosen=null;tree?.focus(i)
+  original.hidden=true
   wrap.dataset.detail=''
-  side.innerHTML=back('All branches')+'<h2>'+esc(b.t)+'</h2><p>'+b.books.length+' books · '+b.books.reduce((total,x)=>total+x.ch.length,0)+' chapters</p>'+b.books.map(card).join('')
+  side.innerHTML=back('All subjects')+'<h2>'+esc(b.t)+'</h2><div class="ko-topics">'+b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+'<span>›</span></button>').join('')+'</div>'+(b.books.length?'<button class="ko-shelf-link" data-related>On the shelf · '+b.books.length+' ↗</button>'+b.books.map(card).join(''):'<button class="ko-shelf-link" data-related>Related books ↗</button>')
   reveal()
  }
- function results(){
-  let hits=books.filter(b=>(!tab||saved.includes(b.u))&&[b.t,b.a].join(' ').toLowerCase().includes(query.toLowerCase()))
-  $('#ko-results').innerHTML=hits.map(card).join('')||'<p>'+(query?'No matching books.':'No saved books.')+'</p>'
- }
- function shelf(){
-  switchMode('3d');library=true;chosen=null;active=-1;tree?.focus(-1);wrap.dataset.detail=''
-  side.innerHTML=back('Branches')+'<h2>Books</h2><div class="ko-actions"><button data-tab="all" aria-pressed="'+!tab+'">All books</button><button data-tab="saved" aria-pressed="'+tab+'">Saved ('+saved.length+')</button></div><input type="search" placeholder="Title, author or branch" aria-label="Find a book" value="'+esc(query)+'"><div id="ko-results"></div>'
-  side.insertAdjacentHTML('beforeend','<a href="#ko-catalog">Bookcase ↓</a>')
-  side.querySelector('a[href="#ko-catalog"]').onclick=e=>{e.preventDefault();catalog.scrollIntoView()}
-  side.querySelector('input').oninput=e=>{query=e.target.value;results()};results();reveal()
+ function topic(k){
+  const branch=branches[active],t=branch.topics[k]
+  const keys=[...new Set(t.refs.map(r=>r[0]))]
+  const pdf=t.name==="World's Fairs"?pdfs.find(x=>x.file.includes('worlds-fairs')):null
+  if(pdf)keys.unshift('pdf-'+pdfs.indexOf(pdf))
+  remember('subject/'+branch.u.split('/')[1]+'/'+k)
+  topicContext={...t,k,pdf,subject:branch.name,
+   back:()=>{display(0);pick(active)},
+   shelf:()=>{display(1);scope(active,keys,t.name);window.scrollTo(0,0)}}
+  display(2,0);study.topic(topicContext);window.scrollTo(0,0)
  }
  const pins=read('pins',{})
  function sync(){
@@ -223,38 +307,25 @@ async function start(){
   readBook(b,n,Math.max(0,ch.b.findIndex(row=>row[0]==='p'&&row[1].includes(pin.text.slice(0,38)))))
  }
  document.addEventListener('btr:reader-closed',()=>{
-  sync();previousView?.();previousView=null;document.dispatchEvent(new Event('ko-wake'))
+  sync();if(page===3)study.show('Projects');previousView?.();previousView=null;document.dispatchEvent(new Event('ko-wake'))
  })
 
  function book(b){
   chosen=b;wrap.dataset.detail=''
   active=branches.findIndex(x=>x.books.includes(b));tree?.focus(active,branches[active].books.indexOf(b))
-  let m=marks[b.u],yes=saved.includes(b.u)
-  side.innerHTML='<div class="ko-actions">'+back(library?'Books':branches[active].name)+'<button data-save aria-pressed="'+yes+'">'+(yes?'Saved ✓':'Save')+'</button></div><h2>'+esc(b.name)+'</h2><p>'+esc(b.by)+'</p><button class="ko-primary" data-start>'+(m?'Resume chapter '+(m.n+1):'Start reading')+' →</button><p>'+esc(b.a)+'</p><a rel="noopener" target="_blank" href="'+scans[b.u]+'">Original scan ↗</a><div class="ko-head">'+b.ch.length+' chapters</div>'+b.ch.map((c,n)=>'<button class="ko-ch" data-ch="'+n+'">'+(m?.n===n?'◆ ':'')+esc(c.t.split(' — ')[0])+'</button>').join('')
+  let m=marks[b.u],yes=favorite(b)
+  side.innerHTML='<div class="ko-actions">'+back(branches[active].name)+'<button data-save aria-pressed="'+yes+'">'+(yes?'Saved ✓':'Save')+'</button></div><h2>'+esc(b.name)+'</h2><p>'+esc(b.by)+'</p><button class="ko-primary" data-start>'+(m?'Resume chapter '+(m.n+1):'Start reading')+' →</button><p>'+esc(b.a)+'</p><a rel="noopener" target="_blank" href="'+scans[b.u]+'">Original scan ↗</a><div class="ko-head">'+b.ch.length+' chapters</div>'+b.ch.map((c,n)=>'<button class="ko-ch" data-ch="'+n+'">'+(m?.n===n?'◆ ':'')+esc(c.t.split(' — ')[0])+'</button>').join('')
   if(pins[b.u]?.length){
    const section=make('div',{innerHTML:'<div class="ko-head">Marked passages</div>'+pins[b.u].map(({n,text},k)=>'<button class="ko-ch" data-pin="'+k+'"><small>Chapter '+(n+1)+'</small><br>'+esc(text)+'…</button>').join('')})
    side.querySelector('[data-start]').after(section)
   }
   reveal()
  }
- document.querySelectorAll('.kt-bar a').forEach(link=>{
-  const u=link.getAttribute('href'),b=books.find(x=>x.u===u),i=branches.findIndex(x=>x.u===u)
-  if(!b&&i===-1&&u!=='./'&&u!=='reading-list.html'&&u!=='areas.html')return
-  link.addEventListener('click',e=>{
-   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
-   e.preventDefault()
-   if(u==='areas.html'){switchMode('3d');list();side.scrollIntoView({block:'start'});return}
-   if(u==='reading-list.html'){find.focus({preventScroll:true});catalog.scrollIntoView({block:'start'});return}
-   if(u==='./'){if(mode==='3d')list();view.scrollIntoView();return}
-   switchMode('3d');library=false
-   if(b)book(b);else pick(i)
-  })
- })
  view.onclick=e=>{
   let a=e.target.closest('button');if(!a)return
-  if(a.dataset.mode)switchMode(a.dataset.mode)
-  if(a.hasAttribute('data-shelf')){query='';tab=false;shelf()}
-  if(a.hasAttribute('data-resume')){switchMode('3d');library=false;book(books.find(b=>b.u===recent));bound()}
+  if(a.dataset.mode){list();switchMode(a.dataset.mode)}
+  if(a.hasAttribute('data-explore')){remember('discover');display(2,0);study.show('Discover');window.scrollTo(0,0)}
+  if(a.hasAttribute('data-resume'))readBook(books.find(b=>b.u===recent))
  }
  wrap.onclick=e=>{
   let a=e.target.closest('button');if(!a)return
@@ -262,10 +333,15 @@ async function start(){
   if(d.op){if(d.op==='home')list();else tree?.control(d.op)}
   else if(d.i!=null)pick(+d.i)
   else if(d.book!=null)book(books[+d.book])
-  else if(d.tab){tab=d.tab==='saved';shelf()}
-  else if('back'in d){if(chosen&&library)shelf();else if(chosen)pick(active);else{list();reveal()}}
+  else if(d.topic!=null)topic(+d.topic)
+  else if('related'in d){
+   const b=branches[active];display(1)
+   scope(active,b.books.length?null:[...new Set(b.topics.flatMap(t=>t.refs.map(r=>r[0])))])
+   window.scrollTo(0,0)
+  }
+  else if('back'in d){if(chosen)pick(active);else{list();reveal()}}
   else if('save'in d){
-   let u=chosen.u,yes=!saved.includes(u);saved=yes?[...saved,u]:saved.filter(x=>x!==u)
+   const yes=star(chosen)
    let ok=store('saved',saved);a.setAttribute('aria-pressed',yes);a.textContent=yes?(ok?'Saved ✓':'Saved this session'):'Save'
   }else if(d.pin!=null){let pin=pins[chosen.u][+d.pin];open(pin.n,false,pin)}
   else if(d.ch!=null)open(+d.ch)
@@ -275,7 +351,11 @@ async function start(){
   console.warn('3D unavailable',error);wrap.querySelector('.ko-world').hidden=true;wrap.style.display='block';view.querySelector('[data-mode="3d"]').textContent='List'
  }
  list();sync();switchMode(tree?read('mode','3d'):'2d')
- research(catalog,navigation)
+ study=research(catalog,{home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
+ lastBrowse=null
+ if(location.hash.startsWith('#read/')){navigate(0);restoring=false}
+ else restore()
+ addEventListener('popstate',restore)
  route()
  const deep=new URLSearchParams(location.search).get('read')
  if(deep){

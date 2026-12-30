@@ -1,3 +1,4 @@
+import {cover} from '../reading-ui.mjs'
 import {books,book,pageAt,searchBook} from '../reading-data.mjs'
 import {openFromPage} from '../reader.mjs'
 import {desk,writeDesk,reference,saveRef,link,cite} from '../research-store.mjs'
@@ -29,11 +30,12 @@ function passage(x,words=[]){
  q.append(x.text.slice(i))
  return q
 }
-export function research(catalog,nav){
+export function research(catalog,flow){
  const root=el('section');root.id='research'
  catalog.before(root)
- const jump=el('a','Research');jump.href='#research';jump.onclick=e=>{e.preventDefault();root.scrollIntoView();if(mode==='Search')input.focus({preventScroll:true})}
- nav.querySelector('a')?.after(jump)
+ let subject,previous='Search'
+ const trail=el('div',null,'rs-trail')
+ root.append(trail)
  const header=el('div',null,'rs-row'),tabs=el('div',null,'rs-tabs'),panel=el('div'),message=el('div',null,'rs-message')
  message.setAttribute('role','status');header.append(el('h2','Research'),tabs);root.append(header,panel,message)
  let timer,searching=false,mode='Search',generation=0,compare=[],hits=[],last='',filter='',sample=[],lastTopic='',connections=null,missing=0
@@ -44,14 +46,25 @@ export function research(catalog,nav){
  const top=()=>root.scrollIntoView({block:'start'})
  const actions=['Search','Discover','Compare','Projects']
  function updateTabs(){
+  header.querySelector('h2').textContent=mode==='Topic'?subject.name:mode==='Projects'?'My library':connections&&mode==='Search'?'Connections':mode
   for(const [i,b] of [...tabs.children].entries()){
+   b.hidden=i!==2||!compare.length||mode==='Compare'
    b.textContent=actions[i]+(i===2&&compare.length?' · '+compare.length:'')
    b.setAttribute('aria-pressed',String(mode===actions[i]))
   }
  }
  for(const name of actions)tabs.append(btn(name,()=>show(name)))
  function show(name){
-  message.textContent='';mode=name;const g=++generation;updateTabs();panel.replaceChildren()
+  message.textContent=''
+  if(name==='Compare'&&mode!=='Compare')previous=mode
+  mode=name;const g=++generation;updateTabs();panel.replaceChildren()
+  trail.replaceChildren()
+  if(name==='Topic'){
+   trail.append(btn('← '+subject.subject,subject.back),btn('On the shelf ↗',subject.shelf))
+   subjectPage(g)
+  }else if(name==='Compare'){
+   trail.append(btn('← '+(previous==='Topic'?subject.name:previous),()=>{show(previous);top()}),btn('Clear comparison',()=>{compare=[];show(previous);top()}))
+  }else if(name==='Discover')trail.append(btn('← Tree',flow.home))
   if(mode==='Search'){panel.append(field,results);if(searching){field.requestSubmit();return}if(connections){connect(connections);return}if(last&&!connections)renderHits();if(!last&&!connections)results.replaceChildren(el('small','567 chapters · Quotation marks match a phrase. PDFs are excluded.'))}
   if(mode==='Discover')discover(g)
   if(mode==='Compare')comparison(g)
@@ -94,7 +107,7 @@ export function research(catalog,nav){
   e.preventDefault()
   const q=input.value.trim().replace(/[“”]/g,'"')
   if(q.replaceAll('"','').length<2){announce('Enter at least two letters');return}
-  const g=++generation;searching=true;last=q;filter='';hits=[];connections=null;missing=0
+  const g=++generation;searching=true;last=q;filter='';hits=[];connections=null;missing=0;updateTabs()
   const status=el('p','Searching…');results.replaceChildren(status)
   try{
    const entries=await books()
@@ -133,11 +146,11 @@ export function research(catalog,nav){
  // Local paragraph TF-IDF. Keep only document frequencies, then rank one match per other volume.
  let df=null,total=0
  async function connect(x){
-  const origin=mode;searching=false;mode='Search';updateTabs();const g=++generation
+  const origin=mode;trail.replaceChildren();searching=false;mode='Search';updateTabs();const g=++generation
   const out=el('div',null,'rs-grid'),status=el('p','Comparing passages…')
   const back=btn('← Back',()=>{connections=null;results.replaceChildren();if(last)renderHits();show(origin)})
 
-  connections=x;panel.replaceChildren(field,results);results.replaceChildren(back,status,out);top()
+  connections=x;updateTabs();panel.replaceChildren(field,results);results.replaceChildren(back,status,out);top()
   try{
    const volumes=[]
    for(const a of await books()){if(g!==generation)return;volumes.push(await book(a.slug))}
@@ -223,6 +236,48 @@ export function research(catalog,nav){
    }
   }catch{announce('Book unavailable')}
  }
+ async function subjectPage(g){
+  const shelf=el('div',null,'rs-shelf'),out=el('div',null,'rs-grid')
+  panel.append(shelf)
+  if(subject.pdf){
+   const a=el('a',subject.pdf.title+' · PDF ↗','rs-pdf')
+   a.href=subject.pdf.url;a.target='_blank';a.rel='noopener';shelf.append(a)
+  }
+  if(!subject.refs.length)return
+  const status=el('small','Loading passages…')
+  panel.append(status,out)
+  try{
+   const entries=await books(),unique=[...new Set(subject.refs.map(r=>r[0]))]
+   const sources=await Promise.all(unique.map(k=>book(k)))
+   if(g!==generation)return
+   for(const d of sources){
+    const entry=entries.find(a=>a.slug===d.slug)
+    const item=el('div'),open=btn('',()=>openFromPage(d.slug))
+    open.append(cover({...entry,cover:null}),el('b',d.title),el('small',d.author+' · '+d.year))
+    const save=btn(flow.favorite(entry)?'Saved ✓':'Save book',()=>{save.textContent=flow.star(entry)?'Saved ✓':'Save book'})
+    item.append(open,save);shelf.append(item)
+   }
+   status.textContent='Related passages · Matched terms highlighted'
+   let plate=false
+   for(const [slug,c,b,words] of subject.refs){
+    const d=sources.find(a=>a.slug===slug)
+    if(d.chapters[c]?.b[b]?.[0]!=='p')continue
+    const box=card(row(d,c,b),words)
+    if(!plate){
+     const pic=d.pics?.find(p=>p.c===c&&p.cap&&p.src)
+     if(pic){
+      const figure=el('figure'),img=el('img'),a=el('a')
+      a.href=pic.big||pic.src;a.target='_blank';a.rel='noopener'
+      img.alt=pic.cap;img.loading='lazy';img.src=window.koPlates?.[pic.src]||pic.src
+      img.onerror=()=>figure.remove()
+      a.append(img);figure.append(a,el('figcaption',pic.cap+' · Ch. '+(c+1)))
+      box.querySelector('blockquote').before(figure);plate=true
+     }
+    }
+    out.append(box)
+   }
+  }catch{status.textContent='Passages unavailable.';status.after(btn('Retry',()=>show('Topic')))}
+ }
  function projects(){
   const d=desk(),project=d.projects[d.current],bar=el('div',null,'rs-row'),out=el('div',null,'rs-grid')
   const commit=()=>{if(!writeDesk(d))announce('Storage unavailable. Changes could not be saved.')}
@@ -231,6 +286,14 @@ export function research(catalog,nav){
    const a=el('a');a.download=project.name+'.txt';a.href=URL.createObjectURL(new Blob([[project.name,...project.items.map(x=>citation(x)+'\n'+x.note)].join('\n\n')],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   }))
   panel.replaceChildren(bar,el('small',project.items.length+' saved · This browser only · Save a passage or select text in a book and choose Project.'),out)
+  const personal=el('div',null,'rs-personal')
+  for(const item of flow.personal()){
+   const line=el('div')
+   line.append(btn((item.chapter>=0?'Resume · Ch. '+(item.chapter+1)+'  —  ':'')+item.name,item.open),btn(item.saved?'Saved ✓':'Save book',()=>{item.star();projects()}))
+   personal.append(line)
+  }
+  if(!personal.children.length)personal.append(el('small','Saved books and reading history appear here.'))
+  panel.prepend(personal,el('h3','Projects'))
   project.items.forEach((x,i)=>{
    const box=card(x),note=el('textarea');note.value=x.note;note.placeholder='Private note';note.setAttribute('aria-label','Note on '+x.title)
    note.oninput=()=>{x.note=note.value;try{localStorage.setItem('btr-research-v1',JSON.stringify(d))}catch{announce('Note could not be stored')}}
@@ -240,8 +303,6 @@ export function research(catalog,nav){
  }
  addEventListener('storage',e=>{if(e.key==='btr-research-v1'&&mode==='Projects')projects()})
  document.addEventListener('btr:research',()=>{if(mode==='Projects')projects()})
- const openProjects=()=>{show('Projects');top()}
- document.addEventListener('btr:projects',openProjects)
- if(location.hash==='#projects')openProjects()
- else show('Search')
+ document.addEventListener('btr:projects',flow.projects)
+ return {root,show,topic(t){subject=t;connections=null;show('Topic')},search(){connections=null;show('Search');input.focus({preventScroll:true})}}
 }
