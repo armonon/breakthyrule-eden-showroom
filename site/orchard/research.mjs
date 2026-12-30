@@ -1,3 +1,4 @@
+import {onward,journeys,forgetTrips} from './discovery.mjs'
 import {cover} from '../reading-ui.mjs'
 import {books,book,pageAt,searchBook} from '../reading-data.mjs'
 import {openFromPage} from '../reader.mjs'
@@ -81,7 +82,7 @@ export function research(catalog,flow){
      node.classList.add('rs-return');setTimeout(()=>node.classList.remove('rs-return'),1400)
     }
    },160),{once:true})
-   openFromPage(x.slug,x.c,x.b,{find:words[0]||''})
+   openFromPage(x.slug,x.c,x.b,{find:words[0]||x.find||'',subject:x.topic,seen:x.visited})
   }))
   if(!full)bar.append(btn('Connections',()=>connect(x)))
   if(mode!=='Compare')bar.append(btn('Compare',()=>{
@@ -193,12 +194,28 @@ export function research(catalog,flow){
  // Local paragraph TF-IDF. Keep only document frequencies, then rank one match per other volume.
  let df=null,total=0
  async function connect(x){
-  const origin=mode;trail.replaceChildren();searching=false;mode='Search';updateTabs();const g=++generation
+  const parent=x.parent||null,origin=mode;trail.replaceChildren();searching=false;mode='Search';updateTabs();const g=++generation
   const out=el('div',null,'rs-grid'),status=el('p','Comparing passages…')
-  const back=btn('← Back',()=>{connections=null;results.replaceChildren();if(last)renderHits();show(origin)})
+  const back=btn('← '+(parent?'Previous passage':x.topic||'Back'),()=>{
+   if(parent){connections=null;return connect(parent)}
+   connections=null;results.replaceChildren();if(x.topic)return flow.topic(x.topic);if(last)renderHits();show(origin)})
 
   connections=x;updateTabs();panel.replaceChildren(field,results);results.replaceChildren(back,status,out);top()
   try{
+   const visited=[...(x.visited||[]),x.slug]
+   if(x.topic){
+    const matches=onward({...x,subject:x.topic,seen:visited})
+    status.textContent=x.topic+' · '+(matches.length?matches.length+' further '+(matches.length===1?'book':'books'):'No further books indexed')
+    out.append(card(x,[x.find].filter(Boolean),true))
+    for(const [slug,c,b,,find] of matches){
+     const d=await book(slug)
+     if(g!==generation)return
+     const hit={...row(d,c,b),topic:x.topic,find,visited}
+     Object.defineProperty(hit,'parent',{value:x})
+     out.append(card(hit,[find].filter(Boolean)))
+    }
+    return
+   }
    const volumes=[]
    for(const a of await books()){if(g!==generation)return;volumes.push(await book(a.slug))}
    if(!df){
@@ -215,7 +232,7 @@ export function research(catalog,flow){
    const model=new Map(ranked),best=[]
    for(const d of volumes){
     if(g!==generation)return
-    if(d.slug===x.slug)continue
+    if(visited.includes(d.slug))continue
     let high=0,winner
     d.chapters.forEach((ch,c)=>ch.b.forEach(([t,s],b)=>{
      if(t!=='p'||s.length<70)return
@@ -228,9 +245,11 @@ export function research(catalog,flow){
    }
    if(g!==generation)return
    status.textContent='Shared terms · '+best.length+' other books'
-   out.append(card(x,ranked.map(a=>a[0])))
+   out.append(card(x,ranked.map(a=>a[0]),true))
    for(const hit of best.sort((a,b)=>b.score-a.score)){
-    const box=card(hit.x,hit.shared);box.prepend(el('strong',hit.shared.join(' · ')));out.append(box)
+    const ref={...hit.x,visited}
+    Object.defineProperty(ref,'parent',{value:x})
+    const box=card(ref,hit.shared);box.prepend(el('strong',hit.shared.join(' · ')));out.append(box)
    }
   }catch{status.textContent='Comparison unavailable. Retry from a passage.'}
  }
@@ -277,11 +296,12 @@ export function research(catalog,flow){
      compare[Math.min(i,compare.length)]=row(d,c,b);show('Compare')
     }
     const x=compare[i]
-    col.append(select([['','Choose a book'],...all.map(a=>[a.slug,a.title+' · '+a.year])],x?.slug||'',v=>{if(v)change(v);else{compare.splice(i,1);show('Compare')}},'Book '+(i+1)))
+    const selectors=el('details',null,'rs-selectors');selectors.open=!x||innerWidth>700;selectors.append(el('summary','Change book or chapter'));col.append(selectors)
+    selectors.append(select([['','Choose a book'],...all.map(a=>[a.slug,a.title+' · '+a.year])],x?.slug||'',v=>{if(v)change(v);else{compare.splice(i,1);show('Compare')}},'Book '+(i+1)))
     if(!x)continue
     const d=await book(x.slug);if(g!==generation)return
     const ch=d.chapters[x.c],indices=ch.b.flatMap(([t],b)=>t==='p'?[b]:[]),pos=indices.indexOf(x.b)
-    col.append(select(d.chapters.map((c,n)=>[n,c.t]),x.c,c=>change(x.slug,+c),'Chapter '+(i+1)))
+    selectors.append(select(d.chapters.map((c,n)=>[n,c.t]),x.c,c=>change(x.slug,+c),'Chapter '+(i+1)))
     const bar=el('div',null,'rs-row')
     for(const step of [-1,1]){
      const move=btn(step<0?'← Previous':'Next →',()=>change(x.slug,x.c,indices[pos+step]));move.disabled=indices[pos+step]==null;bar.append(move)
@@ -312,7 +332,8 @@ export function research(catalog,flow){
    if(g!==generation)return
    for(const d of sources){
     const entry=entries.find(a=>a.slug===d.slug)
-    const item=el('div'),open=btn('',()=>openFromPage(d.slug))
+    const [,c,b,words]=subject.refs.find(r=>r[0]===d.slug)
+    const item=el('div'),open=btn('',()=>openFromPage(d.slug,c,b,{subject:subject.name,find:words[0]}))
     open.append(cover(entry),el('b',d.title),el('small',d.author+' · '+d.year))
     const save=btn(flow.favorite(entry)?'Saved ✓':'Save book',()=>{save.textContent=flow.star(entry)?'Saved ✓':'Save book'})
     item.append(open,save);shelf.append(item)
@@ -322,14 +343,14 @@ export function research(catalog,flow){
    for(const [slug,c,b,words,kind] of subject.refs){
     const d=sources.find(a=>a.slug===slug)
     if(d.chapters[c]?.b[b]?.[0]!=='p')continue
-    const box=card(row(d,c,b),words);box.prepend(el('strong',kind))
+    const box=card({...row(d,c,b),topic:subject.name,find:words[0]},words);box.prepend(el('strong',kind))
     if(!plate){
      const chapterImage=d.pics?.find(p=>p.c===c&&p.cap&&p.src&&Math.abs(p.b-b)<=10)
      const chosen=Object.values(flow.artwork).find(a=>a.slug===slug)
      const pic=chapterImage||chosen
      if(pic){
       const figure=el('figure'),img=el('img'),a=el('a')
-      a.href='#read/'+slug+'/'+(pic.c+1);a.onclick=e=>{e.preventDefault();openFromPage(slug,pic.c,Math.max(0,pic.b))}
+      a.href='#read/'+slug+'/'+(pic.c+1);a.onclick=e=>{e.preventDefault();openFromPage(slug,pic.c,Math.max(0,pic.b),{subject:subject.name})}
       img.alt=pic.cap;img.loading='lazy';img.src=window.koPlates?.[pic.src]||pic.src
       img.onerror=()=>figure.remove()
       a.append(img);figure.append(a,el('figcaption',pic.cap+' · '+d.chapters[pic.c].t))
@@ -351,7 +372,7 @@ export function research(catalog,flow){
   }))
   const manage=el('details',null,'rs-manage'),selectProject=bar.firstChild
   manage.append(el('summary','Manage projects'),bar)
-  panel.replaceChildren(el('h3','Notebooks'),selectProject,manage,el('small',project.items.length+' passages · This browser only'),out)
+  panel.replaceChildren(el('h3','Notebooks'),selectProject,manage,el('small',project.items.length+(project.items.length===1?' passage':' passages')+' · This browser only'),out)
   const personal=el('div',null,'rs-personal')
   const collection=flow.personal(),current=collection.find(x=>x.chapter>=0)
   const shelf=el('div',null,'rs-shelf')
@@ -370,6 +391,26 @@ export function research(catalog,flow){
    copy.append(el('small','Continue reading'),el('b',current.name),el('span',current.entry.chapters[current.chapter]),el('em','Resume →'))
    resume.append(cover(current.entry),copy);panel.prepend(resume)
   }else panel.prepend(btn('Explore the tree →',flow.home))
+  const trips=journeys().filter(t=>t.subject||t.steps.length>1)
+  if(trips.length){
+   const history=el('section',null,'rs-journeys')
+   history.append(el('h3','Reading trails'))
+   for(const {id,subject,steps} of trips){
+    const group=el('details')
+    group.append(el('summary',(subject||steps[0].title)+' · '+steps.length+(steps.length===1?' book':' books')))
+    if(subject)group.append(btn(subject+' ↗',()=>flow.topic(subject)))
+    for(const step of steps){
+     const open=btn('',()=>openFromPage(step.slug,step.c,step.b,{tripId:id,subject,find:step.find,seen:steps.map(x=>x.slug)}))
+     open.append(el('b',step.title),el('small',step.heading+(step.find?' · “'+step.find+'”':'')))
+     group.append(open)
+    }
+    history.append(group)
+   }
+   const clear=btn('Clear trails',()=>{if(clear.textContent==='Clear trails'){clear.textContent='Confirm removal';return}forgetTrips();history.remove()})
+   history.append(clear)
+   const resume=panel.querySelector('.rs-resume')
+   if(resume)resume.after(history);else panel.prepend(history)
+  }
   project.items.forEach((x,i)=>{
    const box=card(x),note=el('textarea');note.value=x.note;note.placeholder='Private note';note.setAttribute('aria-label','Note on '+x.title)
    note.oninput=()=>{x.note=note.value;try{localStorage.setItem('btr-research-v1',JSON.stringify(d))}catch{announce('Note could not be stored')}}

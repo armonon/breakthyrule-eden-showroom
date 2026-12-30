@@ -106,7 +106,11 @@ export function grow(counts,compact=false){
   stick.position.set(.06,.9,0);stick.rotation.z=-.25;blade.position.set(.63,1.22,0);blade.scale.set(.68,.32,.28);blade.rotation.z=.48;blade.rotation.x=.8
   group.add(body,stick,blade);group.position.copy(p);group.rotation.set(.15,r()*1.9,r()*.3)
   group.scale.setScalar(i===7?.216:.26);group.name='Branch '+(i+1)+' • Book '+(j+1);root.add(group)
-  fruit.push({group,body,i,j})
+  // Transform the actual stem tip into branch coordinates.
+  const joint=V(0,.29,0).applyQuaternion(stick.quaternion).add(stick.position)
+  const pivot=joint.clone().multiply(group.scale).applyQuaternion(group.quaternion).add(p)
+  fruit.push({group,body,i,j,joint,pivot})
+  return pivot
  }
  layout.forEach(([x,y,z],i)=>{
   const anchor=V(x,y,z),tip=V(x,y+.4,z-.34),start=trunk[Math.max(1,Math.floor(y-1.65))],mid=start.clone().lerp(tip,.54).add(V(r()*.65,-.27,r()*.36))
@@ -120,13 +124,14 @@ export function grow(counts,compact=false){
   }
   for(let j=0;j<counts[i];j++){
    let p=anchor.clone().add(V(counts[i]>2?(j%3-1)*.61:(j-(counts[i]-1)/2)*.71,counts[i]>2?.23-Math.floor(j/3)*.64+Math.sin(j*3.7)*.11:r()*.27,.96+rand()*.12))
-   limb([tip,p.clone().add(V(.05,.49,-.24)),p.clone().add(V(.035,.30,0))],.041,.013,5,5);apple(p,i,j)
+   const pivot=apple(p,i,j)
+   limb([tip,pivot.clone().add(V(.025,.17,-.24)),pivot],.041,.013,5,5)
   }
   // Short fruiting spurs with lateral leaves framing each pedicel.
   const before=seed
   for(const a of fruit.filter(item=>item.i===i)){
    let p=a.group.position
-   const q=p.clone().add(V(.035,.32,-.03))
+   const q=a.pivot
    for(let sign of [-1,1]){
     const end=q.clone().add(V(sign*.24,.13+rand()*.13,-.08))
     limb([q,q.clone().lerp(end,.5).add(V(0,.036,0)),end],.013,.004,4,3)

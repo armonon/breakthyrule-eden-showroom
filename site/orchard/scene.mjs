@@ -38,7 +38,7 @@ export function scene(host,branches,pick,preview){
     float fleck=smoothstep(.89,1.,texture2D(map,vMapUv).g);
     float blush=smoothstep(.48,.99,vMapUv.y);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.31,.052),.38*blush);
-    diffuseColor.rgb*=.87+.13*smoothstep(.0,.22,vMapUv.y);
+    diffuseColor.rgb*=(.78+.22*smoothstep(.0,.26,vMapUv.y))*(1.-.24*smoothstep(.91,1.,vMapUv.y));
     diffuseColor.rgb+=vec3(.045,.031,.011)*fleck;
    `)
   }
@@ -129,6 +129,7 @@ export function scene(host,branches,pick,preview){
   for(const a of fruit){a.group.visible=false;a.group.children[slot].updateMatrix()}
   return batch
  })
+ const swing=new T.Vector3()
  const matrix=new T.Matrix4(),shade=new T.Color()
  function syncFruit(){
   for(let i=0;i<fruit.length;i++){
@@ -136,7 +137,7 @@ export function scene(host,branches,pick,preview){
    group.updateMatrix()
    for(let slot=0;slot<3;slot++)batches[slot].setMatrixAt(i,matrix.multiplyMatrices(group.matrix,group.children[slot].matrix))
    shade.copy(body.material.color)
-   shade.add(body.material.emissive)
+   shade.multiplyScalar(.75+.25*Math.min(1,group.position.y/10)).add(body.material.emissive)
    if(active>=0&&fruit[i].i!==active)shade.multiplyScalar(.35)
    else if(i%4===1)shade.g+=.068
    else if(i%4===2)shade.multiplyScalar(.8)
@@ -178,7 +179,8 @@ export function scene(host,branches,pick,preview){
   wind.value=time
   for(const f of fruit){
    f.baseRot??=f.group.rotation.z
-   f.group.rotation.z=f.baseRot+.046*Math.sin(1.42*time+f.group.position.x*1.5+f.j*.26)
+   f.group.rotation.z=f.baseRot+.046*Math.sin(1.42*time+f.pivot.x*1.5+f.j*.26)
+   f.group.position.copy(f.pivot).sub(swing.copy(f.joint).multiply(f.group.scale).applyQuaternion(f.group.quaternion))
   }
   cam.position.x=offset;cam.position.y=6.5+panY;cam.zoom=scale;cam.updateProjectionMatrix()
   syncFruit();renderer.render(world,cam)

@@ -1,0 +1,37 @@
+import {paths,byPassage,bySubject} from './paths.mjs'
+
+export function onward({slug,c,b,subject='',seen=[]}){
+ const key=[slug,c,b].join('/')
+ const blocked=new Set([slug,...seen])
+ const exact=byPassage[key]||[]
+ // Never inherit a second subject solely because it shares a chapter or block.
+ const choices=subject?exact.filter(r=>r[3]===subject):exact
+ const candidates=subject?[...choices,...(bySubject[subject]||[])]:[...choices,...(paths[key]||[])]
+ const result=[]
+ for(const r of candidates){
+  if(blocked.has(r[0]))continue
+  blocked.add(r[0])
+  result.push(r)
+  if(result.length===3)break
+ }
+ return result
+}
+
+const storageKey='btr-trails-v1'
+export function journeys(){
+ try{
+  const a=JSON.parse(localStorage.getItem(storageKey))
+  if(Array.isArray(a))return a.filter(x=>typeof x?.id==='string'&&Array.isArray(x.steps)&&x.steps.length&&x.steps.every(s=>typeof s?.slug==='string'&&Number.isInteger(s.c)&&Number.isInteger(s.b)))
+ }catch{}
+ return []
+}
+export function recordTrip(id,subject,step){
+ if(!id||step.c<0)return
+ const all=journeys(),steps=all.find(x=>x.id===id)?.steps||[]
+ const last=steps.at(-1)
+ if(last?.slug===step.slug&&last.c===step.c&&last.b===step.b)return
+ if(!steps.some(x=>x.slug===step.slug))steps.push(step)
+ else return
+ try{localStorage.setItem(storageKey,JSON.stringify([{id,subject,steps},...all.filter(x=>x.id!==id)].slice(0,20)))}catch{}
+}
+export function forgetTrips(){try{localStorage.removeItem(storageKey)}catch{}}

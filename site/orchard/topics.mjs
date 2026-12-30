@@ -12,7 +12,7 @@ const keys=[
 'invention|inventor','engineering|aqueduct|machines','electricity|electrical','automata|automaton|mechanical figure','airship|flying machine|balloon|aviation',
 'sun myth|solar myth|sun.god|sun worship','temple of the sun|sun.temple|solar temple|temple.{1,60}sun|sun.{1,60}temple','gaz.{1,20}sun|look.{1,20}at the sun|sun worship','astronom|heliacal','solstic|equinox',
 'geometr|sacred proportion','sacred building|temple|sanctuary','cathedral|church symbol','labyrinth|maze','megalith|stone circle|stonehenge',
-'interpretation of dream|interpret.{1,24}dream|dream.{1,24}interpret','lucid dream|know.{1,18}dreaming|conscious.{1,24}dreaming|control.{1,16}dream','dream diary|dream journal|record.{1,18}dream|dream.{1,18}record','incubation.{1,80}temple|incubation.{1,80}sanctuar|incubation.{1,80}dream|sleep.{1,32}temple|temple.{1,32}sleep','sleep.{1,40}spirit|dream.{1,30}folklore|sleep.{1,30}soul',
+'interpretation of dream|interpret.{1,24}dream|dream.{1,24}interpret','lucid dream|this is only a dream|know.{1,18}I am dreaming|while still dreaming|consciously control dreaming|control of dreams','dream diary|dream journal|record.{1,18}dream|dream.{1,18}record','incubation.{1,80}temple|incubation.{1,80}sanctuar|incubation.{1,80}dream|sleep.{1,32}temple|temple.{1,32}sleep','sleep.{1,40}spirit|dream.{1,30}folklore|sleep.{1,30}soul',
 'gardening|gardens?\\b','vegetable garden|cultivation|planting','seed.{1,40}keep|keep.{1,40}seed|seed.{1,40}save|seed corn','permaculture|soil fertility|rotation of crops|companion planting|intercropping','herb',
 'fasting|abstinence','nutrition|nourishment','ferment','preserv.{1,24}food|dried meat|drying corn|salting','sleep|resting',
 'habit','self.knowledge|introspection|self.conscious','psycholog','philosoph','diary|journal',
@@ -41,7 +41,7 @@ const result=Object.fromEntries(groups.map(([area,names])=>[area,names.map(name=
  }
  const refs=[],used=new Map()
  for(const [p,v] of [...scores].sort((a,b)=>b[1].score-a[1].score)){
-  if(!used.has(p.slug)&&used.size>=7||used.get(p.slug)>=3)continue
+  if(!used.has(p.slug)&&used.size>=9||used.get(p.slug)>=6)continue
   used.set(p.slug,(used.get(p.slug)||0)+1)
   refs.push([p.slug,p.c,p.b,v.words])
  }
@@ -66,6 +66,8 @@ for(const t of Object.values(result).flat()){
   return embed('search_document: '+ch.t+' '+s.slice(start,start+670))
  })
 }
+const evidence=new Map()
+for(const t of Object.values(result).flat())t.refs.forEach((r,i)=>evidence.set(r,t.rows[i]))
 const pending=[...docs.keys()]
 console.log('embedding',pending.length)
 for(let i=0;i<pending.length;i+=12){
@@ -93,19 +95,30 @@ for(const [area,group] of Object.entries(result))for(const t of group){
  for(const {r,n} of t.ranked){
   const [slug,c,b,w]=r,d=volumes.find(d=>d.slug===slug)
   const text=d.chapters[c].b[b][1]
+  if(t.name==='Sun Temples'&&!/sun[- ]temple|temple of the sun|solar temple/i.test(text))continue
+  if(t.name==='Dream Journals'&&(!/\b(?:records?|recording|recorded|journal|diary|notebook)\b/i.test(text)||/novel|unrecorded|records similar/i.test(text)))continue
+  if(t.name==='Airships & Early Aviation'&&/nocturnal|dream|toy balloon/i.test(text))continue
+  if(t.name==='Herbs'&&!/\bherbs?\b/i.test(text))continue
+  if(t.name==='Herbs'&&!/medicin|garden|plant|remed|healing|herbal|cultivat|physic|kitchen|leaves/i.test(text))continue
+  if(t.name==='Historical Maps'&&!/ancient|centur|early|histor|old|survey|geograph|chart|atlas|cartograph/i.test(text))continue
+  if(t.name==='Sacred Geometry'&&!/sacred|temple|mystic|divine|religio|symbol|church|cathedral|ritual|mason/i.test(text))continue
+  if(t.name==='Cathedral Symbolism'&&!/symbol|emblem|signif|allegor/i.test(text))continue
   if(text===text.toUpperCase()||text.length<105||/\bVol\. .{1,10}p\. [0-9]+/.test(text))continue
   if(t.name==='Ancient Astronomy'&&(!/star|solar|sun|egypt|planets?|ancient|moon/i.test(text)||text.length<150))continue
   if((n<cutoff&&!(n>.53&&d.areaId===area&&/Sleep & Rest|Heritage Gardening|Forgotten Cities|Underground Worlds|Lost Architecture|Mystery Schools/.test(t.name)))||/Maize Hill/i.test(d.chapters[c].b[b][1]))continue
   if(t.name==='Heritage Gardening'&&d.areaId!==area)continue
   if(t.name==='Dream Temples'&&!/temple|shrine|sanctuar/i.test(d.chapters[c].b[b][1]))continue
   const direct=w.some(term=>term.toLowerCase()===t.name.toLowerCase()||term.toLowerCase()===t.name.toLowerCase().replace(/s$/,''))||d.title.toLowerCase().includes(t.name.toLowerCase())
-  r[3]=[...new Set(w.filter(x=>x.length<=36))].slice(0,2)
+  r[3]=[...new Set(w.filter(x=>x.length<=40).sort((a,b)=>a.length-b.length))].slice(0,2)
   r.push(direct?'Direct match':n>=.65?'Related passage':'Historical context')
+  if(!r[3].length)continue
   if(!selected.has(slug)&&selected.size<4)selected.set(slug,r)
   else if(selected.has(slug)&&!more.some(x=>x[0]===slug)&&n>=.64)more.push(r)
  }
  t.refs=[...selected.values()].sort((a,b)=>Number(b[0]==='hamilton-incubation'&&t.name==='Dream Temples')-Number(a[0]==='hamilton-incubation'&&t.name==='Dream Temples')).concat(more)
  const useful=r=>{
+  if(t.name==='Dream Journals'&&r[3].some(w=>/record of a long dream/i.test(w)))return 8
+  if(t.name==='Lucid Dreaming'&&r[3].includes('consciously control dreaming'))return 8
   const [slug,c,b]=r,d=volumes.find(d=>d.slug===slug),text=d.chapters[c].b[b][1]
   return (text.length>145&&text.length<660&&/[.!?”]$/.test(text)?2:0)+(area===d.areaId?1:0)+(t.name==='Dream Temples'&&slug.startsWith('hamilton')?3:0)
  }
@@ -115,21 +128,56 @@ for(const [area,group] of Object.entries(result))for(const t of group){
  t.near=all.filter(a=>a!==t&&a.refs.length).map(a=>[a.name,sim('search_query: '+a.name,'search_query: '+t.name)+(group.includes(a)?.09:0)]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0])
 }
 for(const t of all)t.near=t.near.filter(name=>all.find(a=>a.name===name).refs.length)
-for(const a of parts){
- const d=volumes[a.i],links=[],seen=new Set()
- function add(slug,c,b,label){
-  if(slug===d.slug||seen.has(slug)||links.length>=3)return
-  seen.add(slug);links.push([slug,c,b,label])
+// Score individual paragraphs. Keep the subject as part of each edge.
+const nodes=all.flatMap(t=>t.refs.map(r=>({t,r,v:evidence.get(r)})))
+const index={}
+for(const {t,r,v} of nodes){
+ const key=r.slice(0,3).join('/')
+ const group=index[key]??=[]
+ const links=nodes.filter(x=>x.t===t&&x.r[0]!==r[0])
+  .map(x=>({r:x.r,score:sim(v,x.v)+.35*sim('search_query: '+t.name,x.v)}))
+  .sort((a,b)=>b.score-a.score)
+ const seen=new Set()
+ for(const {r:[slug,c,b,words],score} of links){
+  if(seen.has(slug)||score<.70)continue
+  seen.add(slug);group.push([slug,c,b,t.name,words[0]||''])
  }
- for(const t of all)if(t.refs.some(r=>r[0]===d.slug&&r[1]===a.c))
-  for(const [slug,c,b] of t.refs)add(slug,c,b,t.name)
- const matches=links.length>=2?[]:parts.filter(b=>a.i!==b.i).map(b=>[b,sim(a.text,b.text)]).filter(([,n])=>n>=.75).sort((a,b)=>b[1]-a[1])
- for(const [b] of matches){
-  const common=new Set(a.text.slice(17).toLowerCase().match(/[a-z]{6,}/g))
-  if(!(b.text.slice(17).toLowerCase().match(/[a-z]{6,}/g)||[]).some(w=>common.has(w)&&!['chapter','continued','section','introduction','without','before','should','however'].includes(w)))continue
-  add(volumes[b.i].slug,b.c,b.b,volumes[b.i].chapters[b.c].t)}
- if(links.length)sourceMap[d.slug+'/'+a.c]=links
+}
+// Unscoped reading. Use a shared, uncommon literal phrase in both
+// paragraphs in addition to similarity between their embedded excerpts.
+const fragments=new Map()
+function addFragment(slug,c,b,v){
+ const text=volumes.find(d=>d.slug===slug).chapters[c].b[b][1]
+ const words=new Map()
+ for(const [word] of text.matchAll(/\b[A-Za-z]{5,}\b/g)){
+  if(v.includes(word))words.set(word.toLowerCase(),word)
+ }
+ fragments.set([slug,c,b].join('/'),{slug,c,b,v,words})
+}
+for(const p of parts)addFragment(volumes[p.i].slug,p.c,p.b,p.text)
+for(const [[s,c,b],v] of evidence)addFragment(s,c,b,v)
+const df=new Map()
+for(const {words} of fragments.values())for(const w of words.keys())df.set(w,(df.get(w)||0)+1)
+for(const [id,a] of fragments){
+ const ranks=[]
+ for(const b of fragments.values()){
+  if(a.slug===b.slug)continue
+  const common=[]
+  for(const w of a.words.keys())if(df.get(w)<fragments.size*.025&&b.words.has(w))common.push(w)
+  if(!common.length)continue
+  const n=sim(a.v,b.v)
+  if(n<(common.length>1?.765:.83))continue
+  common.sort((a,b)=>df.get(a)-df.get(b))
+  const word=b.words.get(common[0])
+  ranks.push({score:n+.012*Math.min(4,common.length),ref:[b.slug,b.c,b.b,word,word]})
+ }
+ const seen=new Set()
+ for(const {ref} of ranks.sort((a,b)=>b.score-a.score)){
+  if(seen.has(ref[0]))continue
+  seen.add(ref[0]);(sourceMap[id]??=[]).push(ref)
+  if(seen.size===3)break
+ }
 }
 console.log('coverage',Object.keys(sourceMap).length,all.filter(t=>t.refs.length).length)
-fs.writeFileSync('paths.mjs','export const paths='+JSON.stringify(sourceMap)+'\n')
+fs.writeFileSync('paths.mjs','export const paths='+JSON.stringify(sourceMap)+'\nexport const byPassage='+JSON.stringify(index)+'\nexport const bySubject='+JSON.stringify(Object.fromEntries(all.map(t=>[t.name,t.refs.map(([s,c,b,w])=>[s,c,b,t.name,w[0]||''])])))+'\n')
 fs.writeFileSync('topics.json',JSON.stringify(result))

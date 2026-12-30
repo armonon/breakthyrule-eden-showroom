@@ -324,6 +324,8 @@ async function start(){
  }
  function readBook(b,n=null,block=0){
   const slug=b.u.split('/')[1],m=place(slug)
+  const ref=topicContext?.refs.find(r=>r[0]===slug)
+  if(ref&&n==null&&scoped?.includes(slug)&&!catalog.hidden)return openFromPage(slug,ref[1],ref[2],{subject:topicContext.name,find:ref[3][0]})
   return openFromPage(slug,n??m?.c??marks[b.u]?.n??0,n==null?m?.b||0:block,{resumePage:n==null})
  }
  function bound(origin){

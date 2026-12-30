@@ -27,4 +27,48 @@ for(const [from,links] of Object.entries(paths)){
  assert(new Set(links.map(x=>x[0])).size===links.length)
  for(const r of links){assert.notEqual(id,r[0]);passage(r)}
 }
-console.log(topics.flatMap(t=>t.refs).length,'passages,',Object.keys(paths).length,'chapters,',Object.values(paths).flat().length,'cross-book links')
+console.log(topics.flatMap(t=>t.refs).length,'passages,',Object.keys(paths).length,'indexed source paragraphs,',Object.values(paths).flat().length,'cross-book links')
+
+import {onward} from './discovery.mjs'
+import {byPassage,bySubject} from './paths.mjs'
+let routes=0,hops=0
+for(const [from,links] of [...Object.entries(paths),...Object.entries(byPassage)]){
+ passage(from.split('/'))
+ for(const r of links){
+  const s=passage(r)
+  if(r[4])assert(s.includes(r[4]))
+  assert.notEqual(from.split('/')[0],r[0])
+ }
+}
+for(const t of topics){
+ const available=new Set(t.refs.map(r=>r[0]))
+ assert.equal(bySubject[t.name].length,t.refs.length)
+ for(const start of t.refs){
+  let [slug,c,b]=start
+  const seen=[]
+  while(true){
+   assert(!seen.includes(slug))
+   seen.push(slug)
+   const next=onward({slug,c,b,subject:t.name,seen})
+   assert.equal(new Set(next.map(r=>r[0])).size,next.length)
+   for(const r of next){
+    assert(!seen.includes(r[0]))
+    assert.equal(r[3],t.name)
+    assert(passage(r).includes(r[4]))
+   }
+   if(!next.length)break
+   ;[slug,c,b]=next[0]
+   hops++
+  }
+  assert.equal(seen.length,available.size)
+  if(start===t.refs[0]&&seen.length>1)routes++
+ }
+}
+const lucid=bySubject['Lucid Dreaming']
+assert(lucid.length>=2&&lucid.every(r=>!/dreaming family|logorrhoea/i.test(passage(r))))
+console.log(routes,'multi-book subjects,',hops,'steps tested from every indexed starting point')
+
+const hamilton=books.get('hamilton-incubation')
+assert(hamilton.chapters[1].b[17][1].startsWith('ἐφίστασθαι'))
+assert(hamilton.chapters[1].b[21][1].includes('ἀφανὴς γίγνεσθαι'))
+assert.equal(hamilton.chapters[2].b[1][1],'EPIDAUROS')
