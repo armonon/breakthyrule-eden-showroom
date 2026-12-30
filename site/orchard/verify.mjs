@@ -72,3 +72,26 @@ const hamilton=books.get('hamilton-incubation')
 assert(hamilton.chapters[1].b[17][1].startsWith('ἐφίστασθαι'))
 assert(hamilton.chapters[1].b[21][1].includes('ἀφανὴς γίγνεσθαι'))
 assert.equal(hamilton.chapters[2].b[1][1],'EPIDAUROS')
+
+import {adjacent} from './paths.mjs'
+import {entities,scanURL} from './atlas.mjs'
+for(const [subject,links] of Object.entries(adjacent)){
+ assert(Object.hasOwn(bySubject,subject))
+ for(const other of links)assert(other!==subject&&bySubject[other]?.length)
+}
+for(const [key,links] of Object.entries(paths)){
+ const text=passage(key.split('/')).toLowerCase()
+ for(const r of links)for(const word of r[3].split(' · ')){
+  assert(text.includes(word.toLowerCase()))
+  assert(passage(r).toLowerCase().includes(word.toLowerCase()))
+ }
+}
+assert.match(passage(bySubject['Early Electricity'][0]),/currents of electricity/i)
+assert(!bySubject['Fermentation'].some(r=>/metallic medecine|burning ground/i.test(passage(r))))
+assert(!bySubject['Historical Maps'].some(r=>r[0].startsWith('arnold-forster')))
+assert(entities('Asklepios at Epidauros').some(x=>x.name==='Epidaurus'))
+assert(!entities('Homeric').some(x=>x.name==='Homer'))
+assert.equal(scanURL({scan:hamilton.scan,page:7},true),'https://archive.org/embed/incubationorcure00hami/page/7/mode/1up')
+const allPlates=[...books.values()].flatMap(d=>(d.pics||[]).filter(p=>p.cap&&p.src&&d.chapters[p.c]))
+for(const p of allPlates)assert(fs.existsSync(new URL('../..'+p.src,import.meta.url)),p.src)
+console.log(allPlates.length,'captioned illustrations')

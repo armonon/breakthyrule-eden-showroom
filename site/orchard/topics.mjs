@@ -8,13 +8,13 @@ const keys=[
 'secret societ|freemason','mystery school|ancient mysteries|eleusinian','initiation|initiatory|ritual','rosicruc|alchemical brother','masonic|fraternal symbol',
 'lost city|forgotten cit|ruined cit|nineveh|ancient cit','buried cit|excavat','underground|subterranean','ancient librar|library of|libraries','deserted cit|ancient capital|abandoned cit',
 'historical myster|historical enigma','ancient civil|civilisation|civilization','tartaria|tartary|tartar empire','atlantis|atlantean|legendary land','historical myster|unsolved|mysterious death',
-'ancient architecture|architecture','world.s fair|international exhibition|great exhibition','ruined building|ruined temple|ancient ruins','historic building|old building|old house','ancient map|old map|cartograph|maps',
-'invention|inventor','engineering|aqueduct|machines','electricity|electrical','automata|automaton|mechanical figure','airship|flying machine|balloon|aviation',
+'ancient architecture|architecture','world.s fair|international exhibition|great exhibition','ruined building|ruined temple|ancient ruins','historic building|old building|old house','ancient map|old map|cartograph|maps|survey of|map of',
+'invention|inventor','engineering|aqueduct|machines','electricity|electrical|galvanism|voltaic|electric current|electro.magnet','automata|automaton|mechanical figure','airship|flying machine|balloon|aviation',
 'sun myth|solar myth|sun.god|sun worship','temple of the sun|sun.temple|solar temple|temple.{1,60}sun|sun.{1,60}temple','gaz.{1,20}sun|look.{1,20}at the sun|sun worship','astronom|heliacal','solstic|equinox',
 'geometr|sacred proportion','sacred building|temple|sanctuary','cathedral|church symbol','labyrinth|maze','megalith|stone circle|stonehenge',
 'interpretation of dream|interpret.{1,24}dream|dream.{1,24}interpret','lucid dream|this is only a dream|know.{1,18}I am dreaming|while still dreaming|consciously control dreaming|control of dreams','dream diary|dream journal|record.{1,18}dream|dream.{1,18}record','incubation.{1,80}temple|incubation.{1,80}sanctuar|incubation.{1,80}dream|sleep.{1,32}temple|temple.{1,32}sleep','sleep.{1,40}spirit|dream.{1,30}folklore|sleep.{1,30}soul',
 'gardening|gardens?\\b','vegetable garden|cultivation|planting','seed.{1,40}keep|keep.{1,40}seed|seed.{1,40}save|seed corn','permaculture|soil fertility|rotation of crops|companion planting|intercropping','herb',
-'fasting|abstinence','nutrition|nourishment','ferment','preserv.{1,24}food|dried meat|drying corn|salting','sleep|resting',
+'fasting|abstinence','nutrition|nourishment','ferment|yeast|brewing|leaven|wine.press','preserv.{1,24}food|dried meat|drying corn|salting','sleep|resting',
 'habit','self.knowledge|introspection|self.conscious','psycholog','philosoph','diary|journal',
 'symbol|emblem','apocryph|scripture','mytholog','grimoire|occult|esoteric','alchemy|alchemist',
 'currency|bank notes|paper money|coinage','propaganda|public opinion|political pamphlet','hypnot|mesmer|mental control','newspaper|printing press','political|government']
@@ -41,7 +41,7 @@ const result=Object.fromEntries(groups.map(([area,names])=>[area,names.map(name=
  }
  const refs=[],used=new Map()
  for(const [p,v] of [...scores].sort((a,b)=>b[1].score-a[1].score)){
-  if(!used.has(p.slug)&&used.size>=9||used.get(p.slug)>=6)continue
+  if(!used.has(p.slug)&&used.size>=14||used.get(p.slug)>=8)continue
   used.set(p.slug,(used.get(p.slug)||0)+1)
   refs.push([p.slug,p.c,p.b,v.words])
  }
@@ -90,11 +90,15 @@ for(const t of Object.values(result).flat()){
 const all=Object.values(result).flat()
 const sourceMap={}
 for(const [area,group] of Object.entries(result))for(const t of group){
- const cutoff=Math.max(.59,(t.ranked[0]?.n||0)-.08)
+ const cutoff=Math.max(/^(Early Electricity|Fermentation)$/.test(t.name)?.52:.59,(t.ranked[0]?.n||0)-.08)
  const selected=new Map(),more=[]
  for(const {r,n} of t.ranked){
   const [slug,c,b,w]=r,d=volumes.find(d=>d.slug===slug)
   const text=d.chapters[c].b[b][1]
+  if(t.name==='Early Electricity'&&(!/current|conduct|electro|circuit|battery|volta|amp[eè]re|galvan|discharge|friction|lightning|leyden/i.test(text)||/ghost|haunt|hypothesis of electricity|Proteus-force|new formulation of conceptions/i.test(text)))continue
+  if(t.name==='Historical Maps'&&/dream|apparition/i.test(d.chapters[c].t+' '+text))continue
+  if(t.name==='Cathedral Symbolism'&&/dream/i.test(d.chapters[c].t))continue
+  if(t.name==='Fermentation'&&(!/food|bread|fruit|drink|sour|milk|yeast|beer|brew|grain|cider|vinegar|wine|liquor|malt|leaven/i.test(text)||/metallic|transmut|burning ground|hay.stack|court for fermentation/i.test(text+' '+d.chapters[c].t)))continue
   if(t.name==='Sun Temples'&&!/sun[- ]temple|temple of the sun|solar temple/i.test(text))continue
   if(t.name==='Dream Journals'&&(!/\b(?:records?|recording|recorded|journal|diary|notebook)\b/i.test(text)||/novel|unrecorded|records similar/i.test(text)))continue
   if(t.name==='Airships & Early Aviation'&&/nocturnal|dream|toy balloon/i.test(text))continue
@@ -112,7 +116,7 @@ for(const [area,group] of Object.entries(result))for(const t of group){
   r[3]=[...new Set(w.filter(x=>x.length<=40).sort((a,b)=>a.length-b.length))].slice(0,2)
   r.push(direct?'Direct match':n>=.65?'Related passage':'Historical context')
   if(!r[3].length)continue
-  if(!selected.has(slug)&&selected.size<4)selected.set(slug,r)
+  if(!selected.has(slug))selected.set(slug,r)
   else if(selected.has(slug)&&!more.some(x=>x[0]===slug)&&n>=.64)more.push(r)
  }
  t.refs=[...selected.values()].sort((a,b)=>Number(b[0]==='hamilton-incubation'&&t.name==='Dream Temples')-Number(a[0]==='hamilton-incubation'&&t.name==='Dream Temples')).concat(more)
@@ -120,6 +124,7 @@ for(const [area,group] of Object.entries(result))for(const t of group){
   if(t.name==='Dream Journals'&&r[3].some(w=>/record of a long dream/i.test(w)))return 8
   if(t.name==='Lucid Dreaming'&&r[3].includes('consciously control dreaming'))return 8
   const [slug,c,b]=r,d=volumes.find(d=>d.slug===slug),text=d.chapters[c].b[b][1]
+  if(t.name==='Early Electricity'&&/current[s]? of electricity|voltaic|galvanism/i.test(text))return 9
   return (text.length>145&&text.length<660&&/[.!?”]$/.test(text)?2:0)+(area===d.areaId?1:0)+(t.name==='Dream Temples'&&slug.startsWith('hamilton')?3:0)
  }
  const best=t.refs.slice().sort((a,b)=>useful(b)-useful(a))[0]
@@ -165,11 +170,12 @@ for(const [id,a] of fragments){
   const common=[]
   for(const w of a.words.keys())if(df.get(w)<fragments.size*.025&&b.words.has(w))common.push(w)
   if(!common.length)continue
+  if(common.length===1&&df.get(common[0])>12)continue
   const n=sim(a.v,b.v)
   if(n<(common.length>1?.765:.83))continue
   common.sort((a,b)=>df.get(a)-df.get(b))
   const word=b.words.get(common[0])
-  ranks.push({score:n+.012*Math.min(4,common.length),ref:[b.slug,b.c,b.b,word,word]})
+  ranks.push({score:n+.012*Math.min(4,common.length),ref:[b.slug,b.c,b.b,common.slice(0,3).map(w=>b.words.get(w)).join(' · '),word]})
  }
  const seen=new Set()
  for(const {ref} of ranks.sort((a,b)=>b.score-a.score)){
@@ -180,4 +186,5 @@ for(const [id,a] of fragments){
 }
 console.log('coverage',Object.keys(sourceMap).length,all.filter(t=>t.refs.length).length)
 fs.writeFileSync('paths.mjs','export const paths='+JSON.stringify(sourceMap)+'\nexport const byPassage='+JSON.stringify(index)+'\nexport const bySubject='+JSON.stringify(Object.fromEntries(all.map(t=>[t.name,t.refs.map(([s,c,b,w])=>[s,c,b,t.name,w[0]||''])])))+'\n')
+fs.appendFileSync('paths.mjs','export const adjacent='+JSON.stringify(Object.fromEntries(all.map(t=>[t.name,t.near])))+'\n')
 fs.writeFileSync('topics.json',JSON.stringify(result))

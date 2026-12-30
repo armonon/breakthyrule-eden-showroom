@@ -1033,3 +1033,46 @@ html.bkv-open{overflow:hidden}
  #archive-market .rdr-bar .rdr-tool{min-width:clamp(37px,11vw,44px);min-height:44px}
  #archive-market .rdr-links{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
 }
+/* The concordance and branch diagram are also used on the reading desk. */
+:is(#archive-market,body.ko-library) .atlas{--brass:#dabb82;--twig:#ab9057;--edge:#cba46547;--paper:#f5e8ce;line-height:1.45;color:var(--paper);overflow-wrap:anywhere;scroll-margin-top:72px}
+:is(#archive-market,body.ko-library) .atlas :is(button,summary,a){display:inline-flex;align-items:center;min-height:42px;padding:8px 12px;cursor:pointer;background:transparent;color:var(--brass);font:500 14px/1.4 system-ui;text-align:left;border-radius:5px;border:1px solid var(--edge);white-space:normal}
+:is(#archive-market,body.ko-library) .atlas :is(button,a,summary):hover{background:#cba46518;border-color:var(--brass)}
+:is(#archive-market,body.ko-library) .atlas :is(button,summary,a):focus-visible{outline:2px solid var(--brass)}
+:is(#archive-market,body.ko-library) .at-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 16px}
+:is(#archive-market,body.ko-library) .atlas form{display:flex;gap:8px;margin:12px 0}
+:is(#archive-market,body.ko-library) .atlas input{flex:1;min-width:0;width:100%;border:1px solid var(--edge);background:#0002;color:inherit;border-radius:5px;padding:10px;font:16px system-ui}
+:is(#archive-market,body.ko-library) .atlas small{color:var(--brass);font:13px/1.5 system-ui;display:block}
+:is(#archive-market,body.ko-library) .atlas :is(b,span){color:var(--paper);font:normal 18px/1.42 Georgia,serif}
+:is(#archive-market,body.ko-library) .at-branches{list-style:none;padding:0 0 0 23px;margin:0 0 24px;position:relative}
+:is(#archive-market,body.ko-library) .at-branches>:is(li,details){position:relative;padding:14px 0 0 6px;border:none}
+:is(#archive-market,body.ko-library) .at-branches>:is(li,details)::before{content:'';position:absolute;left:-16px;top:0;width:20px;height:38px;border:solid var(--twig);border-width:0 0 1px 1px;border-radius:0 0 0 19px}
+:is(#archive-market,body.ko-library) .at-branches>:not(:last-child)::after{content:'';position:absolute;left:-16px;inset-block:0;border-left:1px solid var(--twig)}
+:is(#archive-market,body.ko-library) .at-branches :is(summary,li>button,details>div>button:first-child),:is(#archive-market,body.ko-library) .atlas button:has(span){display:grid;gap:5px;width:100%;background:linear-gradient(110deg,#c5ad7310,transparent);padding:12px}
+:is(#archive-market,body.ko-library) .at-branches summary:after{content:'+';justify-self:end}
+:is(#archive-market,body.ko-library) .at-branches details[open]>summary:after{content:'−'}
+:is(#archive-market,body.ko-library) .at-branches .at-current>button{border-color:var(--brass);background:#b88a4024}
+:is(#archive-market,body.ko-library) .at-origin{color:var(--brass);font:normal 23px/1.35 Georgia,serif;border-bottom:1px solid var(--twig);margin:8px 0 0;padding:10px 0}
+:is(#archive-market,body.ko-library) .at-origin:before{content:'❧';margin-right:10px}
+#archive-market .rdr-drawer .rdr-relation{grid-column:1/-1;color:var(--accent)}
+#archive-market .rdr-drawer .atlas{--paper:var(--ink);--brass:var(--accent)}
+#archive-market .rdr-sel .rdr-explore{color:#ffdda0;background:#655337}
+#archive-market .atlas iframe{border:none;width:100%;height:52dvh;display:block;margin:12px auto;background:#16140f}
+#archive-market .rdr-thread{margin-top:18px}
+@media(min-width:901px){
+ #archive-market .rdr-drawer[data-mode=scan]{width:min(48vw,840px)}
+ #archive-market .rdr-drawer[data-mode=scan] iframe{height:64dvh}
+}
+:is(#archive-market,body.ko-library) .atlas .at-actions button[aria-pressed=true]{background:#dabb82;color:#18160d}
+:is(#archive-market,body.ko-library) .at-map .at-actions small{width:100%}
+#archive-market .rdr-drawer-body>.atlas.at-actions{gap:5px}
+#archive-market .rdr-drawer-body>.atlas.at-actions button{min-height:44px;padding:7px 10px}
+:is(#archive-market,body.ko-library) .at-network{position:relative;margin:16px 0;background:radial-gradient(ellipse,#b7995112,transparent 74%)}
+:is(#archive-market,body.ko-library) .at-network svg{position:absolute;left:36%;width:28%;height:100%;fill:none;stroke-width:1.6px}
+:is(#archive-market,body.ko-library) .at-network button{position:absolute;justify-content:center;width:36%;height:44px;padding:3px 5px;overflow:hidden;font:500 clamp(12px,1vw,15px)/1.2 system-ui;text-align:center}
+:is(#archive-market,body.ko-library) .at-network .at-volume{left:0;border-left:3px double var(--twig);color:var(--paper)}
+:is(#archive-market,body.ko-library) .at-network .at-term{right:0;border-radius:22px;background:#a88c4812}
+:is(#archive-market,body.ko-library) .at-network .at-term[aria-pressed=true]{color:#181609;background:#e6c489}
+:is(#archive-market,body.ko-library) .at-map li[hidden]{display:none}
+#archive-market .rdr-drawer details.atlas>button{display:grid;width:100%;gap:6px}
+#archive-market .rdr-drawer .at-actions{align-items:center}
+#archive-market .at-map .at-actions button{border-radius:22px}

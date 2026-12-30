@@ -1,11 +1,11 @@
 import {paths,byPassage,bySubject} from './paths.mjs'
 
-export function onward({slug,c,b,subject='',seen=[]}){
+export function onward({slug,c,b,subject='',seen=[],literal=false}){
  const key=[slug,c,b].join('/')
  const blocked=new Set([slug,...seen])
  const exact=byPassage[key]||[]
  // Never inherit a second subject solely because it shares a chapter or block.
- const choices=subject?exact.filter(r=>r[3]===subject):exact
+ const choices=literal?[]:subject?exact.filter(r=>r[3]===subject):exact
  const candidates=subject?[...choices,...(bySubject[subject]||[])]:[...choices,...(paths[key]||[])]
  const result=[]
  for(const r of candidates){

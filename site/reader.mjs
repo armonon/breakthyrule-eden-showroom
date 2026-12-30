@@ -1,7 +1,10 @@
+import {mapView,queryBox,scanURL,action,element,entities,bridge,pinMap,request} from './orchard/atlas.mjs'
+import {adjacent} from './orchard/paths.mjs'
+import {writeDesk} from './research-store.mjs'
 import {onward,recordTrip,journeys} from './orchard/discovery.mjs'
 let trip=null,opening=0
 function historyData(){
- return {trip,trail:[...trail],cameFromPage}
+ return {trip,trail:[...trail],cameFromPage,landing:at?.find?{slug:at.slug,c:at.c,b:focusBlock,find:at.find}:null}
 }
 const trail=[]
 let focusBlock=null
@@ -125,7 +128,7 @@ function keys(event) {
 }
 
 // ---------- opening, closing, the address ----------
-export async function open(slug, c = null, b = 0, { find = '', fromPage = false, resumePage = false } = {}) {
+export async function open(slug, c = null, b = 0, { find = '', fromPage = false, resumePage = false, via='' } = {}) {
   if (!root) build();
   const token=++opening, fresh = root.hidden; focusBlock=find?b:null;
   if (root.hidden) {
@@ -156,7 +159,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
   ui.title.textContent = data.title;
   if(trip){
     if(!trip.seen.includes(slug))trip.seen.push(slug)
-    recordTrip(trip.id,trip.subject,{slug,c,b,find,title:data.title,heading:data.chapters[c]?.t})
+    recordTrip(trip.id,trip.subject,{slug,c,b,find,via,title:data.title,heading:data.chapters[c]?.t})
     history.replaceState(historyData(),'')
   }
   store.visit(); root.classList.remove('is-blank');
@@ -201,7 +204,12 @@ export function route() {
   if(trip&&previous?.id===trip.id)trip.seen=[...new Set([...trip.seen,...previous.seen])]
   trail.splice(0,trail.length,...(state?.trail||[]))
   cameFromPage=!!state?.cameFromPage
-  open(match[1], c, b, { fromPage: cameFromPage,resumePage:true });
+  const mark=state?.landing
+  open(match[1], c, b, { fromPage: cameFromPage,resumePage:true }).then(()=>{
+    if(at&&mark?.slug===at.slug&&mark.c===at.c){
+     focusBlock=mark.b;at.find=mark.find;paint()
+    }
+  });
   return true;
 }
 // From a link inside the page: the Back button then closes the book.
@@ -219,6 +227,7 @@ export function openFromPage(slug, c = null, b = 0, options = {}) {
     const block=topBlock()
     rememberLeaf();address(block)
     trail.push({slug:at.slug,c:at.c,b:block,title:at.data.title})
+    if(!trip.subject&&options.subject)trip.subject=options.subject
     drawer(null)
   }
   if(location.hash!==hash)history[active&&at?.slug===slug?'replaceState':'pushState'](historyData(),'',new URL(hash,location.href).href)
@@ -389,7 +398,7 @@ function chapterPage() {
     h('div', { className: 'rdr-turn' },
       c > 0 ? button(shortChapter(data, c - 1), { icon: 'back', className: 'rdr-ghost', title: 'Previous chapter', onclick: () => go(c - 1) }) : button('Cover & contents', { icon: 'back', className: 'rdr-ghost', onclick: () => go(-1) }),
       last ? h('p', { className: 'rdr-finished' }, icon('check', 16), ' The end of the book.') : h('button', { type: 'button', className: 'rdr-cta rdr-next', onclick: () => go(c + 1) }, h('span', {}, h('small', { textContent: 'Next chapter' }), shortChapter(data, c + 1)), icon('next'))));
-  if(trip?.subject)at.end.append(button('Sources →',{className:'rdr-ghost rdr-more',onclick:()=>drawer('sources')}))
+
   out.push(at.end);
   if ('IntersectionObserver' in window) {
     at.endWatch?.disconnect();
@@ -497,7 +506,7 @@ function paint() {
 const mineHere = () => store.highlights(at.slug, at.c).map(item => markNow(at.data.chapters[at.c], item)), marksHere = () => store.marks(at.slug).filter(mark => mark.c === at.c).map(mark => ({ ...mark, was: mark.b, b: placeNow(at.data.chapters[at.c], mark.b)[0] }));
 function findIn(b, node) {
   if(focusBlock!==null&&b!==focusBlock)return []
-  const term = at.find.replace(/^"|"$/g, '').toLowerCase(), lower = (at.blocks.get(b)?.text.textContent || '').toLowerCase(), out = []; if (term.length < 2) return out;
+  const term = at.find.replace(/^"|"$/g, '').toLowerCase(), lower = (at.blocks.get(b)?.text.textContent || '').toLowerCase(), out = []; if (!term.length) return out;
   for (let from = lower.indexOf(term); from >= 0 && out.length < 400; from = lower.indexOf(term, from + term.length)) { const range = rangeIn(b, from, from + term.length, node); if (range) out.push(range); }
   return out;
 }
@@ -561,6 +570,7 @@ function showSel(parts, rect, existing = null) {
   const done = () => { hideSel(); getSelection().removeAllRanges(); };
   const cite = () => { const page = pageAt(at.data.chapters[at.c], parts[0].b); return `${at.data.author}, ${at.data.title}${at.data.year ? ' (' + at.data.year + ')' : ''}, ${at.data.chapters[at.c].t}${page ? ', p. ' + page : ''}`; };
   ui.sel.replaceChildren(
+    button('Explore', {icon:'search',className:'rdr-sel-btn rdr-explore',onclick:()=>{done();exploreTerm(text,parts[0].b)}}),
     existing ? button('Remove', { icon: 'trash', className: 'rdr-sel-btn', onclick: () => { store.dropHighlight(existing.id); done(); toast('Highlight removed.'); } })
       : button('Highlight', { icon: 'pen', className: 'rdr-sel-btn', onclick: () => { keep(parts); done(); } }),
     button(existing?.note ? 'Edit note' : 'Note', { icon: 'note', className: 'rdr-sel-btn', onclick: () => { hideSel(); noteEditor(parts, existing, rect); } }),
@@ -635,9 +645,10 @@ async function quote(text, b) {
 
 // ---------- the side panel: contents, search, notes, text ----------
 function drawer(mode, keepOpen = false) {
+  if(mode!=='scan')ui.drawerBody.querySelector('iframe')?.remove()
   if (!mode || (!keepOpen && !ui.drawer.hidden && ui.drawer.dataset.mode === mode)) { ui.drawer.hidden = true; root.classList.remove('has-drawer'); return; }
   if (!at) return;
-  ui.drawer.dataset.mode = mode; ui.drawer.hidden = false; root.classList.add('has-drawer');
+  ui.drawerBody.scrollTop=0;ui.drawer.dataset.mode = mode; ui.drawer.hidden = false; root.classList.add('has-drawer');
   const titles = { tools:'Reading tools',sources:'Related sources', contents: 'Contents', search: 'Search this book', notes: 'Your marks', type: 'Look & text', voice: 'Voice' };
   ui.drawerTitle.textContent = titles[mode];
   if (mode === 'contents') ui.drawerBody.replaceChildren(button('Cover & about the book', { className: 'rdr-ghost rdr-wide', onclick: () => { drawer(null); go(-1); } }), contentsList());
@@ -655,6 +666,62 @@ function retrace(){
  if(!trail.length)return close()
  rememberLeaf();drawer(null);history.back()
 }
+function researchPane(mode,label){
+ ui.drawer.hidden=false;root.classList.add('has-drawer')
+ ui.drawer.dataset.mode=mode;ui.drawerTitle.textContent=label
+ ui.drawerBody.replaceChildren()
+ ui.drawerBody.scrollTop=0
+}
+function follow(slug,c,b,options){
+ drawer(null)
+ if(slug===at.slug){
+  at.find=options.find||'';focusBlock=b;at.c=c;render(b);return
+ }
+ return openFromPage(slug,c,b,options)
+}
+function exploreTerm(q,b=topBlock(),back=()=>drawer('sources',true)){
+ const context=at.data.chapters[at.c]?.b[b]?.[1]||''
+ researchPane('explore','Explore in library')
+ queryBox(ui.drawerBody,q,follow,{context:String(context),seen:trip?.seen||[at.slug],origin:at.data.title,back,subject:trip?.subject})
+}
+function showMap(){
+ researchPane('map','Research map')
+ const subject=trip?.subject||''
+ const steps=journeys().find(t=>t.id===trip?.id)?.steps||[{slug:at.slug,c:at.c,b:topBlock(),title:at.data.title}]
+ mapView(ui.drawerBody,{subject,steps,current:at.slug,open:follow,search:q=>exploreTerm(q,topBlock(),showMap),
+  near:adjacent[subject]||[],topic:name=>showBranch(name),back:()=>drawer('sources',true),
+  save:()=>{const d=desk();return pinMap(subject,steps,d.projects[d.current],()=>writeDesk(d))}})
+}
+function showBranch(name){
+ researchPane('branch',name)
+
+ mapView(ui.drawerBody,{subject:name,steps:[],open:(s,c,b,o)=>follow(s,c,b,{...o,via:name}),
+  search:q=>exploreTerm(q),back:showMap})
+}
+function scanPanel(b){
+ const d=at.data,ch=d.chapters[at.c],page=ch?pageAt(ch,b):''
+ const x=reference(d,at.c,b,ch?.b[b]?.[1]||'',page)
+ researchPane('scan','Original scan')
+ const panel=element('section',null,'atlas'),link=element('a','Internet Archive ↗')
+ link.href=scanURL(x);link.target='_blank';link.rel='noopener'
+ const frame=element('iframe')
+ frame.title=d.title+' · '+page;frame.src=scanURL(x,true)
+ const flag=action('Flag transcription',()=>{flag.textContent=request(d.title+' · '+(x.heading||'')+' · '+(page?'p. '+page:'block '+b)+' · '+String(x.text).slice(0,110))?'Flagged locally':'Storage unavailable'})
+ panel.append(action('← Sources',()=>drawer('sources',true)),element('p',[d.title,d.year,page?'Printed p. '+page:'Page number unavailable'].filter(Boolean).join(' · ')),link,frame,flag)
+ const pages=element('div',null,'at-actions')
+ if(/^\d+$/.test(String(page))){
+  let n=Number(page)
+  const counter=element('span','p. '+n)
+  function shift(delta){
+   n=Math.max(1,n+delta);counter.textContent='p. '+n
+   const next={...x,page:n}
+   link.href=scanURL(next);frame.src=scanURL(next,true)
+  }
+  pages.append(action('← Page',()=>shift(-1)),counter,action('Page →',()=>shift(1)))
+  frame.before(pages)
+ }
+ ui.drawerBody.append(panel)
+}
 function sourcesPanel(){
  const {slug,c,list,data}=at
  const subject=trip?.subject||''
@@ -664,39 +731,75 @@ function sourcesPanel(){
    return a<ui.book.k+ui.book.n&&z>=ui.book.k
  })():focused.row.getBoundingClientRect().bottom>0&&focused.row.getBoundingClientRect().top<innerHeight)
  const start=visible?focusBlock:topBlock()
- let refs=onward({slug,c,b:start,subject,seen:trip?.seen})
- if(!subject&&!refs.length&&at.blocks){
+ let anchor=start,refs=onward({slug,c,b:start,seen:trip?.seen,literal:!!subject})
+ const original=subject?onward({slug,c,b:start,subject,seen:trip?.seen}):[]
+ if(!refs.length&&at.blocks){
   // A spread may contain several paragraphs. Only inspect visible rows.
   for(const [b,{row}] of at.blocks){
    if(b<start)continue
    if(ui.book.on?ui.book.pagesOf(row)[0]>=ui.book.k+ui.book.n:row.getBoundingClientRect().top>=innerHeight)break
-   refs=onward({slug,c,b,seen:trip?.seen})
-   if(refs.length)break
+   refs=onward({slug,c,b,seen:trip?.seen,literal:!!subject})
+   if(refs.length){anchor=b;break}
   }
  }
- const items=[]
+ const source=String(data.chapters[c]?.b[anchor]?.[1]||'')
+ const controls=element('div',null,'atlas at-actions')
+ controls.append(action('Explore',()=>exploreTerm('',start)),action('Map',showMap))
+ if(data.scan)controls.append(action('Scan',()=>scanPanel(start)))
+ if(c>=0&&data.chapters[c].b[start]?.[0]==='p')controls.append(action('Pin',e=>{
+  const x=reference(data,c,start,data.chapters[c].b[start][1],pageAt(data.chapters[c],start))
+  e.currentTarget.textContent=saveRef({...x,topic:subject,find:visible?at.find:''})
+ }))
+ const items=[controls]
+ const d=desk(),project=d.projects[d.current],pins=project.items.filter(x=>x.slug!==slug)
+ if(pins.length){
+  const tabs=element('details',null,'atlas')
+  tabs.append(element('summary',project.name+' · '+pins.length+' pinned'))
+  for(const x of pins){
+   const tab=action('',()=>follow(x.slug,x.c,x.b,{find:x.find||'',via:x.find||''}))
+   tab.append(element('b',x.title),element('small',x.heading+(x.page?' · p. '+x.page:'')))
+   tabs.append(tab)
+  }
+  items.push(tabs)
+ }
+ const via=journeys().find(t=>t.id===trip?.id)?.steps.find(s=>s.slug===slug)?.via
+ if(via&&via!==subject)items.push(action('Explore “'+via+'”',()=>exploreTerm(via,start)))
  if(subject)items.push(h('strong',{className:'rdr-thread',textContent:subject}))
  if(trail.length)items.push(button('← '+trail.at(-1).title,{className:'rdr-ghost rdr-wide',onclick:retrace}))
- for(const [next,n,b,label,find=''] of refs){
+ const sections=subject?[[subject,original],['This passage',refs.filter(r=>!original.some(o=>o[0]===r[0]))]]:[['This passage',refs]]
+ for(const [section,rows] of sections){
+ if(section!==subject&&rows.length)items.push(element('h3',section,'rdr-thread'))
+ for(const [next,n,b,label,find=''] of rows){
   const entry=list.find(e=>e.slug===next)
   if(!entry)continue
-  const target=h('button',{type:'button',className:'rdr-source-choice',onclick:()=>{
-   openFromPage(next,n,b,{find,subject:subject||''})
-  }},cover(entry,'rr-cover-s'),h('span',{},h('small',{textContent:subject?entry.chapters[n]:label}),h('strong',{textContent:entry.title}),h('small',{textContent:[entry.author,entry.year].filter(Boolean).join(' · ')})))
+  const target=h('button',{type:'button',className:'rdr-source-choice'+(subject&&section!==subject?' rdr-passage-link':''),onclick:()=>{
+   openFromPage(next,n,b,{find,subject,via:section===subject?subject:find})
+  }},cover(entry,'rr-cover-s'),h('span',{},h('small',{textContent:entry.chapters[n]}),h('strong',{textContent:entry.title}),h('small',{textContent:[entry.author,entry.year].filter(Boolean).join(' · ')})))
   const preview=h('span',{className:'rdr-cross-preview'})
-  target.append(preview)
+  const relation=element('small',label,'rdr-relation')
+  target.append(relation,preview)
   book(next).then(other=>{
    const passage=other.chapters[n]?.b[b]
    if(passage?.[0]!=='p'||!target.isConnected)return
+   const year=Number(other.year)-Number(data.year)
+   relation.textContent=[section===subject?find:bridge(source,passage[1],label),year<0?'Earlier publication':year>0?'Later publication':''].filter(Boolean).join(' · ')
    const offset=Math.max(0,passage[1].toLowerCase().indexOf(find.toLowerCase())-68)
    const s=offset?'…'+passage[1].slice(passage[1].lastIndexOf(' ',offset)+1):passage[1],cut=s.length>210?s.lastIndexOf(' ',210):s.length
    preview.textContent=cut>0&&cut<s.length?s.slice(0,cut)+'…':s
   }).catch(()=>{})
   items.push(target)
  }
- if(!refs.length)items.push(h('p',{className:'rdr-fine',textContent:subject?'No further books indexed for this subject.':'No close matches for this passage.'}))
- if(data.scan)items.push(h('a',{href:'https://archive.org/details/'+data.scan,target:'_blank',rel:'noopener',className:'rdr-ghost rdr-wide',textContent:'Original scan ↗'}))
- items.push(button('Random page',{icon:'dice',className:'rdr-ghost rdr-wide',onclick:()=>{drawer(null);randomPage()}}))
+ }
+ const tags=element('section',null,'atlas at-actions')
+ for(const a of entities(source).slice(0,6))tags.append(action(a.name,()=>exploreTerm(a.name,anchor)))
+ if(tags.childElementCount)items.push(element('h3','In this passage','rdr-thread'),tags)
+ if(!original.length&&!refs.length)items.push(element('p','No further indexed matches.','rdr-fine'))
+ if(subject&&adjacent[subject]?.length){
+  const links=element('div',null,'atlas at-actions')
+  for(const name of adjacent[subject])links.append(action(name,()=>showBranch(name)))
+  items.push(element('h3','Related subjects','rdr-thread'),links)
+ }
+ if(!subject)items.push(button('Random page',{icon:'dice',className:'rdr-ghost rdr-wide',onclick:()=>{drawer(null);randomPage()}}))
  if(trail.length)items.push(button('Close all books',{className:'rdr-ghost rdr-wide',onclick:close}))
  ui.drawerBody.replaceChildren(...items)
 }

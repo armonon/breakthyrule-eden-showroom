@@ -36,3 +36,13 @@ The tree and area index supply the subject and topic names. To regenerate the re
 BM25 supplies candidates. Semantic similarity, source terms and subject membership determine which passages appear. The category labels describe retrieval matches. Topic cards and the reader use the same passage index. An active subject limits results to that subject. Other reading uses visible indexed paragraphs with semantic similarity and uncommon shared terms. Browser history stores prior books and the visited set for a trail. My library retains up to 20 recent trails locally. The verify script walks every topic entry until all other matching books have been exhausted. Each illustration identifies its own chapter, which may differ from the excerpt. The separate PDFs are excluded from the paragraph index.
 
 Check a subject, a topic and its filtered bookcase using the Back button. For example, #subject/sun-sky/1 opens Sun Temples. Test the archive reader via an apple, via a topic, and via the 2D tree. The fixed phone navigation should leave room for the last item in each view.
+
+## Research map and word exploration
+
+The shared reader and the subject views use atlas.mjs. Its small subject vocabulary is a curated starting set. Counts and edges are extracted from the available transcribed paragraphs. They represent textual matches, including selected spelling variants. A match alone cannot establish authorship, historical influence or agreement. Explore accepts terms outside the vocabulary. It ranks matching passages by shared indexed terms and groups them by volume. Model inference stays in the offline build.
+
+Select a phrase and choose Explore. In Sources, use Map to inspect visited and unvisited works, filter by a term, or pin a map. On the subject page Timeline uses the year listed for each edition. Search and Discover both expose the index and captioned illustrations. Notebook pins and maps use the existing research store. The research queue uses btr-requests-v1 on the current browser. No request is transmitted to a curator.
+
+The scan panel opens Internet Archive on demand. The printed page comes from the nearest preceding page marker. Check the image and use the adjacent page controls when a paragraph crosses pages or the scan numbering differs. Offline reading, caption search and map traversal in the packed preview do not require a scan connection.
+
+Run node verify.mjs after rebuilding the topic index. The illustration check needs the images/book-pictures directory. Open Dream Temples, select Homer in Hamilton, open Clodd, then reopen Map. Both volumes should connect to Homer. Test a pinned passage and a map in My library after reload.
