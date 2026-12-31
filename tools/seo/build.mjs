@@ -6,6 +6,8 @@
 // Runs in the Netlify build (netlify.toml); what it writes is not in git (.gitignore), so run it to look locally:
 //   node tools/seo/build.mjs            write       --check   build and test everything, write nothing
 //   node tools/seo/build.mjs --keywords  also write docs/seo/keywords.csv and docs/seo/pages.csv
+import {catalog,shapes} from '../../site/fw27-prints.mjs';
+import {offer} from '../../netlify/edge-lib/fw27-store.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +88,15 @@ const versions = kind => designs.filter(d => d.remade && has(`/images/remade/${d
 const orderTable = garments => `<h2>How they are made</h2><div class="scroll"><table><thead><tr><th scope="col">Garment</th><th scope="col">Random</th><th scope="col">Blank</th><th scope="col">Cut &amp; Sew</th></tr></thead><tbody>${garments.map(g => `<tr><th scope="row">${esc(OFFERINGS.canvas[g].name)}</th><td>${RANDOM_OFFERINGS[g] ? usd(RANDOM_OFFERINGS[g].priceCents) : 'Not offered'}</td><td>${usd(OFFERINGS.canvas[g].priceCents)}</td><td>${usd(OFFERINGS['cut-sew'][g].priceCents)}</td></tr>`).join('')}</tbody></table></div>
 <div class="prose"><ul><li><b>Random</b>: you choose the design, garment and size. We choose the base and its color.</li><li><b>Blank</b>: you choose the color, on a vintage or new blank.</li><li><b>Cut &amp; Sew</b>: a new garment, cut and sewn by us in 100% cotton.</li></ul><p>${garments.includes('tee') ? `A tee printed on the front and the back is ${usd(SECOND_PRINT_CENTS)} more. ` : ''}Everything is printed in house in Los Angeles. Sizes and flat measurements are in the <a href="/size-guide">size guide</a>.</p></div>`;
 const topics = json('site/data/topics.json'), topicOf = new Map(topics.topics.map(t => [t.id, t])), counts = json('site/data/shelves/index.json').topics;
+const editions=catalog();
+function printShelf(slug) {
+  const groups=Object.entries(shapes).filter(([kind,[,,section]])=>section===slug || slug==='fall-winter-27');
+  return groups.map(([kind,[style]])=>{
+    const rows=editions.filter(p=>p.kind===kind);
+    return '<details><summary>'+esc(style)+' · '+rows.length+' prints</summary>'+
+      cards(rows.map(p=>({url:p.path,img:p.image,name:p.name,w:1024,h:1280,note:'$'+offer(p).price+' as shown'})))+'</details>';
+  }).join('');
+}
 const clothingCards = [];
 for (const c of CLOTHING) {
   const url = `/clothing/${c.slug}/`;
@@ -98,7 +109,7 @@ for (const c of CLOTHING) {
   const reading = c.read ? `<h2>Read about it</h2>${links(c.read.filter(t => topicOf.has(t)).map(t => [`/library/${t}/`, topicOf.get(t).title, num(counts[t]) + ' free books']))}` : '';
   const near = CLOTHING.filter(x => x !== c);
   page(url, { title: c.title, h1: c.name, kw: c.kw, image: list[0].img.split('?')[0], description: `${c.title}: ${lede} See every piece in 3D. ${list.slice(0, 3).map(x => x.name).join(', ')} and more.`,
-    body: `<p class="lede">${esc(lede)}</p>${c.note ? `<p>${c.note}</p>` : ''}${cards(list)}${extra}${garment ? orderTable(garment) : ''}${reading}<h2>More clothing</h2>${links(near.map(x => [`/clothing/${x.slug}/`, x.name]))}<p><a href="/make/">Design your own instead</a></p>`,
+    body: `<p class="lede">${esc(lede)}</p>${c.note ? `<p>${c.note}</p>` : ''}${cards(list)}${printShelf(c.slug)}${extra}${garment ? orderTable(garment) : ''}${reading}<h2>More clothing</h2>${links(near.map(x => [`/clothing/${x.slug}/`, x.name]))}<p><a href="/make/">Design your own instead</a></p>`,
     ld: [listLd(c.name, url, list)], images: list.map(x => [x.img, x.name]) });
   clothingCards.push({ url, img: list[{ esoteric: 1, spiritual: 2, hoodies: 8, crewnecks: 9, 'fall-winter-27': 2, hats: 3 }[c.slug] || 0].img, name: c.name, note: lede.split('. ')[0].replace(/\.$/, ''), group: c.group });
 }
@@ -252,10 +263,11 @@ export function knowledge(dir = 'knowledge', out = []) {
   }
   return out;
 }
-export const addresses = () => [...new Set([...FIXED, ...pages.keys(), ...items.map(id => '/product?item=' + id), ...knowledge()])];
+export const addresses = () => [...new Set([...FIXED, ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
 export function sitemap() {
   const pic = ([src, cap]) => `<image:image><image:loc>${esc(SITE + src.split('?')[0])}</image:loc></image:image>`;
   const own = new Map(items.map(id => ['/product?item=' + id, [[products[id].image, '']]]));
+  for(const p of editions) own.set(p.path,[[p.image,p.name]]);
   // No lastmod: every build would claim that every page is new, and Google stops believing dates like that.
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${addresses().map(u => `<url><loc>${esc(SITE + u)}</loc>${(pages.get(u)?.images || own.get(u) || []).slice(0, 200).map(pic).join('')}</url>`).join('\n')}\n</urlset>\n`;
 }

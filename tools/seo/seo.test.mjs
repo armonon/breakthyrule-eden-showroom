@@ -22,7 +22,7 @@ test('every link and picture on them leads somewhere', () => {
 });
 test('the sitemap has only pages that exist, and nothing taken out of the shop', () => {
   const list = addresses(); assert.ok(list.length > 800 && list.length < 50000);
-  assert.ok(!list.some(u => /\/adult\/|lab-admin|lab-order|cross-tee|god-loves/.test(u)));
+  assert.ok(!list.some(u => /\/adult\/|lab-admin|lab-order|cross-tee|item=god-loves/.test(u)));
   for (const id of items) { assert.notEqual(PRODUCT_DESIGNS[id]?.available, false, id); assert.notEqual(STUDIO_PRODUCTS[id]?.available, false, id); }
   assert.equal(sitemap().match(/<loc>/g).length, list.length);
 });

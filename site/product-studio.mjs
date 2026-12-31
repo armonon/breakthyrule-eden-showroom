@@ -1,3 +1,4 @@
+import { listing,prints } from './fw27-prints.mjs';
 import { createGarmentGraphicsEditor } from '/site/garment-graphics-editor.mjs?v=6';
 import { graphicBaseURL, prepareGraphicBase } from '/site/graphic-base.mjs?v=1';
 import { offeringFor, FITS, COLORS, formatCents } from '/labkit/catalog.mjs';
@@ -37,6 +38,11 @@ function mountOptions(){
  // FW27 (design.core): the front's graphic, one of FW27_GRAPHICS. The page turns through them until something is pressed; the cloth is the one the graphic reads on until a colour is picked.
  const openOn=design?.core?FW27_GRAPHICS.includes(params.get('art'))?params.get('art'):FW27_FIRST[FW27_KINDS[id]]:null,openInk=design?.core&&Object.hasOwn(FW27_INKS,params.get('ink')||'')?params.get('ink'):'';let held=!!edit||!!params.get('art'),ownColor=!!edit||params.has('color'),strip=null;
  let state=design?{product:'garment',construction,labMode:construction==='cut-sew'?'cut-sew':'blank',garment,size:null,fit:construction==='cut-sew'?'regular':'blank',color:defaultColor,customColor:'#87665c',artwork:'product-design',productDesign:{id,graphic:'Red'},sourceDesign:id,graphicLayout:null,uploads:[],quantity:1,picks:{front:[],back:[]},backSize:'full'}:{product:'studio-product',productId:id,quantity:1,notes:'',options:defaultOptions(product)};
+ if(design?.core && openOn && !edit && params.has('art')){
+   if(params.get('mode')==='cut-sew')Object.assign(state,{construction:'cut-sew',labMode:'cut-sew',fit:'regular'});
+   if(garmentSizes(state).includes(params.get('size')))state.size=params.get('size');
+   if(!ownColor)state.color=prints[openOn]?.[2]||state.color;
+ }
  if(saved){const n=normalizeItem(saved,{artworkPool:POOL});if(n.ok&&((design&&(n.item.garment===design.garment||kinds.includes(n.item.garment))&&(n.item.productDesign?.id===id||n.item.sourceDesign===id))||(product&&n.item.productId===id)))state={...state,...n.item};else edit=null;}
  if(design){state.picks ||= {front:[],back:[]};state.productDesign ||= {id,graphic:'Red'};if(design.core&&!FW27_GRAPHICS.includes(state.productDesign.graphic))state.productDesign={id,graphic:openOn,...(openInk?{ink:openInk}:{})};state.customColor ||= '#87665c';}
  let status=null,previewToken=0,printer=null,currentURL=design?.model,versions=null,graphicsEditor=null,previewFrame=0,modelLoading=null,printingBusy=false,previewFailed=false;
@@ -94,7 +100,7 @@ function mountOptions(){
  function mountCore(){
   const kinds=Object.entries(FW27_KINDS).map(([to,kind])=>[to,kind==='longsleeve'?'Long sleeve':kind[0].toUpperCase()+kind.slice(1),kind]),faces=[],garments=kinds.map(([to,name,kind])=>{const c=h('canvas',{width:240,height:300,ariaHidden:'true'});faces.push(c);return h('a',{className:'sv-box sv-other'},h('span',{className:'sv-face'},h('img',{loading:'lazy',decoding:'async',alt:'',width:120,height:150,src:'/core-collection/thumbs/fw27-'+kind+'.webp'}),c,h('strong',{textContent:name})));});
   garments[kinds.findIndex(k=>k[0]===id)].setAttribute('aria-current','page');
-  const name=h('span',{className:'fw-name'}),inputs=new Map(),grid=h('div',{className:'fw-graphics',role:'radiogroup',ariaLabel:'Front graphic'},...FW27_GRAPHICS.map(g=>{const input=h('input',{type:'radio',name:'graphic',value:g,ariaLabel:graphicName(g)});inputs.set(g,input);return h('label',{className:'fw-graphic'},input,h('img',{loading:'lazy',decoding:'async',alt:'',...(FW27_TURN[g]&&{style:'transform:rotate('+FW27_TURN[g]+'deg)'}),src:'/images/breakthyrule/graphics/thumb/'+g+'.webp'}));}));
+  const name=h('span',{className:'fw-name'}),inputs=new Map(),grid=h('div',{className:'fw-graphics',role:'radiogroup',ariaLabel:'Front graphic'},...FW27_GRAPHICS.map(g=>{const input=h('input',{type:'radio',name:'graphic',value:g,ariaLabel:prints[g]?.[0]||graphicName(g)});inputs.set(g,input);return h('label',{className:'fw-graphic'},input,h('img',{loading:'lazy',decoding:'async',alt:'',...(FW27_TURN[g]&&{style:'transform:rotate('+FW27_TURN[g]+'deg)'}),src:'/images/breakthyrule/graphics/thumb/'+g+'.webp'}));}));
   // The first rows until all are asked for: nothing on a product page scrolls but the page. The graphic the page opened on (or turned to by
   // itself) leads them; one a visitor presses stays where it is, so tiles never move under the pointer.
   const all=h('button',{type:'button',className:'fw-all',textContent:'Show all '+FW27_GRAPHICS.length}),inkName=h('span',{className:'fw-name'}),inkInputs=new Map();
@@ -124,9 +130,24 @@ function mountOptions(){
      x.globalCompositeOperation='source-over';x.drawImage(art.canvas,(ax+aw/2)*W-w/2,ay*H,w,k);c.classList.add('is-drawn');c.previousElementSibling.hidden=true;});
    }catch{drawn='';}
   }
-  strip={sync(){const g=state.productDesign.graphic,ink=state.productDesign.ink||'',input=inputs.get(g);graphics.hidden=state.artwork!=='product-design';name.textContent=graphicName(g);input.checked=true;(inkInputs.get(ink)||inkInputs.get('')).checked=true;inkName.textContent=ink?FW27_INKS[ink][0]:'As drawn';garments.forEach((a,i)=>{a.href='/product?item='+kinds[i][0]+'&art='+g+(ink?'&ink='+ink:'');});clothSync();dress();
+  strip={sync(){const g=state.productDesign.graphic,ink=state.productDesign.ink||'',input=inputs.get(g);graphics.hidden=state.artwork!=='product-design';name.textContent=prints[g]?.[0]||graphicName(g);input.checked=true;(inkInputs.get(ink)||inkInputs.get('')).checked=true;inkName.textContent=ink?FW27_INKS[ink][0]:'As drawn';garments.forEach((a,i)=>{a.href='/product?item='+kinds[i][0]+'&art='+g+(ink?'&ink='+ink:'');});clothSync();dress();
    // A chosen design is in the address, so a link or a reload shows the same piece.
-   if(held&&!edit){const u=new URL(location.href);u.searchParams.set('art',g);if(ink)u.searchParams.set('ink',ink);else u.searchParams.delete('ink');history.replaceState(history.state,'',u);}}};
+   if(held&&!edit){
+     const page=listing(id,g);
+     if(page){
+       $('name').textContent=page.name; document.title=page.name+' | Break Thy Rule';
+       if($('print-copy'))$('print-copy').textContent=page.copy;
+       const canonical=document.querySelector('link[rel="canonical"]');
+       if(canonical)canonical.href='https://breakthyrule.com'+page.path;
+       const photo=$('photo');
+       if(photo.getAttribute('src')!==page.image){photo.src=page.image;photo.alt=page.name;}
+       document.querySelectorAll('#print-links a').forEach(a=>{const link=new URL(a.href);link.searchParams.set('art',g);a.href=link.href;});
+     }
+     const u=new URL(location.href);
+     if(u.searchParams.has('mode') && state.labMode!=='cut-sew')u.searchParams.delete('mode');
+     if(u.searchParams.has('size')){if(state.size)u.searchParams.set('size',state.size);else u.searchParams.delete('size');}
+     if(u.searchParams.has('color')){if(['black','white'].includes(state.color))u.searchParams.set('color',state.color);else u.searchParams.delete('color');}
+     u.searchParams.set('art',g);if(ink)u.searchParams.set('ink',ink);else u.searchParams.delete('ink');history.replaceState(history.state,'',u);}}};
   let bag=[];const turnTo=()=>{if(held||printingBusy||state.artwork!=='product-design')return;if(!bag.length)bag=FW27_GRAPHICS.filter(g=>g!==state.productDesign.graphic);state.productDesign={id,graphic:bag.splice(Math.floor(Math.random()*bag.length),1)[0]};if(!grid.classList.contains('is-open'))lead(state.productDesign.graphic);strip.sync();updatePreview();};
   if(media)media.onTurn=turnTo;lead(state.productDesign.graphic);strip.sync();
  }
