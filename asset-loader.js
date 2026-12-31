@@ -229,12 +229,11 @@ window.btrWarm3D=async(renderer,root,camera,scene,alive=()=>true)=>{
  if(alive())try{await renderer.compileAsync?.(root,camera,scene);}catch{}
 };
 
-// Let every product renderer sleep while the full-screen Codex covers the page.
+// Let every product renderer sleep while the opening splash (site/splash.js) covers the page.
 // One observer publishes changes; each viewer keeps its own viewport visibility.
 (() => {
- let covered=false,cover=null;
+ const html=document.documentElement;let covered=html.classList.contains('btr-splashing');
  window.showroomPageActive=()=>!document.hidden&&!covered;
- const update=()=>{const next=!!cover&&!cover.hidden;if(next===covered)return;covered=next;document.dispatchEvent(new Event('btr:page-visibility'));};
- const bind=()=>{const next=document.getElementById('btr-cover');if(next&&next!==cover){cover=next;new MutationObserver(update).observe(cover,{attributes:true,attributeFilter:['hidden']});}update();};
- bind();if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',bind,{once:true});
+ const update=()=>{const next=html.classList.contains('btr-splashing');if(next===covered)return;covered=next;document.dispatchEvent(new Event('btr:page-visibility'));};
+ new MutationObserver(update).observe(html,{attributes:true,attributeFilter:['class']});
 })();

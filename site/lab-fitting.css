@@ -2,7 +2,7 @@
    the 3D stage is the Eden dressing chamber from the character creator (character-creator.css): worn stone, bronze
    bevelled frame, Cinzel capitals, amber light and an engraved floor ring. The working panels around it stay the
    Lab's green terminal (lab-flow.css, lab-make.css). */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:wght@400;600&display=swap');
+@import url('/site/fonts/house.css?v=1');
 :root{--ch-void:#130e09;--ch-panel:#221b13;--ch-stone:#332a1e;--ch-line:#524330;--ch-gold:#c9a24a;--ch-gold2:#f3d98f;--ch-amber:#e0a743;--ch-ink:#e9e4d4;--ch-mute:#a8977a;
  --ch-rune:'Cinzel','Trajan Pro',Georgia,serif;--ch-bevel:inset 0 1px 0 #8a765577,inset 1px 0 0 #8a765533,inset 0 -2px 0 #0009,inset -1px 0 0 #0006}
 

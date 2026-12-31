@@ -13,15 +13,12 @@
  <script src="/site/landing.js?v=1"></script>
  <script defer src="/site/gpu.js?v=1"></script>
  <link rel="stylesheet" href="/site/splash.css?v=six-1">
- <link rel="preload" as="font" type="font/woff2" crossorigin href="/site/netlify-snippets/fonts/ballet-latin.woff2">
- <link rel="preload" as="image" href="/images/breakthyrule/favs/thumb/img-2440.webp" fetchpriority="high">
+ <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ballet-latin.woff2">
+ <link rel="preload" as="image" href="/site/netlify-snippets/hero-film-poster.webp" crossorigin fetchpriority="high">
  <script src="/site/arrival.js?v=site-return-1"></script>
- <link rel="icon" type="image/png" sizes="32x32" href="/assets/centaur-icon-32.png?v=1"><link rel="apple-touch-icon" href="/assets/centaur-icon-180.png?v=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
- <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap"></noscript>
- <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
+ <link rel="icon" type="image/png" sizes="32x32" href="/assets/centaur-icon-32.png?v=1"><link rel="apple-touch-icon" href="/assets/centaur-icon-180.png?v=1"><link rel="stylesheet" href="/site/fonts/house.css?v=1">  <link rel="stylesheet" href="/site/editorial-cleanup.css?v=1">
  <link rel="stylesheet" href="/site/site.css?v=fonts-async-4">
- <link rel="stylesheet" href="/site/codex.css?v=fonts-async-1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&amp;display=swap"></noscript>
- <link rel="stylesheet" href="/breakthyrule-cover.css?v=16">
+ <link rel="stylesheet" href="/site/codex.css?v=fonts-async-1">
  <link rel="stylesheet" href="/site/folios.css?v=12">
  <link rel="stylesheet" href="/site/commerce.css?v=5">
  <script defer src="/assets/three.min.js?v=187"></script>
@@ -31,8 +28,8 @@
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script defer src="/site/garment-stage.js?v=studio-4"></script>
  <script defer src="/breakthyrule-assets.js?v=2"></script>
- <script defer src="/site/cover-title.js?v=4"></script>
- <script defer src="/breakthyrule-cover.js?v=home-only-1"></script>
+
+
  <script type="module" src="/site/cart-ui.js?v=prices-4"></script>
  <script defer src="/site/stickers.js?v=10"></script>
  <script defer src="/site/backdrop.js?v=idle-1"></script>
@@ -50,8 +47,7 @@
  <script defer src="/btr-belts/catalog.js?v=names-3"></script>
  <script defer src="/btr-belts/garment-stage.js?v=soft-env-2"></script>
  <script defer src="/btr-belts/home.js?v=1"></script>
- <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&amp;display=swap"></noscript>
- <link rel="stylesheet" href="/site/home-about.css?v=ballet-4">
+  <link rel="stylesheet" href="/site/home-about.css?v=ballet-4">
  <script defer src="/site/about.js?v=paper-embed-1"></script>
  <link rel="stylesheet" href="/site/compact-collections.css?v=look-1">
  <script type="module" src="/site/compact-collections.mjs?v=colors-2"></script>
@@ -98,7 +94,7 @@
   <section class="discovery-hero is-over" id="photo-story" aria-label="3D collection preview">
    <h1 class="discovery-sr">Break Thy Rule</h1>
    <div class="wearer-hero" id="wearer-hero" data-particle-hero="true" data-masthead-edge="true" aria-labelledby="wearer-title" data-current="1">
-   <div class="wearer-scenes"><img class="btr-particle-fallback" loading="lazy" crossorigin="anonymous" src="/site/netlify-snippets/hero-film-poster.jpg" alt="Break Thy Rule film, rendered as fine color bitmap dots." width="1280" height="720" decoding="async" fetchpriority="high"></div>
+   <div class="wearer-scenes"><img class="btr-particle-fallback" fetchpriority="high" crossorigin="anonymous" src="/site/netlify-snippets/hero-film-poster.webp" alt="Break Thy Rule film, rendered as fine color bitmap dots." width="1280" height="720" decoding="async"></div>
    <div class="wearer-shade" aria-hidden="true"></div>
    <div class="wearer-topline"><span>BREAKTHYRULE / WORN IN THE WORLD</span><button type="button" id="wearer-play" aria-pressed="true" hidden>Pause photos Ⅱ</button></div>
    <div class="wearer-content">
@@ -251,7 +247,7 @@
 
   </div>
 
-  <section class="product-portals wrap" id="product-portals" data-apple="/site/netlify-snippets/apple-leaf-optimized.glb" aria-label="Explore destinations">
+  <section class="product-portals wrap" id="product-portals" data-apple="/models/apple/apple-light.glb" aria-label="Explore destinations">
    <div class="portal-controls"><button id="portal-motion-toggle" type="button" aria-pressed="true" aria-label="Pause portal animations" hidden>Ⅱ</button></div>
    <div class="portal-grid">
     <a class="portal-card portal-eden" data-portal="eden" href="/showroom" aria-label="Enter Eden">

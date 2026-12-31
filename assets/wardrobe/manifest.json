@@ -1494,7 +1494,7 @@
   "kiss-rosary-tee": {
    "id": "kiss-rosary-tee",
    "design": "kiss-rosary-tee",
-   "label": "Kiss Rosary Tee",
+   "label": "Rosary Tee",
    "source": "graphic-models/models/kiss-rosary-tee.glb",
    "garment": "tee",
    "archiveShape": false,

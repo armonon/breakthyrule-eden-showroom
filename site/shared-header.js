@@ -9,7 +9,7 @@
   try {
     const page = location.pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '') || 'index';
     const exempt = /^(index|showroom|showroom-start|beyond-eden|open-world|valley|expedition|cowninja|combat-.*|ragdoll-lab|world-lab|fort-lab|studio|broadcast|shirt-study|lab-admin|lab-order|lab-testpay|lab-setup|passport|404)$/.test(page)
-      || location.pathname === '/' || /^\/(?:clothing|library|make|games|knowledge)\//.test(location.pathname) || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|nocover)(=|&|$)/.test(location.search.slice(1))
+      || location.pathname === '/' || /^\/(?:clothing|library|make|games|knowledge)\//.test(location.pathname) || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|splash|nocover)(=|&|$)/.test(location.search.slice(1))
       || document.documentElement.classList.contains('eden-embed');
     const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
     const followed = !!document.referrer; // from any page, ours or not
@@ -51,8 +51,8 @@
     let brand = header.querySelector('.brand, .wordmark');
     if (!brand) { brand = create('a', 'brand'); header.prepend(brand); }
     brand.classList.add('brand');
-    brand.href = '/?cover';
-    brand.setAttribute('aria-label', 'Break Thy Rule — open Codex');
+    brand.href = '/?splash'; // the opening splash (owner's request); on the home page site/splash.js opens it in place
+    brand.setAttribute('aria-label', 'BreakThyRule, to the opening screen');
     brand.classList.add('btr-logo-brand', 'btr-logo-night');
     const logo = create('img', 'btr-brand-logo');
     logo.src = '/assets/brand/logo-night-480.webp';

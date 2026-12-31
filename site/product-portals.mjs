@@ -28,7 +28,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   const visible = () => cards.some(card => card.visible);
   // Under the opening splash (site/splash.js) the page's own icons rest; the splash has a set of its own.
   const onSplash = !!section.closest('#btr-splash');
-  const pageActive = () => (window.showroomPageActive?.() ?? !document.hidden) && (onSplash || !document.documentElement.classList.contains('btr-splashing'));
+  const pageActive = () => onSplash ? !document.hidden : (window.showroomPageActive?.() ?? !document.hidden) && !document.documentElement.classList.contains('btr-splashing');
   const running = () => playing && pageActive() && visible() && !destroyed && !failed;
 
   function updateControl() {

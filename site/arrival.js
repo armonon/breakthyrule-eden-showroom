@@ -3,7 +3,7 @@
   'use strict';
   const params = new URLSearchParams(location.search);
   // Opening the site lands on the splash (site/landing.js), which covers the page while it loads: no film then.
-  if (window.btrArrival || window.btrLanding?.splash || params.has('cover') || params.has('about')) return;
+  if (window.btrArrival || window.btrLanding?.splash || params.has('splash') || params.has('cover')) return;
   // A Back/Forward reload is a return to the collection, not a fresh arrival.
   // Keep the settled handle so the Codex does not replace it when storage is unavailable.
   // Back/Forward, or a move from another page of this site (its files are already cached), is a return to
@@ -77,7 +77,7 @@
     previousFocus = document.activeElement;
     overlay = document.createElement('section'); overlay.id = 'btr-arrival';
     overlay.setAttribute('aria-label', 'Loading Break Thy Rule');
-    overlay.innerHTML = '<div class="arrival-film" aria-hidden="true"><img crossorigin="anonymous" src="https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/hero-film-poster.jpg" alt="" fetchpriority="high"></div><div class="arrival-caption"><div><strong class="arrival-brand">BREAKTHYRULE</strong><p class="arrival-status" role="status" aria-live="polite">Preparing the collection…</p></div><div class="arrival-controls"><button type="button" class="arrival-pause" hidden>Pause film</button><button type="button" class="arrival-continue" hidden>Enter site</button></div></div>';
+    overlay.innerHTML = '<div class="arrival-film" aria-hidden="true"><img crossorigin="anonymous" src="/site/netlify-snippets/hero-film-poster.webp" alt="" fetchpriority="high"></div><div class="arrival-caption"><div><strong class="arrival-brand">BREAKTHYRULE</strong><p class="arrival-status" role="status" aria-live="polite">Preparing the collection…</p></div><div class="arrival-controls"><button type="button" class="arrival-pause" hidden>Pause film</button><button type="button" class="arrival-continue" hidden>Enter site</button></div></div>';
     document.body.prepend(overlay);
     overlay.querySelector('.arrival-continue').addEventListener('click', () => release('continued'));
     lockChildren(); observer = new MutationObserver(lockChildren); observer.observe(document.body, { childList: true });

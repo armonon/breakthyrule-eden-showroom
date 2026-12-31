@@ -1,0 +1,108 @@
+/* The games page (showroom-start.html, served at /showroom): the old sticker cover made over (owner's request, 31 December
+   2026). A wall of the graphics, the adverts down both edges, and a taped sheet with the red apple in the middle of the games.
+   The lettering is game-type.css's. The picked game's picture stands behind the apple; site/games.mjs does the rest. */
+:root{--ink:#141414;--paper:#fffdf7;--red:#c8202f;--yellow:#ffe14d;--pink:#f36bc0}
+*{box-sizing:border-box}
+html{height:100%;background:#eeebe4;overflow-x:clip}
+body.games{margin:0;min-height:100%;display:flex;align-items:center;justify-content:center;padding:max(22px,env(safe-area-inset-top)) 0 34px;color:var(--ink);overflow-x:clip}
+body.games::before{content:'';position:fixed;inset:0;z-index:-1;background:#eeebe4 url(/images/games/wall.webp) center/1600px 1000px}
+.rail{position:fixed;top:0;bottom:0;left:0;z-index:1;width:clamp(56px,7vw,110px);overflow:hidden;background:var(--ink);border-right:3px solid var(--ink)}
+.rail.right{left:auto;right:0;border:0;border-left:3px solid var(--ink)}
+/* The strip repeats every four widths (220 x 880), so moving it by one repeat is seamless. */
+.rail i{position:absolute;inset:0 0 calc(clamp(56px,7vw,110px)*-4);background:url(/images/games/rail.webp) top/100% auto;animation:rail 40s linear infinite}
+.rail.right i{animation-direction:reverse;animation-duration:48s}
+@keyframes rail{to{transform:translateY(calc(clamp(56px,7vw,110px)*-4))}}
+a{color:inherit;text-decoration:none}
+:is(a,button):focus-visible{outline:3px solid var(--red);outline-offset:3px}
+
+.plate{position:relative;z-index:2;width:min(1180px,calc(100vw - 2*clamp(56px,7vw,110px) - 56px));padding:16px 30px 24px;background:var(--paper);border:3px solid var(--ink);box-shadow:12px 12px 0 var(--ink),0 24px 60px #0004;transform:rotate(-.6deg)}
+.plate::before,.plate::after{content:'';position:absolute;top:-17px;width:128px;height:32px;background:#ffe14dcc}
+.plate::before{left:-34px;transform:rotate(-24deg)}.plate::after{right:-34px;transform:rotate(21deg)}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:64px}
+.logo img{display:block;width:auto;height:46px}
+.logo{justify-self:start}
+body.games h1.gt-script:not(#_#_#_#_#_#_#_){margin:0;font-size:clamp(34px,4.6vw,56px)!important;line-height:1.2!important;white-space:nowrap}
+.shop{justify-self:end;display:none;align-items:center;min-height:44px;padding:0 4px;font-size:22px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.shop:hover{color:var(--red)}
+
+.stage{position:relative;height:clamp(330px,54vh,560px);margin-top:8px;container-type:size}
+.view{position:absolute;inset:0;overflow:hidden;border:3px solid var(--ink);background:#23251f}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s}
+.view img.is-new{opacity:0}
+.view::after{content:'';position:absolute;inset:0;background:radial-gradient(closest-side,#0000 40%,#0003)}
+.apple{position:absolute;left:50%;top:47%;width:min(86cqh,42cqw);aspect-ratio:1;transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.apple:active{cursor:grabbing}
+.apple::before{content:'';position:absolute;left:18%;right:18%;bottom:3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000)}
+.apple :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.apple canvas,.apple.is-live img{opacity:0}
+.apple.is-live canvas{opacity:1}
+.apple:focus-visible{outline-offset:-10px;border-radius:50%}
+
+/* The games as taped Polaroids, two by two on each side of the apple. */
+.choices{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,min(16cqw,33cqh)) 1fr repeat(2,min(16cqw,33cqh));grid-template-rows:1fr 1fr;gap:0 1.6cqw;align-items:center;justify-items:center;margin:0 -1.4cqw;pointer-events:none}
+.choice{--r:-3deg;position:relative;pointer-events:auto;display:block;width:100%;padding:3.4% 3.4% 0;background:#fdfcf8;box-shadow:0 1px 0 #0002,0 8px 16px #0005;transform:rotate(var(--r));transition:transform .18s cubic-bezier(.3,1.5,.5,1),box-shadow .18s;-webkit-tap-highlight-color:transparent}
+.choice::before{content:'';position:absolute;z-index:1;left:50%;top:-9px;width:38%;height:17px;margin-left:-19%;background:#ffe14dd0;transform:rotate(calc(var(--r)*-1.6))}
+.choice img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#23251f}
+.choice strong{display:flex;align-items:center;justify-content:center;min-height:2.1em;padding:.15em 0;font-size:clamp(15px,3.9cqh,22px);line-height:1;font-weight:400;text-align:center}
+.about{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.choice:is(:hover,:focus-visible,[aria-current]){z-index:3;transform:rotate(0) scale(1.1);box-shadow:0 0 0 4px var(--yellow),0 14px 26px #0007}
+.choice:active{transform:scale(1.03)}
+#multi{grid-area:1/1;--r:-6deg;margin-top:-4cqh}#nuapple{grid-area:1/2;--r:4deg;margin-top:5cqh}
+#hoops{grid-area:2/1;--r:5deg;margin-top:-3cqh}#breakline{grid-area:2/2;--r:-5deg;margin-top:4cqh}
+#beyond{grid-area:1/4;--r:-4deg;margin-top:5cqh}#dimintorman{grid-area:1/5;--r:5deg;margin-top:-4cqh}
+#cowninja{grid-area:2/4;--r:6deg;margin-top:4cqh}#one-world{grid-area:2/5;--r:-3deg;margin-top:-3cqh}
+#nuapple::before,#hoops::before,#dimintorman::before,#cowninja::before{background:#f36bc0c4}
+/* Making a character is not a game, so it is a sticker at the apple's foot. */
+#character{grid-area:2/3;align-self:end;width:auto;margin-bottom:-13px;padding:0 18px;background:#b8f04b;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);--r:-1.5deg}
+#character::before,#character img{display:none}
+#character strong{min-height:44px;font-size:clamp(19px,4.6cqh,26px);white-space:nowrap}
+#character:is(:hover,:focus-visible,[aria-current]){box-shadow:4px 4px 0 var(--ink),0 0 0 7px var(--yellow);transform:rotate(0) scale(1.05)}
+
+.band{position:relative;display:flex;align-items:stretch;margin-top:22px;background:var(--ink);color:#fffdf7;border:3px solid var(--ink);box-shadow:6px 6px 0 #14141433}
+.say{flex:1;min-width:0;min-height:92px;display:flex;flex-direction:column;justify-content:center;padding:10px 20px}
+.say strong{font-size:32px;line-height:1;font-weight:400}
+.say p{margin:6px 0 0;font-size:15px;line-height:1.35;text-wrap:pretty}
+.say .warn{margin-top:3px;font-size:14px;color:#ffb3a8}
+.play{flex:none;display:flex;align-items:center;justify-content:center;width:190px;font-size:46px;color:#fff;background:linear-gradient(#f0535f,#c8202f 48%,#a81422 52%,#c01c2b);box-shadow:inset 0 2px 0 #ffffff70,inset 0 -3px 0 #0003}
+.play:hover{filter:brightness(1.12)}.play:active{filter:brightness(.92)}
+.play:focus-visible{outline-color:var(--yellow);outline-offset:-7px}
+
+.places{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.place{display:flex;align-items:center;justify-content:center;min-height:46px;padding:4px 8px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-size:25px;line-height:1;text-align:center;background:#b8f04b;transition:transform .12s,box-shadow .12s}
+.place:nth-child(2){background:#ffe14d;transform:rotate(-.8deg)}.place:nth-child(3){background:#f36bc0;transform:rotate(.7deg)}.place:nth-child(4){background:#5cdcec;transform:rotate(-.5deg)}
+.place:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.place:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+
+/* A phone, and any narrow window: the apple on top, then what is picked and PLAY, then the games three across. */
+@media (max-width:820px){
+ body.games{padding:max(20px,env(safe-area-inset-top)) 0 calc(26px + env(safe-area-inset-bottom));align-items:flex-start}
+ body.games::before{background-size:900px auto}
+ .rail{display:none}
+ .plate{display:grid;width:min(620px,calc(100vw - 26px));padding:8px 12px 16px;box-shadow:6px 6px 0 var(--ink),0 18px 40px #0004;transform:none}
+ .plate::before,.plate::after{width:92px;height:26px;top:-14px}.plate::before{left:-26px}.plate::after{right:-26px}
+ header{min-height:52px;grid-template-columns:auto 1fr auto;gap:8px}
+ .logo img{height:30px}
+ .logo{display:flex;align-items:center;min-height:44px}
+ body.games h1.gt-script:not(#_#_#_#_#_#_#_){font-size:clamp(25px,7.6vw,44px)!important;text-align:center}
+ .shop{display:inline-flex;font-size:20px}
+ .stage{display:contents;height:auto}
+ .view,.apple{grid-area:2/1}
+ .view{position:relative;inset:auto;height:clamp(196px,27svh,340px)}
+ .apple{position:relative;left:auto;top:auto;width:auto;height:clamp(196px,27svh,340px);aspect-ratio:1;justify-self:center;transform:none}
+ .band{grid-row:3;margin-top:10px}
+ .say{min-height:104px;padding:8px 12px;justify-content:flex-start}
+ .say strong{font-size:26px}.say p{margin-top:4px;font-size:13.5px;line-height:1.3}.say .warn{font-size:13px;margin-top:2px}
+ .play{width:92px;font-size:34px}
+ .choices{grid-row:4;position:static;margin:20px 0 0;grid-template-columns:repeat(3,1fr);grid-template-rows:none;gap:18px 12px;align-items:start}
+ .choice:not(#_){grid-area:auto;margin:0;width:100%;padding:5px 5px 0;border:0;background:#fdfcf8;box-shadow:0 1px 0 #0002,0 5px 11px #0004}
+ .choice:not(#_)::before{display:block;top:-8px;height:15px}
+ .choice:not(#_) img{display:block}
+ .choice:not(#_) strong{min-height:36px;padding:2px 0;font-size:17px;white-space:normal}
+ #character{--r:2deg}
+ .choice:not(#_):is(:focus-visible,[aria-current]){box-shadow:0 0 0 4px var(--yellow),0 0 0 6px var(--ink);transform:none}
+ .places{grid-row:5;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}
+ .place{min-height:46px;font-size:18px;padding:4px;box-shadow:3px 3px 0 var(--ink)}
+}
+/* A phone held sideways and other low windows: the sheet scrolls, the stage stays tall enough for its Polaroids. */
+@media (max-height:640px) and (min-width:821px){.stage{height:330px}.plate{padding-top:8px}header{min-height:52px}}
+@media (prefers-reduced-motion:reduce){.rail i{animation:none}.choice,.place,.view img{transition:none}}

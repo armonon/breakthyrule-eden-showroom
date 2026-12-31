@@ -16,7 +16,7 @@ export function createArrivalFilm(mount, pauseButton) {
   poster.alt = ''; poster.decoding = 'async';
   canvas.setAttribute('aria-hidden', 'true'); still.setAttribute('aria-hidden', 'true');
   mount.append(poster, video, still, canvas);
-  poster.src = base + 'hero-film-poster.jpg';
+  poster.src = '/site/netlify-snippets/hero-film-poster.webp';
   let renderer, disposed = false, failed = false, frame = 0, wanted = !reduced.matches && !window.btrSoftwareGL?.();
   let playPending = false, source = poster, lastTime = -1, lastDraw = 0, filmTimer = 0;
   const opened = performance.now();

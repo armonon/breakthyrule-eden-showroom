@@ -72,9 +72,8 @@ posts and images are saved only in that visitor's browser, and a banner says so.
 - **Logo**: `assets/brand/logo.webp` (BreakThyRule / anonymous archive) replaces the text wordmark in the site header,
   the footer, the Archive page head and the showroom header. On the night pages (Archive, Community) it sits on a paper
   label. Rebuild it with `swift tools/assets/build-logo.swift assets/brand/logo-source-photo.jpg assets/brand`.
-- **Cover** (`breakthyrule-cover.js/.css`): the sticker-bombed cover of all graphics. It greets a visitor on `/` once per
-  visit (sessionStorage); the yellow CODEX button in the header reopens it on any page; `/?cover` forces it, `?nocover`
-  skips it. Its buttons: Enter, Shop (scrolls to the collection), Gallery, Archive, About (an About panel).
+- **Cover**: removed on 31 December 2026. The logo opens the splash (`/?splash`, `site/splash.js`) and the cover's look is the games
+  page now (`showroom-start.html`, `site/games.css`, `site/games.mjs`). `?cover` opens the splash.
 - **Home**: a running rubric of graphic names under the hero, "The codex, pasted up" (a draggable sticker board with the
   advert strips as rails) and a strip of worn photos as polaroids (`site/stickers.js`).
 - **Archive**: information and discussion only — titled "The anonymous archive", with the logo plaque, the topics, the

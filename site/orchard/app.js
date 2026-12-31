@@ -1623,7 +1623,7 @@ html.bkv-open{overflow:hidden}
 .pb-closed .rdr-loading{margin:0}
 @keyframes pb-rise{from{opacity:0;translate:0 40px;scale:.9}}
 @media(prefers-reduced-motion:reduce){.pb-ink,.pb-sheen,.pb-closed-book,.pb-closed-book::after{animation:none}}
-@font-face{font-family:'BTR Ballet';src:url('/site/netlify-snippets/fonts/ballet-latin.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'BTR Ballet';src:url('/fonts/ballet-latin.woff2') format('woff2');font-display:swap}
 @keyframes rr-own-say{from{clip-path:inset(-30% 100% -30% 0)}to{clip-path:inset(-30% -5% -30% 0)}}
 @media(prefers-reduced-motion:reduce){#archive-market .bc-own-say{animation:none}}
 #archive-market .rdr-sel{max-width:calc(100vw - 16px);flex-wrap:wrap}

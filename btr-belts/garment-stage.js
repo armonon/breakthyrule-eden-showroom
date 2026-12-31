@@ -121,6 +121,7 @@
  // Belt options preserve the Garment Lab interaction and renderer, with belt-specific framing.
  window.createBeltGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,presentation='garment',loadModel=url=>showroomAssets.model(url),cacheLimit=3}={}){
   if(!T||!window.ShowroomGLTFLoader)return null;
+  window.btrSoftwareGL?.();// first, or the answer waits for the drawing below (site/garment-stage.js)
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');element.append(canvas);
   let renderer;try{renderer=makeRenderer(canvas);}catch{return null;}
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));

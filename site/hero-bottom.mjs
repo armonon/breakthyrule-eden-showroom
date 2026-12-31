@@ -171,7 +171,7 @@ async function mount(){
  media.addEventListener('change',()=>{wanted=!media.matches;sync();});document.fonts?.ready.then(fitMasthead);document.fonts?.addEventListener('loadingdone',fitMasthead);
  resize();
  if(poster.complete&&poster.naturalWidth){source=poster;paint(true);}
- else if(!poster.src)poster.src=asset('hero-film-poster.jpg');
+ else if(!poster.src)poster.src='/site/netlify-snippets/hero-film-poster.webp';
 }
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();

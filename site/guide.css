@@ -1,6 +1,6 @@
 /* The guide pages: /clothing, /library, /make, /games (tools/seo/build.mjs). Small on purpose: these are often somebody's
    first page here, on a phone. */
-@font-face{font-family:'BTR Ballet';src:url(/site/netlify-snippets/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'BTR Ballet';src:url(/fonts/ballet-latin.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'BTR Type';src:url(/fonts/special-elite-latin.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'BTR Inter';src:url(/fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
 html{background:#0b0b0b}

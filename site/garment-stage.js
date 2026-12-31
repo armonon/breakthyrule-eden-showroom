@@ -86,6 +86,8 @@
  // Single draggable viewer for the product page.
  window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false,studio=false,foot=0}={}){// foot: pixels at the bottom covered by buttons; the piece stands above them
   if(!T||!window.ShowroomGLTFLoader)return null;
+  // Asked before the studio light is drawn: afterwards the answer waits until the graphics chip has finished that, and the page with it.
+  const soft=!!window.btrSoftwareGL?.();
   const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');element.append(canvas);
   let renderer;try{renderer=makeRenderer(canvas);}catch{canvas.remove();return null;}
   if(exposure!=null)renderer.toneMappingExposure=exposure;// a dyed blank (the Lab) reads its true depth a little darker
@@ -93,7 +95,7 @@
   renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75));
   const scene=new T.Scene(),room=studio?studioLight(scene,renderer):(lights(scene),null);const camera=new T.PerspectiveCamera(30,1,.05,40);
   // WebGL on the CPU (site/gpu.js): the piece turns only when dragged, never on its own.
-  let model=null,yaw=.5,pitch=0,auto=!motion.matches&&!window.btrSoftwareGL?.(),drag=null,frame=0,last=0,zoom=1,onScreen=true,enabled=true,dead=false,loadId=0,pending=null;
+  let model=null,yaw=.5,pitch=0,auto=!motion.matches&&!soft,drag=null,frame=0,last=0,zoom=1,onScreen=true,enabled=true,dead=false,loadId=0,pending=null;
   const graphicsListeners=new Set();
   const roots=new Map(),disposed=new WeakSet(),limit=Math.max(1,cacheLimit);
   function dispose(root){if(!root||disposed.has(root))return;disposed.add(root);const geometries=new Set(),materials=new Set(),textures=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);for(const t of Object.values(m))if(t?.isTexture)textures.add(t);}});textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());}

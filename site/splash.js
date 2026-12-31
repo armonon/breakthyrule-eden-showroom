@@ -1,7 +1,8 @@
 /* The opening splash: one collage (images/splash/collage*.webp) bitmapped and datamoshed over the whole screen, with
    a few parts kept sharp (SPOTS), and BreakThyRule in cursive (BTR Ballet).
    Loaded at the top of index.html's <body>, so it covers the page before anything else draws. It shows when
-   site/landing.js calls this a fresh opening (window.btrLanding.splash), or with ?splash; ?nocover skips it.
+   site/landing.js calls this a fresh opening (window.btrLanding.splash), when the logo is pressed on any page, or with
+   ?splash (?cover, the old cover's address, is the same); ?nocover skips it.
    Under the name turn six 3D icons (DOORS), links to their pages.
    Any other tap, click, key, wheel or swipe goes in: to the page that was opened (?then=) or to the Products page.
    While it is up the body carries btr-cover-open, so the hero film, crowd and backdrop stay paused under it.
@@ -13,7 +14,7 @@
   const landing = window.btrLanding || {};
   const root = document.getElementById('btr-splash');
   if (!root) return;
-  const wanted = params.has('splash') || (landing.splash && !params.has('nocover'));
+  const wanted = params.has('splash') || params.has('cover') || (landing.splash && !params.has('nocover'));
   // The splash art: one collage, bitmapped and datamoshed all over, with a few parts left sharp (the face, the
   // flower, the apple). SPOTS are those parts in the picture's own 0..1 coordinates, r as a share of its width.
   const SMALL = '/images/splash/collage-small.webp', FULL = '/images/splash/collage.webp';
@@ -23,9 +24,10 @@
   const html = document.documentElement;
   let open = false, closing = false, shown = 0, raf = 0, last = 0, burst = 0, art = null, mosh = null, base = null, detail = null, small = null;
 
-  function load(src) {
+  // The small picture is the first thing a visitor sees, so it is asked for ahead of the page's scripts.
+  function load(src, priority) {
     return new Promise((resolve, reject) => {
-      const img = new Image(); img.decoding = 'async'; img.onload = () => resolve(img); img.onerror = reject; img.src = src;
+      const img = new Image(); img.decoding = 'async'; if (priority) img.fetchPriority = priority; img.onload = () => resolve(img); img.onerror = reject; img.src = src;
     });
   }
 
@@ -133,7 +135,7 @@
   }
 
   async function show() {
-    try { small = await load(SMALL); } catch { root.classList.add('is-ready'); return; }
+    try { small = await load(SMALL, 'high'); } catch { root.classList.add('is-ready'); return; }
     if (!open) return;
     bitmap(small); shown = 1; root.classList.add('is-ready');
     if (!reduce) { cancelAnimationFrame(raf); raf = requestAnimationFrame(glitch); }
@@ -179,7 +181,7 @@
   const onDoor = event => event?.target?.closest?.('.splash-door');
   function makeDoors() {
     doors = document.createElement('nav'); doors.className = 'splash-doors'; doors.setAttribute('aria-label', 'Places');
-    Object.assign(doors.dataset, { apple: '/site/netlify-snippets/apple-leaf-optimized.glb', garments: '3', distance: '1.1' });
+    Object.assign(doors.dataset, { apple: '/models/apple/apple-light.glb', garments: '1', distance: '1.1' });
     doors.innerHTML = DOORS.map(([kind, href, name]) => `<a class="splash-door" data-portal="${kind}" href="${href}"><span data-portal-stage aria-hidden="true"><img data-src="/site/portals/${kind}.webp?v=2" width="477" height="240" alt="" decoding="async" draggable="false"><canvas data-portal-canvas></canvas></span><strong>${name}</strong></a>`).join('');
     return doors;
   }
@@ -216,13 +218,25 @@
     removeEventListener('keydown', enter, true); removeEventListener('wheel', wheel, { passive: false });
     setTimeout(() => { root.hidden = true; icons?.destroy(); icons = null; root.replaceChildren(); closing = false; dispatchEvent(new Event('resize')); document.dispatchEvent(new Event('btr:page-visibility')); }, reduce ? 50 : 950);
     try { scrollTo(0, 0); } catch {}
+    // Back, Forward and reload then find the shop here, not the splash again.
+    if (params.has('splash') || params.has('cover')) try { history.replaceState(history.state, '', '/?nocover=1'); } catch {}
     document.querySelector('main')?.focus?.({ preventScroll: true });
   }
 
   function wheel(event) { if (event.deltaY > 4) enter(event); else event.preventDefault(); }
 
+  let wired = false;
+  function wire() { // once, however often the splash is opened
+    wired = true;
+    root.addEventListener('click', enter);
+    let touchY = null;
+    root.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
+    root.addEventListener('touchend', e => { const y = e.changedTouches[0]?.clientY; if (touchY != null && y != null && touchY - y > 40) enter(e); touchY = null; });
+    let resizeTimer = 0;
+    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); doors.querySelectorAll('img').forEach(dotStill); } }, 200); });
+  }
   function start() {
-    if (open) return;
+    if (open || closing) return;
     open = true; closing = false; shown = 0; detail = null;
     root.hidden = false; root.classList.remove('is-leaving', 'is-ready');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Break Thy Rule');
@@ -237,19 +251,20 @@
       button.setAttribute('aria-label', 'Continue to the page you opened'); root.append(button);
     }
     html.classList.add('btr-splashing'); document.body.classList.add('btr-cover-open');
-    root.addEventListener('click', enter);
     addEventListener('keydown', enter, true);
     addEventListener('wheel', wheel, { passive: false });
-    let touchY = null;
-    root.addEventListener('touchstart', e => { touchY = e.touches[0]?.clientY ?? null; }, { passive: true });
-    root.addEventListener('touchend', e => { const y = e.changedTouches[0]?.clientY; if (touchY != null && y != null && touchY - y > 40) enter(e); touchY = null; });
+    if (!wired) wire();
     root.tabIndex = -1; queueMicrotask(() => root.focus({ preventScroll: true }));
     doors.querySelectorAll('img').forEach(dotStill);
     show(); spin().catch(() => {});
-    let resizeTimer = 0;
-    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (open && small) { bitmap(small); spots(); doors.querySelectorAll('img').forEach(dotStill); } }, 200); });
   }
 
   window.btrSplash = { open: start, close, state: () => ({ open, shown, move: order[phase], detail: !!detail, cells: mosh ? [mosh.width, mosh.height] : null }) };
+  // The logo opens it in place on the page that carries it; everywhere else the logo is a link to /?splash.
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (!event.target.closest?.('#btr-site-header .brand, .site-top .brand')) return;
+    event.preventDefault(); landing.then = null; start();
+  });
   if (wanted) start(); else root.hidden = true;
 })();

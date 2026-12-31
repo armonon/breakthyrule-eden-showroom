@@ -1,7 +1,7 @@
 'use strict';
 // The Break Thy Rule graphics on the public site: the rubric ticker and pasted-up sticker board on the
 // home page, the worn-photo strip, marginalia stickers and the A–Z index of the codex on the Archive.
-// Data: breakthyrule-assets.js. Lightbox: breakthyrule-cover.js (window.breakthyruleGallery.openLightbox).
+// Data: breakthyrule-assets.js. (Its lightbox went with the old cover; the calls below do nothing without it.)
 (()=>{
  const assets=window.breakthyruleAssets||{},graphics=assets.graphics||[],favs=assets.favs||[],adverts=assets.adverts||[];
  if(!graphics.length)return;

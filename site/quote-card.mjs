@@ -1,21 +1,21 @@
 // A passage as a picture: a typeset quote card to save or share, and the same words as a print for the Garment Lab.
 // openQuoteCard({ quote, title, author, year, page, look, link }). Drawn on a canvas; nothing leaves the browser until
 // the visitor saves, shares or sends it to the Lab (sessionStorage `btr-lab-print`, read by site/lab.js).
-import { h, button, dialog, toast } from '/site/reading-ui.mjs?v=rr1ece77ee11';
+import { h, button, dialog, toast } from '/site/reading-ui.mjs?v=rrc14a3e7d22';
 
 const SHAPES = { portrait: [1080, 1350, 'Portrait'], square: [1080, 1080, 'Square'], story: [1080, 1920, 'Story'] };
 const THEMES = {
   paper: { name: 'Paper', bg: '#f4eedd', ink: '#2a2924', soft: '#6d6a5c', accent: '#4c692f', font: 'Georgia, "Iowan Old Style", "Times New Roman", serif' },
   night: { name: 'Night', bg: '#151a11', ink: '#e6ead9', soft: '#9aa58b', accent: '#a5c581', font: 'Georgia, "Iowan Old Style", "Times New Roman", serif' },
-  typewriter: { name: 'Typewriter', bg: '#efe9dc', ink: '#26241f', soft: '#6b665b', accent: '#8a2d1c', font: '"Special Elite", "Courier New", monospace', load: 'Special+Elite' },
-  bitmap: { name: 'Bitmap', bg: '#ffffff', ink: '#000000', soft: '#000000', accent: '#000000', font: '"VT323", "Courier New", monospace', load: 'VT323', crisp: true }
+  typewriter: { name: 'Typewriter', bg: '#efe9dc', ink: '#26241f', soft: '#6b665b', accent: '#8a2d1c', font: '"Special Elite", "Courier New", monospace', load: true },
+  bitmap: { name: 'Bitmap', bg: '#ffffff', ink: '#000000', soft: '#000000', accent: '#000000', font: '"VT323", "Courier New", monospace', load: true, crisp: true }
 };
 const INKS = [['#111111', 'Black ink', '#e9e4d6'], ['#ffffff', 'White ink', '#16170f'], ['#8a2d1c', 'Red ink', '#e9e4d6']];
 let apple = null;
 const appleImage = () => apple || (apple = new Promise(resolve => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = '/assets/favicon-smooth-512.png'; }));
 async function fontFor(theme) {
   if (!theme.load) return;
-  if (!document.querySelector(`link[data-rdr-font-card="${theme.load}"]`)) document.head.append(h('link', { rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${theme.load}&display=swap`, data: { rdrFontCard: theme.load } }));
+  if (!document.querySelector('link[href^="/site/fonts/reader.css"]')) await new Promise(resolve => { document.head.append(h('link', { rel: 'stylesheet', href: '/site/fonts/reader.css?v=1', onload: resolve, onerror: resolve })); setTimeout(resolve, 2500); });
   try { await Promise.race([document.fonts.load('40px ' + theme.font.split(',')[0]), new Promise(resolve => setTimeout(resolve, 2500))]); } catch {}
 }
 function wrap(ctx, text, width) {

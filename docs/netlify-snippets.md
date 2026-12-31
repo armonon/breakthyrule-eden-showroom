@@ -37,3 +37,10 @@ through unchanged.
    which needs an absolute base (its clips are in `site/netlify-snippets/world-videos/`).
    - `https://instagram-gallery-assets--breakthyrule-eden-showroom.netlify.app` → (nothing, so the paths start with `/images/`)
 3. Save; Netlify applies snippets on the next deploy of `main`.
+
+## What can be deleted in the Netlify UI
+
+Until it is, `lighten()` in `netlify/edge-functions/snippet-hosts.js` takes these out of every page on its way out: the snippets
+marked `data-btr-apple-cover`, `data-btr-splash-motion`, `data-btr-logo-codex`, `data-btr-button-font`, `data-btr-ballet-font`,
+`data-btr-copy-cleanup`, `data-btr-editorial-cleanup` and the Google font links (`site/fonts/house.css` replaces them). The bitmap
+hero's tags stay on the home page only, `data-btr-dynamic` on the gallery, the product pages, the Lab and Eden.

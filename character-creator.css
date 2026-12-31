@@ -1,7 +1,7 @@
 /* Eden dressing chamber, as an old adventurer's menu: worn brown stone and iron-dark panels, bevelled bronze
    borders, parchment text, engraved serif capitals and amber light. Thin gold rules and plenty of dark space keep
    it quiet. Brand red stays for the one action that matters. */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:wght@400;600&display=swap');
+@import url('/site/fonts/house.css?v=1');
 #character-dialog.btr-creator{--void:#130e09;--deep:#1a150e;--panel:#221b13;--panel2:#2d241a;--stone:#332a1e;--line:#524330;--holo:#e0a743;--holo2:#f4dfae;--holo-dim:#e0a74333;--gold:#c9a24a;--gold2:#f3d98f;--gold-dark:#6b5222;--ember:#ff8a3d;--red:#b3242b;--ink:#e9e4d4;--mute:#a8977a;
  --tech:'Cinzel','Trajan Pro',Georgia,serif;--rune:'Cinzel','Trajan Pro',Georgia,'Times New Roman',serif;--ch:8px;
  --cut:none;--bevel:inset 0 1px 0 #8a765577,inset 1px 0 0 #8a765533,inset 0 -2px 0 #0009,inset -1px 0 0 #0006;
