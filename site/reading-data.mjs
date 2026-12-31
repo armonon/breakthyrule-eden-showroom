@@ -1,9 +1,36 @@
+import {proof} from './orchard/proof.mjs'
+import {edition} from './orchard/edition.mjs'
 // The reading room's books, as written by tools/site/build-reading-room.mjs into site/data/reading/.
 const BASE = '/site/data/reading/';
 let indexRequest = null, dailyRequest = null, platesRequest = null;
 const shards = new Map();
 export const shelfJson = async file => { const response = await fetch('/site/data/shelves/' + file); if (!response.ok) throw new Error('unavailable'); return response.json(); };
-const json = async (file, options) => { const response = await fetch(BASE + file, options); if (!response.ok) throw new Error('unavailable'); return response.json(); };
+const json = async (file, options) => {
+ file=globalThis.koArchive?file.split("?")[0]:file
+ if(file==='index.json'&&globalThis.llVolumes&&globalThis.koArchive){
+  const extras=globalThis.llVolumes
+  const raw=Uint8Array.from(atob(globalThis.koArchive[file]),x=>x.charCodeAt(0))
+  const data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+  data.books.push(...extras)
+  return data
+ }
+ if(globalThis.koArchive&&globalThis.llShards?.[file]&&!globalThis.koArchive[file]){
+  await new Promise((ok,fail)=>{
+   const s=document.createElement('script')
+   s.src=new URL(globalThis.llShards[file],location.href).href
+   s.onload=ok;s.onerror=fail;document.head.append(s)
+  })
+ }
+ if(globalThis.koArchive?.[file]){
+  const raw=Uint8Array.from(atob(globalThis.koArchive[file]),x=>x.charCodeAt(0))
+  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ }
+ const base=globalThis.llVolumes&&/^ll-pg-\d+\.json/.test(file)?'/site/orchard/collection/':BASE
+ const response = await fetch(base + file, options)
+ if (!response.ok) throw new Error('unavailable')
+ const data=await response.json()
+ if(file==='index.json'&&globalThis.llVolumes)data.books.push(...globalThis.llVolumes)
+ return data };
 const rev = async () => (await library()).rev || '1';
 
 export function library() { return indexRequest || (indexRequest = json('index.json', { cache: 'no-cache' }).catch(error => { indexRequest = null; throw error; })); }
@@ -12,7 +39,7 @@ export async function book(slug) {
   if (shards.has(slug)) return shards.get(slug);
   if (outside(slug)) { shards.set(slug, fetchOutside(slug).catch(error => { shards.delete(slug); throw error; })); return shards.get(slug); }
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('unknown book');
-  shards.set(slug, rev().then(v => json(slug + '.json?v=' + v)).catch(error => { shards.delete(slug); throw error; }));
+  shards.set(slug, rev().then(v => json(slug + '.json?v=' + v)).then(edition).then(proof).catch(error => { shards.delete(slug); throw error; }));
   return shards.get(slug);
 }
 

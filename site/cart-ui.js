@@ -42,6 +42,7 @@ drawer.append(
     h('div', { className: 'cart-row' }, h('span', { textContent: 'Subtotal' }), subtotal),
     paymentNote,
     shippingField,
+    h('a', {href:'/returns/',target:'_blank',rel:'noopener',className:'fine',textContent:'All sales final · Shipping, returns & contact ↗'}),
     h('label', { className: 'cart-note' }, h('span', { textContent: 'Note' }), note),
     h('div', { className: 'cart-upsell', id: 'cart-upsell', hidden: true })),
   // Its own foot, so on a short screen it can stay at the bottom while the lines and the options above scroll.

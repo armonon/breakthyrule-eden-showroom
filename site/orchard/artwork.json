@@ -1,0 +1,82 @@
+{
+  "sun-sky": {
+    "slug": "olcott-sun-lore-of-all-ages",
+    "title": "Sun Lore of All Ages",
+    "cap": "The Aztec Calendar Stone",
+    "src": "/images/book-pictures/olcott-sun-lore-of-all-ages/0373-187-729.webp",
+    "c": 12,
+    "b": 34
+  },
+  "forgotten-places": {
+    "slug": "stein-sand-buried-ruins-of-khotan",
+    "title": "Sand-Buried Ruins of Khotan",
+    "cap": "Ancient Temple at Pandrenthan, Kashmir.",
+    "src": "/images/book-pictures/stein-sand-buried-ruins-of-khotan/0057-61-1029.webp",
+    "c": 1,
+    "b": 21
+  },
+  "sacred-spaces": {
+    "slug": "matthews-mazes-and-labyrinths",
+    "title": "Mazes and Labyrinths",
+    "cap": "Fig. 6. Cretan Labyrinth. (Italian Engraving.)",
+    "src": "/images/book-pictures/matthews-mazes-and-labyrinths/0053-89-851.webp",
+    "c": 4,
+    "b": 28
+  },
+  "symbols-myth": {
+    "slug": "bulfinch-age-of-fable",
+    "title": "The Age of Fable; or, Stories of Gods and Heroes",
+    "cap": "Apollo and Python",
+    "src": "/images/book-pictures/bulfinch-age-of-fable/0044-402-754.webp",
+    "c": 2,
+    "b": 41
+  },
+  "old-world": {
+    "slug": "ditchfield-vanishing-england",
+    "title": "Vanishing England",
+    "cap": "The George Inn, Norton St. Philip, Somerset",
+    "src": "/images/book-pictures/ditchfield-vanishing-england/0010-276-344.webp",
+    "c": 0,
+    "b": -1
+  },
+  "old-technologies": {
+    "slug": "vitruvius-ten-books-on-architecture",
+    "title": "The Ten Books on Architecture",
+    "cap": "The Tower of the Winds at Athens",
+    "src": "/images/book-pictures/vitruvius-ten-books-on-architecture/0047-169-325.webp",
+    "c": 7,
+    "b": 7
+  },
+  "growing-crafts": {
+    "slug": "wilson-agriculture-of-the-hidatsa",
+    "title": "Agriculture of the Hidatsa Indians: An Indian Interpretation",
+    "cap": "Hoeing squashes with a bone hoe",
+    "src": "/images/book-pictures/wilson-agriculture-of-the-hidatsa/0033-187-1600.webp",
+    "c": 3,
+    "b": 59
+  },
+  "power-society": {
+    "slug": "mackay-extraordinary-popular-delusions",
+    "title": "Memoirs of Extraordinary Popular Delusions and the Madness of Crowds, Vol. 1",
+    "cap": "South-Sea House.",
+    "src": "/images/book-pictures/mackay-extraordinary-popular-delusions/0061-123-102.webp",
+    "c": 1,
+    "b": 167
+  },
+  "hidden-history": {
+    "slug": "lang-historical-mysteries",
+    "title": "Historical Mysteries",
+    "cap": "Andrew Lang.",
+    "src": "/images/book-pictures/lang-historical-mysteries/0006-97-249.webp",
+    "c": 0,
+    "b": -1
+  },
+  "hidden-orders": {
+    "slug": "waite-real-history-of-the-rosicrucians",
+    "title": "The Real History of the Rosicrucians",
+    "cap": "Jewel of the Fraternity.",
+    "src": "/images/book-pictures/waite-real-history-of-the-rosicrucians/0434-1049-673.webp",
+    "c": 17,
+    "b": 73
+  }
+}

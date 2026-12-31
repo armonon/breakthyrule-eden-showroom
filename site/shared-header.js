@@ -139,3 +139,18 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
   else mount();
 })();
+
+// The tree is regenerated independently. Keep its optional explorer outside knowledge/.
+if (document.getElementById('ktTree')) {
+  const explorer = document.createElement('script');
+  explorer.src = '/site/orchard/app.js';
+  document.head.append(explorer);
+}
+if (location.pathname.startsWith('/knowledge/books/') && document.querySelector('.ph.book,.ph.chapter')) {
+  const entry = document.createElement('a');
+  const [, slug, chapter] = location.pathname.split('/').slice(2);
+  entry.href = '/knowledge/?read=' + encodeURIComponent(slug + (chapter && /^\d+(\.html)?$/.test(chapter) ? '/' + parseInt(chapter, 10) + '.html' : ''));
+  entry.textContent = 'Open focus reader';
+  entry.className = 'btn primary';
+  (document.querySelector('.reader-tools') || document.querySelector('.ph.book')).append(entry);
+}

@@ -2,9 +2,9 @@
 // site/data/reading/<slug>.json (pictures in images/book-pictures/); an outside book's are asked for once its text is
 // open (netlify/functions/book-pictures.mjs). A picture is drawn as ink on the page: the scan's paper turns clear and
 // what was printed stays. Styles: `.rdr-fig`, `.rdr-large` in site/reading-room.css.
-import { h, button } from '/site/reading-ui.mjs?v=rraf2492a40c';
-import { wearPicture } from '/site/quote-card.mjs?v=rraf2492a40c';
-import { placePictures } from '/site/reading-places.mjs?v=rraf2492a40c';
+import { h, button } from '/site/reading-ui.mjs?v=rrcfc0c08593';
+import { wearPicture } from '/site/quote-card.mjs?v=rrcfc0c08593';
+import { placePictures } from '/site/reading-places.mjs?v=rrcfc0c08593';
 
 export async function picturesOf(data) {
   if (data.pics || !data.outside) return data.pics || null;
@@ -53,7 +53,7 @@ export function figure(pic, data) {
   });
   img.addEventListener('error', () => { if (img.src.startsWith('blob:')) { made.delete(pic.src); img.src = pic.src; return; } if (tries++ < 2) { setTimeout(() => { img.src = pic.src + (pic.src.startsWith('/') ? (pic.src.includes('?') ? '&' : '?') + 'again=' + tries : ''); }, 1500 * tries); return; } open.remove(); box.classList.add('is-gone'); if (!pic.cap) box.hidden = true; });
   if (pic.src.startsWith('https:')) img.crossOrigin = 'anonymous';
-  img.src = made.get(pic.src) || pic.src; return box;
+  img.src = made.get(pic.src) || window.koPlates?.[pic.src] || pic.src; return box;
 }
 // One picture large, over the book.
 function enlarge(pic, data, from) {
