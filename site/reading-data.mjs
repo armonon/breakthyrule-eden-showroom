@@ -7,7 +7,7 @@ const shards = new Map();
 export const shelfJson = async file => { const response = await fetch('/site/data/shelves/' + file); if (!response.ok) throw new Error('unavailable'); return response.json(); };
 const json = async (file, options) => {
  file=globalThis.koArchive?file.split("?")[0]:file
- if(file==='index.json'&&globalThis.llVolumes){
+ if(file==='index.json'&&globalThis.llVolumes&&globalThis.koArchive){
   const extras=globalThis.llVolumes
   const raw=Uint8Array.from(atob(globalThis.koArchive[file]),x=>x.charCodeAt(0))
   const data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
@@ -25,7 +25,12 @@ const json = async (file, options) => {
   const raw=Uint8Array.from(atob(globalThis.koArchive[file]),x=>x.charCodeAt(0))
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
  }
- const response = await fetch(BASE + file, options); if (!response.ok) throw new Error('unavailable'); return response.json(); };
+ const base=globalThis.llVolumes&&/^ll-pg-\d+\.json/.test(file)?'/site/orchard/collection/':BASE
+ const response = await fetch(base + file, options)
+ if (!response.ok) throw new Error('unavailable')
+ const data=await response.json()
+ if(file==='index.json'&&globalThis.llVolumes)data.books.push(...globalThis.llVolumes)
+ return data };
 const rev = async () => (await library()).rev || '1';
 
 export function library() { return indexRequest || (indexRequest = json('index.json', { cache: 'no-cache' }).catch(error => { indexRequest = null; throw error; })); }

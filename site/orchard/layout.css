@@ -1,0 +1,62 @@
+
+/* Knowledge Tree landing page. Keep outside the regenerated knowledge/ folder. */
+#main:has(> #tree #ktTree) .hero {
+  max-width: 1040px;
+  margin: auto;
+  padding: 20px 0 8px;
+}
+#main:has(> #tree #ktTree) .hero h1 { margin: 0; font-size: clamp(1.85rem,4vw,2.75rem); }
+#main:has(> #tree #ktTree) .lede { margin: 4px 0 0; font-size: 1rem; }
+#main:has(> #tree #ktTree) .hook { margin: 0; padding-left: 18px; border-left: 2px solid var(--accent); }
+#main:has(> #tree #ktTree) .hook a { font-size: 1.06rem; }
+#main:has(> #tree #ktTree) .hook .hb { white-space: normal; }
+#main:has(> #tree #ktTree) .figures { margin: 10px 0 0; }
+#main:has(> #tree #ktTree) .figures b { font-size: 1.3rem; }
+#tree:has(#ktTree) .tree-stage { scroll-margin-top: 128px; }
+#tree:has(#ktTree) .tree-key button:hover, #tree:has(#ktTree) .tree-key button:focus-visible {
+  background: color-mix(in srgb,hsl(var(--h) 60% 50%) 14%,var(--card));
+  border-color: hsl(var(--h) 50% 50%);
+}
+@media (min-width: 960px) {
+  #main:has(> #tree #ktTree) .hero-text {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    column-gap: 24px;
+  }
+  #main:has(> #tree #ktTree) .hero-text > * { grid-column: 1; }
+  #main:has(> #tree #ktTree) .hero-text .hook { grid-column: 2; grid-row: 1 / 5; align-self: center; }
+  #tree:has(#ktTree) {
+    display: grid;
+    grid-template-columns: 186px minmax(0,1fr);
+    column-gap: 18px;
+    align-items: center;
+  }
+  #tree:has(#ktTree) .tree-key { display: grid; grid-template-columns: 1fr; grid-area: 1 / 1; gap: 4px; padding: 0; margin: 0; }
+  #tree:has(#ktTree) .tree-key button { min-height: 42px; border-radius: 10px; }
+  #tree:has(#ktTree) .tree-stage { grid-area: 1 / 2; }
+  #tree:has(#ktTree) .legend, #tree:has(#ktTree) .tree-hint { grid-column: 2; }
+}
+@media (max-width: 959px) {
+  #main:has(> #tree #ktTree) .hero { padding-top: 14px; }
+  #main:has(> #tree #ktTree) .hook { margin-top: 10px; padding-left: 12px; }
+  #main:has(> #tree #ktTree) .hook a { font-size: 1rem; line-height: 1.35; }
+  #tree:has(#ktTree) .tree-key { display: grid; }
+  #tree:has(#ktTree) .tree-key button { min-height: 44px; }
+}
+@media (max-width: 700px) {
+  #main:has(> #tree #ktTree) .figures {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    text-align: center;
+    font-size: .8rem;
+    line-height: 1.25;
+  }
+  #main:has(> #tree #ktTree) .figures li { font-size: inherit; }
+  #main:has(> #tree #ktTree) .figures li + li { border-left: 1px solid var(--line); }
+  #main:has(> #tree #ktTree) .figures b { display: block; margin: 0 0 2px; }
+  #tree:has(#ktTree) .tree-key button { padding: 6px; gap: 6px; }
+  #tree:has(#ktTree):has(.tree-panel:not([hidden])) { display: flex; flex-direction: column; }
+  #tree:has(#ktTree) .tree-stage { order: -2; }
+  #tree:has(#ktTree) .tree-panel { order: -1; }
+}
