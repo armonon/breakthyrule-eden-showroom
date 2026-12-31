@@ -17,7 +17,8 @@
  for(const [href,label,id] of tabs){const a=el('a',{href,textContent:label});if(id===page)a.setAttribute('aria-current','page');if(id==='about')a.className='btr-about-link';nav.append(a);}
  const enter=el('a',{className:'enter-showroom',href:'/showroom',ariaLabel:'Enter the 3D showroom',title:'Enter the 3D showroom'},el('span',{textContent:'Enter the 3D showroom'}),el('span',{textContent:'↗',ariaHidden:'true'}));
  header.append(brand,nav,enter);
- document.body.prepend(header);
+ const footerOnly=document.currentScript?.hasAttribute('data-footer-only');
+ if(!footerOnly)document.body.prepend(header);
 
  const footer=el('footer',{className:'site-foot'});
  footer.append(
@@ -37,6 +38,7 @@
    el('a',{href:siteConfig.librarianApp,textContent:'Librarian',target:'_blank',rel:'noopener'}))
  );
  document.body.append(footer);
+ if(footerOnly)return;
 
  // Discussion board. `key` names the thread (forum, gallery, topic:symbols …).
  window.siteCommunityDiscussion=function(mount,{key,space,title='Discussion',prompt='Say something…',allowImages=true}){

@@ -1,0 +1,64 @@
+/* Search and notebooks share the same paper and brass controls. */
+body.ko-library #research:is([data-view="Projects"],[data-view="Search"]){
+ --ink:#142f26;--bg2:#fffdf3;--line:#c2b796;--gold:#b28342;
+ color:#152f27!important;background:#f8f4e9!important;padding:clamp(16px,3vw,40px);border-radius:14px;box-sizing:border-box;overflow-wrap:anywhere;
+}
+body.ko-library #research:is([data-view="Projects"],[data-view="Search"]) :is(h2,h3,h4,p,small,summary,label,blockquote,.dd-empty b,.ll-overview>span){color:#193d31!important}
+body.ko-library #research:is([data-view="Projects"],[data-view="Search"]) :is(input,select,textarea,button:not(.rs-resume)){background:#fffdf5!important;color:#173d30!important;border:1px solid #bdb494;min-height:44px;border-radius:8px;padding:11px 14px;max-width:100%;font-size:16px}
+body.ko-library #research :is(input,textarea)::placeholder{color:#665e50!important}
+body.ko-library #research :is(button,summary,select,input,textarea):focus-visible{outline:3px solid #cf8537;outline-offset:3px}
+body.ko-library #research .dd-finder{
+ background:radial-gradient(ellipse at top right,#29614e88,transparent 70%),repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 4px),#0e3026!important;
+ padding:clamp(15px,3vw,34px);border:1px solid #60775b;border-radius:12px;box-shadow:inset 0 0 24px #77ffe910,0 5px 15px #11291d16;
+}
+body.ko-library #research:is([data-view=Search],[data-view=Connections]) .dd-finder label{display:block;font:normal clamp(22px,3vw,33px)/1.2 Georgia;color:#fff7da!important;margin-bottom:16px}
+body.ko-library #research:is([data-view=Search],[data-view=Connections]) .dd-finder small{color:#daeadf!important}
+body.ko-library #research .dd-finder form.rs-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:10px}
+body.ko-library #research:is([data-view=Search],[data-view=Connections]) .dd-finder form input{width:100%;padding:14px 12px;box-shadow:0 0 15px #8effc226}
+body.ko-library #research:is([data-view=Search],[data-view=Connections]) .dd-finder form button:not(.rs-resume){background:#f0cf83!important;color:#163a2e!important;border-color:#f8de9c;font-weight:700;padding-inline:15px;align-self:stretch}
+body.ko-library #research .dd-suggest:not(:empty){display:grid;gap:5px;margin:12px 0}
+body.ko-library #research .dd-suggest button{text-align:left}
+body.ko-library #research .dd-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,20px)}
+body.ko-library #research:is([data-view=Search],[data-view=Projects]) .dd-tiles button:not(.rs-resume){
+ --tile:#c3dfcc;--edge:#578f73;
+ background:linear-gradient(135deg,#ffffff38,transparent),var(--tile)!important;
+ color:#152f26!important;border:1px solid var(--edge);border-bottom-width:4px;display:grid;justify-items:start;text-align:left;gap:6px;padding:clamp(12px,1.8vw,23px);border-radius:10px;transition:box-shadow .16s;
+}
+body.ko-library #research:is([data-view=Search],[data-view=Projects]) .dd-tiles button:nth-child(2):not(.rs-resume){--tile:#f6dca0;--edge:#b48533}
+body.ko-library #research:is([data-view=Search],[data-view=Projects]) .dd-tiles button:nth-child(3):not(.rs-resume){--tile:#c8dfe4;--edge:#618c9a}
+body.ko-library #research .dd-tiles svg{width:34px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+body.ko-library #research .dd-tiles button b{font:normal clamp(22px,2.5vw,30px)/1.1 Georgia;color:#152f26!important}
+body.ko-library #research .dd-tiles button span{font:15px/1.3 system-ui;color:#244439!important}
+body.ko-library #research .dd-start{margin-bottom:28px}
+body.ko-library #research .dd-start h3{margin:0 0 15px}
+body.ko-library #research .rs-explore .rs-trail{display:flex;flex-wrap:wrap;gap:9px}
+body.ko-library #research .rs-explore{margin-top:20px}
+body.ko-library #research .dd-results progress{width:100%;accent-color:#1c5740}
+body.ko-library #research .dd-results .dd-summary{justify-content:flex-start;margin-top:20px}
+body.ko-library #research .dd-summary small{flex:1 1 100%;font-size:16px}
+body.ko-library #research .dd-extra summary,body.ko-library #research .desk-side summary{cursor:pointer;padding:12px 0}
+body.ko-library #research .dd-empty{grid-column:1/-1;padding:clamp(16px,2vw,26px);background:#fffdf6;border:1px dashed #968b67;border-radius:8px}
+body.ko-library #research .dd-empty p{margin:8px 0 16px;font:16px/1.5 system-ui}
+body.ko-library #research .desk-layout.dd-new{display:flex;flex-direction:column-reverse;gap:14px}
+body.ko-library #research .dd-new :is(.desk-main,.desk-side){width:100%;border:none}
+body.ko-library #research .ll-overview{background:#ece6d6!important;padding:14px 18px;border-radius:9px}
+body.ko-library #research .ll-overview select{max-width:min(100%,320px)}
+body.ko-library #research[data-view=Projects] .rs-shelf>div>button:first-child:not(.rs-resume){background:transparent!important;border:0;padding:0}
+body.ko-library #research[data-view=Projects] :is(.rs-shelf,.rs-resume) :is(b,small,em){color:#fff6df!important}
+body.ko-library #research[data-view=Projects] .rs-shelf>div>button:last-child:not(.rs-resume){background:#123c2e!important;color:#fff4dd!important}
+body.ko-library #research[data-view=Projects] .rs-resume{background-color:#13382c!important}
+body.ko-library #research:is([data-view=Search],[data-view=Projects]) :is(.rs-tools,.dd-empty)>button:first-child:not(.rs-resume){background:#153e31!important;color:#fff8df!important}
+body.ko-library #research:is([data-view=Search],[data-view=Projects]) button:hover{box-shadow:0 0 0 2px #4f8e73,0 2px 12px #68dba536}
+body.ko-library #research .rs-message:not(:empty){bottom:calc(95px + env(safe-area-inset-bottom))}
+@media(max-width:630px){
+ body.ko-library #research:is([data-view=Search],[data-view=Projects]){padding:12px}
+ body.ko-library #research .dd-tiles{grid-template-columns:1fr}
+ body.ko-library #research:is([data-view=Search],[data-view=Projects]) .dd-tiles button:not(.rs-resume){grid-template-columns:38px 1fr;column-gap:10px;row-gap:1px;padding:11px 14px}
+ body.ko-library #research .dd-tiles svg{grid-row:span 2;align-self:center}
+ body.ko-library #research .dd-tiles button b{font-size:21px}
+ body.ko-library #research .dd-tiles button span{font-size:14px}
+ body.ko-library #research .rs-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body.ko-library #research .rs-gallery img{height:100px}
+ body.ko-library #research .dd-finder{padding:13px}
+ body.ko-library #research .rs-resume{padding:18px;gap:12px}
+}

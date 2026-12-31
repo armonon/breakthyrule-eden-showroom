@@ -1,8 +1,10 @@
+import {createBoard} from './eden.mjs'
 import {journeys} from './discovery.mjs'
 import {desk} from '../research-store.mjs'
 import artwork from './artwork.json'
 import '../../books.js'
-import {BOXES,planNow} from '../bookcase-still.mjs'
+import {binding as drawnBinding,wood,loadFonts,CLOTHS,motifFor,seeded} from '../bookcase-art.mjs'
+import shelvesCSS from './shelves.css'
 import {openFromPage,route} from '../reader.mjs'
 import topics from './topics.json'
 import {place,starred,toggleStar} from '../reading-store.mjs'
@@ -38,13 +40,15 @@ async function start(){
   counts[1].textContent=entries.reduce((sum,e)=>sum+e.chapters.length,0)
   if(additions.length)counts[1].parentElement.lastChild.textContent=' sections'
  }
+ // Display short titles on narrow controls while keeping full titles searchable.
+ const shortTitles={'ll-pg-1727':'The Odyssey','ll-pg-19347':'The Myths of the New World','ll-pg-13575':'How to Observe in Archaeology','ll-pg-15489':'Dream Psychology'}
  const bindings=new Map(entries.map(e=>[e.slug,e]))
  const keys=[...original.querySelectorAll('.tree-key button')],books=index.filter(x=>x.k==='Book'),chapters=index.filter(x=>x.k==='Chapter')
  const branches=keys.map((key,i)=>{
   let b=index.find(x=>x.k==='Branch'&&x.u==='areas/'+key.dataset.branch+'/')
   return {...b,h:key.style.getPropertyValue('--h'),name:b.t,area:key.dataset.branch,topics:topics[key.dataset.branch],books:books.filter(x=>x.a===b.t)}
  })
- books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ');const e=bindings.get(b.u.split('/')[1]);if(e?.slug.startsWith('ll-pg-')){b.name=e.title;b.by=e.author}})
+ books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ');const e=bindings.get(b.u.split('/')[1]);if(e?.slug.startsWith('ll-pg-')){b.name=shortTitles[e.slug]||e.title;b.by=e.author}})
  let marks=read('marks',{}),saved=read('saved',[]),recent=read('last','')
  const slug=b=>b.u.split('/')[1]
  const record=b=>({slug:slug(b),title:b.name,author:b.by,url:'/archive#read/'+slug(b)})
@@ -102,6 +106,7 @@ async function start(){
  function display(n,current=n){
   document.body.dataset.section=['grove','shelf','research','desk'][n]
   page=n
+  const directory=$('#main>.ll-index');if(directory)directory.hidden=n!==0
   haven.hidden=n!==0;original.hidden=n!==0||mode!=='2d';catalog.hidden=n!==1
   study.root.hidden=n<2
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)(n===0?haven:n===1?catalog:study.root).animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})
@@ -119,7 +124,9 @@ async function start(){
  }
  for(const bar of [navigation,dock])bar.onclick=e=>{
   const a=e.target.closest('[data-page]');if(!a)return
-  e.preventDefault();navigate(+a.dataset.page)
+  e.preventDefault()
+  if(a.dataset.page==='1'){active=-1;topicContext=null}
+  navigate(+a.dataset.page)
  }
  const continuation=make('button',{className:'ko-cont',hidden:true})
  wrap.after(continuation)
@@ -127,6 +134,14 @@ async function start(){
  const hint=view.querySelector('small')
  // Bibliographic display. Additional analysis stays on the original site.
  const info=$('.foot')
+ if($('.site-foot')){
+  info?.remove()
+  const mark=$('.site-foot .foot-mark')
+  if(mark){
+   const logo=make('a',{href:'https://breakthyrule.com/?splash',ariaLabel:'Break Thy Rule home'})
+   logo.append(...mark.childNodes);mark.append(logo)
+  }
+ }
  const brand=$('.kt-bar .brand')
  if(brand){
   brand.replaceChildren(make('img',{src:'/assets/brand/logo-night-480.webp',alt:'Break Thy Rule',className:'ll-logo'}))
@@ -144,49 +159,145 @@ async function start(){
  const catalog=$('#ko-catalog')||make('section',{id:'ko-catalog'})
  if(!catalog.isConnected)$('#main>section:last-of-type').replaceWith(catalog)
  const pdfs=window.showroomBooks||[]
- const images={desk:'desk-1b7186f9eb',tablet:'tablet-5e8a0f8591',large:'large-a76104af52',phone:'phone-330a29dcda'}
+ document.head.append(make('style',{textContent:shelvesCSS}))
  catalog.innerHTML=`<div class="ko-catalog-head"><h2>Library</h2><div class="ko-actions"><button data-layout="case" aria-pressed="true">Bookcase</button><button data-layout="list" aria-pressed="false">List</button></div></div>
  <div class="ko-context"></div>
  <button class="ko-current" hidden></button>
  <input type="search" aria-label="Search titles, authors, subjects and chapter headings" placeholder="Title, author, subject or chapter heading">
  <div class="ko-summary"><span role="status"></span><a href="/archive.html#read">Archive ↗</a></div>
- <div class="ko-case"><img alt="" loading="lazy"><div class="ko-bindings"></div></div><div class="grid" hidden></div>`
- const find=catalog.querySelector('input'),rack=catalog.querySelector('.ko-case'),grid=catalog.querySelector('.grid')
- const gathered=make('div',{className:'rs-shelf ko-gathered',hidden:true});rack.before(gathered)
+ <div class="grid" hidden></div>`
+ const find=catalog.querySelector('input'),grid=catalog.querySelector('.grid')
+
  const items=[...pdfs.map((b,i)=>({key:'pdf-'+i,title:b.title,by:b.author,area:b.tag,pdf:b.url})),...books.map((b,i)=>({key:b.u.split('/')[1],title:b.name,by:b.by,area:b.a,i}))]
  function binding(x,content,attr=''){
-  const label=esc(x.title+' — '+x.by+(x.pdf?' · PDF ↗':''))
+  const label=esc((bindings.get(x.key)?.title||x.title)+' — '+x.by+(x.pdf?' · PDF ↗':''))
   const tag=x.pdf?'a':'button'
   return '<'+tag+(x.pdf?' target="_blank" rel="noopener" href="'+esc(x.pdf)+'"':' type="button" data-ref="'+x.i+'"')+' aria-label="'+label+'" title="'+label+'" '+attr+'>'+content+'</'+tag+'>'
  }
  const moreBooks=make('section',{className:'ll-more'})
  const ordered=make('select',{'ariaLabel':'Arrange library'})
  for(const text of ['Subject','Title','Author','Unread'])ordered.append(make('option',{textContent:text}))
- const toolbar=make('div',{className:'ll-arrange'}),shelves=make('div')
- toolbar.append(make('span',{textContent:'Arrange by'}),ordered);moreBooks.append(toolbar,shelves)
- rack.before(moreBooks)
- function arrange(){
-  const lanes=new Map(),kind=ordered.value
-  for(const x of items){
-   const label=x.pdf?'PDF editions':kind==='Subject'?x.area:kind==='Unread'?place(x.key)?'Opened':'Unread':'Books'
-   if(!lanes.has(label))lanes.set(label,[])
-   lanes.get(label).push(x)
+ const toolbar=make('div',{className:'ll-arrange'}),shelves=make('div',{className:'ll-cabinets'})
+ const jump=make('select',{ariaLabel:'Jump to a shelf'})
+ const labelSelect=(text,node)=>{
+  const label=make('label',{textContent:text})
+  label.append(node)
+  return label
+ }
+ toolbar.append(labelSelect('Jump to',jump),labelSelect('Sort by',ordered))
+ moreBooks.append(toolbar,shelves);grid.before(moreBooks)
+ let scoped=null,columns=0,lanes=[]
+ const volumes=new Map(),pending=new Map()
+ // Reuse the Archive's gilt designs and walnut grain. Render only nearby bindings,
+ // one at a time, and shrink their textures for the phone instead of starting more WebGL scenes.
+ let preparing=false,ready=false
+ const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:210}):setTimeout(fn,18)
+ function finishBinding(){
+  const next=pending.entries().next()
+  if(next.done){preparing=false;return}
+  const [node,x]=next.value
+  pending.delete(node)
+  if(node.isConnected&&node.getClientRects().length){
+   const canvas=make('canvas',{width:272,height:408,ariaHidden:'true'})
+   const book={key:x.key,title:x.title,author:x.by||'',cloth:node.style.getPropertyValue('--cloth'),motif:motifFor(x.title+' '+x.area)}
+   const maps=drawnBinding(book,'cover',12,18)
+   canvas.getContext('2d').drawImage(maps.color,0,0,272,408)
+   for(const map of Object.values(maps))map.width=0
+   node.replaceChildren(canvas)
+   nearby.unobserve(node)
   }
-  shelves.replaceChildren()
-  for(const [name,volumes] of [...lanes].sort(([a],[b])=>Number(a==='PDF editions')-Number(b==='PDF editions')||(kind==='Subject'?lanes.get(b).length-lanes.get(a).length:0)||a.localeCompare(b))){
-   const lane=make('section'),shelf=make('div',{className:'ll-row'})
-   lane.append(make('h3',{textContent:name+' · '+volumes.length}),shelf)
-   for(const x of volumes.sort((a,b)=>(kind==='Author'?a.by:a.title).localeCompare(kind==='Author'?b.by:b.title))){
-    const item=make('div',{innerHTML:binding(x,'<b>'+esc(x.title)+'</b><small>'+esc(x.by)+'</small>')}).firstChild
-    item.dataset.volume=x.key
-    item.prepend(x.pdf?make('img',{src:pdfs[+x.key.slice(4)].cover,alt:''}):cover(bindings.get(x.key)))
-    shelf.append(item)
+  idle(finishBinding)
+ }
+ const nearby=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting)pending.set(target,items.find(x=>x.key===target.dataset.key))
+   else pending.delete(target)
+  }
+  if(!pending.size||preparing)return
+  preparing=true
+  if(ready){idle(finishBinding);return}
+  ready=true
+  const fonts=location.protocol==='file:'?Promise.resolve():loadFonts()
+  idle(()=>{
+   const grain=wood(448,112)
+   shelves.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.89)+'")')
+   fonts.then(()=>idle(finishBinding))
+  })
+ },{rootMargin:'380px 0px'})
+ function volume(x){
+  if(volumes.has(x.key))return volumes.get(x.key)
+  const item=make('div',{innerHTML:binding(x,'<b>'+esc(x.title)+'</b><small>'+esc(x.by||'')+(x.pdf?' · PDF ↗':'')+'</small>')}).firstChild
+  item.dataset.volume=x.key
+  const stage=make('span',{className:'ll-stage',ariaHidden:'true'}),book=make('span',{className:'ll-bound'}),front=make('span',{className:'ll-board'})
+  const random=seeded(x.key),cloths=Object.values(CLOTHS).flat(),cloth=cloths[Math.floor(random()*cloths.length)]
+  book.style.setProperty('--cloth',cloth)
+  book.style.setProperty('--depth',Math.round(16+random()*11)+'px')
+  book.style.setProperty('--size',.9+random()*.1)
+  front.dataset.key=x.key
+  front.style.setProperty('--cloth',cloth)
+  const src=x.pdf?pdfs[+x.key.slice(4)].cover:bindings.get(x.key)?.cover
+  if(src){
+   const image=make('img',{alt:'',loading:'lazy',decoding:'async'})
+   image.onerror=()=>{frontend();nearby.observe(front)}
+   image.src=src;front.append(image)
+  }else{frontend();nearby.observe(front)}
+  function frontend(){front.textContent=x.title}
+  book.append(front);stage.append(book);item.prepend(stage)
+  volumes.set(x.key,item)
+  return item
+ }
+ function fillRows(){
+  if(!shelves.clientWidth)return
+  columns=Math.min(8,Math.max(2,Math.floor((shelves.clientWidth-24)/145)))
+  for(const {lane,list} of lanes){
+   const frame=make('div',{className:'ll-frame'})
+   // Balance short final rows without shrinking hit targets.
+   const across=Math.ceil(list.length/Math.ceil(list.length/columns))
+   for(let offset=0;offset<list.length;offset+=across){
+    const shelf=make('div',{className:'ll-row'})
+    shelf.style.setProperty('--across',columns)
+    shelf.append(...list.slice(offset,offset+across).map(volume))
+    frame.append(shelf)
    }
-   shelves.append(lane)
+   if(lane.lastElementChild.matches('.ll-frame'))lane.lastElementChild.replaceWith(frame)
+   else lane.append(frame)
   }
  }
- ordered.onchange=arrange;arrange()
- let scoped=null
+ new ResizeObserver(()=>{
+  if(!shelves.clientWidth||columns===Math.min(8,Math.max(2,Math.floor((shelves.clientWidth-24)/145))))return
+  fillRows()
+ }).observe(shelves)
+ function arrange(){
+  const groups=new Map(),kind=ordered.value
+  for(const x of items){
+   if(scoped&&!scoped.includes(x.key))continue
+   const label=x.pdf?'PDF editions':kind==='Subject'?x.area:kind==='Unread'?place(x.key)?'Opened':'Unread':'Books'
+   if(!groups.has(label))groups.set(label,[])
+   groups.get(label).push(x)
+  }
+  shelves.replaceChildren();lanes=[]
+  jump.replaceChildren(make('option',{textContent:'Choose a shelf',value:''}))
+  for(const [name,list] of [...groups].sort(([a],[b])=>Number(a==='PDF editions')-Number(b==='PDF editions')||(kind==='Subject'?groups.get(b).length-groups.get(a).length:0)||a.localeCompare(b))){
+   const lane=make('section',{className:'ll-lane'}),title=make('h3',{textContent:name,tabIndex:-1})
+   lane.style.setProperty('--tone',Math.round(seeded(name)()*330))
+   title.append(make('span',{textContent:list.length}))
+   jump.append(make('option',{textContent:name,value:String(lanes.length)}))
+   lane.append(title)
+   list.sort((a,b)=>(kind==='Author'?a.by||'':a.title).localeCompare(kind==='Author'?b.by||'':b.title))
+   lanes.push({lane,list,title})
+   shelves.append(lane)
+  }
+  jump.parentElement.hidden=lanes.length<2
+  columns=0;fillRows()
+ }
+ jump.onchange=()=>{
+  if(!jump.value)return
+  const title=lanes[+jump.value].title
+  title.focus({preventScroll:true})
+  title.scrollIntoView({block:'start'})
+  jump.value=''
+ }
+ ordered.onchange=arrange
  function scope(i,keys,label){
   remember(i<0?'library':'library/'+branches[i].u.split('/')[1]+(topicContext?'/'+topicContext.k:''))
   scoped=keys|| (i>=0?branches[i].books.map(slug):null)
@@ -195,27 +306,13 @@ async function start(){
   context.innerHTML=scoped?'<button data-return>← '+esc(label||branches[i].name)+'</button><button data-clear>All titles</button>':''
   catalog.classList.toggle('filtered',!!scoped);find.value='';layout(false)
  }
- let plan
- function drawShelf(){
-  const next=planNow().name
-  if(plan===next)return
-  plan=next
-  rack.querySelector('img').src=window.koShelf?.[plan]||'/images/bookcase/'+images[plan]+'.webp'
-  rack.querySelector('.ko-bindings').innerHTML=items.map(x=>{
-   const bounds=BOXES[plan][x.key]
-   if(!bounds)return ''
-   const [l,t,w,h]=bounds
-   return binding(x,'','data-key="'+x.key+'" style="left:'+l+'%;top:'+t+'%;width:'+w+'%;height:'+h+'%"')
-  }).join('')
- }
- drawShelf();addEventListener('resize',drawShelf)
  function filterShelf(){
   const terms=find.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches=text=>terms.every(t=>text.toLowerCase().includes(t))
   const rows=[]
   for(const x of items.slice().sort((a,b)=>a.title.localeCompare(b.title))){
    if(scoped&&!scoped.includes(x.key))continue
-   const meta=[x.title,x.by,x.area,x.pdf?'PDF':''].join(' ')
+   const meta=[x.title,bindings.get(x.key)?.title,x.by,x.area,x.pdf?'PDF':''].join(' ')
    if(matches(meta))rows.push(binding(x,'<b>'+esc(x.title)+'</b><small>'+esc(x.by)+' · '+esc(x.area)+(x.pdf?' · PDF ↗':'')+'</small>','class="ko-result"'))
    else if(!x.pdf)books[x.i].ch.forEach((c,n)=>{
     const heading=c.t.split(' — ')[0]
@@ -223,28 +320,18 @@ async function start(){
    })
   }
   grid.innerHTML=rows.join('')
-  rack.hidden=true;moreBooks.hidden=!!scoped||!grid.hidden
-  gathered.hidden=!scoped||grid.hidden===false
-  if(!gathered.hidden){
-   rack.hidden=true;gathered.replaceChildren()
-   for(const id of scoped){
-    const item=items.find(x=>x.key===id)
-    if(!item)continue
-    const node=make('div',{innerHTML:binding(item,'<b>'+esc(item.title)+'</b><small>'+esc(item.by)+'</small>')})
-    node.firstChild.prepend(item.pdf?make('img',{alt:'',src:pdfs[+id.slice(4)].cover}):cover(bindings.get(id)))
-    gathered.append(node)
-   }
-  }
-  catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in titles, authors, subjects or chapter headings.'):scoped?scoped.length+' matching titles':(books.length+' books · '+pdfs.length+' PDFs')
+  moreBooks.hidden=!grid.hidden
+  if(grid.hidden)arrange()
+  catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No books found. Try a shorter word or a name.'):scoped?scoped.length+' matching titles':(books.length+' books · '+pdfs.length+' PDFs')
  }
  function layout(list){
-  rack.hidden=true;grid.hidden=!list
+  grid.hidden=!list
   for(const button of catalog.querySelectorAll('[data-layout]'))button.setAttribute('aria-pressed',String(list===(button.dataset.layout==='list')))
   filterShelf()
  }
  find.oninput=()=>layout(!!find.value.trim())
  catalog.onclick=e=>{
-  if(e.target.closest('[data-clear]')){scope(-1);return}
+  if(e.target.closest('[data-clear]')){active=-1;topicContext=null;scope(-1);return}
   if(e.target.closest('[data-return]')){if(topicContext){topic(topicContext.k)}else{display(0);pick(active)};return}
   const option=e.target.closest('[data-layout]')
   if(option){if(option.dataset.layout==='case')find.value='';layout(option.dataset.layout==='list');return}
@@ -292,7 +379,7 @@ async function start(){
   mode=m;wrap.hidden=false;original.hidden=m==='3d';wrap.classList.toggle('flat',m==='2d');if(m==='2d')wrap.before(original);else haven.after(original)
   view.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.mode===m))
   haven.classList.toggle('flat',m==='2d')
-  hint.textContent=matchMedia('(pointer:coarse)').matches?'Tap an apple · Drag to rotate':'Select an apple to read · Drag to rotate'
+  hint.textContent=matchMedia('(pointer:coarse)').matches?'Tap an apple to read · Drag to spin':'Pick an apple to read · Drag to spin'
   store('mode',m)
  }
  function reveal(){
@@ -302,16 +389,16 @@ async function start(){
   else if(view.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) view.scrollIntoView({block:'start',behavior})
  }
  const back=t=>'<button data-back>← '+t+'</button>'
+ const board=createBoard({branches,haven,esc,highlight:i=>tree?.highlight(i),
+  onTree(i){switchMode(tree?'3d':'2d');pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
+  onShelf(i){active=i;topicContext=null;navigate(1)},
+  onTopic(i,k){active=i;topic(k)}
+ })
  function list(){
   remember('tree')
   original.hidden=mode!=='2d';topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
-  side.innerHTML='<div class="ko-head">Subjects <span>65 topics</span></div><div class="ko-grid">'+branches.map((b,i)=>'<button class="ko-row" data-i="'+i+'"><span class="ko-number" style="--h:'+b.h+'">'+['✧','⌖','◷','♜','⚙','☼','◇','☾','❧','◒','✳','✴','⚖'][i]+'</span>'+esc(b.name)+'<small aria-hidden="true">›</small></button>').join('')+'</div>'
+  board.start(side)
   side.scrollTop=0
-  for(const el of side.querySelectorAll('[data-i]')){
-   el.onpointerenter=()=>tree?.highlight(+el.dataset.i)
-   el.onpointerleave=()=>tree?.highlight(-1)
-   el.onfocus=el.onpointerenter;el.onblur=el.onpointerleave
-  }
  }
  const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+(marks[b.u]?'Resume':b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
  function pick(i,j,origin){
@@ -449,7 +536,7 @@ async function start(){
   const path=journeys().find(t=>t.project?t.project===project.name:!d.current)
   thread.hidden=!path;thread.open=false;thread.replaceChildren()
   if(!path)return
-  const title=path.subject||path.steps[0].title
+  const title=path.subject||shortTitles[path.steps[0].slug]||path.steps[0].title
   const label=make('summary',{textContent:title,title})
   const menu=make('div')
   const link=(text,fn)=>{
