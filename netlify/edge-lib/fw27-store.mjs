@@ -15,6 +15,10 @@ const field = (k,v)=>'<g:'+k+'>'+esc(v)+'</g:'+k+'>';
 const copy = (k,v)=>'<g:structured_'+k+'>'+field('digital_source_type','trained_algorithmic_media')+field('content',v)+'</g:structured_'+k+'>';
 export function feed(status) {
   if(!status?.checkout || !status.slots) throw Error('No checkout status');
+  // Match the US flat rate and weekday delivery window shown at checkout and in Merchant Center.
+  const shipping = '<g:shipping>'+field('country','US')+field('service','Standard')+field('price','10.00 USD')+
+    field('min_handling_time','5')+field('max_handling_time','9')+
+    field('min_transit_time','2')+field('max_transit_time','5')+'</g:shipping>';
   const rows = catalog().flatMap(p=>{
     // Canvas can be vintage. Only custom-built, new garments are listed on Google.
     const {price,sizes,slot}=offer(p,'cut-sew');
@@ -26,7 +30,7 @@ export function feed(status) {
         gender:'unisex',age_group:'adult',size,size_system:'US',color:p.color,product_type:'Clothing > '+p.style,
         google_product_category:'Apparel & Accessories > Clothing > Shirts & Tops'};
       return '<item>'+copy('title',p.name+' - Cut & Sew - '+p.color+' - '+size)+copy('description',p.copy+' Cut and sewn to order.')+
-        Object.entries(fields).map(([k,v])=>field(k,v)).join('')+'</item>';
+        Object.entries(fields).map(([k,v])=>field(k,v)).join('')+shipping+'</item>';
     });
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel><title>Break Thy Rule FW27</title><link>'+origin+'/</link><description>FW27 printed garments</description>\n'+rows.join('\n')+'\n</channel></rss>';

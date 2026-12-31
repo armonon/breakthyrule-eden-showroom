@@ -29,6 +29,7 @@ test('each active artwork has six distinct product pages with matching first pai
 test('Shopping variants normalize to the selected artwork, price and size at checkout',()=>{
   const xml=feed({checkout:{available:false},slots:{}});
   assert.equal(xml.match(/<item>/g).length,2592);
+  assert.equal(xml.split('<g:shipping><g:country>US</g:country><g:service>Standard</g:service><g:price>10.00 USD</g:price><g:min_handling_time>5</g:min_handling_time><g:max_handling_time>9</g:max_handling_time><g:min_transit_time>2</g:min_transit_time><g:max_transit_time>5</g:max_transit_time></g:shipping>').length-1,2592);
   assert.ok(!xml.includes('>in_stock<'));
   for(const p of catalog()){
     const {price,sizes,slot}=offer(p,'cut-sew');
