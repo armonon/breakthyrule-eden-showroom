@@ -2,7 +2,7 @@
 // A loading boundary for the real Beyond Eden district. The landmarks, woodland,
 // pyramid, collision authority and streaming are the same modules Eden uses.
 // There are deliberately no showroom, garment, library or studio dependencies.
-window.createExpeditionScene=function(T,scene,{layout,reduced=false,mobile=false,onChange=()=>{},prepareModel=null}){
+window.createExpeditionScene=function(T,scene,{layout,reduced=false,mobile=false,onChange=()=>{},prepareModel=null,hunt=null}){
  const root=new T.Group();root.name='Garden of Eden';scene.add(root);
  const jobs=[],loader=new T.TextureLoader();
  function texture(path,repeat=1,color=true){let map;jobs.push(new Promise((resolve,reject)=>{map=loader.load(path,()=>{onChange();resolve();},undefined,()=>reject(new Error('World texture unavailable: '+path)));}));map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeat,repeat);map.anisotropy=4;if(color)map.colorSpace=T.SRGBColorSpace;return map;}
@@ -40,12 +40,13 @@ window.createExpeditionScene=function(T,scene,{layout,reduced=false,mobile=false
  // near the spawn; the rest stream in as the player walks.
  const ringPhone=!!window.edenRenderProfile?.().mobile,[spawnX,spawnZ]=[layout.spawn?.[0]??11.7,layout.spawn?.[2]??layout.spawn?.[1]??-24];
  const warmupLandmarks=layout.landmarks.filter(s=>!ringPhone||requiredLandmarks.includes(s.id)||Math.hypot(s.x-spawnX,s.z-spawnZ)<60).map(s=>s.id);district.prepare(warmupLandmarks);
+ const scenery=hunt?.scenery(T,district,flora.forest,bark,layout,mobile);
  const nightRoad=window.createNightRoad(T,scene,{sections,roadX,roadStart,nightStart:-21.5,roadLength,clearingStart:-120,district,sky,bark,forest:flora.forest,stone,roadMaterial,vergeMaterial,clouds:[],mobile});nightRoad.setOverride(1);
  const authority=window.createExpeditionWorld({layout,roofs:window.edenRoofs});
  const constrain=window.createExpeditionConstraints({layout,unlocked:()=>pyramid.inspect().unlocked});
  return {root,sky,district,pyramid,nightRoad,authority,requiredLandmarks,warmupLandmarks,road:{x:roadX,start:roadStart,end:roadEnd,door:-21.5},nightBuilt:()=>true,
   ready:Promise.all([...jobs,pyramid.ready,flora.ready]),
   constrain(next,previous,feet=0,body=null){constrain(next,previous);if(!body&&district.blocks(next,feet))next.copy(previous);return next;},
-  update(time,camera){sky.position.copy(camera.position);flora.update(time);nightRoad.update(time,camera);district.update(time,camera,1);pyramid.update(camera,time);},
-  inspect:()=>({entry:'expedition',district:district.inspect(),woodland:nightRoad.inspect()})};
+  update(time,camera){sky.position.copy(camera.position);flora.update(time);scenery?.update(camera);nightRoad.update(time,camera);district.update(time,camera,1);pyramid.update(camera,time);},
+  inspect:()=>({entry:'expedition',scenery:scenery?.inspect(),district:district.inspect(),woodland:nightRoad.inspect()})};
 };

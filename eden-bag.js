@@ -3,6 +3,8 @@
 // from The Daily Apple's World's Fairs book in the library, printed on old paper (tools/paper/bake-paper.mjs). Every game
 // deals out random pages, the ones you miss first. Find all of them and the diamond armour is yours.
 (()=>{
+ const hunt=new URLSearchParams(location.search).get('hunt')==='1'&&document.documentElement.classList.contains('hunt');
+ let resumeLook=false;
  const PAGES=[[0,'','The Daily Apple'],[2,'1853–1854','New York'],[3,'1876','Philadelphia'],[4,'1881','Atlanta'],[5,'1883–1887','Louisville'],[6,'1883–1884','Boston'],[7,'1884–1885','New Orleans'],[8,'1884–1885','New Orleans'],[9,'1884–1885','New Orleans'],[10,'1887','Atlanta'],[11,'1888','Cincinnati'],[12,'1893','Chicago'],[13,'1893','Chicago'],[14,'1894','San Francisco'],[15,'1895','Atlanta'],[16,'1895','Atlanta'],[17,'1895','Atlanta'],[18,'1897','Nashville'],[19,'1898','Omaha'],[20,'1898','Omaha'],[21,'1901','Buffalo'],[22,'1901–1902','Charleston'],[23,'1904','St. Louis'],[24,'1904','St. Louis'],[25,'1904','St. Louis'],[26,'1904','St. Louis'],[27,'1904','St. Louis'],[28,'1904','St. Louis'],[29,'1904','St. Louis'],[30,'1904','St. Louis'],[31,'1904','St. Louis'],[32,'1905','Portland'],[33,'1905','Portland'],[34,'1905','Portland'],[35,'1905','Portland'],[36,'1905','Portland'],[37,'1909','Seattle'],[38,'1909','Seattle'],[39,'1909','Seattle'],[40,'1909','Seattle'],[41,'1909','Seattle'],[42,'1910','Knoxville'],[43,'1915–1916','San Diego'],[44,'1915','San Francisco'],[45,'1918','Bronx'],[46,'1926','Philadelphia']].map(([id,year,city])=>({id,year,city,title:year?year+' · '+city:'The front page'}));
  const SAVE='eden-bag-v1',LOCKER='btr-locker-v1',CART='btr-lab-cart-v1',DRAFT='btr-make-draft-v1',ARMOUR=100;
  const read=(k,v)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??v;}catch{return v;}};
@@ -10,6 +12,7 @@
  const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(bag));}catch{}};
  const src=(id,small)=>'/assets/old-paper/pages/'+String(id).padStart(2,'0')+(small?'-s':'')+'.webp?v=1';
  const have=()=>PAGES.filter(p=>bag.pages[p.id]),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+ const collection=()=>have().sort((a,b)=>bag.pages[b.id]-bag.pages[a.id]);
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 
  // Random pages for one game: those still missing first, then ones you have. `not`: already out there.
@@ -17,6 +20,7 @@
  function collect(id){
   const page=byId.get(id);if(!page)return null;const fresh=!bag.pages[id];if(fresh){bag.pages[id]=Date.now();save();}
   const n=have().length;if(n===PAGES.length&&!bag.armour){bag.armour=bag.wear=true;save();setTimeout(won,1600);}
+  if(hunt)chip.querySelector('span').textContent='Pages · '+n;
   if(dialog?.open)draw();
   return {page,fresh,n,total:PAGES.length,line:(fresh?'New in your bag':'You have this one')+' · '+n+' of '+PAGES.length,src:src(id,true)};
  }
@@ -100,11 +104,16 @@
  function build(){
   dialog=el('dialog');dialog.id='eden-bag';dialog.setAttribute('aria-labelledby','eden-bag-title');
   dialog.innerHTML='<header><h2 id="eden-bag-title">Your bag</h2><button type="button" class="bag-close" aria-label="Close your bag">×</button></header><div class="bag-body"><section class="bag-armour"></section><section class="bag-shirts"><h3>Shirts you made</h3><div class="bag-grid"></div></section><section class="bag-pages"><h3></h3><p></p><div class="bag-grid"></div></section></div><div class="bag-reader" hidden><div class="bag-view"><img alt="" title="Closer / further"></div><nav><button type="button" data-go="-1">Previous</button><button type="button" data-go="0">Back to the bag</button><button type="button" data-go="1">Next</button></nav></div>';
+  if(hunt){
+   dialog.querySelector('h2').textContent='Page inventory';
+   dialog.querySelector('.bag-close').setAttribute('aria-label','Return to the hunt');
+   dialog.querySelector('[data-go="0"]').textContent='All pages';
+  }
   document.body.append(dialog);dialog.querySelector('.bag-close').onclick=()=>dialog.close();
-  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();if(e.target.matches('.bag-reader img')){const r=e.target.closest('.bag-reader'),b=e.target.getBoundingClientRect(),fx=(e.clientX-b.left)/b.width,fy=(e.clientY-b.top)/b.height;r.classList.toggle('zoom');const v=r.querySelector('.bag-view');v.scrollTo(v.scrollWidth*fx-v.clientWidth/2,v.scrollHeight*fy-v.clientHeight/2);}const g=e.target.closest?.('[data-go]');if(g){const s=+g.dataset.go;if(!s)show(null);else{const l=have(),i=l.findIndex(p=>p.id===reading);show(l[(i+s+l.length)%l.length].id);}}});
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();if(e.target.matches('.bag-reader img')){const r=e.target.closest('.bag-reader'),b=e.target.getBoundingClientRect(),fx=(e.clientX-b.left)/b.width,fy=(e.clientY-b.top)/b.height;r.classList.toggle('zoom');const v=r.querySelector('.bag-view');v.scrollTo(v.scrollWidth*fx-v.clientWidth/2,v.scrollHeight*fy-v.clientHeight/2);}const g=e.target.closest?.('[data-go]');if(g){const s=+g.dataset.go;if(!s)show(null);else{const l=hunt?collection():have(),i=l.findIndex(p=>p.id===reading);show(l[(i+s+l.length)%l.length].id);}}});
   dialog.addEventListener('cancel',e=>{if(reading!=null){e.preventDefault();show(null);}});
   dialog.addEventListener('keydown',e=>{e.stopPropagation();if(reading!=null&&/^Arrow(Left|Right)$/.test(e.key))dialog.querySelector(`[data-go="${e.key==='ArrowLeft'?-1:1}"]`).click();else if(!e.repeat&&key(e)&&reading==null){e.preventDefault();dialog.close();}});
-  dialog.addEventListener('close',()=>{reading=null;});
+  dialog.addEventListener('close',()=>{reading=null;if(hunt&&resumeLook){resumeLook=false;window.openWorld?.lock();}});
  }
  function show(id){
   const was=reading;reading=id;const r=dialog.querySelector('.bag-reader');r.hidden=id==null;r.classList.remove('zoom');dialog.classList.toggle('reading',id!=null);
@@ -117,6 +126,16 @@
   A.querySelector('p').textContent=bag.armour?`You found every page. In Nu Apple it gives you ${ARMOUR} armour each time you start.`:`Find all ${all} pages in Nu Apple to win it. ${all-n} to go.`;
   if(bag.armour){A.querySelector('.bag-bar').remove();const b=el('button','',bag.wear?'Take it off':'Put it on');b.type='button';b.onclick=()=>{bag.wear=!bag.wear;save();draw();dialog.querySelector('.bag-armour button').focus();};A.querySelector('div').append(b);}
   else A.querySelector('.bag-bar i').style.width=n/all*100+'%';
+  if(hunt){
+   const pages=collection();
+   dialog.querySelector('.bag-pages h3').textContent='World’s Fair collection · '+n+' / '+all;
+   dialog.querySelector('.bag-pages p').textContent=n?'Newest first · Select a page to read it. Tap the paper to zoom.':'No pages yet. Follow the loose paper and listen for rustling. Pages you find stay here between hunts.';
+   dialog.querySelector('.bag-pages .bag-grid').replaceChildren(...pages.map(p=>{
+    const b=el('button','bag-slot bag-page'),img=el('img');b.type='button';b.dataset.page=p.id;
+    img.loading='lazy';img.src=src(p.id,true);img.alt='';b.append(img,el('span','',p.title));b.onclick=()=>show(p.id);return b;
+   }));
+   return;
+  }
   const S=shirts(),sg=dialog.querySelector('.bag-shirts .bag-grid');
   sg.replaceChildren(...S.map(s=>{const a=el('a','bag-slot');a.href=s.href;a.title=s.draft?'Carry on with it in the Garment Lab':'Open it in the Garment Lab';if(/^data:image\/(jpeg|png|webp);/.test(s.image||'')){const i=el('img');i.src=s.image;i.alt='';a.append(i);}else a.innerHTML=shape(s.config||{});a.append(el('span','',s.name));
     const box=el('div','bag-shirt'+(bag.shirt===s.id?' on':''));box.append(a);if(canWear(s)){const w=el('button','',bag.shirt===s.id?'Take off':'Wear');w.type='button';w.dataset.wear=s.id;w.setAttribute('aria-pressed',String(bag.shirt===s.id));w.setAttribute('aria-label',(bag.shirt===s.id?'Take off the ':'Wear the ')+s.name.toLowerCase());w.onclick=()=>{wear(s.id);draw();[...dialog.querySelectorAll('[data-wear]')].find(b=>b.dataset.wear===s.id)?.focus();};box.append(w);}return box;}),
@@ -125,7 +144,10 @@
   dialog.querySelector('.bag-pages p').textContent=n?'Pick a page to read it.':'They lie around Nu Apple. Walk up to one and pick it up.';
   dialog.querySelector('.bag-pages .bag-grid').replaceChildren(...PAGES.map((p,i)=>{const got=bag.pages[p.id],b=el(got?'button':'div','bag-slot bag-page'+(got?'':' empty'));if(got){b.type='button';b.dataset.page=p.id;const im=el('img');im.loading='lazy';im.src=src(p.id,true);im.alt='';b.append(im,el('span','',p.title));b.onclick=()=>show(p.id);}else{b.append(el('b','',i+1));b.setAttribute('aria-label',`Page ${i+1}, not found yet`);}return b;}));
  }
- function open(id=null){if(!dialog)build();if(document.pointerLockElement)document.exitPointerLock();document.querySelector('dialog[open]:not(#eden-bag)')?.close();draw();if(!dialog.open)dialog.showModal();show(id!=null&&bag.pages[id]?id:null);}
+ function open(id=null){
+  if(hunt&&!document.body.classList.contains('dead-city'))return;
+  if(hunt&&!dialog?.open)resumeLook=!!document.pointerLockElement;
+  if(!dialog)build();if(document.pointerLockElement)document.exitPointerLock();document.querySelector('dialog[open]:not(#eden-bag)')?.close();draw();if(!dialog.open)dialog.showModal();show(id!=null&&bag.pages[id]?id:null);}
 
  // The reward: said once, over whatever you are doing.
  function won(){
@@ -136,6 +158,10 @@
  const key=e=>(window.edenControls?.key?.(e)??(e.key?.toLowerCase()==='o'?'bag':''))==='bag';
  document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||!key(e)||document.querySelector('dialog[open]'))return;e.preventDefault();open();});
  // A button for it, in the garden and in Nu Apple alike.
- const chip=el('button');chip.id='bag-launcher';chip.type='button';chip.setAttribute('aria-haspopup','dialog');chip.setAttribute('aria-label','Your bag');chip.title='Your bag (O)';chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 9c0-2 1-3 3-3h6c2 0 3 1 3 3l1 10c0 1.3-.7 2-2 2H7c-1.3 0-2-.7-2-2zM9 6V5a3 3 0 0 1 6 0v1M9 13h6v3H9z"/></svg><span>Bag</span>';chip.onclick=()=>open();(document.getElementById('world')||document.body).append(chip);
+ const chip=el('button');chip.id='bag-launcher';chip.type='button';chip.setAttribute('aria-haspopup','dialog');chip.setAttribute('aria-label','Your bag');chip.title='Your bag (O)';chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 9c0-2 1-3 3-3h6c2 0 3 1 3 3l1 10c0 1.3-.7 2-2 2H7c-1.3 0-2-.7-2-2zM9 6V5a3 3 0 0 1 6 0v1M9 13h6v3H9z"/></svg><span>Bag</span>';if(hunt){
+  chip.title='Read collected pages (O)';chip.setAttribute('aria-label',chip.title);
+  chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h6l2 2 2-2h6v14h-6l-2 2-2-2H4zM12 7v14M6 9h4m4 0h4M6 13h4m4 0h4"/></svg><span>Pages · '+have().length+'</span><kbd>O</kbd>';
+ }
+ chip.onclick=()=>open();(document.getElementById('world')||document.body).append(chip);
  window.edenBag={PAGES,deal,collect,sheet,material,src,page:id=>byId.get(id),fit,dress,open,shirts,wear,wearing,armour:()=>bag.armour&&bag.wear?{id:'diamond',name:'Diamond armour',armor:ARMOUR,rarity:'epic',diamond:true,image:'/assets/old-paper/diamond.webp?v=1'}:null,inspect:()=>({pages:have().map(p=>p.id),total:PAGES.length,armour:bag.armour,wear:bag.wear,shirt:bag.shirt||null})};
 })();
