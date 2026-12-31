@@ -1,8 +1,8 @@
 // BREAKLINE's movement: the game's own controller (player-movement.js + parkour.js through expedition-controller.js) over
 // a layout's boxes, at the arena's pace. One place for the page and the server, so both build exactly the same body.
 // `root` is `window` in the page and the vm scope on the server.
-import { movementWorld, BOUNDS } from './arena.js?v=47e44f47a0b8';
-import { createWalker } from './sim-walk.js?v=47e44f47a0b8';
+import { movementWorld, BOUNDS } from './arena.js?v=b728249dd55d';
+import { createWalker } from './sim-walk.js?v=b728249dd55d';
 
 export function installMovement(root) {
   root.parkourGrips = { grips: [], boxes: [] };
