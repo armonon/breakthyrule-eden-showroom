@@ -20,10 +20,17 @@ test('Every library document has one canonical, one heading, a unique title and 
   assert(!html.includes('[object Object]'),url)
  }
 })
-test('All books are linked from the tree and their subjects. Every transcription paragraph matches its edition.',()=>{
+test('The tree lists books in structured data. The subject directory and subjects link every book. Every transcription paragraph matches its edition.',()=>{
  assert(books.length>=50)
+ const tree=docs.get('/knowledge/')
+ assert(!tree.includes('All books by subject')&&!tree.includes('data-footer-only'))
+ assert(tree.includes('href="areas.html"'))
+ const graph=JSON.parse(tree.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph']
+ const listed=new Set(graph[0].mainEntity.itemListElement.map(item=>item.url))
+ assert.equal(listed.size,books.length)
  for(const b of books){
-  for(const parent of ['/knowledge/',b.areaUrl])assert(docs.get(parent).includes('href="'+b.url+'"'),b.url)
+  assert(listed.has(SITE+b.url),b.url)
+  for(const parent of ['/knowledge/areas.html',b.areaUrl])assert(docs.get(parent).includes('href="'+b.url+'"'),b.url)
   const html=docs.get(b.url)
   assert(html.includes('href="'+b.reader+'"'),b.slug)
   if(!b.added)continue

@@ -71,14 +71,19 @@ async function start(){
  const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero')
  original.before(haven);original.hidden=true
  haven.append(hero,wrap)
- // Decorative code falls in short, fixed columns, without an animation loop.
- const rain=make('div',{className:'eden-code',ariaHidden:'true'})
- for(let i=0;i<22;i++){
-  const strip=make('span',{textContent:Array.from({length:9+i*7%17},(_,k)=>'01イアキ10ネソユテ1001'[Math.floor(7*Math.sin(i*11+k*3.7)+7)]).join('')})
-  strip.style.paddingTop=(i*59%145)+'px'
+ // Independent composited streams. Keep the reader and controls above the rain.
+ const rain=make('div',{className:'eden-rain',ariaHidden:'true'})
+ const glyphs='0101アイウエカキクケコサシスセソタチツナニホミレワ23456789'
+ for(let i=0;i<48;i++){
+  const line=Array.from({length:9+i*13%22},()=>glyphs[Math.floor(Math.random()*glyphs.length)]).join('')
+  const strip=make('span',{textContent:line})
+  strip.style.left=(i*61.8034%100)+'%'
+  strip.style.animationDuration=(11+i*7%13)+'s'
+  strip.style.animationDelay=-(i*7.41%21)+'s'
+  strip.style.opacity=.3+(i*11%8)*.055
   rain.append(strip)
  }
- haven.prepend(rain)
+ document.body.prepend(rain)
  hero.querySelector('h1').textContent='The Knowledge Tree'
  hero.querySelector('.hero-text').prepend(make('div',{className:'library-kicker',textContent:'Digital Eden'}))
  document.head.append(make('style',{textContent:readerCSS.replaceAll('#archive-market','body.ko-library')}))
@@ -119,7 +124,6 @@ async function start(){
  function display(n,current=n){
   document.body.dataset.section=['grove','shelf','research','desk'][n]
   page=n
-  const directory=$('#main>.ll-index');if(directory)directory.hidden=n!==0
   haven.hidden=n!==0;catalog.hidden=n!==1
   study.root.hidden=n<2
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)(n===0?haven:n===1?catalog:study.root).animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})
@@ -157,16 +161,8 @@ async function start(){
  wrap.after(continuation)
  continuation.onclick=()=>{const b=books.find(b=>b.u===recent);if(b)readBook(b)}
  const hint=make('small',{textContent:matchMedia('(pointer:coarse)').matches?'Tap an apple to peek · Drag to spin':'Pick an apple to read · Drag to spin'})
- // Bibliographic display. Additional analysis stays on the original site.
- const info=$('.foot')
- if($('.site-foot')){
-  info?.remove()
-  const mark=$('.site-foot .foot-mark')
-  if(mark){
-   const logo=make('a',{href:'https://breakthyrule.com/?splash',ariaLabel:'Break Thy Rule home'})
-   logo.append(...mark.childNodes);mark.append(logo)
-  }
- }
+ // Older portable editions can still contain the previous footer and directory.
+ document.querySelectorAll('body > .foot,body > .site-foot,#main > details.ll-index').forEach(el=>el.remove())
  const brand=$('.kt-bar .brand')
  if(brand){
   brand.replaceChildren(make('img',{src:'/assets/brand/logo-night-480.webp',alt:'Break Thy Rule',className:'ll-logo'}))
@@ -362,7 +358,6 @@ async function start(){
   if(ref)readBook(books[+ref.dataset.ref],ref.dataset.chapter==null?null:+ref.dataset.chapter)
  }
  layout(false)
- if(info)info.innerHTML='<a href="/archive.html#read">Archive</a> · <a href="timeline.html">Timeline</a> · <span>Transcribed editions may contain OCR errors.</span>'
  wrap.querySelector('.ko-world').prepend(hint)
  const preview=make('div',{id:'ko-preview',hidden:true})
  document.body.append(preview)
