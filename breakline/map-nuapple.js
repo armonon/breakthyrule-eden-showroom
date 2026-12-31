@@ -3,11 +3,11 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
-import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=a92a1aa2abae';
-import { loadLife, buildLife } from './map-life.js?v=a92a1aa2abae';
-import { makeStreet } from './map-street.js?v=a92a1aa2abae';
-import { pierProud } from './pier.js?v=a92a1aa2abae';
-import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=a92a1aa2abae';
+import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=2bd5c12d0e78';
+import { loadLife, buildLife } from './map-life.js?v=2bd5c12d0e78';
+import { makeStreet } from './map-street.js?v=2bd5c12d0e78';
+import { pierProud } from './pier.js?v=2bd5c12d0e78';
+import { setMist, makeAtmos, setProbes, tuneProbes, sampleProbes } from './atmos.js?v=2bd5c12d0e78';
 
 // The district's landmarks (assets/night/built), each drawn once into a card and stood round the street where
 // night-district.js has them: key, file, x, z, card size. Four of the fourteen were left out to keep the download down.

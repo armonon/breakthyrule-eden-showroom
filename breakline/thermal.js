@@ -15,7 +15,7 @@
 const GLOWS = 48, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
-import { HAIR_GLSL } from './bake.js?v=a92a1aa2abae';
+import { HAIR_GLSL } from './bake.js?v=2bd5c12d0e78';
 
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
