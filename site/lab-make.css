@@ -341,3 +341,9 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .mk-edge-bend:hover{stroke:#d4e56866}
 .mk-seam.is-off{stroke-dasharray:calc(var(--u,1) * 9px) calc(var(--u,1) * 5px);filter:drop-shadow(0 0 calc(var(--u,1) * 2px) #d2232a)}
 .mk-seam-no.is-off{fill:#b3141c;font-size:calc(var(--u,1) * 12px);pointer-events:auto;cursor:help;stroke:rgba(244,241,226,.95);stroke-width:calc(var(--u,1) * 3px);paint-order:stroke}
+.mk-empty{font-size:calc(var(--u,1) * 13px)}
+.mk-ghost{fill:rgba(27,41,27,.04);stroke:#4b5340;stroke-opacity:.45;stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 8px) calc(var(--u,1) * 6px);pointer-events:none}
+.mk-empty{font-size:calc(var(--u,1) * 14px)}
+.mk-bank.is-empty .mk-bank-row{display:block}
+.make-panel .mk-bank-wait{margin:0;padding:4px 2px;color:color-mix(in srgb,var(--mk-bone) 78%,transparent)!important}
+.make-panel .mk-bank-tip{color:color-mix(in srgb,var(--mk-bone) 60%,transparent)!important}

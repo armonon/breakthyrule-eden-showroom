@@ -4,7 +4,7 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=16';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=93';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=96';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=4';
 const $ = id => document.getElementById(id);
 import * as B from './lab-pattern-bank.mjs?v=3';
@@ -235,7 +235,14 @@ function drawPattern() {
     drawing.forEach((q, i) => svg.append(s('circle', { cx: q.x, cy: -q.y, r: (i ? 7 : 12) * unit, class: 'mk-draw-point' + (i ? '' : ' is-first') })));
   }
   if (!project.pieces.length && !drawing.length) {
-    const t = s('text', { x: viewBox.x + viewBox.w / 2, y: viewBox.y + viewBox.h / 2, class: 'mk-empty' }); t.textContent = 'Click to place points. Click the first point to close the piece.'; svg.append(t);
+    // A blank page: a faint front to the model's size to draw over, and the three steps from paper to a garment.
+    const av = project.avatar || {}, hw = Math.round(((av.bust || 920) / 4 + 30)), nk = Math.round((av.neck || 380) / 6.5), sh = Math.round((av.shoulder || 460) / 2), top = Math.round((av.height || 1750) * .19), hem = -Math.round((av.height || 1750) * .17);
+    const ghost = [[-nk, top], [-sh, top - 45], [-hw, top - 230], [-hw, hem], [hw, hem], [hw, top - 230], [sh, top - 45], [nk, top], [0, top - 90]];
+    svg.append(s('polygon', { points: ghost.map(([x, y]) => `${x},${-y}`).join(' '), class: 'mk-ghost' }));
+    const t = s('text', { x: 0, y: -(top + 60 + 4 * 24 * unit), class: 'mk-empty' });
+    const lines = [`1 · ${coarse ? 'Tap' : 'Click'} round the faint front (your model’s size), then the first point.`, `2 · ${coarse ? 'Mirror copy under the piece' : 'Ctrl+M'} makes the back from it.`, '3 · Auto-sew (More tools) joins shoulders and sides: it drapes.', 'Then add sleeves, collars and pockets from the pattern bank.'];
+    lines.forEach((line, i) => { const ts = s('tspan', { x: 0, dy: i ? 24 * unit : 0 }); ts.textContent = line; t.append(ts); });
+    svg.append(t);
   }
   for (const b of document.querySelectorAll('[data-make-tool]')) b.setAttribute('aria-pressed', String(b.dataset.makeTool === tool));
   svg.dataset.tool = tool;
@@ -1214,6 +1221,9 @@ const bankIcon = d => { const svg = document.createElementNS(SVG, 'svg'); svg.se
 function renderBank() {
   const cats = $('make-bank-cats'), row = $('make-bank-row'); if (!cats || !project?.pieces || !F) return;
   const fits = it => !it.check(project) || it.current?.(project), count = c => B.ITEMS.filter(it => it.cat === c && fits(it)).length;
+  const any = B.CATEGORIES.some(([c]) => count(c));
+  $('make-bank').classList.toggle('is-empty', !any);
+  if (!any) { cats.replaceChildren(); row.replaceChildren(h('p', { className: 'fine mk-bank-wait', textContent: 'Sleeves, collars, cuffs and pockets go on a garment: draw a front and a back first (or start from one above), and they appear here.' })); return; }
   if (!bankCat || !count(bankCat)) bankCat = B.CATEGORIES.find(([c]) => count(c))?.[0] || 'pockets';
   cats.replaceChildren(...B.CATEGORIES.map(([c, label]) => {
     const b = h('button', { type: 'button', className: 'mk-bank-cat', textContent: label, disabled: !count(c) });
@@ -1597,6 +1607,6 @@ export async function mountMake() {
   if (linked) { opening = true; renderBuy(); const ok = await loadOnline(linked); opening = false; if (!ok && editLine) { editLine = null; savedSize = null; } renderBuy(); }
   else if (pendingHandoff) { const json = pendingHandoff; pendingHandoff = null; fromDesign(json, pendingSize); }
   if (room) room.prepareBody().then(() => refit()).catch(() => {});
-  window.btrMake = { addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, pleatClick, setPleat, removePleat, addFacing, openingsOf, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
+  window.btrMake = { select(id) { if (!piece(id)) return false; selected = id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); return true; }, addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, pleatClick, setPleat, removePleat, addFacing, openingsOf, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
     files: () => ({ svg: patternSvg(F, project, { size: orderSize() }), dxf: patternDxf(F, project, { size: orderSize() }), pdf: patternPdf(F, project, { size: orderSize() }) }), setEase, setCutFor, get ease() { return ease; }, get cutFor() { return cutFor; }, orderSize, nearestSize, check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
 }
