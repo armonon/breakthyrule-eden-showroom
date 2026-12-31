@@ -465,7 +465,7 @@ export function install(ctx) {
     if (sight !== v.sight || muzzleZ !== v.muzzle[2]) g.view = { ...v, sight, muzzle: [v.muzzle[0], v.muzzle[1], muzzleZ] };
   }
   // The original pieces, per gun and moving part, in weapon space.
-  function addons(kind, team) {
+  function addons(kind, team, held = false) {
     const body = [], mov = [], mag = [], cyl = [], lev = [], brk = [];
     const b = (list, shape, size, pos, tone, rot) => {
       // On the real models the added pieces are plain gunmetal: no pale shrouds, team tabs or lit strips (a sight's dot stays lit).
@@ -481,7 +481,17 @@ export function install(ctx) {
       b(body, 'box', [.02, .012, .07], [0, .034, -.125], 'pale'); strip(.0185, .046, -.115, .075); tab(.0175, .045, .02, .022);
       b(mov, 'box', [.0035, .014, .006], [0, .093, -.155], 'dark'); b(mov, 'box', [.0016, .0016, .001], [0, .0985, -.1515], 'glow');
       for (const s of [-1, 1]) b(mov, 'box', [.005, .014, .008], [s * .0068, .093, .032], 'dark');
-      b(mag, 'box', [.022, .085, .03], [0, -.004, .04], 'mid', [.22, 0, 0]); b(mag, 'box', [.028, .012, .042], [0, -.05, .051], 'pale', [.22, 0, 0]);
+      // The service pistol scan already includes its grip. Seat the moving insert
+      // inside it so the rear corner cannot protrude through the firing hand.
+      if (old || !held) {
+        b(mag, 'box', [.022, .085, .03], [0, -.004, .04], 'mid', [.22, 0, 0]); b(mag, 'box', [.028, .012, .042], [0, -.05, .051], 'pale', [.22, 0, 0]);
+      } else {
+        // The sleeve, base and rim are merged into one moving mesh at load.
+        const insert = (part, y) => mag.push(part.translate(0, y, 0).rotateX(-.22).translate(0, -.006, .014));
+        insert(block(.016, .077, .019, .003, .0007, INK.edge), -.038);
+        insert(block(.019, .004, .023, .003, .0006, INK.black), -.041);
+        insert(block(.017, .0018, .020, .0025, .0003, INK.knob), -.036);
+      }
     } else if (kind === 'stinger') {
       // A slotted octagonal shroud over the barrel jacket, a ring sight and a pale drum face.
       if (old) { b(body, 'cyl', [.029, .029, .05, 8], [0, .133, -.505], 'pale'); b(body, 'cyl', [.026, .026, .03, 8], [0, .133, -.405], 'mid'); b(body, 'cyl', [.026, .026, .03, 8], [0, .133, -.3], 'mid');
@@ -723,7 +733,7 @@ export function install(ctx) {
       }
       g.built = true; return;
     }
-    const kind = g.kind, scan = scans.get(kind), add = addons(kind, 0);
+    const kind = g.kind, scan = scans.get(kind), add = addons(kind, 0, true);
     for (const name of PARTS) {
       g[name].clear();
       const groups = new Map(), at = pivotOf(kind, name);
@@ -1064,6 +1074,12 @@ export function install(ctx) {
       const out = ramp(p, .18, .34), back = ramp(p, .48, .66), drop = out * (1 - back);
       magY = -(pistol ? .12 : A.base === 'hornet' ? .18 : .15) * drop * rk; magX = -.03 * drop; magShow = !(p > .39 && p < .43);
       if (SCAN && A.base === 'quill') { magY -= .06 * drop * rk; magZ = .04 * drop * rk; }   // down the raked grip
+      if (SCAN && !REFINISH && A.kind === 'warden') {
+        // Keep the hand on the same curved path as the insert once clear of the grip.
+        const clear = ramp(-magY, .08, .12);
+        magX = -.023 * clear;
+        magZ = -magY * .224 + .012 * clear;
+      }
       if (MAGRAKE[A.base]) { magZ = -magY * MAGRAKE[A.base]; magX = 0; }
       lMag = pulse(p, .04, .17, .68, .76) * rk;
       pos.y += bell((p - .665) * 45) * .012 * rk;
@@ -1174,7 +1190,8 @@ export function install(ctx) {
     if (A.base === 'halflight') { const a = boltLift * .9, y = SCAN ? .134 : v.muzzle[1]; gun.mov.rotation.z = a; gun.mov.position.set(y * Math.sin(a), y * (1 - Math.cos(a)), slide); }
     if (A.base === 'maul') { gun.crane.rotation.z = swing * 1.15; gun.cyl.rotation.z = A.cylTurn; gun.mag.position.set(magX, magY, magZ); }
     else gun.mag.position.set(W?.perShell ? 0 : magX, W?.perShell ? 0 : magY, W?.perShell ? 0 : magZ);
-    gun.mag.visible = magShow;
+    // The Warden scan includes the seated magazine. Draw the moving insert only during extraction and insertion.
+    gun.mag.visible = magShow && (!(SCAN && !REFINISH && A.kind === 'warden') || magY < 0);
     const levA = lev * .95, brkA = brk * .62;
     gun.lev.rotation.x = levA; gun.brk.rotation.x = brkA;
     gun.root.updateMatrixWorld(true);
@@ -1188,7 +1205,9 @@ export function install(ctx) {
     if (rRack > 0) mix(R, hold.rack, gun.root, rRack, boltLift * -.01, boltLift * .02, slide);
     if (lMag > 0) {
       if (W?.perShell) mix(Lh, hold.mag, gun.root, lMag, magX, magY + A.push * .03, -A.push * .07);
-      else mix(Lh, hold.mag, gun.root, lMag, magX, magY, magZ);
+      else if (SCAN && !REFINISH && A.kind === 'warden') {
+        mix(Lh, hold.mag, gun.root, lMag, magX - .005, magY - .009, magZ - .012);
+      } else mix(Lh, hold.mag, gun.root, lMag, magX, magY, magZ);
     }
     if (lRack > 0) mix(Lh, hold.rack, gun.root, lRack, 0, 0, slide);
     // The left hand leaves the gun for the world: flat on the cover it vaults, up onto a ledge and pressing down, out
