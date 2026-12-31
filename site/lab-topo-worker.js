@@ -9,7 +9,7 @@ self.onmessage = async ({ data: { id, project, fine, three, fabric, onto } }) =>
     if (!F) { if (!self.THREE) importScripts(three); F = await import(fabric); }
     if (!project) return self.postMessage({ id, topo: null });
     // A drafted block is dressed by lab-launch.mjs; anything else by Form's own builder, as before.
-    L ||= await import(new URL('./lab-launch.mjs?v=4', self.location.href).href);
+    L ||= await import(new URL('./lab-launch.mjs?v=5', self.location.href).href);
     const topo = L.canLaunch(project) ? L.launchGarment(F, project, onto) : F.buildGarmentClothTopology(project, fine, false, true, true), out = {}, moved = new Set();
     for (const [k, v] of Object.entries(topo)) { if (typeof v === 'function') continue; out[k] = v; if (ArrayBuffer.isView(v)) moved.add(v.buffer); }
     self.postMessage({ id, topo: out }, [...moved]);

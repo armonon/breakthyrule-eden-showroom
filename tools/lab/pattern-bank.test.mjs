@@ -155,3 +155,23 @@ test('on a drafted block the right sleeve is cut turned over like the drafted on
   pr = B.item('sleeve-long').apply(pr, F).project;
   assert.equal(pr.pieces.filter(p => p.bank?.item === 'cuff').length, 0, 'the gathered cuffs go with the bishop sleeve');
 });
+
+test('on a drafted block bank bands are placed like the block\'s own (Form meshes them as finely), and a square neck is faced', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tee = Bl.draftBlock('tshirt', { size: 'M' });
+  let pr = B.item('neck-v').apply(structuredClone(tee), F).project;
+  const rib = pr.pieces.find(p => p.part === 'neckband');
+  assert.ok(rib?.bank, 'a V-neck keeps a rib, recut by the bank');
+  assert.deepEqual(rib.stockPlacement, { region: 'torso' }, 'the rib is placed on the body, as the drafted one is');
+  // Two separate neck edges a side, curved, as the drafted crew has.
+  const front = pr.pieces.find(p => p.role === 'front' && p.part === 'front');
+  assert.deepEqual(front.edgeNames.filter(n => /^neck-/.test(n)).sort(), ['neck-left', 'neck-right']);
+  pr = B.item('sleeve-long').apply(pr, F).project; pr = B.item('band-cuffs').apply(pr, F).project;
+  for (const c of pr.pieces.filter(p => p.part === 'cuff')) assert.equal(c.stockPlacement?.region, 'sleeve', `${c.name} is placed on its sleeve`);
+  assert.deepEqual(pr.pieces.filter(p => p.part === 'cuff').map(c => c.stockPlacement.side).sort(), [-1, 1], 'one cuff a side');
+  assert.equal(B.sleeves(pr).length, 2, 'cuffs are still not counted as sleeves');
+  pr = B.item('neck-square').apply(pr, F).project;
+  assert.equal(pr.pieces.filter(p => p.part === 'neckband').length, 0, 'a square neck is faced: the rib comes off');
+  const r = B.item('collar-neckband').apply(pr, F);
+  assert.equal(B.bodices(r.project)[0].bank?.neck, 'crew', 'a rib put on a square neck makes it a crew');
+  assert.match(r.message, /square corner/);
+});

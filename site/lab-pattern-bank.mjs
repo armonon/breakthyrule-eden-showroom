@@ -124,8 +124,17 @@ export function asDrafted(pr) {
       return { ...p, role: 'facing', part: 'pocket', applied: { lift: p.bank.style === 'cargo' ? 13 : 7, hosts: [{ pieceId: host.id, ox: r1(at.x - (pb.x0 + pb.w / 2)), oy: r1(at.y - (pb.y0 + pb.h / 2)), sx: 1, from: -9999, to: 9999 }] } };
     }
     const part = PART_OF[p.bank.item] || (p.stockPlacement?.region === 'sleeve' ? 'sleeve' : p.stockPlacement?.region === 'hood' ? 'hood' : p.part);
-    return part && part !== p.part ? { ...p, part } : p;
+    // On a drafted block a band carries the place the block's own bands carry: Form meshes a piece with one four times
+    // finer, and a coarse rib is stiff enough to drag a low neckline up to the throat.
+    const placed = pr.draft && PART_BAND[part] && !p.stockPlacement ? bandPlace(pr, p, part) : null;
+    return (part && part !== p.part) || placed ? { ...p, ...(part ? { part } : {}), ...(placed ? { stockPlacement: placed } : {}) } : p;
   }) };
+}
+/** Where a drafted block keeps a band of this kind: a cuff on its sleeve's side, any other band on the body. */
+function bandPlace(pr, p, part) {
+  if (part !== 'cuff') return { region: 'torso' };
+  const host = pr.seams.map(s => s.a.pieceId === p.id ? s.b.pieceId : s.b.pieceId === p.id ? s.a.pieceId : null).map(id => id && pr.pieces.find(x => x.id === id)).find(x => x && x.id !== p.id);
+  const side = host?.stockPlacement?.side ?? p.bank?.side; return side === 1 || side === -1 ? { region: 'sleeve', side } : null;
 }
 /** A band sewn along a chain of host edges: its bottom edges match them one for one, in order, so each band edge sews
  *  to one host edge. `ends`: sew the band's two short ends together (a ring: cuffs, collars, waistbands). */
@@ -199,7 +208,7 @@ function sleeveItem([id, name, note, L, cuffK, capK, capEase, hemCurve]) {
       // Cuffs (the bank's or a drafted block's) are cut again for the new sleeves, which give them their length.
       // A bishop sleeve's own cuff (gathered) goes with it; anyone else's cuffs are cut again for the new sleeves.
       const own = banked(pr, 'cuff').filter(p => p.bank?.gathered); if (own.length) pr = uncuffAll(pr, own);
-      const cuffed = banked(pr, 'cuff'), cuffH = cuffed.length ? (cuffed[0].bank?.height ?? Math.round(bbox(cuffed[0]).h / (cuffed[0].edgeNames.includes('Fold') ? 2 : 1))) : 0;
+      const cuffed = banked(pr, 'cuff'), cuffH = cuffed.length ? (cuffed[0].bank?.height ?? Math.round(bbox(cuffed[0]).h)) : 0;
       if (cuffed.length) pr = removePieces(pr, cuffed.map(p => p.id));
       const arm = pr.avatar.armLength * L * (id === 'drop' ? .9 : 1), made = [];
       for (const side of [-1, 1]) {
@@ -271,13 +280,21 @@ const NECKS = [
   ['square', 'Square neck', 'Straight across', 1.5, .085, .02, 'square'],
 ];
 const neckRun = b => run(b, n => /^neck(-\d+|-left|-right)?$/.test(n) || /^attach-hood-/.test(n)); // drafted blocks: neck-left, neck-right
-function neckPoints(w, top, depth, shape) {
-  const ts = [.75, .5, .25, 0, -.25, -.5, -.75];
-  if (shape === 'v') return ts.map(t => ({ x: w * t, y: top - depth * (1 - Math.abs(t)) }));
-  if (shape === 'square') return ts.map(t => ({ x: w * Math.sign(t) * Math.min(1, Math.abs(t) * 1.6) * .96, y: top - depth * (Math.abs(t) > .6 ? .55 + (1 - Math.abs(t)) * 1.1 : 1) }));
-  return ts.map(t => ({ x: w * t, y: top - depth * Math.sqrt(1 - t * t) }));
+/**
+ * A neckline as the drafted blocks draw it: from the left shoulder point to the middle (`neck-left`) and on to the right
+ * (`neck-right`), each one smooth curve (straight for a V), with a straight bottom between two corners for a square. Few,
+ * smooth edges keep the rib round it to a few seams, as on the drafted blocks.
+ */
+function neckShape(left, right, top, depth, shape) {
+  const w = left.x, bottom = top - depth;
+  if (shape === 'v') return { points: [left, { x: 0, y: bottom }], names: ['neck-left', 'neck-right'], curves: [] };
+  if (shape === 'square') { const cx = w * .96, cy = bottom; return { points: [left, { x: cx, y: cy }, { x: -cx, y: cy }], names: ['neck-left', 'neck-0', 'neck-right'], curves: [] }; }
+  // A round neck: a quarter ellipse each side, leaving the shoulder a little inwards as a drafted crew does.
+  return { points: [left, { x: 0, y: bottom }], names: ['neck-left', 'neck-right'], curves: [
+    { at: 0, c1: { x: w * .9, y: top - depth * .55 }, c2: { x: w * .55, y: bottom } },
+    { at: 1, c1: { x: right.x * .55, y: bottom }, c2: { x: right.x * .9, y: top - depth * .55 } }] };
 }
-/** The bodices' necklines redrawn: 8 edges named neck-0…7 from the left shoulder point round to the right. */
+/** The bodices' necklines redrawn (see neckShape), from the left shoulder point round to the right. */
 function setNeckline(F, pr, spec) {
   const [id, , , wk, df, db, shape] = spec, h = pr.avatar.height, neck = pr.avatar.neck / 5;
   for (const b of bodices(pr)) {
@@ -291,7 +308,7 @@ function setNeckline(F, pr, spec) {
     const along = (outer, inner, x) => ({ x, y: inner.y + (outer.y - inner.y) * (x - inner.x) / ((outer.x - inner.x) || 1) });
     const left = along(outerL, b.points[startPt], w), right = along(outerR, b.points[endPt], -w);
     const depth = h * (b.role === 'front' ? df : db), ntop = (left.y + right.y) / 2;
-    const interior = neckPoints(w, ntop, depth, shape);
+    const shaped = neckShape(left, right, ntop, depth, shape);
     // Rebuild the outline: points before the run's start point, start point, interior, then from the end point on.
     const pts = [], names = [];
     for (let k = 0; k < n; k++) {
@@ -299,11 +316,14 @@ function setNeckline(F, pr, spec) {
       if (i === startPt) break;
       pts.push(i === endPt ? right : b.points[i]); names.push(b.edgeNames[i]);
     }
-    pts.push(left); interior.forEach((q, k) => { names.push('neck-' + k); pts.push(q); }); names.push('neck-7');
+    const at0 = pts.length; shaped.points.forEach((q, k) => { pts.push(q); names.push(shaped.names[k]); });
     // Each name is the edge starting at the point of the same index. Keep Form's order (edge 0 the right shoulder).
-    const rot = Math.max(0, names.indexOf('shoulder-right'));
+    const rot = Math.max(0, names.indexOf('shoulder-right')), n2 = pts.length, idx = i => (i - rot + n2) % n2;
     const P = [...pts.slice(rot), ...pts.slice(0, rot)], N = [...names.slice(rot), ...names.slice(0, rot)];
-    pr = reshape(pr, b.id, P, N, { keepCurves: true });
+    // The old neckline's curves go: the new one brings its own.
+    const plain = { ...b, curves: (b.curves || []).filter(c => !/^neck/.test(b.edgeNames[c.edgeIndex] || '')) };
+    pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? plain : p) };
+    pr = reshape(pr, b.id, P, N, { keepCurves: true, curves: shaped.curves.map(({ at, c1, c2 }) => ({ edgeIndex: idx(at0 + at), c1, c2 })) });
     pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? { ...p, bank: { ...(p.bank || {}), neck: id } } : p) };
   }
   return pr;
@@ -318,11 +338,14 @@ function neckItem(spec) {
       const hood = hasHood(pr);
       if (hood) pr = removeHood(F, pr);
       // A collar or rib keeps going round the new neckline: recut at its height.
-      const band = banked(pr, 'neckband')[0], style = band && styleOf(band), height = band?.bank?.height ?? (band ? Math.round(bbox(band).h / (band.edgeNames.includes('Fold') ? 2 : 1)) : 0);
+      const band = banked(pr, 'neckband')[0], style = band && styleOf(band), height = band?.bank?.height ?? (band ? Math.round(bbox(band).h) : 0);
+      // A square neck is faced, not ribbed: a band cannot turn its corners and knots on the chest.
+      const faced = shape === 'square' && !!band;
+      if (faced) pr = removePieces(pr, [band.id]);
       pr = setNeckline(F, pr, spec);
-      if (band && !band.bank) { pr = removePieces(pr, [band.id]); pr = addNeckband(F, pr, height, band.name, 'neckband', style); }
+      if (band && !faced && !band.bank) { pr = removePieces(pr, [band.id]); pr = addNeckband(F, pr, height, band.name, 'neckband', style); }
       pr = refreshBands(F, pr);
-      return { project: finish(F, pr), message: `${name}${hood ? ' (the hood came off)' : ''}: front and back necklines redrawn; the shoulder seams still match.` };
+      return { project: finish(F, pr), message: `${name}${hood ? ' (the hood came off)' : ''}${faced ? ' (finished with a facing: the rib came off)' : ''}: front and back necklines redrawn; the shoulder seams still match.` };
     },
   };
 }
@@ -343,7 +366,7 @@ const COLLARS = [
 ];
 function addNeckband(F, pr, height, label, item = 'neckband', style) {
   const chain = neckChain(pr); if (!chain) throw new Error('This top has no neckline for a collar.');
-  const { piece, seams } = bandAlong(F, pr, chain, { name: label, height, item, ratio: style === 'neckband' ? .86 : 1, extra: { style } });
+  const { piece, seams } = bandAlong(F, pr, chain, { name: label, height, item, ratio: style === 'neckband' ? ((bodices(pr)[0]?.bank?.neck || 'crew') === 'crew' ? .86 : .95) : 1, extra: { style } });
   lay(pr, [piece]);
   return { ...pr, pieces: [...pr.pieces, piece], seams: [...pr.seams, ...seams] };
 }
@@ -355,9 +378,12 @@ function collarItem([id, name, note, height]) {
     apply(pr, F) {
       if (hasHood(pr)) pr = removeHood(F, pr);
       pr = removePieces(pr, banked(pr, 'neckband').map(p => p.id));
-      if (!bodices(pr)[0].bank?.neck && bodices(pr).some(b => !neckRun(b) || b.edgeNames.some(n => /^attach-hood-/.test(n)))) pr = setNeckline(F, pr, NECKS[0]);
+      // A collar that stands up the neck (mock, turtle) needs a round neck under it: a V, scoop or boat is made a crew first.
+      // So does any band on a square neck, as a rib cannot turn its corners.
+      const neck = bodices(pr)[0].bank?.neck, round = neck && neck !== 'crew' && (height > 30 || neck === 'square');
+      if (round || (!neck && bodices(pr).some(b => !neckRun(b) || b.edgeNames.some(n => /^attach-hood-/.test(n))))) pr = setNeckline(F, pr, NECKS[0]);
       pr = addNeckband(F, pr, height, name, 'neckband', id);
-      return { project: finish(F, pr), message: `${name} added: cut to the neckline's length (${(neckLength(F, pr) / 10).toFixed(1)} cm) and sewn round it.` };
+      return { project: finish(F, pr), message: `${name} added: cut to the neckline's length (${(neckLength(F, pr) / 10).toFixed(1)} cm) and sewn round it${round ? (height > 30 ? ', on a crew neckline (it stands up the neck)' : ', on a crew neckline (a rib cannot turn a square corner)') : ''}.` };
     },
   };
 }
