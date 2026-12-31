@@ -12,7 +12,9 @@ await p.goto(process.argv[2],{waitUntil:'domcontentloaded'});await p.waitForSele
 const click=async s=>{let b=p.locator(s).first();await(mobile?b.tap():b.click())}
 const page=async i=>click((await p.locator('.ko-dock').isVisible()?'.ko-dock ':'.kt-bar .nav ')+'[data-page="'+i+'"]')
 try{
-assert.equal(await p.locator('.site-foot .foot-links a').count(),12)
+assert.equal(await p.locator('.site-foot,body > .foot,#main > details.ll-index').count(),0)
+assert.equal(await p.locator('.eden-rain span').count(),48)
+assert.equal(await p.locator('.eden-rain').evaluate(el=>el.getAnimations({subtree:true}).length),0)
 assert.equal(await p.locator('#ko-haven [data-mode],#ko-haven [data-explore],#tree:visible').count(),0)
 assert.equal(await p.locator('.eden-picks [data-i]:visible').count(),6)
 assert.equal(await p.locator('#sound-toggle').getAttribute('aria-pressed'),'false')

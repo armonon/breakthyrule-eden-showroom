@@ -29,7 +29,6 @@ html body.ko-library .ko-dock a{min-height:48px}
 html body.ko-library[data-section=grove][data-section]{background:radial-gradient(ellipse 75vw 66vw at 50% 30vw,#25473092,transparent),#071411!important}
 html body.ko-library #main:has(> #tree #ktTree) #ko-haven .hero h1{color:#ffe4ae;background:linear-gradient(#fff6ca,#e5ac5f);background-clip:text;-webkit-text-fill-color:transparent;font-family:Georgia,serif;font-weight:normal;text-shadow:0 2px 18px #d8a35428}
 html body.ko-library #main #ko-haven .library-kicker{color:#eed09d}
-#ko-haven .eden-code{opacity:.32}
 html body.ko-library #main #ko-haven #orchard:not([data-detail]){
  display:flex;flex-direction:column;position:relative;width:100%;gap:21px;margin-top:12px
 }

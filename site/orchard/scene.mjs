@@ -162,11 +162,11 @@ export function scene(host,branches,pick,preview){
   batches[0].instanceColor.needsUpdate=true
   for(const batch of batches)batch.instanceMatrix.needsUpdate=true
  }
- let slowFrames=0,autoPaused=false
+ let slowFrames=0,autoPaused=false,manualMotion=false
  let route,selected,visible=true,timer,paused=false,time=0,previous=0
  const motion=host.parentElement.querySelector('[data-op=motion]')
- function moving(){return !paused&&!reduced.matches}
- function motionLabel(){motion.hidden=reduced.matches;motion.textContent=paused?'▶':'Ⅱ';motion.title=paused?'Resume breeze':'Pause breeze';motion.setAttribute('aria-label',motion.title)}
+ function moving(){return !paused&&(!autoPaused||manualMotion)&&!reduced.matches}
+ function motionLabel(){motion.hidden=reduced.matches;motion.textContent=paused?'▶':'Ⅱ';document.body.classList.toggle('eden-paused',paused);motion.title=paused?'Resume breeze and code':'Pause breeze and code';motion.setAttribute('aria-label',motion.title)}
  motionLabel()
  function destination(){
   let point=selected?.group.position||anchors[active]
@@ -187,7 +187,7 @@ export function scene(host,branches,pick,preview){
   // Leave the scene interactive on devices that cannot sustain the idle breeze.
   if(previous&&moving()&&!route&&!drag&&!autoPaused){
    slowFrames=now-previous>270?slowFrames+1:0
-   if(slowFrames>=3){paused=true;autoPaused=true;motionLabel()}
+   if(slowFrames>=3)autoPaused=true
   }
   const dt=previous?Math.min(120,now-previous):0
   previous=now
@@ -299,7 +299,7 @@ export function scene(host,branches,pick,preview){
    last=NaN;active=i;angle=i<0?0:-anchors[i].x*.038;zoom=1
    glow(selected);travel()
   },control(k){
-   if(k==='motion'){paused=!paused;motionLabel();update();return}
+   if(k==='motion'){manualMotion=true;paused=!paused;motionLabel();update();return}
    if(k==='home'){angle=0;zoom=1;active=-1;selected=null;glow()}
    else if(k==='left'||k==='right')angle+=k==='left'?-.38:.38
    else zoom=T.MathUtils.clamp(zoom*(k==='in'?1.25:.8),.72,2.75)

@@ -81,8 +81,7 @@ export function existingPages(){
  const directory=[...groups.values()].map(items=>'<h3>'+anchor(items[0].areaUrl,items[0].area)+'</h3><ul>'+items.map(entry).join('')+'</ul>').join('')
  update(home,title,description,[list(home,title,ordered)],html=>html
   .replace(/<p class="lede">.*?<\/p>/,'<p class="lede">'+esc(description)+'</p>')
-  .replace(/<ul class="figures">.*?<\/ul>/,'<ul class="figures"><li><b>'+books.length+'</b> books</li><li><b>'+books.reduce((n,b)=>n+b.chapters.length,0)+'</b> sections</li><li><b>'+groups.size+'</b> subjects</li></ul>')
-  .replace('</main>',()=>section('<details class="ll-index"><summary>All books by subject · '+books.length+'</summary>'+directory+'</details>')+'</main>'))
+  .replace(/<ul class="figures">.*?<\/ul>/,'<ul class="figures"><li><b>'+books.length+'</b> books</li><li><b>'+books.reduce((n,b)=>n+b.chapters.length,0)+'</b> sections</li><li><b>'+groups.size+'</b> subjects</li></ul>'))
  update(home+'areas.html','Browse books by subject | Knowledge Tree',description.replace('Explore','Browse'),[list(home+'areas.html','Books by subject',ordered),crumb([...trail,[home+'areas.html','Subjects']])],html=>html.replace('</main>',()=>section('<details class="ll-index"><summary>Books by subject</summary>'+directory+'</details>')+'</main>'))
  for(const items of groups.values()){
   const {area,areaUrl}=items[0],names=items.map(b=>b.name).join(', ')
