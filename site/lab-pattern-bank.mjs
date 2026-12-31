@@ -134,8 +134,10 @@ function bandAlong(F, pr, chain, { name, height, item, ends = true, topName = 'b
   names.push('band-end-a');
   // Outline order: bottom points, then the two top corners; edges: chain…, end-b, top, end-a. The last point closes to
   // the first. Counter-clockwise: the band lies above its bottom edge.
-  const p = newPiece(name, 'free', pts, names, { bank: { item, height, region: reg, ...extra } });
-  const seams = chain.map((c, k) => seam(`${name} ${k + 1}`, p.id, k, c.piece, c.edge));
+  const p = newPiece(name, 'free', pts, names, { bank: { item, height, region: reg, ...extra, ...(ratio !== 1 ? { ratio } : {}) } });
+  // A rib is cut shorter than the edge it is stretched on to: the seam says so (`stated`, as on the drafted blocks), so the
+  // pattern check and the cloth take it as meant.
+  const seams = chain.map((c, k) => ratio !== 1 ? { ...seam(`${name} ${k + 1}`, c.piece, c.edge, p.id, k), stated: ratio } : seam(`${name} ${k + 1}`, p.id, k, c.piece, c.edge));
   if (ends) seams.push(seam(`${name} ends`, p.id, chain.length, p.id, chain.length + 2));
   return { piece: p, seams };
 }
@@ -187,6 +189,9 @@ function sleeveItem([id, name, note, L, cuffK, capK, capEase, hemCurve]) {
       const dropped = bodices(pr).some(b => b.bank?.shoulderAt);
       if (id === 'drop' && !dropped) pr = setShoulderDrop(F, pr, 55);
       if (id !== 'drop' && dropped) pr = setShoulderDrop(F, pr, 0);
+      // Cuffs (the bank's or a drafted block's) are cut again for the new sleeves, which give them their length.
+      const cuffed = banked(pr, 'cuff'), cuffH = cuffed.length ? (cuffed[0].bank?.height ?? Math.round(bbox(cuffed[0]).h / (cuffed[0].edgeNames.includes('Fold') ? 2 : 1))) : 0;
+      if (cuffed.length) pr = removePieces(pr, cuffed.map(p => p.id));
       const arm = pr.avatar.armLength * L * (id === 'drop' ? .9 : 1), made = [];
       for (const side of [-1, 1]) {
         const hole = armhole(F, pr, side); if (!hole) throw new Error('This top has no armhole on the ' + sideWord(side) + ' to set a sleeve in.');
@@ -200,9 +205,20 @@ function sleeveItem([id, name, note, L, cuffK, capK, capEase, hemCurve]) {
         curves.push({ edgeIndex: 4, c1: { x: hw * .72, y: cap * .38 }, c2: { x: hw * .3, y: cap * .99 } });
         if (hemCurve) curves.push({ edgeIndex: 2, c1: { x: -cuff * .4, y: -arm - hemCurve }, c2: { x: cuff * .4, y: -arm - hemCurve } });
         const old = sleeves(pr).find(s => sleeveSide(s) === side);
+        // A drafted block keeps its own sleeve cap, drafted to its armhole: only the length and the hem change.
+        const hem = old ? old.edgeNames.findIndex(n => n === 'hem' || n === 'rib-join') : -1;
+        if (old && pr.draft && old.part === 'sleeve' && hem >= 0 && !['puff', 'drop'].includes(id)) {
+          const n = old.points.length, j = (hem + 1) % n, under = Math.max(...old.points.map(q => Math.abs(q.x)).filter((_, k) => k !== hem && k !== j));
+          const w2 = under * (cuffK ?? cuffByLength(L)), pts = old.points.map((q, k) => k === hem || k === j ? { x: Math.sign(q.x || (k === hem ? -1 : 1)) * w2, y: -arm } : q);
+          const keep = (old.curves || []).filter(c => c.edgeIndex !== hem), names2 = old.edgeNames.map((x, k) => k === hem ? 'hem' : x);
+          const a = pts[hem], b = pts[j], hc = hemCurve ? [{ edgeIndex: hem, c1: { x: a.x + (b.x - a.x) * .3, y: -arm - hemCurve }, c2: { x: a.x + (b.x - a.x) * .7, y: -arm - hemCurve } }] : [];
+          pr = reshape(pr, old.id, pts, names2, { curves: [...keep, ...hc] });
+          pr = { ...pr, pieces: pr.pieces.map(p => p.id === old.id ? { ...p, bank: { ...(({ cuffLift, ...b }) => b)(p.bank || {}), style: id } } : p) };
+          continue;
+        }
         if (old) {
           pr = reshape(pr, old.id, points, names, { curves });
-          pr = { ...pr, pieces: pr.pieces.map(p => p.id === old.id ? { ...p, bank: { ...(p.bank || {}), style: id } } : p) };
+          pr = { ...pr, pieces: pr.pieces.map(p => p.id === old.id ? { ...p, bank: { ...(({ cuffLift, ...b }) => b)(p.bank || {}), style: id } } : p) };
         } else {
           const s = newPiece(`${w[0].toUpperCase() + w.slice(1)} sleeve`, 'free', points, names, { curves, stockPlacement: { region: 'sleeve', side }, bank: { style: id } });
           made.push(s);
@@ -213,7 +229,7 @@ function sleeveItem([id, name, note, L, cuffK, capK, capEase, hemCurve]) {
         }
       }
       if (made.length) lay(pr, made);
-      // Cuffs follow their sleeves' new hems.
+      if (cuffH) for (const s of sleeves(pr)) pr = addCuff(F, pr, s, cuffH);
       pr = refreshBands(F, pr);
       return { project: finish(F, pr), message: `${name}: both sleeves recut to your model's armholes (${Math.round(L * 100)}% of the arm).` };
     },
@@ -314,7 +330,7 @@ const COLLARS = [
 ];
 function addNeckband(F, pr, height, label, item = 'neckband', style) {
   const chain = neckChain(pr); if (!chain) throw new Error('This top has no neckline for a collar.');
-  const { piece, seams } = bandAlong(F, pr, chain, { name: label, height, item, extra: { style } });
+  const { piece, seams } = bandAlong(F, pr, chain, { name: label, height, item, ratio: style === 'neckband' ? .86 : 1, extra: { style } });
   lay(pr, [piece]);
   return { ...pr, pieces: [...pr.pieces, piece], seams: [...pr.seams, ...seams] };
 }
@@ -405,10 +421,10 @@ export function refresh(F, pr) {
     const chain = own.map(s => { const me = s.a.pieceId === b.id ? s.a : s.b, other = s.a.pieceId === b.id ? s.b : s.a, k = /^band-(?:seam|join)-(\d+)$/.exec(b.edgeNames[me.edgeIndex] || '');
       return k ? { k: +k[1], piece: other.pieceId, edge: other.edgeIndex } : null; }).filter(Boolean).sort((x, y) => x.k - y.k);
     if (!chain.length) { pr = removePieces(pr, [b.id]); continue; }
-    const want = chain.map(c => len(F, pr.pieces.find(p => p.id === c.piece), c.edge)), have = chain.map(c => edgeLen(b, Math.max(b.edgeNames.indexOf('band-join-' + c.k), b.edgeNames.indexOf('band-seam-' + c.k))));
+    const ratio = b.bank.ratio ?? 1, want = chain.map(c => len(F, pr.pieces.find(p => p.id === c.piece), c.edge) * ratio), have = chain.map(c => edgeLen(b, Math.max(b.edgeNames.indexOf('band-join-' + c.k), b.edgeNames.indexOf('band-seam-' + c.k))));
     const height = b.bank.height ?? 40;
     if (chain.length === b.edgeNames.filter(n => /^band-(seam|join)-/.test(n)).length && want.every((w, i) => Math.abs(w - have[i]) < 1.5)) continue;
-    const made = bandAlong(F, pr, chain, { name: b.name, height, item: b.bank.item, topName: b.bank.item === 'waistband' ? 'waist' : 'band-edge', extra: { ...b.bank } });
+    const made = bandAlong(F, pr, chain, { name: b.name, height, item: b.bank.item, ratio, topName: b.bank.item === 'waistband' ? 'waist' : 'band-edge', extra: { ...b.bank } });
     const next = { ...made.piece, id: b.id, name: b.name, position: b.position, bank: b.bank };
     const seams = made.seams.map(s => ({ ...s, a: { ...s.a, pieceId: s.a.pieceId === made.piece.id ? b.id : s.a.pieceId }, b: { ...s.b, pieceId: s.b.pieceId === made.piece.id ? b.id : s.b.pieceId } }));
     pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? next : p), seams: [...pr.seams.filter(s => s.a.pieceId !== b.id && s.b.pieceId !== b.id), ...seams] };
@@ -422,6 +438,15 @@ const refreshBands = (F, pr) => refresh(F, pr);
 export function forgetBases(pr) {
   return { ...pr, pieces: pr.pieces.map(p => p.bank && (p.bank.bodyBase || p.bank.legBase || p.bank.skirtBase) ? { ...p, bank: (({ bodyBase, legBase, skirtBase, ...rest }) => rest)(p.bank) } : p) };
 }
+/** The sleeve a cuff was sewn to gets back the length it gave the cuff. */
+function uncuff(pr, id) {
+  for (const sm of pr.seams.filter(x => x.a.pieceId === id || x.b.pieceId === id)) {
+    const o = sm.a.pieceId === id ? sm.b : sm.a, s = pr.pieces.find(p => p.id === o.pieceId), lift = s?.bank?.cuffLift; if (!lift) continue;
+    const n = s.points.length, i = o.edgeIndex, j = (i + 1) % n, { cuffLift, ...rest } = s.bank;
+    pr = { ...pr, pieces: pr.pieces.map(p => p.id === s.id ? { ...s, points: s.points.map((q, k) => k === i || k === j ? { x: q.x, y: q.y - lift } : q), bank: rest } : p) };
+  }
+  return pr;
+}
 const TAKE_OFF = { 'band-cuffs': 'cuff', 'band-hem': 'hemband', 'band-waist': 'waistband' };
 export const canTakeOff = id => !!TAKE_OFF[id] || /^pocket-|^collar-(neckband|mock|turtle|hood)$/.test(id);
 /** The bank item taken off again: its pieces (and their seams) go. */
@@ -431,9 +456,12 @@ export function takeOff(F, pr, id) {
   return NO_COLLAR.apply(pr, F).project;
 }
 function addCuff(F, pr, s, height) {
-  const i = edge(s, 'hem'); if (i < 0) return pr;
+  let i = edge(s, 'hem'); if (i < 0) return pr;
   const side = sleeveSide(s), w = sideWord(side);
-  const { piece, seams } = bandAlong(F, pr, [{ piece: s.id, edge: i }], { name: `${w[0].toUpperCase() + w.slice(1)} cuff`, height, item: 'cuff', extra: { side } });
+  // A long sleeve gives the cuff its length (as a drafted one does), so the arm is not lengthened by it.
+  const tall = bbox(s).h, lift = tall > pr.avatar.armLength * .55 ? Math.round(height * .9) : 0;
+  if (lift) { const n = s.points.length, j = (i + 1) % n; s = { ...s, points: s.points.map((q, k) => k === i || k === j ? { x: q.x, y: q.y + lift } : q), bank: { ...(s.bank || {}), cuffLift: lift } }; pr = { ...pr, pieces: pr.pieces.map(p => p.id === s.id ? s : p) }; }
+  const { piece, seams } = bandAlong(F, pr, [{ piece: s.id, edge: i }], { name: `${w[0].toUpperCase() + w.slice(1)} cuff`, height, item: 'cuff', ratio: .8, extra: { side } });
   lay(pr, [piece]);
   return { ...pr, pieces: [...pr.pieces, piece], seams: [...pr.seams, ...seams] };
 }
@@ -442,7 +470,7 @@ const CUFFS = {
   current: pr => banked(pr, 'cuff').length > 0,
   check: pr => !sleeves(pr).length ? 'Cuffs go on sleeves: add sleeves first.' : banked(pr, 'cuff').length ? 'Already cuffed (pick it to take them off).' : null,
   apply(pr, F) {
-    for (const s of sleeves(pr)) pr = addCuff(F, pr, s, 70);
+    for (const s of sleeves(pr)) pr = addCuff(F, pr, s, 65);
     return { project: finish(F, pr), message: 'Rib cuffs added: each cut to its sleeve hem and sewn into a ring.' };
   },
 };
@@ -450,7 +478,7 @@ function addHemBand(F, pr, height) {
   const f = bodices(pr).find(b => b.role === 'front'), k = bodices(pr).find(b => b.role === 'back');
   const fi = f ? edge(f, 'hem') : -1, ki = k ? edge(k, 'hem') : -1;
   if (fi < 0 || ki < 0) throw new Error('This top has no hem for a band.');
-  const { piece, seams } = bandAlong(F, pr, [{ piece: f.id, edge: fi }, { piece: k.id, edge: ki }], { name: 'Hem band', height, item: 'hemband' });
+  const { piece, seams } = bandAlong(F, pr, [{ piece: f.id, edge: fi }, { piece: k.id, edge: ki }], { name: 'Hem band', height, item: 'hemband', ratio: .86 });
   lay(pr, [piece]);
   return { ...pr, pieces: [...pr.pieces, piece], seams: [...pr.seams, ...seams] };
 }
@@ -649,6 +677,7 @@ export const item = id => ITEMS.find(x => x.id === id);
 /** Removing a bank piece: its seams go; a waistband gives the waist back its name. */
 export function removeBankPiece(F, pr, id) {
   const p = pr.pieces.find(x => x.id === id);
+  if (p?.bank?.item === 'cuff') pr = uncuff(pr, id);
   if (p?.bank?.item === 'waistband') {
     const hosts = new Set(pr.seams.filter(s => s.a.pieceId === id || s.b.pieceId === id).map(s => s.a.pieceId === id ? s.b : s.a).map(x => x.pieceId + ':' + x.edgeIndex));
     pr = { ...pr, pieces: pr.pieces.map(q => ({ ...q, edgeNames: q.edgeNames.map((n, i) => hosts.has(q.id + ':' + i) && n === 'waist-seam' ? 'waist' : n) })) };
