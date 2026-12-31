@@ -61,6 +61,11 @@ export async function branches({rows,shell,bar,layout,heading,state,id,persist,r
    }
   }
   if(state.list||field.value){volumes(filtered,nodes);return}
+  const names=[...menu.keys()].filter(name=>menu.get(name).length)
+  const expanded=names.every(name=>state.expanded?.includes(name))
+  nodes.append(button(expanded?'Fold all branches':'Open all branches',()=>{
+   state.expanded=expanded?[]:names;persist();paint();nodes.querySelector('button')?.focus({preventScroll:true})
+  }))
   for(const [name,items] of [...menu].sort((a,b)=>Number(b[0].startsWith('“'))-Number(a[0].startsWith('“'))||b[1].length-a[1].length)){
    if(!items.length)continue
    const group=el('section'),toggle=button('',()=>{

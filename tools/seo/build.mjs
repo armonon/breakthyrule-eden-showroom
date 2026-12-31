@@ -234,15 +234,19 @@ page('/make/', { title: 'Make Your Own Clothes: Design Online or Draft a Pattern
   body: `<p class="lede">Two ways: put graphics on a garment and have us make one, or draw the pattern yourself and sew it at home.</p><p><a class="go" href="/lab">Design a garment</a><a class="go" href="/lab#make">Draw a pattern</a></p><h2>Design one and we make it</h2>${links(MAKE_GARMENTS.map(x => [`/make/${x.slug}/`, x.name, 'from ' + usd(OFFERINGS.canvas[x.id].priceCents)]))}<h2>Patterns to change and sew</h2>${cards(PATTERNS.map(p => ({ url: `/make/${p.slug}/`, img: `/images/patterns/${p.kind}.svg`, name: p.name, note: blocks.blocks[p.kind].pieces.length + ' pieces' })), true).replaceAll('<img ', '<img style="background:#f7f4ec;object-fit:contain" ')}<h2>Learn pattern making</h2>${links(GUIDES.map(x => [`/make/${x.slug}/`, x.name]))}` });
 
 // ---------- games ----------
-const gameLd = g => ({ '@type': 'VideoGame', name: g.name, url: SITE + `/games/${g.slug}/`, description: g.about, image: `${SITE}/images/games/${g.img}.webp`, genre: g.genre, gamePlatform: 'Web browser', operatingSystem: 'Any, in a web browser', applicationCategory: 'Game', playMode: 'SinglePlayer', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: 'Break Thy Rule', url: SITE + '/' } });
+const gameLd = g => ({ '@type': 'VideoGame', '@id': SITE + '/games/' + g.slug + '/#game',
+  inLanguage: 'en', screenshot: SITE + '/images/games/' + g.img + '.webp',
+  potentialAction: { '@type': 'PlayAction', target: SITE + g.play }, name: g.name, url: SITE + `/games/${g.slug}/`, description: g.about, image: `${SITE}/images/games/${g.img}.webp`, genre: g.genre, gamePlatform: 'Web browser', operatingSystem: 'Any, in a web browser', applicationCategory: 'Game', playMode: 'SinglePlayer', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: 'Break Thy Rule', url: SITE + '/' } });
 const gameCard = g => ({ url: `/games/${g.slug}/`, img: `/images/games/${g.img}.webp`, name: g.name, note: g.about.split('. ')[0].replace(/\.$/, '') + '.', w: 720, h: 450 });
 for (const g of GAMES) {
   const near = GAMES.filter(x => x !== g).sort((a, b) => b.in.filter(k => g.in.includes(k)).length - a.in.filter(k => g.in.includes(k)).length).slice(0, 3);
-  page(`/games/${g.slug}/`, { title: g.title, h1: g.name, kw: g.kw, image: `/images/games/${g.img}.webp`, description: `${g.about} Free, no download.`, ld: [gameLd(g)], images: [[`/images/games/${g.img}.webp`, g.name]],
-    body: `<p class="lede">${esc(g.about)}</p><p><a class="go" href="${esc(g.play)}">Play ${esc(g.name)}</a></p><img class="shot" width="${g.slug === 'dimintorman' ? 1200 : 720}" height="${g.slug === 'dimintorman' ? 420 : 450}" alt="${esc(g.name)}, a picture from the game" src="/images/games/${g.img}.webp">${g.warn ? `<p><b>${esc(g.warn)}</b></p>` : ''}
+  page(`/games/${g.slug}/`, { title: g.title, h1: g.name, kw: g.kw, image: `/images/games/${g.img}.webp`, description: g.summary, preload: `<meta property="og:image:alt" content="${esc(g.alt)}"><meta name="twitter:image:alt" content="${esc(g.alt)}">`, ld: [gameLd(g)], images: [[`/images/games/${g.img}.webp`, g.name]],
+    body: `<p class="lede">${esc(g.about)}</p><p><a class="go" href="${esc(g.play)}">Play ${esc(g.name)}</a></p><img class="shot" width="${g.slug === 'dimintorman' ? 1200 : 720}" height="${g.slug === 'dimintorman' ? 420 : 450}" fetchpriority="high" alt="${esc(g.alt)}" src="/images/games/${g.img}.webp">${g.warn ? `<p><b>${esc(g.warn)}</b></p>` : ''}
+<h2>Getting started in ${esc(g.name)}</h2><p>${esc(g.tip)}</p>
+${g.slug === 'breakline' ? '<p><a href="/breakline.html?map=nuapple">Play the Nu Apple map in BREAKLINE</a> or explore the city in the separate <a href="/games/nu-apple/">Nu Apple parkour game</a>.</p>' : ''}
 <h2>In the game</h2><div class="prose"><ul>${g.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
 <h2>Controls</h2><div class="scroll"><table class="pair"><tbody>${g.keys.map(([k, t]) => `<tr><th scope="row"><kbd>${esc(k)}</kbd></th><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div><p>On a phone the buttons are on the screen.</p>
-<h2>What you need</h2><p>A web browser on a computer or a phone. It is free, there is nothing to install and no account to make. You play alone; bots or the game’s own people fill the other places.</p>
+<h2>What you need</h2><p>A web browser on a computer or a phone. It is free, there is nothing to install and no account to make. ${g.slug === 'one-world' ? 'Everyone can watch the same world develop. You can also enter your own village.' : 'Play solo or against computer-controlled opponents, depending on the mode.'}</p>
 <h2>Play next</h2>${cards(near.map(gameCard), true)}<h2>By kind</h2>${links(GENRES.map(x => [`/games/${x.slug}/`, x.name]))}` });
 }
 for (const k of GENRES) {
@@ -256,7 +260,7 @@ page('/games/', { title: 'Free Browser Games: Shooters, Horror, Parkour & More',
 
 for (const b of livingBooks.filter(b=>b.added)) pages.set(b.url, edition(b));
 // ---------- sitemap ----------
-const FIXED = ['/', '/returns/', '/clothing/', '/library/', '/make/', '/games/', '/lab', '/gallery', '/archive', '/about', '/core.html', '/accessories.html', '/belts.html', '/size-guide', '/showroom-start.html', '/cowninja.html', '/breakline.html', '/valley.html', '/one-world.html', '/expedition.html', '/showroom.html'];
+const FIXED = ['/', '/returns/', '/clothing/', '/library/', '/make/', '/games/', '/lab', '/gallery', '/archive', '/about', '/core.html', '/accessories.html', '/belts.html', '/size-guide', '/showroom-start.html', '/cowninja.html', '/breakline.html', '/valley.html', '/one-world.html', '/showroom.html'];
 // The Knowledge Tree: all of it but the second, frank reading of the same branches, and its search page.
 export function knowledge(dir = 'knowledge', out = []) {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {

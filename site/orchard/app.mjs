@@ -1,4 +1,7 @@
 import night from './night.css'
+import {compass} from './realm.mjs'
+import {level} from './journal.mjs'
+import realm from './realm.css'
 import timber from './timber.css'
 import {createBoard} from './eden.mjs'
 import {journeys} from './discovery.mjs'
@@ -109,7 +112,7 @@ async function start(){
   }
   else{
    if(name==='library'){active=-1;topicContext=null}
-   navigate(Math.max(0,destinations.indexOf(name)))
+   if((!name||name==='tree')&&grove){display(0);returnGrove()}else navigate(Math.max(0,destinations.indexOf(name)))
   }
   lastBrowse=location.hash;restoring=false
  }
@@ -126,7 +129,7 @@ async function start(){
  function navigate(n){
   display(n)
   if(n!==1)remember(destinations[n])
-  if(n===0)list()
+  if(n===0){grove=null;resumeGrove=null;list()}
   if(n===1){if(topicContext?.refs.length||topicContext?.pdf)topicContext.shelf();else if(active>=0&&!branches[active].books.length)scope(active,[...new Set(branches[active].topics.flatMap(t=>t.refs.map(r=>r[0])))]);else scope(active)}
   if(n===2)study.search()
   if(n===3)study.show('Projects')
@@ -135,13 +138,25 @@ async function start(){
  for(const bar of [navigation,dock])bar.onclick=e=>{
   const a=e.target.closest('[data-page]');if(!a)return
   e.preventDefault()
+  if(page===0&&a.dataset.page!=='0'){
+   const branch=active,pose=tree?.snapshot(),y=scrollY,prior=grove
+   resumeGrove=()=>{
+    display(0);grove=prior
+    if(branch>=0)pick(branch);else list()
+    if(pose)tree?.restore(pose)
+    window.scrollTo({top:y,behavior:'instant'})
+   }
+  }
+  if(a.dataset.page==='0'&&page!==0&&resumeGrove){
+   const resume=resumeGrove;resumeGrove=null;resume();return
+  }
   if(a.dataset.page==='1'){active=-1;topicContext=null}
   navigate(+a.dataset.page)
  }
  const continuation=make('button',{className:'ko-cont',hidden:true})
  wrap.after(continuation)
  continuation.onclick=()=>{const b=books.find(b=>b.u===recent);if(b)readBook(b)}
- const hint=make('small',{textContent:matchMedia('(pointer:coarse)').matches?'Tap an apple to read · Drag to spin':'Pick an apple to read · Drag to spin'})
+ const hint=make('small',{textContent:matchMedia('(pointer:coarse)').matches?'Tap an apple to peek · Drag to spin':'Pick an apple to read · Drag to spin'})
  // Bibliographic display. Additional analysis stays on the original site.
  const info=$('.foot')
  if($('.site-foot')){
@@ -350,12 +365,25 @@ async function start(){
  if(info)info.innerHTML='<a href="/archive.html#read">Archive</a> · <a href="timeline.html">Timeline</a> · <span>Transcribed editions may contain OCR errors.</span>'
  wrap.querySelector('.ko-world').prepend(hint)
  const preview=make('div',{id:'ko-preview',hidden:true})
- wrap.querySelector('.ko-world').append(preview)
- function showPreview(i,j){
+ document.body.append(preview)
+ document.addEventListener('pointerdown',e=>{if(!preview.contains(e.target))preview.hidden=true},true)
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')preview.hidden=true})
+ window.addEventListener('scroll',()=>preview.hidden=true,{passive:true})
+ function showPreview(i,j,e,touch=false){
   preview.hidden=i===undefined
   if(preview.hidden)return
   const b=branches[i].books[j]
-  preview.innerHTML='<small>'+esc(branches[i].name)+'</small><strong>'+esc(b.name)+'</strong><span>'+esc(b.by)+'</span>'
+  preview.innerHTML='<small>'+esc(branches[i].name)+'</small><strong>'+esc(b.name)+'</strong><span>'+esc(b.by)+' · '+level(slug(b))+'</span>'
+  preview.style.pointerEvents=touch?'auto':'none'
+  if(touch){
+   const go=make('button',{textContent:'Read book →'}),close=make('button',{textContent:'Close'})
+   go.onclick=()=>{preview.hidden=true;pick(i,j,{x:e.clientX,y:e.clientY})}
+   close.onclick=()=>preview.hidden=true
+   preview.append(go,close)
+  }
+  const x=e?.clientX??innerWidth/2,y=e?.clientY??innerHeight/2
+  preview.style.left=Math.max(6,Math.min(innerWidth-preview.offsetWidth-6,x-preview.offsetWidth/2))+'px'
+  preview.style.top=Math.max(4,Math.min(innerHeight-preview.offsetHeight-8,y>preview.offsetHeight+85?y-preview.offsetHeight-24:y+24))+'px'
  }
 
 
@@ -379,21 +407,37 @@ async function start(){
   else if(wrap.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) wrap.scrollIntoView({block:'start',behavior})
  }
  const back=t=>'<button data-back>← '+t+'</button>'
+ let grove=null,resumeGrove=null
+ function bookmark(directory=false){
+  grove={pose:tree?.snapshot(),y:scrollY,directory,focus:document.activeElement}
+ }
+ function returnGrove(){
+  const saved=grove;list()
+  if(!saved)return reveal()
+  if(saved.pose)tree?.restore(saved.pose)
+  if(saved.directory)saved.focus?.focus({preventScroll:true})
+  window.scrollTo({top:saved.y,behavior:'instant'})
+  grove=null
+ }
+ const mark=compass(branches,i=>{navigate(0);pick(i)},()=>{navigate(0);board.directory()},()=>{
+  navigate(3);$('.study-album')?.scrollIntoView({block:'start'})
+ })
+ document.addEventListener('eden:trail',()=>navigate(0))
  const board=createBoard({branches,haven,esc,bindings,
   readExcerpt:a=>openFromPage(a.slug,a.chapter,a.block,{find:a.excerpt}),
   readPicture:a=>openFromPage(a.slug,a.c,Math.max(0,a.b),{picture:a.src}),
   highlight:i=>tree?.highlight(i),
-  onTree(i){pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
-  onShelf(i){active=i;topicContext=null;navigate(1)},
-  onTopic(i,k){active=i;topic(k)}
+  onTree(i){bookmark(true);pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
+  onShelf(i){bookmark(true);active=i;topicContext=null;navigate(1)},
+  onTopic(i,k){bookmark(true);active=i;topic(k)}
  })
  function list(){
   remember('tree')
   topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
-  board.start(side)
+  mark(-1);board.start(side)
   side.scrollTop=0
  }
- const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+(marks[b.u]?'Resume':b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
+ const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+level(slug(b))+' · '+(marks[b.u]?'Resume':b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
  function pick(i,j,origin){
   const b=branches[i]
 
@@ -404,6 +448,8 @@ async function start(){
    previousView=()=>{chosen=old;active=branch;tree.restore(from);window.scrollTo({top:oldY,behavior:'instant'})}
    return bound(origin)
   }
+  if(active<0&&!grove?.directory)bookmark()
+  mark(i)
   remember('subject/'+b.u.split('/')[1])
   topicContext=null;active=i;chosen=null;tree?.focus(i)
   original.hidden=true
@@ -411,7 +457,7 @@ async function start(){
   const first=b.books.find(x=>x.u===recent)||b.books.find(x=>marks[x.u])||b.books[0]
   const browse=make('button',{className:'ko-shelf-link',textContent:b.books.length===1?'See on bookshelf →':b.books.length?'See all '+b.books.length+' books →':'See related books →'})
   browse.dataset.related=''
-  side.innerHTML=back('All subjects')+'<h2>'+esc(b.t)+'</h2><div class="ko-topics">'+b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+'<span>›</span></button>').join('')+'</div>'+b.books.filter(x=>x!==first).map(card).join('')
+  side.innerHTML=back(grove?.directory?'All subjects':'Tree')+'<h2>'+esc(b.t)+'</h2><div class="ko-topics">'+b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+'<span>›</span></button>').join('')+'</div>'+b.books.filter(x=>x!==first).map(card).join('')
   side.querySelector('h2').after(browse)
   if(first){
    const entry=bindings.get(slug(first))
@@ -419,6 +465,7 @@ async function start(){
    const label=make('span',{textContent:shortTitles[slug(first)]||first.name})
    label.prepend(make('strong',{textContent:marks[first.u]?'Continue reading':'Start reading'}))
    if(entry)start.append(cover(entry,'rr-cover-s'))
+   label.append(make('small',{textContent:level(slug(first))}))
    start.append(label,make('span',{textContent:'→'}))
    start.onclick=()=>readBook(first)
    browse.before(start)
@@ -447,6 +494,7 @@ async function start(){
   reveal()
  }
  function topic(k){
+  mark(active)
   const branch=branches[active],t=branch.topics[k]
   const keys=[...new Set(t.refs.map(r=>r[0]))]
   const pdf=t.name==="World's Fairs"?pdfs.find(x=>x.file.includes('worlds-fairs')):null
@@ -517,7 +565,7 @@ async function start(){
    scope(active,b.books.length?null:[...new Set(b.topics.flatMap(t=>t.refs.map(r=>r[0])))])
    window.scrollTo(0,0)
   }
-  else if('back'in d){if(chosen)pick(active);else{list();reveal()}}
+  else if('back'in d){if(chosen)pick(active);else returnGrove()}
   else if('save'in d){
    const yes=star(chosen)
    let ok=store('saved',saved);a.setAttribute('aria-pressed',yes);a.textContent=yes?(ok?'Saved ✓':'Saved this session'):'Save'
@@ -534,7 +582,7 @@ async function start(){
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
- document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}))
+ document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}))
  idle(()=>{
   const grain=wood(512,128)
   document.body.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.91)+'")')
