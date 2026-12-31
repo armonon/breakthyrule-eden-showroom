@@ -324,7 +324,7 @@ export function research(catalog,flow){
    if(!sample.length){
     const list=(await books()).filter(x=>x.slug!==lastTopic),picked=[],areas=new Set(),years=new Set()
     while(list.length&&picked.length<3){
-     const otherCentury=picked.length===1?list.filter(a=>!areas.has(a.area)&&(Number(a.year)<=1900)!==(Number(picked[0].year)<=1900)):[]
+     const otherCentury=picked.length===1&&picked[0].year?list.filter(a=>a.year&&!areas.has(a.area)&&(Number(a.year)<=1900)!==(Number(picked[0].year)<=1900)):[]
      const pool=otherCentury.length?otherCentury:list
      const a=pool[Math.floor(Math.random()*pool.length)];list.splice(list.indexOf(a),1)
      if(areas.has(a.area)||years.has(a.year))continue

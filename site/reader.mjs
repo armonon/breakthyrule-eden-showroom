@@ -403,6 +403,7 @@ function chapterPage() {
   at.blocks = new Map(); at.captions = new Map(); at.prints = null;
   chapter.b.forEach((block, b) => {
     if (block[0] === 's') return; // the Knowledge Tree's, not the book's
+    if (b===0 && block[0]==='h' && block[1]===chapter.t && slug.startsWith('ll-pg-')) return;
     if (block[0] === 'h') { out.push(h('h2', { className: 'rdr-h', data: { b }, textContent: block[1] })); start = true; return; }
     if (block[0] === 'x') return;
     if (block[0] === 'c') { const row = h('p', { className: 'rdr-cap', data: { b }, textContent: block[1] }); at.captions.set(b, row); out.push(row); return; }
@@ -836,7 +837,7 @@ function sourcesPanel(){
   book(next).then(other=>{
    const passage=other.chapters[n]?.b[b]
    if(passage?.[0]!=='p'||!target.isConnected)return
-   const year=Number(other.year)-Number(data.year)
+   const year=other.year&&data.year?Number(other.year)-Number(data.year):null
    relation.textContent=[section===subject?find:bridge(source,passage[1],label),year<0?'Earlier publication':year>0?'Later publication':''].filter(Boolean).join(' · ')
    const common=label.split(' · ').find(w=>source.toLowerCase().includes(w.toLowerCase())&&passage[1].toLowerCase().includes(w.toLowerCase()))
    {
