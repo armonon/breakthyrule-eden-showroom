@@ -29,7 +29,8 @@
  if(belt){window.renderBeltProduct(belt);return;}
  // FW27: our own bodies with a graphic from the archive on the front (labkit/fw27.mjs; ?art= opens on one) and the eye sun on the back.
  const fwKind=core&&slug.replace('core-','');let art=fwKind&&new URLSearchParams(location.search).get('art'),ink=fwKind&&new URLSearchParams(location.search).get('ink')||'';
- const g=core?{slug,name:core.title,price:'',chapter:'C',label:'Fall Winter 27',tagline:'',description:'',images:['/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
+ const printPage=core&&$('print-copy');
+ const g=core?{slug,name:printPage?$('name').textContent:core.title,price:'',chapter:'C',label:'Fall Winter 27',tagline:'',description:'',images:[printPage?$('photo').getAttribute('src'):'/core-collection/posters/fw27-'+fwKind+'.webp'],remade:'fw27',model:'fw27'}:garments.find(x=>x.slug===slug);
  if(!g){
   document.title='Product not found | Break Thy Rule';
   $('name').textContent='Product not found';$('description').textContent='This piece is no longer available at this address. Explore the collection to find another.';
