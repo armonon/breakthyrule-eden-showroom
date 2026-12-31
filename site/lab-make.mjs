@@ -4,10 +4,10 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=16';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=89';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=3';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=93';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=4';
 const $ = id => document.getElementById(id);
-import * as B from './lab-pattern-bank.mjs?v=2';
+import * as B from './lab-pattern-bank.mjs?v=3';
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
 import { madeFacts, MADE_GARMENTS } from '/labkit/made.mjs';
@@ -239,7 +239,6 @@ function drawPattern() {
   }
   for (const b of document.querySelectorAll('[data-make-tool]')) b.setAttribute('aria-pressed', String(b.dataset.makeTool === tool));
   svg.dataset.tool = tool;
-  room?.highlight?.(selected);
   $('make-hint').textContent = (coarse ? TOUCH_HINTS : HINTS)[tool] || '';
 }
 const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'pleat', 'notch']);
@@ -1493,6 +1492,9 @@ export async function mountMake() {
   };
   for (const b of document.querySelectorAll('[data-make-tool]')) b.onclick = () => setTool(b.dataset.makeTool);
   // Images dropped on the pattern: a file, or a graphic dragged from the artwork drawer, lands where it is dropped.
+  // The piece under the pointer on the pattern glows on the 3D garment, so a flat piece is easy to find on the body.
+  $('make-svg').addEventListener('pointerover', e => { if (e.pointerType === 'touch' || dragging) return; const id = e.target.dataset?.piece || e.target.closest?.('g.mk-piece')?.querySelector('polygon')?.dataset.piece || e.target.dataset?.patch || null; room?.highlight?.(id); });
+  $('make-svg').addEventListener('pointerleave', () => room?.highlight?.(null));
   $('make-svg').addEventListener('dragover', e => { if ([...e.dataTransfer.types].some(t => t === 'Files' || t === 'text/x-btr-art' || t === 'text/x-btr-bank')) e.preventDefault(); });
   $('make-svg').addEventListener('drop', e => {
     e.preventDefault();

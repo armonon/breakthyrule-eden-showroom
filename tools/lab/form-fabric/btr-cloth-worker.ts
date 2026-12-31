@@ -27,6 +27,8 @@ type Init = {
    *  in a sewn shape whose triangle edges run 0.4–3.6× their pattern length; over `restRamp` the solver's rest lengths
    *  move to the pattern's, so the cloth settles to the size it was cut, and a pattern cut too small pulls tight. */
   patternRest?: Float32Array; restRamp?: { start: number; length: number };
+  /** Most solver steps per frame sent to the page (default 8). */
+  batch?: number;
 };
 
 let state: ClothSolverState | null = null, init: Init | null = null, config: Partial<ClothSolverConfig> = {};
@@ -105,8 +107,8 @@ function projectOut(field: MeshSdfCollider, clearance: number) {
   }
 }
 
-function step() {
-  if (!state || !init) return;
+function step(): any {
+  if (!state || !init) return null;
   const settle = init.stages?.settle ?? 110, morph = init.stages?.morph ?? 70;
   let collider = fit, capsules = init.colliders, cfg = config;
   if (body && fitOnBodyGrid && blended) {
@@ -132,10 +134,22 @@ function step() {
   // the cloth's own thickness) is projected straight back out along the body's surface normal.
   if (body && frame >= settle + morph) projectOut(body, init.bodyThickness ?? .009);
   frame++;
-  const positions = state.positions.slice();
-  self.postMessage({ type: "frame", runId: init.runId, positions, stats: { ...stats, stage: !body ? "form" : frame <= settle ? "settle" : frame <= settle + morph ? "morph" : "rest" } }, { transfer: [positions.buffer] });
+  return { ...stats, stage: !body ? "form" : frame <= settle ? "settle" : frame <= settle + morph ? "morph" : "rest" };
 }
-function loop() { if (!running) return; step(); timer = self.setTimeout(loop, 0); }
+// Steps run back to back for up to ~14 ms, then one frame goes to the page with how many steps it holds: the page
+// paints once per batch instead of once per step, and a MessageChannel tick (unlike setTimeout) is never clamped to
+// 4 ms. `batch` 1 (the page's frame-exact checks) posts every step.
+const tick = new MessageChannel();
+tick.port1.onmessage = () => loop();
+function loop() {
+  if (!running || !state || !init) return;
+  const t0 = performance.now(), most = Math.max(1, init.batch ?? 8);
+  let steps = 0, stats: any = null;
+  do { stats = step(); steps++; } while (running && steps < most && performance.now() - t0 < 14);
+  const positions = state.positions.slice();
+  self.postMessage({ type: "frame", runId: init.runId, positions, frame, steps, stats }, { transfer: [positions.buffer] });
+  if (running) tick.port2.postMessage(0);
+}
 
 self.onmessage = (event: MessageEvent<Init | { type: "start" | "pause" }>) => {
   const m = event.data;
@@ -159,8 +173,8 @@ self.onmessage = (event: MessageEvent<Init | { type: "start" | "pause" }>) => {
     self.postMessage({ type: "ready", runId: m.runId, particles: state.inverseMass.length, pinned: pinned.length });
     return;
   }
-  if (m.type === "start") { if (!state || running) return; running = true; loop(); }
-  else if (m.type === "pause") { running = false; if (timer != null) self.clearTimeout(timer); }
+  if (m.type === "start") { if (!state || running) return; running = true; tick.port2.postMessage(0); }
+  else if (m.type === "pause") { running = false; }
 };
 
 export {};

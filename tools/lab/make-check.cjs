@@ -136,7 +136,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
     const p2 = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await p2.goto(base + '/lab#make=' + saved.body.id);
     await p2.waitForFunction(() => window.btrMake?.project?.pieces?.length === 2, null, { timeout: 120000 }).catch(() => {});
-    ok(await p2.evaluate(() => btrMake.project.pieces.map(p => p.name).join(',')) === 'Front,Front (other side)', 'the saved link opens the same design on another page');
+    ok(await p2.evaluate(() => btrMake.project.pieces.map(p => p.name).join(',')) === 'Front,Back', 'the saved link opens the same design on another page');
     await p2.close();
   }
 
@@ -159,7 +159,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   // Design your garment → Make: garment, colour and a print carried over.
   const handed = await page.evaluate(async () => {
     const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'), id = ARTWORK_POOL.find(a => !a.explicit).id;
-    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=90'), make = await import('/site/lab-make.mjs?v=91');
+    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=94'), make = await import('/site/lab-make.mjs?v=95');
     make.handOff(await designAsProject({ garment: 'tee', size: 'M', color: 'black', artwork: 'pick', picks: { front: [id], back: [] }, print: { x: 0, y: 0, scale: 1 } }));
     const P = btrMake.project; return { kind: P.kind, color: P.fabric.color, graphics: (P.graphics || []).length };
   });

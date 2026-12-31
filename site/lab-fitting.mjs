@@ -614,12 +614,12 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     const M = st.material, mx = M[a * 2] * w.x + M[b * 2] * w.y + M[c * 2] * w.z, my = M[a * 2 + 1] * w.x + M[b * 2 + 1] * w.y + M[c * 2 + 1] * w.z;
     return Number.isFinite(mx + my) ? { id, at: { x: mx, y: my } } : { id, at: null };
   }
-  // The piece selected on the pattern glows faintly on the cloth, so pattern and garment read as one.
+  // The piece under the pointer on the pattern glows faintly on the cloth, so pattern and garment read as one.
   let lit = null;
   function applyHighlight() {
     const c = st.cloth; if (!c || !st.groupPieces || savedMaterials) return;
     const mats = Array.isArray(c.material) ? c.material : [c.material];
-    mats.forEach((m, k) => { if (!m?.emissive) return; const on = lit && st.groupPieces[k] === lit; m.emissive.setHex(on ? 0x6b7a1e : 0x000000); m.emissiveIntensity = on ? .55 : 1; });
+    mats.forEach((m, k) => { if (!m?.emissive) return; const on = lit && st.groupPieces[k] === lit; m.emissive.setHex(on ? 0x55621a : 0x000000); m.emissiveIntensity = on ? .4 : 1; });
     render();
   }
   // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
@@ -808,8 +808,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       for (const [k, range] of topo.pieceParticleRanges.entries()) {
         const p = project.pieces.find(x => x.id === range.pieceId), b = F.patternGraphicBounds(p);
         for (let i = range.offset; i < range.offset + range.count; i++) { uv.set(F.garmentUV(p, topo.materialCoordinates[i * 2], topo.materialCoordinates[i * 2 + 1], b), i * 2); owner[i] = k; }
+        // Pockets sit a layer out and rib bands are knit differently: a slightly deeper shade makes them read on the cloth.
+        const shade = p.place?.type === 'patch' ? 0xd9d9d9 : p.bank?.item && p.bank.item !== 'pocket' ? 0xececec : 0xffffff;
         const mat = clothMaterial(project.fabric, b); mats.push(mat);
-        F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== st.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; render(); }).catch(() => {});
+        F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== st.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(shade); mat.needsUpdate = true; render(); }).catch(() => {});
       }
       geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
       // One draw group per pattern piece, so each piece carries its own printed texture.
@@ -938,34 +940,37 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       let hit = drapeCache.get(dkey);
       if (!hit && !window.labStopAt) { hit = await storedDrape(dkey); if (run !== st.run || stale()) return; }
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
-      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=7', import.meta.url), { type: 'module' }); st.solver = worker;
+      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=8', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
       const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
       progress(0);
+      let before = 0;
       worker.onmessage = e => {
         if (run !== st.run || !e.data.positions) return;
-        frames++;
+        // A frame holds one or more solver steps: frames counts steps, and "reached n" means this batch crossed n.
+        before = frames; frames = e.data.frame ?? frames + 1;
+        const passed = n => before < n && frames >= n, steps = Math.max(1, frames - before);
         const stage = e.data.stats?.stage;
         // While the garment settles on Form's fitting body it is out of place on the character: keep it hidden until
         // the body starts turning into the character (with reduced motion, until it has come to rest).
         // Fit-check hook: window.labStopAt = n freezes the drape after n frames (shown, solver stopped).
-        if (!staged && frames === 1) dropPrev();
+        if (!staged && before === 0) dropPrev();
         if (window.labStopAt && frames >= window.labStopAt) { dropPrev(); st.cloth.visible = true; const out = geo.attributes.position.array; out.set(e.data.positions); geo.computeVertexNormals(); geo.attributes.position.needsUpdate = true; worker.terminate(); if (st.solver === worker) st.solver = null; render(); onStatus('Draped. Drag to turn it.'); return; }
-        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { if (frames % 5 === 0) progress(frames / doneAt); return; } }
+        if (staged) { const show = reduced ? frames > total : stage !== 'settle'; if (st.cloth.visible !== show) { st.cloth.visible = show; if (show) { dropPrev(); if (body.pairs) unmask(body); } } if (!show && frames <= total) { progress(frames / doneAt); return; } }
         // Draw the cloth a hair off the body (its real thickness), so skin never flickers through a settled garment.
         // Seams are welded for drawing: both sides of a stitch share one position and one normal, so the lift never
         // opens a crack between panels.
         paint(e.data.positions); if (frames < doneAt) progress(frames / doneAt);
-        if (frames % 20 === 0) frameGarment();
+        if (Math.floor(frames / 20) > Math.floor(before / 20)) frameGarment();
         render();
-        if (staged && frames === settle + 1) onStatus('Settling onto your model…');
+        if (staged && passed(settle + 1)) onStatus('Settling onto your model…');
         // Once it reads as draped the bar goes: the last few frames only settle small folds.
-        if (frames === doneAt) { onStatus('Draped. Drag to turn it.'); progress(null); }
+        if (passed(doneAt)) { onStatus('Draped. Drag to turn it.'); progress(null); }
         // Settled cloth ends the drape early: once the rest lengths have reached the pattern's (the ramp is over), ten
         // frames in a row where no particle moves more than 0.2 mm.
         const p = e.data.positions;
-        if (frames > calm && lastPos && lastPos.length === p.length) { let most = 0; for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - lastPos[i]); if (d > most) most = d; } still = most < .0002 ? still + 1 : 0; }
+        if (frames > calm && lastPos && lastPos.length === p.length) { let most = 0; for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - lastPos[i]); if (d > most) most = d; } still = most / steps < .0002 ? still + steps : 0; }
         lastPos = lastPos && lastPos.length === p.length ? (lastPos.set(p), lastPos) : p.slice();
         if (frames > total || still >= 10 || (!staged && reduced && frames > 130)) {
           worker.terminate(); if (st.solver === worker) st.solver = null;
@@ -977,7 +982,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       const copy = f => f ? { ...f, min: [...f.min], max: [...f.max], dimensions: [...f.dimensions], values: f.values.slice() } : null;
       worker.postMessage({ type: 'init', runId: String(run), positions, triangles, inverseMass: new Float32Array(topo.inverseMass), layers: new Uint16Array(topo.layers), constraints,
         config: { iterations: staged ? 12 : 8, selfCollision: false, adaptiveSubsteps: true, maxSubsteps: 4, collisionThickness: solverProfile.collisionThickness, selfCollisionRadius: solverProfile.selfCollisionRadius, dressingGuide: solverProfile.dressingGuide },
-        colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
+        batch: window.labStopAt ? 1 : (window.labBatch || 8), colliders: capsules, meshCollider: copy(field), fitCollider: copy(fitField), bodyCollider: staged ? copy(field) : null, stages: { settle, morph }, keepPins: wantsTop, holdCollar: staged && !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null, patternRest, restRamp: staged ? { start: settle, length: morph } : warm ? { start: 0, length: 40 } : { start: 30, length: 90 }, bodyThickness: Math.max(solverProfile.collisionThickness * 1.4, .009) });
       worker.postMessage({ type: 'start' });
       if (!staged) onStatus(warm ? 'Settling the change…' : 'Draping the cloth…');
     } catch (err) { dropPrev(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }

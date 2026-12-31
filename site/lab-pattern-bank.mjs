@@ -29,7 +29,7 @@ export const torsos = pr => pr.pieces.filter(p => (region(p) === 'torso' || (!p.
 export const bodices = pr => torsos(pr).filter(p => region(p) === 'torso' && p.edgeNames.some(n => /^(attach-(left|right)-|neck-|attach-hood-)/.test(n)));
 export const sleeves = pr => pr.pieces.filter(p => region(p) === 'sleeve');
 export const legs = pr => pr.pieces.filter(p => region(p) === 'leg');
-const skirtPanels = pr => torsos(pr).filter(p => !bodices(pr).includes(p) && p.edgeNames.includes('waist'));
+const skirtPanels = pr => torsos(pr).filter(p => !bodices(pr).includes(p) && p.edgeNames.some(n => n === 'waist' || n === 'waist-seam'));
 const banked = (pr, item) => pr.pieces.filter(p => p.bank && (typeof item === 'string' ? p.bank.item === item : item(p.bank)));
 const edge = (p, name, from = 0) => p.edgeNames.indexOf(name, from);
 const edgeLen = (p, i) => { const a = p.points[i], b = p.points[(i + 1) % p.points.length]; return Math.hypot(b.x - a.x, b.y - a.y); };

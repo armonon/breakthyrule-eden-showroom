@@ -14,6 +14,22 @@ It also includes **cdt2d** (MIT, cuts pattern pieces into triangles) and **three
 queries), approved by the owner on 2026-12-02. These are build-time only; the site's own `package.json` is unchanged.
 Form's body-model import (GLTF/OBJ/STL/FBX loaders) is stubbed out: the lab uses Form's procedural fitting bodies.
 
+## Every piece on the body: `btr-topology.ts`
+
+Form's `buildGarmentClothTopology` launches the cloth in its sewn shape only when every piece has a `stockPlacement`
+(torso, sleeve, leg, hood); one piece without (a pocket, a cuff) made it drop the whole garment flat. The Lab exports
+its own `buildGarmentClothTopology` from `btr-topology.ts` (and `placementPlan`): a garment of stock pieces only goes
+to Form's unchanged; otherwise each piece is placed by `placementPlan`: `stock` (Form's mapper; a sleeve of the other
+length uses the other kind's mapper), `torso` (a drawn front or back with no stock torso: wrapped round the body from
+the shoulder line at its own row widths, from outside in below the crotch so a long panel hangs round both legs),
+`band` (the longest run of edges sewn to placed pieces: follows its host edges, out past them by its own depth),
+`patch` (`place.type === 'patch'`: on its host, a little out along the surface, tacked to it round its sewn edges)
+or `none` (left out of the drape, listed in `unplaced`). Every piece is meshed with Form's `clothPatternMesh`, then
+Form's sewn construction runs as for stock garments. `build.mjs` writes it next to the entry with `FORM_APP`
+replaced, so rebuilding needs nothing else. The worker (`btr-cloth-worker.ts`) runs steps back to back for up to
+~14 ms and sends one frame per batch (`frame` = steps so far, `steps` in it; `batch: 1` for the page's frame-exact
+checks).
+
 ## Rebuild after Form Studio changes
 
 ```bash

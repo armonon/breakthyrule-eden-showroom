@@ -139,7 +139,9 @@ export function seamReport(F, project) {
   return (project.seams || []).map((sm, i) => {
     const pa = project.pieces.find(p => p.id === sm.a.pieceId), pb = project.pieces.find(p => p.id === sm.b.pieceId);
     let la = 0, lb = 0; try { la = F.patternEdgeLength(pa, sm.a.edgeIndex); lb = F.patternEdgeLength(pb, sm.b.edgeIndex); } catch {}
-    const diff = Math.abs(la - lb); return { index: i, seam: sm, a: pa, b: pb, la, lb, diff, dart: isDartSeam(sm), state: diff <= 5 ? 'match' : diff <= Math.max(15, Math.max(la, lb) * .1) ? 'ease' : 'mismatch' };
+    // A sleeve cap from the pattern bank is cut longer than its armhole on purpose (eased in, or gathered for a puff).
+    const capped = [[pa, sm.a], [pb, sm.b]].some(([p, x]) => p?.bank?.style && /^attach-/.test(p.edgeNames?.[x.edgeIndex] || ''));
+    const diff = Math.abs(la - lb); return { index: i, seam: sm, a: pa, b: pb, la, lb, diff, dart: isDartSeam(sm), state: diff <= 5 ? 'match' : capped || diff <= Math.max(15, Math.max(la, lb) * .1) ? 'ease' : 'mismatch' };
   });
 }
 /** What still stands between this pattern and the cutting table. */
