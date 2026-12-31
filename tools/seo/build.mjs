@@ -266,13 +266,14 @@ export function knowledge(dir = 'knowledge', out = []) {
   return out;
 }
 export const addresses = () => [...new Set([...FIXED, ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
-export function sitemap() {
+export const booksSitemap = () => sitemap(livingBooks.map(b=>b.url));
+export function sitemap(urls=addresses()) {
   const pic = ([src, cap]) => `<image:image><image:loc>${esc(SITE + src.split('?')[0])}</image:loc></image:image>`;
   const own = new Map(items.map(id => ['/product?item=' + id, [[products[id].image, '']]]));
   for(const p of editions) own.set(p.path,[[p.image,p.name]]);
   for(const b of livingBooks) if(b.cover?.startsWith('/images/') && has(b.cover)) own.set(b.url,[[b.cover,b.title]]);
   // No lastmod: every build would claim that every page is new, and Google stops believing dates like that.
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${addresses().map(u => `<url><loc>${esc(SITE + u)}</loc>${(pages.get(u)?.images || own.get(u) || []).slice(0, 200).map(pic).join('')}</url>`).join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(u => `<url><loc>${esc(SITE + u)}</loc>${(pages.get(u)?.images || own.get(u) || []).slice(0, 200).map(pic).join('')}</url>`).join('\n')}\n</urlset>\n`;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const library = existingPages();
@@ -280,6 +281,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const [url, html] of library) fs.writeFileSync(path.join(root,url,url.endsWith('/')?'index.html':''),html);
     for (const [url, p] of pages) { const dir = path.join(root, url); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), p.html); }
     fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap());
+    fs.writeFileSync(path.join(root, 'sitemap-books.xml'), booksSitemap());
   }
   console.log(`guide pages: ${pages.size}; sitemap: ${addresses().length} addresses, ${num(totalBooks)} books listed`);
   if (process.argv.includes('--keywords')) import('./keywords.mjs').then(k => k.write()); // not awaited: it imports this file

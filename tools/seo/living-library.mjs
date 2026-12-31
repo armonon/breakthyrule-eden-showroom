@@ -32,6 +32,8 @@ const trail=[[home,'Knowledge Tree']]
 const list=(url,title,items)=>({'@type':'CollectionPage',url:base+url,name:title,inLanguage:'en',mainEntity:{'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((b,i)=>({'@type':'ListItem',position:i+1,url:base+b.url,name:b.name}))}})
 const marker=/<!--library:start-->[\s\S]*?<!--library:end-->/g
 const section=s=>'<!--library:start-->'+s+'<!--library:end-->'
+// Match the site-wide stylesheet before first paint, including on direct reader navigations.
+const transition='<style>@view-transition{navigation:auto}</style>'
 const style='<link rel="stylesheet" href="/site/orchard/editions.css">'
 function head(url,title,description,graph){
  const image=graph[0].image||graph[0].isPartOf?.image||base+'/site/orchard/knowledge-tree.jpg'
@@ -57,7 +59,7 @@ export function edition(b){
   }).join('\n')
   return '<section id="section-'+(i+1)+'"><h2>'+esc(c.t)+'</h2>'+rows+'<nav>'+anchor(b.reader+'/'+(i+1),'Open section in reader')+' · '+anchor('#contents','Contents')+'</nav></section>'
  }).join('\n')
- const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+head(b.url,title,description,graph)+'</head><body class="ll-edition">'+
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8">'+transition+'<meta name="viewport" content="width=device-width, initial-scale=1">'+head(b.url,title,description,graph)+'</head><body class="ll-edition">'+
  '<header><a href="/?splash"><img src="/assets/brand/logo-night-480.webp" width="154" alt="Break Thy Rule"></a>'+anchor(home,'Knowledge Tree')+'</header><main><nav>'+anchor(b.areaUrl,b.area)+'</nav><h1>'+esc(clean(b.title))+'</h1><p>'+esc(b.author)+'</p><a class="ll-open" href="'+b.reader+'">Open interactive reader</a><p>'+anchor(b.source,'Project Gutenberg #'+b.slug.slice(6))+'</p>'+
  '<details id="contents"><summary>Contents · '+b.chapters.length+' sections</summary><ol>'+contents+'</ol></details><article>'+text+'</article>'+related(b)+'</main></body></html>'
  return {html,title,description,h1:b.title,kw:[b.name+' '+b.author+' full text'],images:[]}
@@ -68,7 +70,7 @@ export function existingPages(){
   const input=read(url+(url.endsWith('/')?'index.html':'')).replace(marker,'')
   const html=input.replace(/(<a class="card area" href="areas\/([a-z-]+)\/"[^>]*>.*?<span class="cm">)[^<]+/g,(entry,start,id)=>groups.has(id)?start+amount(groups.get(id).length):entry)
    .replace(/<head>[\s\S]*?<\/head>/i,old=>{
-    const metadata=old.replace(/<title>[^<]*<\/title>|<meta (?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/gi,'')
+    const metadata=old.replace(transition,'').replace(/<meta charset="utf-8">/i,tag=>tag+transition).replace(/<title>[^<]*<\/title>|<meta (?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/gi,'')
     return metadata.replace('</head>',()=>head(url,title,description,graph)+'</head>')
    })
   output.set(url,body(html))

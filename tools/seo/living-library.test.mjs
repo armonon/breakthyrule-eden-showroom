@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {books, existingPages} from './living-library.mjs'
-import {pages,addresses,SITE} from './build.mjs'
+import {pages,addresses,SITE,booksSitemap} from './build.mjs'
 const docs=existingPages()
 for(const b of books.filter(b=>b.added))docs.set(b.url,pages.get(b.url).html)
 const decode=s=>s.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&quot;','"').replaceAll('&amp;','&')
@@ -38,4 +38,15 @@ test('The SVG tree retains all its accessible labels',()=>{
  const original=fs.readFileSync(new URL('../../knowledge/index.html',import.meta.url),'utf8')
  const labels=html=>html.match(/<svg[^>]+id="ktTree"[\s\S]*?<\/svg>/)[0].match(/<title>[^<]*<\/title>/g)
  assert.deepEqual(labels(docs.get('/knowledge/')),labels(original))
+})
+
+test('The books sitemap contains exactly one canonical address per volume',()=>{
+ const urls=[...booksSitemap().matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])
+ assert.deepEqual(urls.sort(),books.map(b=>SITE+b.url).sort())
+})
+test('Both ends of reader navigations opt into view transitions before rendering',()=>{
+ for(const [url,html] of docs){
+  const head=html.split('</head>')[0]
+  assert.equal(head.match(/@view-transition\{navigation:auto\}/g)?.length,1,url)
+ }
 })

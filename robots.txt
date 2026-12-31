@@ -25,3 +25,4 @@ Disallow: /netlify/
 Disallow: /model-references/
 
 Sitemap: https://breakthyrule.com/sitemap.xml
+Sitemap: https://breakthyrule.com/sitemap-books.xml
