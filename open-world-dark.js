@@ -17,6 +17,8 @@ G.createOpenWorldDark=function({T,scene,camera,renderer,lights=[],garden=null,ph
  G.edenBaked?.set({enabled:false});
  scene.background=BLACK.clone();
  // A whisper of light thrown back off the ground, so your own feet and the nearest wall are not cut out of black paper.
+ // DimintorMan's streets are lined with trees and walls that hide the sky, so there it takes more to make out what you stand beside.
+ const THROW=G.OpenWorldHunt?.16:.05;
  const bounce=new T.HemisphereLight(0xffe9cc,0x8a7c68,0);bounce.name='Torch bounce';scene.add(bounce);
 
  /* ------------------------------------------------------------------ the torch */
@@ -90,7 +92,7 @@ void main(){float d=-p.z,edge=pow(abs(dot(normalize(n),normalize(e))),1.6),a=smo
   // Trouble (0..1, he is near): dips, stutters, and now and then a breath of nothing at all.
   if(stutter>0)stutter-=dt;else if(trouble>.02&&rnd()<dt*(1.2+trouble*16)){stutter=.03+rnd()*.09;dead=rnd()<.35+trouble*.3?.02:.25+rnd()*.4;}
   const want=!on||clock<cutUntil?0:stutter>0?dead:1-trouble*.28*(.5+.5*Math.sin(clock*31));level+=(want-level)*(1-Math.exp(-dt*(want<level?60:34)));
-  burst=Math.max(0,burst-dt*(6+burst*9));torch.intensity=POWER*level*dim;bounce.intensity=.0035+.05*level+burst*.9;// a shot or a blast shows the street for an instant
+  burst=Math.max(0,burst-dt*(6+burst*9));torch.intensity=POWER*level*dim;bounce.intensity=.0035+THROW*level+burst*.9;// a shot or a blast shows the street for an instant
   // The same beam for unlit things, in view space.
   renderer.getDrawingBufferSize(size);const t=renderer.getRenderTarget();if(t)size.set(t.width,t.height);
   const h=Math.tan(camera.fov*Math.PI/360)/camera.zoom;U.edenBeamLens.value.set(h*camera.aspect,h,size.x,size.y);U.edenBeamDir.value.copy(dir).applyQuaternion(spin.copy(camera.quaternion).invert());U.edenBeamPow.value.x=level*1.1;
