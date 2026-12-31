@@ -84,6 +84,11 @@
 <link rel="stylesheet" href="/site/collection-browse.css?v=2">
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/one-width.css?v=4">
+<style>/* The header's finished size from the first paint, until site/hero-bottom.mjs has measured the menu and the lettering (fitMasthead, resize there: keep in step). */
+html body[data-page="home"] main #wearer-hero[data-masthead-edge][data-particle-hero]:not([style]){--btr-photo-height:clamp(620px,calc(100svh - 62px),900px);--early-lift:calc(clamp(48px,7vw,100px) + 192px);height:calc(var(--btr-photo-height) + max(0px,23.9vw + 24px - var(--early-lift)))!important;min-height:0!important;max-height:none!important}
+@media(max-width:699px){html body[data-page="home"] main #wearer-hero[data-masthead-edge][data-particle-hero]:not([style]){--btr-photo-height:clamp(620px,calc(100svh - 77px),900px);--early-lift:calc(clamp(48px,7vw,100px) + var(--btr-photo-height)*.16)}}
+#wearer-hero[data-masthead-edge][data-particle-hero]:not([style]) :is(.wearer-scenes,.wearer-shade),#wearer-hero:not([style]) .btr-particle-fallback{top:0;bottom:auto!important;height:var(--btr-photo-height)!important}
+</style>
 </head>
 <body data-header-reserve data-page="home" class="one-width">
  <div id="btr-splash" hidden></div><script src="/site/splash.js?v=six-1"></script>

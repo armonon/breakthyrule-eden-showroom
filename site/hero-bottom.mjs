@@ -14,7 +14,7 @@ async function mount(){
  const shortcut=document.createElement('span');shortcut.id='btr-hero-shortcut';shortcut.className='btr-hero-sr';shortcut.textContent='Moving Break Thy Rule artwork. Press Space to pause or resume the film.';
  hero.append(shortcut);hero.tabIndex=0;hero.setAttribute('aria-describedby',shortcut.id);hero.setAttribute('aria-keyshortcuts','Space');
 
- const poster=scene.querySelector('img.btr-particle-fallback')||new Image();poster.className='btr-particle-fallback';poster.crossOrigin='anonymous';poster.alt='Break Thy Rule film, rendered as fine color bitmap dots.';poster.decoding='async';
+ const poster=scene.querySelector('img.btr-particle-fallback')||new Image();poster.className='btr-particle-fallback';if(poster.crossOrigin!=='anonymous')poster.crossOrigin='anonymous';poster.alt='Break Thy Rule film, rendered as fine color bitmap dots.';poster.decoding='async';
  const video=document.createElement('video');video.className='btr-video-source';video.crossOrigin='anonymous';video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.preload='metadata';video.setAttribute('muted','');video.setAttribute('playsinline','');video.setAttribute('aria-hidden','true');video.disablePictureInPicture=true;
  const canvas=document.createElement('canvas');canvas.className='btr-particle-photo';canvas.setAttribute('aria-hidden','true');
  const still=document.createElement('canvas');still.className='btr-particle-static';still.setAttribute('aria-hidden','true');still.hidden=true;
