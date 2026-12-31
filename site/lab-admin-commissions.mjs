@@ -6,10 +6,10 @@ const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.creat
 const money = c => c == null ? '—' : '$' + (c / 100).toFixed(2);
 const label = id => STATUSES.find(s => s[0] === id)?.[1] || id;
 let engine = null;
-const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=2').catch(() => null);
+const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=6').catch(() => null);
 
 /** The production pattern sheet (site/lab-pattern-marks.mjs): the same file the customer downloads from Make. */
-const marks = () => import('./lab-pattern-marks.mjs?v=4');
+const marks = () => import('./lab-pattern-marks.mjs?v=5');
 export async function patternSvg(project) { const F = await loadEngine(), M = await marks(); return M.patternSvg(F, project, { size: project.size || '' }); }
 async function patternFile(project, kind) { const F = await loadEngine(), M = await marks(); return kind === 'dxf' ? M.patternDxf(F, project, { size: project.size || '' }) : M.patternPdf(F, project, { size: project.size || '', paper: kind }); }
 function download(name, text, type) {

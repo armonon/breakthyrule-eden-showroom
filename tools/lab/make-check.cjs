@@ -136,7 +136,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
     const p2 = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await p2.goto(base + '/lab#make=' + saved.body.id);
     await p2.waitForFunction(() => window.btrMake?.project?.pieces?.length === 2, null, { timeout: 120000 }).catch(() => {});
-    ok(await p2.evaluate(() => btrMake.project.pieces.map(p => p.name).join(',')) === 'Front,Front (other side)', 'the saved link opens the same design on another page');
+    ok(await p2.evaluate(() => btrMake.project.pieces.map(p => p.name).join(',')) === 'Front,Back', 'the saved link opens the same design on another page');
     await p2.close();
   }
 
@@ -155,6 +155,25 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   const faced = await page.evaluate(() => { const P = btrMake.project, f = P.pieces.at(-1); return { role: f.role, name: f.name, sewn: P.seams.filter(s => s.a.pieceId === f.id || s.b.pieceId === f.id).length, need: document.querySelector('.mk-fabric-need')?.textContent || '' }; });
   ok(faced.role === 'facing' && faced.sewn >= 1 && /facing/.test(faced.name), 'a facing is cut to an opening and sewn to it', JSON.stringify(faced));
   ok(/about \d\.\d\d m of 150 cm wide cloth/.test(faced.need), 'the production check says how much cloth to buy', faced.need);
+
+  // Pattern bank: a pocket and long sleeves from the bank on a T-shirt; the pocket is dragged on its host; an edge is
+  // dragged into a curve; every piece is placed on the body (nothing dropped).
+  await page.click('#make-bases button[data-kind=tshirt]'); await page.waitForFunction(() => btrMake.project.kind === 'tshirt', null, { timeout: 120000 }); await page.waitForTimeout(300);
+  await page.click('#make-bank-cats button:has-text("Pockets")'); await page.click('[data-bank="pocket-patch"]'); await page.waitForTimeout(300);
+  await page.click('#make-bank-cats button:has-text("Sleeves")'); await page.click('[data-bank="sleeve-long"]'); await page.waitForTimeout(300);
+  const banked = await page.evaluate(() => { const P = btrMake.project, pk = P.pieces.find(p => p.place?.type === 'patch'), plan = btrMake.F.placementPlan(P);
+    return { pocket: !!pk, u: pk?.place.u, long: P.pieces.filter(p => p.stockPlacement?.region === 'sleeve').every(p => p.bank?.style === 'long'), unplaced: [...plan.values()].filter(v => v.type === 'none').length, pressed: document.querySelector('[data-bank="sleeve-long"]').getAttribute('aria-pressed') }; });
+  ok(banked.pocket && banked.long && !banked.unplaced && banked.pressed === 'true', 'the pattern bank adds a pocket and long sleeves, every piece placed on the body', JSON.stringify(banked));
+  await page.click('[data-make-tool=select]');
+  const ghost = page.locator('.mk-patch').first(); await ghost.scrollIntoViewIfNeeded(); const gb = await ghost.boundingBox();
+  await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await page.mouse.down(); await page.mouse.move(gb.x + gb.width / 2 + 30, gb.y + gb.height / 2 + 10, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(300);
+  const moved = await page.evaluate(() => btrMake.project.pieces.find(p => p.place?.type === 'patch')?.place.u);
+  ok(moved > banked.u + .02, 'a pocket is dragged across its piece', `${banked.u?.toFixed(3)} → ${moved?.toFixed(3)}`);
+  await page.evaluate(() => btrMake.select(btrMake.project.pieces.find(p => p.role === 'front').id)); await page.waitForTimeout(200);
+  const bend = await page.evaluate(() => { const el = [...document.querySelectorAll('.mk-edge-bend')].find(e => e.dataset.piece === btrMake.project.pieces.find(p => p.role === 'front').id && btrMake.project.pieces.find(p => p.role === 'front').edgeNames[+e.dataset.bend] === 'hem'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, i: +el.dataset.bend }; });
+  if (bend) { await page.mouse.move(bend.x, bend.y); await page.mouse.down(); await page.mouse.move(bend.x, bend.y + 25, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(300); }
+  const curved = await page.evaluate(i => (btrMake.project.pieces.find(p => p.role === 'front').curves || []).some(c => c.edgeIndex === i), bend?.i);
+  ok(!!bend && curved, 'dragging an edge curves it', JSON.stringify(bend));
 
   // Design your garment → Make: garment, colour and a print carried over.
   const handed = await page.evaluate(async () => {

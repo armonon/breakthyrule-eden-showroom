@@ -19,6 +19,7 @@ G.createOpenWorldDark=function({T,scene,camera,renderer,lights=[],garden=null,ph
  // A whisper of light thrown back off the ground, so your own feet and the nearest wall are not cut out of black paper.
  // DimintorMan's streets are lined with trees and walls that hide the sky, so there it takes more to make out what you stand beside.
  const THROW=G.OpenWorldHunt?.16:.05;
+ const FOG=G.OpenWorldHunt?.SIGHT||Infinity;// and the fog hides whatever the beam might reach (eden-post.js)
  const bounce=new T.HemisphereLight(0xffe9cc,0x8a7c68,0);bounce.name='Torch bounce';scene.add(bounce);
 
  /* ------------------------------------------------------------------ the torch */
@@ -102,9 +103,9 @@ void main(){float d=-p.z,edge=pow(abs(dot(normalize(n),normalize(e))),1.6),a=smo
   if('lampUpdate' in renderer.shadowMap)renderer.shadowMap.lampUpdate=torch.castShadow&&level>.02;else if(torch.castShadow)renderer.shadowMap.needsUpdate=true;
  }
  const to=new T.Vector3();
- return {torch,update,dress,walkAll,wake(){walkAll();},
+ return {torch,beam:dir,update,dress,walkAll,wake(){walkAll();},
   // How brightly the torch falls on a point (0..1); walls are the caller's business.
-  lit(p){if(level<.1)return 0;to.copy(p).sub(torch.position);const d=to.length();if(d>REACH*.92)return 0;to.divideScalar(d||1);const c=to.dot(dir),a=Math.cos(torch.angle),b=Math.cos(torch.angle*.45);return Math.max(0,Math.min(1,(c-a)/(b-a)))*level*(1-(d/REACH)**3);},
+  lit(p){if(level<.1)return 0;to.copy(p).sub(torch.position);const d=to.length();if(d>Math.min(REACH*.92,FOG))return 0;to.divideScalar(d||1);const c=to.dot(dir),a=Math.cos(torch.angle),b=Math.cos(torch.angle*.45);return Math.max(0,Math.min(1,(c-a)/(b-a)))*level*(1-(d/REACH)**3);},
   set trouble(v){trouble=Math.max(0,Math.min(1,v));},get trouble(){return trouble;},
   // A single soft dip, for something that is not him.
   shiver(k=.5){if(stutter<=0){stutter=.05+k*.09;dead=1-k*.55;}},

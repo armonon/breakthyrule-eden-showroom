@@ -161,8 +161,10 @@ export function seamReport(F, project) {
   return (project.seams || []).map((sm, i) => {
     const pa = project.pieces.find(p => p.id === sm.a.pieceId), pb = project.pieces.find(p => p.id === sm.b.pieceId);
     let la = 0, lb = 0; try { la = F.patternEdgeLength(pa, sm.a.edgeIndex); lb = F.patternEdgeLength(pb, sm.b.edgeIndex); } catch {}
+    // A sleeve cap from the pattern bank is cut longer than its armhole on purpose (eased in, or gathered for a puff).
+    const capped = [[pa, sm.a], [pb, sm.b]].some(([p, x]) => p?.bank?.style && /^attach-/.test(p.edgeNames?.[x.edgeIndex] || ''));
     const stated = sm.stated > 0 && Math.abs(lb - la * sm.stated) <= Math.max(5, lb * .02); // a rib is cut shorter than the edge it is stretched on to
-    const diff = Math.abs(la - lb); return { index: i, seam: sm, a: pa, b: pb, la, lb, diff, stated, dart: isDartSeam(sm), state: stated ? 'match' : diff <= 5 ? 'match' : diff <= Math.max(15, Math.max(la, lb) * .1) ? 'ease' : 'mismatch' };
+    const diff = Math.abs(la - lb); return { index: i, seam: sm, a: pa, b: pb, la, lb, diff, stated, dart: isDartSeam(sm), state: stated ? 'match' : diff <= 5 ? 'match' : capped || diff <= Math.max(15, Math.max(la, lb) * .1) ? 'ease' : 'mismatch' };
   });
 }
 /** What still stands between this pattern and the cutting table. */

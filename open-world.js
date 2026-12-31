@@ -105,7 +105,7 @@ const lampMat=new T.PointsMaterial({map:glowTex,size:4.5,sizeAttenuation:true,tr
 
 if(DARK){
  lighting?.set({environment:false});scene.environment=null;atmosphere?.set({fireflies:0,cones:0,life:0,dust:0});
- post?.setLights({lamps:()=>[]});post?.set({exposure:0,haze:0,rays:0,flare:0,grain:.045,bloom:.26,vignette:.34});
+ post?.setLights({lamps:()=>[]});post?.set({exposure:0,haze:0,rays:0,flare:0,grain:.045,bloom:.26,vignette:.34,murk:HUNT?.SIGHT||0});
  // Nothing writes itself out of green light in a dead city, and no code runs on its walls: palaces are simply there (matrix-world.js).
  if(G.edenMatrix){const M=G.edenMatrix,run=M.update;Object.assign(M,{form(){},unform(t,o,{onDone}={}){if(o)o.visible=false;onDone?.();},update:t=>run(t,0)});}
  dark=G.createOpenWorldDark({T,scene,camera,renderer,garden,phone,reduced,lights:[hemi,sun,...scene.children.filter(l=>l.isLight&&l!==hemi&&l!==sun)],landMats:[landMat,builtMat,lampMat]});
@@ -483,7 +483,7 @@ function frame(now){
   else garden.sky.position.copy(camera.position);}
  scene.fog.density=fogIn+(Math.min(fogIn,FOG_OUT)-fogIn)*t*t*(3-2*t);
  if(apple){const z=pos.z,x=pos.x,inside=x>CORE.minX&&x<CORE.maxX&&z>CORE.minZ&&z<DOOR.z+(apple.on?1.2:-1.2)&&pos.y<60;if((!mode?.busy()||tour)&&!taken)apple.set(inside);apple.update(dt,now);}
- if(dark){dark.update(dt,{speed:taken?0:Math.hypot(vel.x,vel.z),airborne:motion.inspect().airborne});hollow?.update(dt,now);}
+ if(dark){dark.update(dt,{speed:taken?0:Math.hypot(vel.x,vel.z),airborne:motion.inspect().airborne});if(HUNT)post?.setMurk(dark.beam,dark.level,reduced?0:now/1000);hollow?.update(dt,now);}
  sites.update(pos);if(!HUNT)mode?.update(now,pos.x,pos.z,yaw);else if(!mode?.busy())HUNT.tick(dt);if(HUNT?.over&&mode&&mode.phase==='play'){held.clear();mode.phase='over';}
  if(lighting)lighting.update();atmosphere?.update(now/1000);
  if(post)post.render();else renderer.render(scene,camera);apple?.render();

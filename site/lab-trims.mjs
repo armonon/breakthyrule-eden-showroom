@@ -36,6 +36,7 @@ export function addPatches(T, cloth, { project, ranges, material, triangles, fab
     if (!idx.length) continue;
     const geo = new T.BufferGeometry(), n = off.length; geo.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); geo.setIndex(idx);
     const mat = fabric({ width: W, height: H }); mat.map = stitching(T, p, B); mat.needsUpdate = true;
+    printOn(mat, project, p, B);
     const mesh = new T.Mesh(geo, mat); mesh.frustumCulled = false; mesh.userData.patch = p.id; mesh.renderOrder = 1; mesh.raycast = () => {};
     let seen = -1; const parts = Array.isArray(cloth.material) ? cloth.material : [cloth.material], hostMat = parts[k];
     const follow = () => {
@@ -49,7 +50,7 @@ export function addPatches(T, cloth, { project, ranges, material, triangles, fab
     // Runs whenever the scene is about to be drawn; the cloth's own code needs to know nothing about it.
     const up = mesh.updateMatrixWorld; mesh.updateMatrixWorld = function (force) {
       const own = cloth.material === hostMat || (Array.isArray(cloth.material) && cloth.material[k] === hostMat); mesh.visible = own; // the fit map shows the panel itself
-      if (own) { follow(); if (mat.opacity !== hostMat.opacity || mat.transparent !== hostMat.transparent) { mat.opacity = hostMat.opacity; mat.transparent = hostMat.transparent; mat.depthWrite = hostMat.depthWrite; mat.needsUpdate = true; } if (!mat.userData.plain?.equals(hostMat.color) && !hostMat.map) { mat.color.copy(hostMat.color); mat.userData.plain = hostMat.color.clone(); } }
+      if (own) { follow(); if (mat.opacity !== hostMat.opacity || mat.transparent !== hostMat.transparent) { mat.opacity = hostMat.opacity; mat.transparent = hostMat.transparent; mat.depthWrite = hostMat.depthWrite; mat.needsUpdate = true; } if (!mat.userData.plain?.equals(hostMat.color) && !hostMat.map) { mat.userData.plain = hostMat.color.clone(); if (mat.userData.reprint) mat.userData.reprint(hostMat.color); else mat.color.copy(hostMat.color); } }
       up.call(this, force);
     };
     cloth.geometry.addEventListener('dispose', () => { cloth.remove(mesh); geo.dispose(); mat.map?.dispose(); mat.normalMap?.dispose(); mat.dispose(); });
@@ -57,6 +58,23 @@ export function addPatches(T, cloth, { project, ranges, material, triangles, fab
   }
 }
 /** Rows of topstitching inside a patch's sewn edges, as a map the cloth's colour is multiplied by. */
+/** Artwork placed on the pocket's own piece is printed on the patch, under its stitching, on the cloth's colour. */
+function printOn(mat, project, p, B) {
+  const art = (project.graphics || []).filter(g => g.pieceId === p.id && g.dataUrl); if (!art.length) return;
+  Promise.all(art.map(g => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = g.dataUrl; }))).then(images => {
+    const t = mat.map, c = t?.image; if (!c?.getContext) return;
+    const k = c.width / (B.x1 - B.x0), ctx = c.getContext('2d'), keep = document.createElement('canvas'); keep.width = c.width; keep.height = c.height; keep.getContext('2d').drawImage(c, 0, 0);
+    // The cloth's colour goes into the picture, so the material itself is white; a new colour paints it again.
+    mat.userData.reprint = color => {
+      ctx.save(); ctx.fillStyle = '#' + color.getHexString(); ctx.fillRect(0, 0, c.width, c.height);
+      ctx.setTransform(k, 0, 0, -k, -B.x0 * k, c.height + B.y0 * k);
+      art.forEach((g, i) => { if (!images[i]) return; ctx.save(); ctx.translate(g.x, g.y); ctx.rotate((g.rotation || 0) * Math.PI / 180); ctx.scale(1, -1); ctx.globalAlpha = g.opacity ?? 1; ctx.drawImage(images[i], -g.width / 2, -g.height / 2, g.width, g.height); ctx.restore(); });
+      ctx.restore(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(keep, 0, 0); ctx.globalCompositeOperation = 'source-over';
+      t.needsUpdate = true; mat.color.set(0xffffff); mat.needsUpdate = true;
+    };
+    mat.userData.reprint(mat.userData.plain || mat.color.clone());
+  }).catch(() => {});
+}
 function stitching(T, p, B) {
   const W = B.x1 - B.x0, H = B.y1 - B.y0, k = 512 / Math.max(W, H), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   const cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;

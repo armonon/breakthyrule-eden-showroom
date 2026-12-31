@@ -14,6 +14,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   // falling light (Beyond Eden, needs air): the air round the nearest lamps lit in a cone below each one and shadowed by
   // the bake's lamp visibility (trees, eaves), instead of an even glow; 0 keeps the even glow (the expedition page)
   cones:0,
+  // thick fog (DimintorMan): how far you can see, in metres; past it there is only mist, lit from inside by the torch (setMurk). 0 is off.
+  murk:0,
   // body-camera sensor (all neutral here, so Eden is untouched): auto exposure that settles at its own pace each way
   // (exposureUp/Down, per second), a steady gain toward a key level (exposureAuto, exposureKey) inside hard limits
   // (exposureMin/Max); blur from turning (turnBlur), sensor noise that rises in the dark (sensor), compression blocks
@@ -169,8 +171,9 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   uniforms:{tScene:{value:sceneRT.texture},tAO:{value:aoA.texture},tBloom:{value:up[0].texture},tRays:{value:rayA.texture},tVisible:{value:visible.texture},ao:{value:0},bloom:{value:0},warmth:{value:0},saturation:{value:1},vignette:{value:0},contrast:{value:0},split:{value:0},view:{value:0},
    sun:{value:sunUv},sunGate:{value:0},flare:{value:0},rays:{value:0},glare:{value:0},aspect:{value:1},lamps:{value:Array.from({length:LAMPS},()=>new T.Vector4())},lampColors:{value:Array.from({length:LAMPS},()=>new T.Color())},
    tDepth:{value:depth},tLum:{value:lum[0].texture},tNoise:{value:noise},tWet:{value:wetRT.texture},projInv:{value:new T.Matrix4()},camRot:{value:camRot},camPos:{value:camPos},cloudOffset:{value:cloudOffset},hazeColor:{value:hazeColor},exposure:{value:0},haze:{value:0},clouds:{value:0},wet:{value:0},grade:{value:0},air:{value:0},airPos:{value:Array.from({length:6},()=>new T.Vector4())},airColor:{value:Array.from({length:6},()=>new T.Color())},
+   murk:{value:0},murkBeam:{value:new T.Vector4(0,0,-1,0)},murkTime:{value:0},
    cones:{value:0},tVol:{value:null},volMin:{value:new T.Vector3()},volSize:{value:new T.Vector3(1,1,1)},volGrid:{value:new T.Vector3(1,1,1)},volAtlas:{value:new T.Vector3(1,1,1)},volFineMin:{value:new T.Vector3(1e6,1e6,1e6)},volFineSize:{value:new T.Vector3(1,1,1)},volFineGrid:{value:new T.Vector3(1,1,1)},volFineOffset:{value:new T.Vector3()}},
-  fragmentShader:`varying vec2 vUv;uniform sampler2D tScene,tAO,tBloom,tRays,tVisible,tDepth,tLum,tNoise,tWet;uniform mat4 projInv;uniform mat3 camRot;uniform vec3 camPos,hazeColor;uniform vec2 cloudOffset;uniform float exposure,haze,clouds,wet,grade,air,cones;uniform vec4 airPos[6];uniform vec3 airColor[6];uniform highp sampler3D tVol;uniform vec3 volMin,volSize,volGrid,volAtlas,volFineMin,volFineSize,volFineGrid,volFineOffset;uniform float ao,bloom,warmth,saturation,vignette,contrast,split,view,sunGate,flare,rays,glare,aspect;uniform vec2 sun;uniform vec4 lamps[${LAMPS}];uniform vec3 lampColors[${LAMPS}];
+  fragmentShader:`varying vec2 vUv;uniform sampler2D tScene,tAO,tBloom,tRays,tVisible,tDepth,tLum,tNoise,tWet;uniform mat4 projInv;uniform mat3 camRot;uniform vec3 camPos,hazeColor;uniform vec2 cloudOffset;uniform float exposure,haze,clouds,wet,grade,air,cones,murk,murkTime;uniform vec4 murkBeam;uniform vec4 airPos[6];uniform vec3 airColor[6];uniform highp sampler3D tVol;uniform vec3 volMin,volSize,volGrid,volAtlas,volFineMin,volFineSize,volFineGrid,volFineOffset;uniform float ao,bloom,warmth,saturation,vignette,contrast,split,view,sunGate,flare,rays,glare,aspect;uniform vec2 sun;uniform vec4 lamps[${LAMPS}];uniform vec3 lampColors[${LAMPS}];
  // A ghost is the sun reflected between lens elements: a soft disc with a brighter rim, each colour a slightly different size.
  vec3 ghost(vec2 centre,float r){float d=length((vUv-centre)*vec2(aspect,1.));vec3 rr=r*vec3(1.,1.05,1.1);
   return smoothstep(rr,rr*.45,vec3(d))*.5+smoothstep(rr,rr*.9,vec3(d))*smoothstep(rr*.76,rr*.94,vec3(d))*.5;}
@@ -217,6 +220,14 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
    // aerial perspective: past ~12 m colour fades toward the air's own colour
    if(haze>0.)c=mix(c,hazeColor,(1.-exp(-max(dist-12.,0.)*.02))*haze);}}
   c=1.-(1.-c)*(1.-clamp(texture2D(tBloom,vUv).rgb*bloom,0.,1.));
+  // Fog you cannot see through: over the bloom too, or a bright wall would glow through it. The density drifts in two slow
+  // layers, but at the full distance nothing is left whatever the noise says. The torch lights the mist itself.
+  if(murk>0.){vec4 p=projInv*vec4(vec3(vUv,min(texture2D(tDepth,vUv).x,.99999))*2.-1.,1.);vec3 v=camRot*(p.xyz/p.w);float dist=length(v);v/=dist;float d=min(dist,murk);
+   vec3 a=camPos+v*d*.45,b=camPos+v*d*.9;vec2 w=vec2(murkTime*.011,murkTime*.007);
+   float n=texture2D(tNoise,vec2(a.x*.8+a.z*.6,a.y+(a.x-a.z)*.2)*.09+w).r*.55+texture2D(tNoise,vec2(b.x*.6-b.z*.8,b.y*1.1-(b.x+b.z)*.2)*.13-w*1.7).r*.45;n=smoothstep(.25,.75,n);
+   float k=dist/murk,f=max(1.-exp(-pow(k*(1.25+.5*n),2.6)),smoothstep(.72,1.,k)),lit=murkBeam.w*smoothstep(.70,1.,dot(v,murkBeam.xyz));
+   vec3 mist=vec3(.012,.015,.019)*(.6+.8*n)+vec3(.40,.385,.35)*lit*lit*(.55+.75*n)+vec3(.055,.056,.055)*murkBeam.w*(.5+n);
+   c=mix(c,mist,f);}
   vec3 lens=vec3(0.);if(sunGate>0.){if(flare>0.)lens+=lensFlare()*flare*sunGate;if(rays>0.)lens+=texture2D(tRays,vUv).rgb*vec3(1.,.86,.62)*rays*sunGate;}if(glare>0.)lens+=lampGlare()*glare;
   c=1.-(1.-c)*(1.-clamp(lens,0.,1.));
   if(exposure>0.)c*=texture2D(tLum,vec2(.5)).g;
@@ -414,7 +425,7 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
     rayBlurMaterial.uniforms.tSrc.value=rayA.texture;rayBlurMaterial.uniforms.span.value=.9/24;rayBlurMaterial.uniforms.decay.value=1;pass(rayBlurMaterial,rayB);
    }
   }
-  const c=composite.uniforms;c.ao.value=settings.ao;c.bloom.value=settings.bloom*(1+1.2*flashNow*settings.flashClip);c.warmth.value=settings.warmth;c.saturation.value=settings.saturation;c.vignette.value=settings.vignette;c.contrast.value=settings.contrast;c.split.value=settings.split;
+  const c=composite.uniforms;c.murk.value=settings.murk;c.ao.value=settings.ao;c.bloom.value=settings.bloom*(1+1.2*flashNow*settings.flashClip);c.warmth.value=settings.warmth;c.saturation.value=settings.saturation;c.vignette.value=settings.vignette;c.contrast.value=settings.contrast;c.split.value=settings.split;
   c.projInv.value.copy(camera.projectionMatrixInverse);c.exposure.value=lumValid?settings.exposure:0;c.haze.value=settings.haze;c.clouds.value=settings.clouds*(1-night);c.wet.value=wetAmount;
   c.grade.value=settings.grade;c.air.value=settings.air*night;if(settings.air>0)updateAir();
   {const vol=settings.cones>0&&settings.air>0?window.edenBaked?.volume?.():null;c.cones.value=vol?settings.cones:0;if(vol){c.tVol.value=vol.texture;c.volMin.value.copy(vol.min);c.volSize.value.copy(vol.size);c.volGrid.value.copy(vol.grid);c.volAtlas.value.copy(vol.atlas);c.volFineMin.value.copy(vol.detailMin);c.volFineSize.value.copy(vol.detailSize);c.volFineGrid.value.copy(vol.detailGrid);c.volFineOffset.value.copy(vol.detailOffset);}}
@@ -488,6 +499,8 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
   cut(){taaValid=false;taaStill=0;cutNext=true;},
   flash(strength=1){if(!(settings.flashClip>0))return;flashNow=Math.max(flashNow,Math.min(1,strength));flashDip=Math.max(flashDip,flashNow);},
   // A hard hit on the wearer (0..1): the picture loses sync for 2-4 frames, rolling and tearing sideways (Beyond Eden only, like flash).
+  // Where the torch points (world space), how bright it is, and the clock the mist drifts by.
+  setMurk(dir,level,time){composite.uniforms.murkBeam.value.set(dir.x,dir.y,dir.z,level);composite.uniforms.murkTime.value=time;},
   jolt(strength=1){if(!(settings.flashClip>0)||!settings.enabled)return;const k=Math.min(1,Math.max(0,strength));if(k<=0)return;joltFrames=Math.max(joltFrames,2+Math.round(k*2));joltK=Math.max(joltK,k);},
   // The barrel bend the finished picture gets (0 when off): things drawn over it afterwards (shot bloom) bend their own lookups to match.
   bend:()=>settings.enabled&&composite.uniforms.view.value===0?settings.lens:0,

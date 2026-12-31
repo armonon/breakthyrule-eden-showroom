@@ -160,7 +160,8 @@ function placer(project, B) {
     how.set(p.id, q => {
       let i = segs.findIndex(s => q.x <= s.x1); if (i < 0) i = segs.length - 1; const s = segs[i], f = clamp((q.x - s.x0) / (s.x1 - s.x0 || 1), 0, 1), at = s.map(along(s.line, best.rev[i] ? 1 - f : f)), h = Math.abs(q.y - s.y) / 1000, out = sub(at, best.mid), flat = unit([out[0], out[1], 0]);
       if (p.part === 'cuff') return add(at, mul(arm, -h));
-      if (p.part === 'neckband') return add(at, add(mul(flat, -h * .55), [0, 0, h * .83])); // up and in, towards the neck
+      // Up and in, towards the neck; a tall collar (mock, turtle) leans in no further than a rib does, then stands up.
+      if (p.part === 'neckband') { const inn = Math.min(h * .55, .011); return add(at, add(mul(flat, -inn), [0, 0, inn < h * .55 ? Math.sqrt(h * h - inn * inn) : h * .83])); }
       return add(at, [0, 0, up ? h : -h]);
     });
   }

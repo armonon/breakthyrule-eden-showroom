@@ -11,7 +11,7 @@ import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, f
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
 import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
-import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=1';
+import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=2';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -28,7 +28,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
 let F = null, T = null;
 
-export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=2'); T = window.THREE; return F; }
+export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=6'); T = window.THREE; return F; }
 
 /** A starting estimate from the character's sliders; the real posed body is then tape-measured. */
 function bodyFromCharacter(c, heightMm) {
@@ -165,7 +165,7 @@ function topoJob(project, fine, onto = null) {
   }
   return new Promise((ok, no) => {
     const id = ++topoJobs; topoWaiting.set(id, { ok, no });
-    try { topoWorker.postMessage({ id, project, fine, onto, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
+    try { topoWorker.postMessage({ id, project, fine, onto, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=6', import.meta.url).href }); }
     catch (e) { topoWaiting.delete(id); no(e); }
   });
 }
@@ -183,7 +183,7 @@ function characterMarks(body, field) {
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
 async function clothTopology(project, fine, onto = null) {
   try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
-  const L = await import('./lab-launch.mjs?v=4'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
+  const L = await import('./lab-launch.mjs?v=5'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
@@ -650,6 +650,14 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     const M = st.material, mx = M[a * 2] * w.x + M[b * 2] * w.y + M[c * 2] * w.z, my = M[a * 2 + 1] * w.x + M[b * 2 + 1] * w.y + M[c * 2 + 1] * w.z;
     return Number.isFinite(mx + my) ? { id, at: { x: mx, y: my } } : { id, at: null };
   }
+  // The piece under the pointer on the pattern glows faintly on the cloth, so pattern and garment read as one.
+  let lit = null;
+  function applyHighlight() {
+    const c = st.cloth; if (!c || !st.groupPieces || savedMaterials) return;
+    const mats = Array.isArray(c.material) ? c.material : [c.material];
+    mats.forEach((m, k) => { if (!m?.emissive) return; const on = lit && st.groupPieces[k] === lit; m.emissive.setHex(on ? 0x55621a : 0x000000); m.emissiveIntensity = on ? .4 : 1; });
+    render();
+  }
   // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
   let fitMap = false;
   // Strain is measured from the solver's own positions (the drawn cloth is lifted off the body, which would read as
@@ -698,7 +706,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       render(); return info;
     }
     if (savedMaterials) { c.material = savedMaterials; savedMaterials = null; }
-    render(); return null;
+    applyHighlight(); render(); return null;
   }
   el.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * (e.deltaY > 0 ? .92 : 1.08), .7, 3); render(); }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); st.yaw += d * Math.PI / 8; render(); } });
@@ -804,8 +812,10 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       for (const [k, range] of topo.pieceParticleRanges.entries()) {
         const p = project.pieces.find(x => x.id === range.pieceId), b = F.patternGraphicBounds(p);
         for (let i = range.offset; i < range.offset + range.count; i++) { uv.set(F.garmentUV(p, topo.materialCoordinates[i * 2], topo.materialCoordinates[i * 2 + 1], b), i * 2); owner[i] = k; }
+        // Pockets sit a layer out and bank bands are knit differently: a slightly deeper shade makes them read on the cloth.
+        const shade = p.place?.type === 'patch' ? 0xd9d9d9 : p.bank?.item && p.bank.item !== 'pocket' ? 0xececec : 0xffffff;
         const mat = clothMaterial(project.fabric, b, p); mats.push(mat);
-        printed.push(F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== st.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; render(); }).catch(() => {}));
+        printed.push(F.garmentPieceTexture(project, p).then(tex => { if (!tex || run !== st.run) return tex?.dispose(); tex.anisotropy = 4; mat.map = tex; mat.color.set(shade); mat.needsUpdate = true; render(); }).catch(() => {}));
       }
       geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
       // One draw group per pattern piece, so each piece carries its own printed texture.
@@ -836,7 +846,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
           collar: !wantsTop ? { neckZ: Number.isFinite(body.shoulderZ) ? body.shoulderZ + .035 : null } : null });
         return true;
       };
-      const show = () => { if (st.cloth === mesh) return; if (st.cloth) dispose(st.cloth); dropStill(); savedMaterials = null; st.cloth = mesh; st.hung = hung; st.groupPieces = hung.ranges.map(r => r.pieceId); st.ranges = hung.ranges; st.material = cloth.material; mesh.visible = true; turn.add(mesh); if (body.pairs && !warm) unmask(body); };
+      const show = () => { if (st.cloth === mesh) return; if (st.cloth) dispose(st.cloth); dropStill(); savedMaterials = null; st.cloth = mesh; st.hung = hung; st.groupPieces = hung.ranges.map(r => r.pieceId); st.ranges = hung.ranges; st.material = cloth.material; mesh.visible = true; turn.add(mesh); if (body.pairs && !warm) unmask(body); applyHighlight(); };
       hung.show = show;
       if (hit) {
         drapeCache.delete(key); drapeCache.set(key, hit); show(); st.simPositions = hit.slice();
@@ -908,6 +918,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     refabric(fabric) { const h = st.hung; if (h?.held) { h.fabric = fabric; thread.send({ type: 'fabric', run: h.run, fabric }); } },
     /** Fit map on or off; returns { tightShare } (share of the cloth using over half the fabric's stretch) when on. */
     setFitMap(on) { fitMap = !!on; return applyFitMap(); },
+    highlight(id) { if ((id || null) === lit) return; lit = id || null; applyHighlight(); },
     refreshFitMap() { return fitMap ? applyFitMap() : null; },
     /** Per piece: { pieceId, tight, snug, eased, where } (shares of its cloth), from the settled drape; null before one. */
     fitReport,

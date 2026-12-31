@@ -330,3 +330,37 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .mk-finished dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:3px 14px;margin:4px 0 0;font-size:12px}
 .mk-finished dl>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted currentColor}
 .mk-finished dt,.mk-finished dd{margin:0}.mk-finished dd{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Pattern bank: category tabs over a row of picture cards (site/lab-pattern-bank.mjs). */
+.mk-bank{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px;padding:10px;border:2px solid var(--mk-line);background:#101710;box-shadow:4px 4px 0 #000}
+.mk-bank-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.mk-bank-head .field-label{color:var(--mk-acid)!important;margin:0}
+.mk-bank-cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.make-panel .mk-bank-cats button{min-height:32px;padding:5px 10px;font-size:12px;white-space:nowrap;flex:none;box-shadow:none}
+.make-panel .mk-bank-cats button[aria-selected=true]{background:var(--mk-bone);border-color:var(--mk-bone);color:var(--mk-ink)}
+.mk-bank-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,128px);gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:thin}
+.make-panel .mk-bank-item{scroll-snap-align:start;display:grid;grid-template-rows:auto auto 1fr;justify-items:center;text-align:center;gap:3px;padding:8px 6px;min-height:118px;background:var(--mk-green);cursor:pointer}
+.make-panel .mk-bank-item[draggable=true]{cursor:grab}
+.make-panel .mk-bank-item strong{font-size:12px;line-height:1.15}
+.make-panel .mk-bank-item small{font:400 11px/1.2 var(--mk-font);color:color-mix(in srgb,var(--mk-bone) 70%,transparent)}
+.make-panel .mk-bank-item[aria-pressed=true] small{color:var(--mk-ink)}
+.make-panel .mk-bank-item.is-off{opacity:.5}
+.mk-bank-icon{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mk-patch{fill:color-mix(in srgb,var(--mk-acid) 30%,transparent);stroke:#1b291b;stroke-width:calc(var(--u,1) * 1.8px);stroke-dasharray:calc(var(--u,1) * 7px) calc(var(--u,1) * 4px);cursor:move}
+.mk-patch.is-selected{stroke:#0b100b;stroke-width:calc(var(--u,1) * 3px);fill:color-mix(in srgb,var(--mk-acid) 55%,transparent)}
+.mk-piece polygon.is-loose{stroke-dasharray:calc(var(--u,1) * 10px) calc(var(--u,1) * 6px);fill-opacity:.55}
+.mk-where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;padding:8px 10px;border-left:3px solid var(--mk-acid);background:rgba(212,229,104,.07);font-size:12px}
+.mk-where.is-off{border-left-color:#ff9d84;background:rgba(255,157,132,.08)}
+.make-panel .mk-where button{min-height:30px;padding:4px 10px;font-size:12px}
+@media (max-width:700px){.mk-bank-row{grid-auto-columns:minmax(108px,116px)}.mk-bank-tip{display:none}}
+/* Drawing: drag an edge of the selected piece to bow it; seams whose edges differ are flagged in red. */
+.mk-edge-bend{fill:none;stroke:transparent;stroke-width:calc(var(--u,1) * 11px);stroke-linecap:round;pointer-events:stroke;cursor:grab}
+.mk-edge-bend:hover{stroke:#d4e56866}
+.mk-seam.is-off{stroke-dasharray:calc(var(--u,1) * 9px) calc(var(--u,1) * 5px);filter:drop-shadow(0 0 calc(var(--u,1) * 2px) #d2232a)}
+.mk-seam-no.is-off{fill:#b3141c;font-size:calc(var(--u,1) * 12px);pointer-events:auto;cursor:help;stroke:rgba(244,241,226,.95);stroke-width:calc(var(--u,1) * 3px);paint-order:stroke}
+.mk-empty{font-size:calc(var(--u,1) * 13px)}
+.mk-ghost{fill:rgba(27,41,27,.04);stroke:#4b5340;stroke-opacity:.45;stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 8px) calc(var(--u,1) * 6px);pointer-events:none}
+.mk-empty{font-size:calc(var(--u,1) * 14px)}
+.mk-bank.is-empty .mk-bank-row{display:block}
+.make-panel .mk-bank-wait{margin:0;padding:4px 2px;color:color-mix(in srgb,var(--mk-bone) 78%,transparent)!important}
+.make-panel .mk-bank-tip{color:color-mix(in srgb,var(--mk-bone) 60%,transparent)!important}

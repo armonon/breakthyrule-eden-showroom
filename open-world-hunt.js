@@ -15,7 +15,8 @@ const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(book));}catch{}};
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 let time=0,over=null,o=null,edgeAt=0,busy=false;
 const record=()=>book.best?'Best escape '+clock(book.best):book.most?'Most pages so far: '+book.most+' of 8':'Nobody has got away yet';
-G.OpenWorldHunt={NAME,get over(){return over;},get time(){return time;},book:()=>({...book}),
+// SIGHT: the fog. Nothing further than twelve feet off can be seen, by torchlight or not (eden-post.js, open-world-stalker.js).
+G.OpenWorldHunt={NAME,SIGHT:3.66,get over(){return over;},get time(){return time;},book:()=>({...book}),
  // open-world.js: again() starts a new hunt, unlock() frees the mouse, lock() takes it, note() is the city's own card.
  start(h){o=h;},
  title(el,phone){el.querySelector('.wl-kicker').textContent='BREAK THY RULE';$('fw-title-name').textContent=NAME;
