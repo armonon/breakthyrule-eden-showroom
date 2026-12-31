@@ -1,4 +1,4 @@
-import { frames } from './frames.mjs';
+import { frames } from './frames.mjs?v=2';
 import { METAL_COLORS } from '../labkit/product-options.mjs';
 import './transparent-spin.js?v=site-audit-1';
 
@@ -137,10 +137,21 @@ export async function renderPendantProduct(slug) {
     if(!player||!player.clientHeight)return;
     const full=stage.dataset.view==='full',ratio=(full?640:1220)/900;
     const height=Math.min(player.clientHeight,player.clientWidth/ratio);
-    const y=Math.round(player.clientHeight/2+(frames[slug][full?0:1]-.5)*height);
-    chain.setAttribute('height',y);
-    pendant.setAttribute('y',y);
-    pendant.setAttribute('height',player.clientHeight-y);
+    const bands=frames[slug][full?0:1];
+    const edge=f=>Math.round(player.clientHeight/2+(f-.5)*height);
+    const filter=chain.parentElement;
+    while(pendant.nextSibling)pendant.nextSibling.remove();
+    // Overlapping rectangles keep the center of the chain silver while
+    // allowing the sides of tall designs to rise above the hanging point.
+    const boxes=bands.map(([,y],i)=>{
+      const half=bands[i+1]?Math.round(bands[i+1][0]*height):player.clientWidth/2;
+      return `<feFlood result="band${i}" x="${player.clientWidth/2-half}" y="0" width="${half*2}" height="${edge(y)}"/>`;
+    });
+    filter.insertAdjacentHTML('beforeend',boxes.join('')+
+      '<feMerge result="silverArea">'+boxes.map((_,i)=>`<feMergeNode in="band${i}"/>`).join('')+'</feMerge>'+
+      '<feComposite in="chain" in2="silverArea" operator="in" result="links"/>'+
+      '<feComposite in="pendant" in2="silverArea" operator="out" result="art"/>'+
+      '<feMerge><feMergeNode in="links"/><feMergeNode in="art"/></feMerge>');
   }
   const observer=new ResizeObserver(align);
   viewer.addEventListener('btr:pendant-color',finish);
