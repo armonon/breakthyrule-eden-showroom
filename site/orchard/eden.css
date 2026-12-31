@@ -59,7 +59,7 @@ body.ko-library .kt-bar [aria-current=page],.ko-library .ko-dock [aria-current=p
  #eden-board{padding-top:22px;margin-top:22px;scroll-margin-top:58px}
  #eden-board header{align-items:start;position:relative;margin-bottom:14px}
  #eden-board .eden-label{font-size:10px;letter-spacing:.08em;min-height:44px}
- #eden-board [data-all]{position:absolute;right:0;top:0;padding:7px 12px;min-height:44px;font-size:13px}
+ #eden-board [data-all]{padding:7px 12px;min-height:44px;font-size:13px}
  #eden-board h2{font-size:31px;max-width:15em}
  #eden-board .eden-open{padding:14px;min-height:90px;font-size:25px;gap:13px}
  .eden-tiles{gap:12px}
