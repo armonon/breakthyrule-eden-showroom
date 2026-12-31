@@ -6,7 +6,34 @@
 (function(root){
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n)),smooth=(l,h,n)=>{const t=clamp((n-l)/(h-l),0,1);return t*t*(3-2*t);};
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ // Visual follow-through only. Use the controller's vertical speed, never camera bob.
+ function createStridePose(){
+  const p={drive:0,rise:0,brace:0,compress:0,bank:0,brake:0};
+  let last=0,fall=0,age=1,impact=0;
+  function step(dt,speed,vy,air,turn,off){
+   dt=clamp(dt,0,.1);
+   if(off||!dt){
+    if(off){for(const k in p)p[k]=0;fall=impact=0;age=1;last=0;}
+    return p;
+   }
+   if(air){fall=Math.max(fall,-vy);age=1;}
+   else if(fall){impact=smooth(1.5,9,fall);age=fall=0;}
+   age+=dt;
+   // Fast absorption, slower extension, no rebound on a small step.
+   p.compress=impact*smooth(0,.09,age)*(1-smooth(.09,.42,age));
+   const k=1-Math.exp(-14*dt),run=smooth(2.8,6.8,speed);
+   p.drive+=((air?0:run)-p.drive)*k;
+   p.rise+=((air?smooth(0,5,vy):0)-p.rise)*k;
+   p.brace+=((air?smooth(.5,6,-vy):0)-p.brace)*k;
+   p.brake=Math.max(p.brake*Math.exp(-10*dt),air?0:smooth(3,11,(last-speed)/dt)*smooth(2,5,last));
+   p.bank+=(clamp(turn*.23,-1,1)*run-p.bank)*(1-Math.exp(-8*dt));
+   last=speed;return p;
+  }
+  return {step,p};
+ }
+ root.createStridePose=createStridePose;
  function createPlayerBody({T,scene,camera,pickables=[],enabled=()=>true,canPunch=()=>true,requestDraw=()=>{},hitStop=()=>{}}){
+  const stride=createStridePose();
   const push=root.createFoliagePush?.(T,scene);
   root.GardenCharacterRocketbox?.textureListeners.add(requestDraw);
   let headClearance=Infinity,headVisible=false;
@@ -117,6 +144,8 @@
     forward.subVectors(aim,position||camera.position);if(position)forward.y-=eyeOffset;const pitch=Math.atan2(forward.y,Math.hypot(forward.x,forward.z));forward.y=0;forward.normalize();left.set(forward.z,0,-forward.x);
     // The body turns with the view only once the head is twisted far enough, or while walking, like a real neck.
     const view=Math.atan2(forward.x,forward.z),speed=velocity?Math.hypot(velocity.x,velocity.z):0;if(yaw===null)yaw=view;
+    const flow=stride.step(dt,speed,pose?.verticalSpeed||0,airborne,lastView===null||!dt?0:wrap(view-lastView)/dt,
+     !pose||pose.comfort||effects?.cameraEffects===false||aiming||hideArms||heldMesh||hands||pose.traversal||pose.balance||pose.skim||pose.dive||pose.slide||crouch>.1);
     model.motion.presentation?.({firstPerson:1-thirdView,sprint,lookYawRate:lastView===null||dt<=0?0:clamp(wrap(view-lastView)/dt,-6,6),lookPitchRate:lastPitch===null||dt<=0?0:clamp((pitch-lastPitch)/dt,-6,6),effects});lastView=view;lastPitch=pitch;
     // On a wall or a ledge the body faces it, wherever you look (seen from outside; through your own eyes it goes with the view).
     const faced=thirdView>.3&&pose?.traversal?.face;
@@ -166,9 +195,11 @@
     // Parkour: both hands on the ledge while hanging or climbing. Each hand takes the grip on its own side, and the body
     // rises under the ledge so the arms actually reach it.
     ({handRise,handsOn}=root.GardenCharacterMotion.traverseBody(T,model,{hands,handRise,handsOn,pose,dt,probe}));
+    model.root.rotation.z-=flow.bank*.085*(1-Math.exp(-12*dt));
+    model.root.position.y-=.095*flow.compress;
     if(model.motion.held?.()?.mesh!==heldMesh)model.motion.hold?.(heldMesh,heldId);
     if(heldMesh)model.motion.aimAt?.(aim);
-    model.motion.update(dt,{velocity,wade:brush});
+    model.motion.update(dt,{velocity,wade:brush,flow});
     afterPose?.(dt);// physics that rides on this frame's pose (a blow taken as an active ragdoll, battle-arena.js)
     // First person with something in the hands (a gun, fists): the weapon's own arms are drawn over the view, so the body's
     // arms fold away into the shoulders; chest, hips and legs stay in the world under you.
@@ -226,6 +257,7 @@
      if(target.root.userData.visitorId)root.dispatchEvent?.(new CustomEvent('eden-punch',{detail:{visitorId:target.root.userData.visitorId,direction:{x:direction.x,z:direction.z},knockdown:result==='down'}}));}
     requestDraw();},land*1000);
    },
+   stridePose:()=>({...stride.p}),
    inspect:()=>({firstPerson:+(1-thirdView).toFixed(3),ready:!!model,visible:!!model?.root.visible,yaw:yaw===null?null:+yaw.toFixed(3),wall:wall?+wall.distance.toFixed(2):null,brush:+brush.toFixed(2),nearestBrush:(()=>{let best=null,bd=1e9;for(const list of plants.values())for(const [x,z,r] of list){const d=Math.hypot(x-camera.position.x,z-camera.position.z);if(d<bd){bd=d;best=[+x.toFixed(2),+z.toFixed(2),+r.toFixed(2)];}}return best;})(),plants:[...plants.values()].reduce((n,a)=>n+a.length,0),hover:!!hover,motion:model?.motion.inspect()}),
    dispose(){if(disposed)return;disposed=true;signature='';document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);punchHold?.cancel();root.removeEventListener?.('eden-punched',onPunched);root.GardenCharacterRocketbox?.textureListeners.delete(requestDraw);if(model)GardenCharacter.dispose(model);model=null;heldMesh=null;nearby=[];plants.clear();}
   };

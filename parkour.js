@@ -27,7 +27,7 @@
 (function(root){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t);
  const EYE=1.75,STEP=.45,REACH=2.25,MANTLE=1.35,HANG_EYE=.3;
- root.createParkour=function({T,walls,surfaces,ground,player,revision=()=>null,assist=()=>true}){// assist: jump assist on (a player setting; the server keeps the default)
+ root.createParkour=function({T,walls,surfaces,ground,player,freerun=false,revision=()=>null,assist=()=>true}){// assist: jump assist on (a player setting; the server keeps the default)
   const P=player,up=new T.Vector3(0,1,0);
   let lastUpdateTick=null;
   const codec=()=>root.createMovementStateCodec({T,boxes:()=>{refresh();return boxes;},fields:()=>{refresh();return fields;}});
@@ -411,7 +411,7 @@
    // Wall-run: holding forward at speed with a tall wall beside you, running roughly along it.
    if(clock>cool.wallrun&&w.z>0&&speed>4.2){const {r}=view();for(const side of [1,-1]){const wall=wallBeside(P.pos,f,r,side);if(!wall)continue;
     const tan=new T.Vector3(wall.normal.z,0,-wall.normal.x);if(tan.dot(v)<0)tan.negate();if(tan.dot(flat(v))<.6)continue;
-    state={kind:'wallrun',t:0,normal:wall.normal,tangent:tan,speed:Math.max(speed,6.2),vy:Math.max(1.6,mv.velocity*.5+1.6),side,box:wall.box,step:0};P.motion.reset();stats.wallruns++;P.sway.bump(.3,side);P.footsteps?.step(P.surface(),7);return;}}
+    state={kind:'wallrun',t:0,normal:wall.normal,tangent:tan,speed:Math.max(speed,6.2),vy:freerun?clamp(mv.velocity*.32+1.1,.65,2.65):Math.max(1.6,mv.velocity*.5+1.6),side,box:wall.box,step:0};P.motion.reset();stats.wallruns++;P.sway.bump(.3,side);P.footsteps?.step(P.surface(),7);return;}}
    // Free climbing: sprint held into the face of a wall, out of a jump or a fall, and you take hold of it.
    if(clock>cool.climb&&w.z>0&&P.keys.has('shift')&&mv.velocity<3){const wall=wallAhead(P.pos,f,view().f);if(wall&&wall.top>f+REACH&&wall.normal.dot(view().f)<-.7)startWallClimb(wall.normal);}
    if(!state)airAssist(dt,mv);
@@ -468,7 +468,9 @@
   // Landing from a fall of `height` metres.
   function land(height,speed){
    chain=0;dropAt=null;const pile=pileAt(P.pos.x,P.pos.z,.35);if(faith||pile){const soft=!!pile&&height>1.6;faith=null;if(soft){P.vel.multiplyScalar(.15);P.sway.bump(.9,0);P.footsteps?.land('grass',1);return {kind:'soft'};}}
-   if(height<2.2+1.2*mom)return null;
+   // Deliberate tuck on a running drop. Ordinary jumps retain the normal landing.
+   const runningDrop=freerun&&height>=1.65&&Math.hypot(P.vel.x,P.vel.z)>2.8&&clock-crouchAt<.3;
+   if(!runningDrop&&height<2.2+1.2*mom)return null;
    if(clock-crouchAt<.38){stats.rolls++;P.sway.bump(.6,stats.rolls%2?-1:1);P.footsteps?.land(P.surface(),.6);return {kind:'roll'};}
    // Up to about four metres the legs take it (a jolt through the view, no stop); only a real drop stuns and slows you.
    // Coming down from a good height while moving across the way you face (sideways, backwards) is awkward: a stumble.
@@ -497,7 +499,8 @@
     const wall=wallBeside(new T.Vector3(nx,P.pos.y,nz),f,s.normal.clone().multiplyScalar(-s.side),s.side),fl=floorAt(nx,nz,f+STEP);
     if(solid(nx,nz,f,f+1.7,.2)&&!wall){release(s.tangent.clone().multiplyScalar(s.speed*.5),s.vy);return true;}
     if(!safePlace(nx,Math.max(f,fl),nz))return true;
-    s.step+=dt;if(s.step>.2){s.step=0;P.footsteps?.step('stone',7);}
+    const interval=freerun?clamp(1.32/s.speed,.15,.25):.2;
+    s.step+=dt;if(s.step>interval){s.step=freerun?s.step-interval:0;P.footsteps?.step('stone',7);}
     if(fl>=f-.02){stand();P.vel.copy(s.tangent).multiplyScalar(s.speed*.8);return true;}
     if(!wall||s.t>1.25+1.1*mom||wish().z<0){release(s.tangent.clone().multiplyScalar(s.speed),s.vy);cool.wallrun=clock+.3;}
     P.requestDraw();return true;
@@ -521,7 +524,7 @@
     const faceOffset=Math.max(.3,profile().radius+.04),wallX=L.point.x+L.normal.x*faceOffset,wallZ=L.point.z+L.normal.z*faceOffset;
     const x=a.x+(wallX-a.x)*outK+(L.stand.x-wallX)*overK,z=a.z+(wallZ-a.z)*outK+(L.stand.z-wallZ)*overK;
     const feet=a.y+(L.top-a.y)*upK;if(!bodyFits(L.stand)||!safePlace(x,feet,z))return true;
-    if(k>=1){place(L.stand.x,L.top,L.stand.z);stand();P.vel.copy(L.normal).multiplyScalar(-Math.max(2,s.entry*(s.quick?.95:.7)));/* the run goes on over the top */P.footsteps?.step(P.surface(),3);}
+    if(k>=1){place(L.stand.x,L.top,L.stand.z);stand();P.vel.copy(L.normal).multiplyScalar(-Math.max(2,s.entry*(s.quick?.95:freerun?.81:.7)));/* the run goes on over the top */P.footsteps?.step(P.surface(),3);}
     P.requestDraw();return true;
    }
    if(s.kind==='hang'){
@@ -601,7 +604,7 @@
    const s=state,enter=s.kind==='pipe'&&s.groundEntry&&s.t<.7;
    if(s.kind==='zip'){const g=gripOf(s.id),d=g?V(g.b).sub(V(g.a)).setY(0).normalize():new T.Vector3(0,0,1);return {kind:'bar',time:s.t,duration:0,side:0,zip:true,speed:s.sp,face:[-d.x,-d.z]};}
    return {kind:s.style||s.kind,time:s.t||0,duration:enter?.7:s.dur||0,side:s.side||0,normal:s.kind==='wallrun'&&s.normal?[s.normal.x,s.normal.z]:null,
-    wall:s.kind==='wallrun'?wallGap(s):null,face:s.ledge&&s.kind!=='warp'?[s.ledge.normal.x,s.ledge.normal.z]:s.kind==='scramble'||s.kind==='pipe'?[s.normal?.x??s.n.x,s.normal?.z??s.n.z]:undefined,shimmy:s.kind==='hang'?wish().x:0,vertical:['pipe','rope'].includes(s.kind)?wish().z:undefined,travelSpeed:['pipe','rope'].includes(s.kind)?s.travelSpeed:undefined,
+    stepPhase:s.kind==='wallrun'?clamp(s.step/(freerun?clamp(1.32/s.speed,.15,.25):.2),0,1):undefined,wall:s.kind==='wallrun'?wallGap(s):null,face:s.ledge&&s.kind!=='warp'?[s.ledge.normal.x,s.ledge.normal.z]:s.kind==='scramble'||s.kind==='pipe'?[s.normal?.x??s.n.x,s.normal?.z??s.n.z]:undefined,shimmy:s.kind==='hang'?wish().x:0,vertical:['pipe','rope'].includes(s.kind)?wish().z:undefined,travelSpeed:['pipe','rope'].includes(s.kind)?s.travelSpeed:undefined,
     phase:s.kind==='pipe'?(enter?'enter':'loop'):undefined,action:s.kind==='warp'?s.action||'leap':undefined,landing:s.then||null};
   }
   return {ropePose,setMomentum(v){mom=clamp(+v||0,0,1);},takeMomentumBonus(){const b=bonus;bonus=0;return b;},chain:()=>chain,captureState,restoreState,validateState,updated:tick=>tick!==null&&lastUpdateTick===tick,wallBeside,wallAhead,floorAt,supportAt,solid,ledgeAhead,bodyFits,bodySweep,raycast,update,onJump,air,land,dropToHang,hands,

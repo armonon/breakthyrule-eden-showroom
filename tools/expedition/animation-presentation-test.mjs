@@ -31,6 +31,12 @@ test('view changes, landings, and long frames remain bounded and return to untou
 });
 test('authored walk/jog/sprint crossfades, crouch, and airborne transitions use shipped clips',async()=>{
  const {motion}=await rig();const step=(speed,count=180)=>{for(let i=0;i<count;i++)motion.update(1/60,{velocity:new T.Vector3(0,0,speed)});return motion.inspect();};
+ const directional=step(3.5);
+ assert.ok(directional.locomotion.some(l=>l.id==='kWalkF'&&l.weight>0));
+ assert.ok(directional.locomotion.some(l=>l.id==='kRunF'&&l.weight>0));
+ assert.ok(step(6.6).locomotion.some(l=>l.id==='kSprintF'&&l.weight>0));
+ // The legacy clip set is still available when directional locomotion is disabled.
+ motion.animTune.dir=false;
  const mid=step(3.5);assert.ok(mid.locomotion.some(l=>l.id==='walk'));assert.ok(mid.locomotion.some(l=>l.id==='jog'));
  assert.ok(step(6.6).locomotion.some(l=>l.id==='sprint'));
  motion.crouch(1);assert.ok(step(1.4).locomotion.some(l=>l.id==='crouchWalk'));assert.ok(step(0).locomotion.some(l=>l.id==='crouchIdle'));

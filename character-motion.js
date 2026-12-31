@@ -286,7 +286,12 @@
    // Active layers already live in the canonical snapshot; no second clock.
    traversal(move){
     const A=root.GardenAnim;if(!A?.ready())return;
-    const kind=move?.kind,t=Math.max(0,Number.isFinite(move?.time)?move.time:0),duration=Number.isFinite(move?.duration)?Math.max(0,move.duration):0;
+    const kind=move?.kind,duration=Number.isFinite(move?.duration)?Math.max(0,move.duration):0;
+    const style=move?.styleProfile,clock=Math.max(0,Number.isFinite(move?.time)?move.time:0);
+    // Ease the body through contact without moving either end of the physical action.
+    const u=duration?clamp(clock/duration,0,1):0;
+    const t=style?duration?clock+duration*style.lead*.01*Math.sin(Math.PI*u):clock*(1+style.lead*.01):clock;
+    const blend=style?style.blend*.001:.16;
     const pick=(...ids)=>ids.find(i=>A.has(i));
     let id=null,loop=false,speed=1,start=0,synced=false;
     const timed=(i,lp=false)=>{id=i;loop=lp;speed=duration&&!lp?A.duration(i)/duration:1;start=lp?0:Math.min(t*speed,A.duration(i));synced=!lp;};
@@ -328,7 +333,7 @@
       // Reversing input during a fade reuses its layer instead of adding another copy of the same clip.
       L=state.layers.find(L=>L.id===id&&L.traversal&&L.out);
       if(L){L.out=false;L.fade=.16;}
-      else L=api.play(id,{fade:.16,mask:'full',weight:.92,loop,speed,start,hold:!loop});
+      else L=api.play(id,{fade:blend,mask:'full',weight:style?style.commit*.01:.92,loop,speed,start,hold:!loop});
      }
      if(L){L.traversal=true;L.speed=speed;L.loop=loop;L.hold=!loop;if(synced)L.syncTime=start;else delete L.syncTime;}
     }else if(sliding&&!state.airborne)api.play('slideExit',{fade:.16,speed:1.5,mask:'full',weight:.8});
@@ -359,7 +364,7 @@
     api.procedural(dt,options);
     if(ragdoll.recovering)ragdoll.blend(dt);
    },
-   procedural(dt,{velocity=null,treadmill=0,wave=false,wade=0}={}){
+   procedural(dt,{velocity=null,treadmill=0,wave=false,wade=0,flow=null}={}){
     vi=qi=0;
     const scale=group.scale.x||1;
     // Measured motion in the character's own frame, so network smoothing or player input both drive the gait.
@@ -523,6 +528,20 @@
       target.copy(guardPos).lerp(s.punch.target,out);hz=t<.2?16:9;zeta=t<.2?.55:.8;pose={kind:'punch'};
       s.punch.t+=dt;if(s.punch.t>.4)s.punch=null;
      }
+     // Counter-swing the opposite arm, open on descent, sweep back when absorbing impact.
+     s.strideWeight=0;
+     if(flow&&!canonical&&!reduced&&!pose&&!s.punch&&state.guard.x<.02&&state.hold.x<.01&&state.wade.x<.05){
+      const {drive,rise,brace,compress,brake,bank}=flow;
+      const pump=clamp(-offsets[i]*2,-1,1),lead=s.sign*Math.cos(ph);
+      const weight=clamp(drive*.74+rise+brace+compress+brake*.6,0,1);
+      if(weight>.001){
+       const x=s.sign*(.04+.29*brace+.11*brake)+bank*.06;
+       const y=-.26+view.first*(.13*drive+.12*brace+.1*rise)+.21*pump*drive+.14*rise*(1+lead)+.15*brace-.13*compress;
+       const z=.18+.08*view.first+.30*pump*drive+.18*rise*lead+.21*brace-.32*compress+.12*brake;
+       target.lerp(copyV(s.shoulder).add(v3.set(x,y,z)),weight);
+       s.strideWeight=weight;
+      }
+     }
      spring(s.hand,target,dt,hz,zeta);
      // Elbows trail behind in a swing but drop under the hands when they come up to guard, punch or touch.
      const up=Math.max(state.guard.x,s.punch?1:0,clamp(s.touchWeight.x,0,1)*.7,state.hold.x);
@@ -655,7 +674,11 @@
        a.lerp(s.footTarget,blend);q.slerp(s.footRotation,blend);
        solve(s.leg,a,s.footPole);orient(s.leg.end,q);
       }
-      if(s.touchWeight.x>.05||state.hold.x>.05){solve(s.arm,s.contactTarget,s.contactPole);orient(s.arm.end,s.contactRotation);}
+      if(s.strideWeight>0&&s.touchWeight.x<=.05&&state.hold.x<=.05){
+       const wrist=copyV(worldPos(s.arm.end,v3)).lerp(s.contactTarget,s.strideWeight);
+       solve(s.arm,wrist,s.contactPole);
+      }
+      if((s.touchWeight.x>.05||state.hold.x>.05)&&(canonical||!natural.blend)){solve(s.arm,s.contactTarget,s.contactPole);orient(s.arm.end,s.contactRotation);}
      }
     }
     // Natural blend: when the set of clips changes (a jump starts, a slide ends, a climb hands back) the last frame's pose
@@ -669,6 +692,12 @@
      if(dt>0&&nat.inertT<.5){nat.inertT+=dt;const k=Math.exp(-nat.inertT/.065),grounded=!state.airborne,holding=sides.some(s=>s.touchWeight.x>.05)||state.hold.x>.05;
       bones.forEach((b,i)=>{if(grounded&&legBones.has(b)||holding&&armBones.has(b))return;b.quaternion.premultiply(q2.identity().slerp(nat.inert[i],k));});
       if(!grounded)pelvis.position.addScaledVector(nat.inertP,k);}
+     // Blending the spine can shift the shoulder. Solve the hand once here,
+     // after that shift, refreshing only the bones on the path to the wrist.
+     if(A?.ready())for(const s of sides)if(s.touchWeight.x>.05||state.hold.x>.05){
+      s.arm.end.updateWorldMatrix(true,false);
+      solve(s.arm,s.contactTarget,s.contactPole);orient(s.arm.end,s.contactRotation);
+     }
      nat.rest??=bones.map(()=>new T.Quaternion());bones.forEach((b,i)=>nat.rest[i].copy(b.quaternion));nat.restP.copy(pelvis.position);
     }
     // The held weapon follows the right hand: a gun points from the grip at the aim, the axe hangs from the hand.
@@ -774,7 +803,10 @@
    const u=tr.time/tr.duration,w=smooth(.06,.2,u)*(1-smooth(.46,.64,u)),[x,y,z,dx,dz]=tr.plant,pts=traverseBody.plants||(traverseBody.plants=[new T.Vector3(),new T.Vector3()]);
    pts[0].set(x-dz*.17,y+.02,z+dx*.17);pts[1].set(x+dz*.17,y+.02,z-dx*.17);
    const swap=shoulder?shoulder.getWorldPosition(probe).distanceToSquared(pts[0])>probe.distanceToSquared(pts[1]):false;
-   model.motion.touch('L',pts[swap?1:0],upward,w,'press');model.motion.touch('R',pts[swap?0:1],upward,w,'press');handsOn=true;}
+   // Transfer load to the second palm without shifting the world-space contacts.
+   const lag=pose?.verticalSpeed!==undefined&&!pose.comfort?(root.BTRPass?.vault?.plant||0)*.001/tr.duration:0;
+   const trail=lag?smooth(.06+lag,.2+lag,u)*(1-smooth(.46,.64,u)):w;
+   model.motion.touch('L',pts[swap?1:0],upward,w,'press');model.motion.touch('R',pts[swap?0:1],upward,trail,'press');handsOn=true;}
   else if(natural.hands&&!tr&&(pose?.balance||pose?.skim)){
    const fw=new T.Vector3(Math.sin(model.root.rotation.y),0,Math.cos(model.root.rotation.y)),body=model.root.position.clone(),sc=model.root.scale.y;if(model.root.parent)model.root.parent.localToWorld(body);
    const shL=model.byName['upperarm01.L'],shR=model.byName['upperarm01.R'],nearer=pt=>shL&&shR?(shL.getWorldPosition(probe).distanceToSquared(pt)<=shR.getWorldPosition(new T.Vector3()).distanceToSquared(pt)?'L':'R'):'R';
@@ -787,15 +819,28 @@
     const sa=nearer(at);if(!(k.armed&&sa==='R'))model.motion.touch(sa,at,n,.8,'press');model.motion.touch(sa==='L'?'R':'L',null,null,0);}// the gun hand stays on the gun
    handsOn=true;}
   else if(handsOn){model.motion.touch('L',null,null,0);model.motion.touch('R',null,null,0);handsOn=false;}
-  model.motion.traversal?.(pose?.traversal);
+  const styleProfile=pose?.verticalSpeed!==undefined&&!pose.comfort&&tr&&['wallrun','vault','climb','roll'].includes(tr.kind)
+   ?root.BTRPass?.[tr.kind]||{blend:108,commit:96,lead:0,lean:100}:null;
+  if(styleProfile)root.BTRTraversal={kind:tr.kind,time:tr.time,profile:styleProfile};
+  model.motion.traversal?.(styleProfile?{...tr,styleProfile}:tr);
   // The vault clip rises over the obstacle by itself (its hip track); drop the model by the controller's lift so the
   // planted hand lands on the top instead of floating a ledge-height above it.
   if(pose?.traversal?.kind==='vault'&&pose.traversal.lift>0&&root.GardenAnim?.has?.('pkVault'))model.root.position.y-=pose.traversal.lift;
-  const bank=pose?.traversal?.kind==='wallrun'?-(pose.traversal.side||1)*(wallTouch?.18:.28):0;// A hand on the wall leans out less, so the arm reaches.
+  const phase=tr?.duration?Math.min(1,tr.time/tr.duration):0;
+  const arc=Math.sin(phase*Math.PI),amount=styleProfile?styleProfile.lean*.01:1;
+  // The wall foot loads just after contact. Transfer weight over the ledge before the hips clear it.
+  const load=styleProfile&&tr.kind==='wallrun'?Math.sin(2*Math.PI*(tr.stepPhase??0))*smooth(0,.14,tr.time):0;
+  const press=styleProfile&&tr.kind==='climb'?smooth(.12,.56,phase)*(1-smooth(.63,.97,phase)):0;
+  // Cross the shoulder early, then unwind more slowly onto the running foot.
+  const rollPhase=phase+.14*Math.sin(Math.PI*phase);
+  const bank=tr?.kind==='wallrun'?-(tr.side||1)*((wallTouch?.18:.28)+.033*load)*amount:
+   styleProfile?amount*(tr.kind==='vault'?.115*arc:tr.kind==='roll'?.14*Math.sin(rollPhase*2*Math.PI):0):0;// A hand on the wall leans out less, so the arm reaches.
   model.root.rotation.z+=(bank-model.root.rotation.z)*(1-Math.exp(-12*dt));
   // A landing roll already carries its full-body tuck. Prone clearance remains in the controller, not in an extra visual dive.
   const authoredRoll=pose?.traversal?.kind==='roll';
-  model.root.rotation.order='YXZ';const pitchTo=pose&&!authoredRoll?(pose.dive||0)*1.25-(pose.slide||0)*.32+(pose.windup||0)*.2:0;if(pose?.windup)model.root.position.y-=.13*pose.windup*model.root.scale.y;// the gather before a leapmodel.root.rotation.x+=(pitchTo-model.root.rotation.x)*(1-Math.exp(-10*dt));if(pose?.dive&&!authoredRoll)model.root.position.y+=.35*pose.dive;
+  model.root.rotation.order='YXZ';const pitchTo=pose&&!authoredRoll?(pose.dive||0)*1.25-(pose.slide||0)*.32+(pose.windup||0)*.2:0;if(pose?.windup)model.root.position.y-=.13*pose.windup*model.root.scale.y;// the gather before a leap
+  if(pose?.verticalSpeed!==undefined){const transfer=styleProfile?amount*(tr.kind==='climb'?.16*press:tr.kind==='vault'?.10*arc:tr.kind==='wallrun'?.06+.024*load:0):0;
+   model.root.rotation.x+=(pitchTo+transfer-model.root.rotation.x)*(1-Math.exp(-10*dt));if(pose?.dive&&!authoredRoll)model.root.position.y+=.35*pose.dive;}
   return {handRise,handsOn};
  }
  root.GardenCharacterMotion={startle,create,applyHit,turnBody,traverseBody,natural,ground:null,attention:null,bodies:new Set(),solid:null,serverDecides:false};
