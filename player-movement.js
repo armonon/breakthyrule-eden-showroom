@@ -180,11 +180,14 @@ function landDive(){
 // Vault: jump into something low (a chest, a low wall, a bench) and you hop over it to the far side.
 let vault=null,vaultCount=0,wallPops=0,rolls=0;
 function cancelTraversal(){plant=0;skid=false;vault=null;slide=null;dive=null;proneT=0;jumpBuffer=0;coyote=0;rollTime=null;}
-function vaultPoint(v,k){
+// A trial sweep only reads the previous feet coordinates. Reuse its point and
+// take the body measurements once for all 32 clearance checks.
+const vaultSample=new T.Vector3(),vaultDelta=new T.Vector3();
+function vaultPoint(v,k,out=vaultSample){
  // Carry on over the planted take-off foot (v.lead metres, at about its pace) while rising, so it does not slide back;
  // finish rising outside the near face, cross above the obstacle, then settle. Older snapshots have no lead: 0.
  const span=Math.hypot(v.to.x-v.from.x,v.to.z-v.from.z)||1,lead=Math.min(.95,(v.lead||0)/span);
- const p=v.from.clone(),horizontal=k<.28?lead*Math.min(1,k/.16):k>.78?1:lead+(1-lead)*T.MathUtils.smoothstep(k,.28,.78);
+ const p=out.copy(v.from),horizontal=k<.28?lead*Math.min(1,k/.16):k>.78?1:lead+(1-lead)*T.MathUtils.smoothstep(k,.28,.78);
  p.lerp(v.to,horizontal);
  const lift=k<.28?T.MathUtils.smoothstep(k,0,.28):k>.78?1-T.MathUtils.smoothstep(k,.78,1):1;
  p.y=(k<.78?v.from.y:v.to.y)+v.lift*lift;return p;
@@ -210,7 +213,16 @@ function tryVault(dir){
   if(P&&[[radius,radius],[-radius,radius],[radius,-radius],[-radius,-radius]].some(([x,z])=>Math.abs(P.floorAt(to.x+x,to.z+z,feet+.2)-floor)>.18))continue;
   const run=Math.hypot(walkVelocity.x,walkVelocity.z),plan={from:targetPosition.clone(),to,t:0,dur:T.MathUtils.clamp(.62*4.2/Math.max(run,.1),.42,.62)/* quicker at a run, so a sprint does not stall over it */,lift:top.point.y-feet+.035,speed:Math.max(3.5,Math.hypot(walkVelocity.x,walkVelocity.z)),lead:T.MathUtils.clamp(topAt-.2-profile().radius,0,.35)};
   // The take-off lead is a nicety: where it would brush the near face, vault straight up as before.
-  const clear=()=>{let previous=feetPoint();for(let i=1;i<=32;i++){const next=feetPoint(vaultPoint(plan,i/32));if(sweep(previous,next,profile().height)<1)return false;previous=next;}return true;};
+  const dims=profile(),start=feetPoint();
+  const clear=()=>{const previous={...start},next={...start};
+   for(let i=1;i<=32;i++){
+    const q=vaultPoint(plan,i/32);
+    next.x=q.x;next.y=q.y-1.75;next.z=q.z;
+    if((P?.bodySweep?.(previous,next,dims.height,dims.radius)??sweep(previous,next,dims.height))<1)return false;
+    previous.x=next.x;previous.y=next.y;previous.z=next.z;
+   }
+   return true;
+  };
   if(!clear()){if(!plan.lead)continue;plan.lead=0;if(!clear())continue;}
   vault=plan;vaultCount++;slide=null;dive=null;motion.reset();sway.bump(.35,0);footsteps?.step(surfaceAt(targetPosition),6);requestDraw();return true;
  }return false;
@@ -218,7 +230,7 @@ function tryVault(dir){
 function updateVault(dt){
  if(!vault)return false;vault.t+=dt;const k=Math.min(1,vault.t/vault.dur),p=vaultPoint(vault,k);
  if(sweep(feetPoint(),feetPoint(p),profile().height)<1){const floor=h.pk()?.floorAt(targetPosition.x,targetPosition.z,targetPosition.y-1.75+.05)??groundHeight(targetPosition);cancelTraversal();motion.set(Math.max(0,targetPosition.y-1.75-floor),0);return true;}
- const delta=p.clone().sub(targetPosition);targetPosition.copy(p);targetAim.add(delta);
+ const delta=vaultDelta.subVectors(p,targetPosition);targetPosition.copy(p);targetAim.add(delta);
  if(k>=1){const d=vault.to.clone().sub(vault.from).setY(0).normalize();walkVelocity.copy(d).multiplyScalar(vault.speed);if(vault.speed>5.5)momentum=Math.min(1,momentum+.06);/* a vault taken at a run is free speed */footsteps?.land(surfaceAt(targetPosition),.4);sway.bump(.3,0);vault=null;}
  requestDraw();return true;
 }
@@ -257,7 +269,7 @@ function wallHit(into,glance=1){
 function jump(){if(!h.state.ready||h.modalOpen()||h.expedition&&!h.expedition.canMove()||h.fists&&!h.fists.canMove())return;
  if(h.momentumEnabled?.()===false)updateMomentum(0);
  const P=h.pk(),m=motion.inspect(),late=coyote>0&&m.airborne&&m.velocity<=0;
- if(P?.busy()||vault){jumpBuffer=JUMP_BUFFER;return;}
+ if(P?.busy()||vault||h.freerun&&rollTime!==null&&rollTime<ROLL_TIME*.72){jumpBuffer=JUMP_BUFFER;return;}
  if(!P?.active?.()&&!m.airborne&&tryVault(walkVelocity.lengthSq()>.1?walkVelocity:targetAim.clone().sub(targetPosition))){jumpBuffer=0;coyote=0;return;}
  if(P?.onJump({late})){slide=null;dive=null;jumpBuffer=0;coyote=0;requestDraw();return;}
  if(m.airborne&&!late){jumpBuffer=JUMP_BUFFER;return;}prepareWalking();
@@ -265,7 +277,7 @@ function jump(){if(!h.state.ready||h.modalOpen()||h.expedition&&!h.expedition.ca
  if(slide?.kind==='slide'){walkVelocity.multiplyScalar(1.12);slide=null;}
  const power=motion.impulse*(1+MOM.jump*momentum);if(late)motion.set(m.height,power);else motion.jump(power);jumpHold=0;jumpBuffer=0;coyote=0;airPeak=targetPosition.y-1.75-(late?m.height:0);requestDraw();}
 function updateJump(dt){
- coyote=Math.max(0,coyote-dt);if(jumpBuffer>0){jumpBuffer=Math.max(0,jumpBuffer-dt);if(!motion.inspect().airborne&&!vault&&!h.parkour()?.active())jump();}
+ coyote=Math.max(0,coyote-dt);if(jumpBuffer>0){jumpBuffer=Math.max(0,jumpBuffer-dt);if((!h.freerun||jumpBuffer>0)&&!motion.inspect().airborne&&!vault&&!h.parkour()?.active()&&(!h.freerun||rollTime===null||rollTime>=ROLL_TIME*.72))jump();}
  if(!motion.inspect().airborne){jumpHold=-1;return;}
  if(jumpHold>=0){const mi=motion.inspect();if(mi.velocity<=0||h.parkour?.()?.active?.()||!keys.has('space')||jumpHold>=HOLD_MAX)jumpHold=-1;else{const k=Math.min(dt,HOLD_MAX-jumpHold);motion.set(mi.height,mi.velocity+HOLD_LIFT*(1+.3*momentum)*k);jumpHold+=dt;}}
  const before=motion.inspect().height,start=feetPoint();
@@ -284,7 +296,9 @@ function updateJump(dt){
  // Landings, wall and ledge moves in the air, and what follows from them.
  function updateAir(dt,speed,airborne,tick=null){
  if(rollTime!==null){rollTime+=dt;if(rollTime>=ROLL_TIME||airborne)rollTime=null;}
- const Pk=h.parkourOn()?h.parkour():null;if(Pk&&!Pk.active()&&!Pk.updated?.(tick)){Pk.update(dt,tick);if(airborne)Pk.air(dt);}
+ const Pk=h.parkourOn()?h.parkour():null;if(h.freerun&&vault){wasAirborne=false;airTime=0;return;}if(Pk&&!Pk.active()&&!Pk.updated?.(tick)){
+   if(h.freerun&&!airborne&&!slide&&!dive&&rollTime===null&&speed>3.8&&keys.has('shift')&&keys.has('w')&&tryVault(walkVelocity))return;
+   Pk.update(dt,tick);if(airborne)Pk.air(dt);}
  // Parkour owns the player while it is active: a caught ledge is not a landing, and a later fall counts from where you let go.
  // A caught ledge ends a blast flight too (else its near-zero air steering would stick to every later jump).
  if(h.parkour()?.active()){blastFlight=false;slide=null;dive=null;rollTime=null;airTime=0;wasAirborne=false;airPeak=targetPosition.y-1.75;proneT=Math.max(0,proneT-dt);return;}
@@ -299,7 +313,7 @@ function updateJump(dt){
   else if(fell>2.2)sway.bump(Math.min(.8,fell*.18),0);footsteps?.land(surfaceAt(targetPosition),Math.min(1,airTime/.7));if(airTime>.45){const feet=targetPosition.clone();feet.y-=1.72;puff(feet,5,.7);}airTime=0;
   if(dive)landDive();
   // Land with C held at speed and you go straight into a slide.
-  else if(crouchHeld&&!slide&&speed>4.2){slide={kind:'slide',dur:SLIDE_TIME,t:0,dir:walkVelocity.clone().setY(0).normalize(),speed:speed*1.15,noDive:true};footsteps?.slide(surfaceAt(targetPosition),SLIDE_TIME);}}
+  else if((!h.freerun||rollTime===null)&&crouchHeld&&!slide&&speed>4.2){slide={kind:'slide',dur:SLIDE_TIME,t:0,dir:walkVelocity.clone().setY(0).normalize(),speed:speed*1.15,noDive:true};footsteps?.slide(surfaceAt(targetPosition),SLIDE_TIME);}}
  wasAirborne=airborne;
  if(slide?.kind==='slide'&&!slide.belly&&crouchHeld&&slide.t>DIVE_HOLD&&slide.t<.4&&!airborne&&!slide.noDive)startDive();
  if(dive)dive.t+=dt;proneT=Math.max(0,proneT-dt);
