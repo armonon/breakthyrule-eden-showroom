@@ -32,7 +32,7 @@ export const torsos = pr => pr.pieces.filter(p => (region(p) === 'torso' || (!p.
 export const bodices = pr => torsos(pr).filter(p => (region(p) === 'torso' || p.edgeNames.some(n => /^attach-(left|right)-/.test(n))) && p.edgeNames.some(n => /^(attach-(left|right)-|neck-|attach-hood-)/.test(n)));
 export const sleeves = pr => pr.pieces.filter(p => region(p) === 'sleeve');
 export const legs = pr => pr.pieces.filter(p => region(p) === 'leg');
-const skirtPanels = pr => torsos(pr).filter(p => !bodices(pr).includes(p) && p.edgeNames.some(n => n === 'waist' || n === 'waist-seam'));
+const skirtPanels = pr => torsos(pr).filter(p => !bodices(pr).includes(p) && p.edgeNames.some(n => n === 'waist' || n === 'waist-seam' || n === 'waist-join'));
 /** What a piece is to the bank: its own `bank`, or for a drafted band or pocket the same item. */
 const bankOf = p => p.bank || (PART_BAND[p.part] ? { item: PART_BAND[p.part], drafted: true } : p.part === 'pocket' || p.part === 'flap' ? { item: 'pocket', style: 'drafted', drafted: true } : null);
 // A drafted rib neckband counts as the bank's rib neckband.
