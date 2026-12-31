@@ -525,3 +525,10 @@ body.rules-real #bl-touch .thrust { display: none; }
 #bl-touch .rocket { right: 172px; bottom: 18px; display: none; } #bl-touch .rocket.wait { opacity: .4; }
 body.rules-real #bl-touch .rocket { display: flex; }
 @media (orientation: portrait) { #bl-touch .rocket { right: 138px; bottom: calc(var(--lift) + 12px); width: 48px; height: 48px; } }
+
+/* Leave the sights and hands clear during first-round training. */
+@media (min-width: 900px) and (min-height: 560px) {
+  body:not(.touch) #coach { left: 2vw; top: auto; bottom: 17%; width: min(24vw,310px); transform: translateY(6px); background: linear-gradient(95deg,#0b0e16ed,#0b0e16ac); }
+  body:not(.touch) #coach.show { transform: none; }
+  body:not(.touch) #coach p { font-size: 13px; line-height: 1.45; }
+}

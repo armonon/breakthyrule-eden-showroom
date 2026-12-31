@@ -49,9 +49,9 @@ export function installPad(ctx) {
 
   // ---------------------------------------------------------------- rumble
   let pad = null, rumbleAt = 0, rumbleGain = 0;
-  function rumble(strong, weak, ms) {
+  function rumble(strong, weak, ms, confirmed = false) {
     if (!settings.rumble || feel.input !== 'pad' || !pad?.vibrationActuator) return;
-    const now = performance.now(); if (now < rumbleAt && strong + weak <= rumbleGain) return;
+    const now = performance.now(); if (!confirmed && now < rumbleAt && strong + weak <= rumbleGain) return;
     rumbleAt = now + ms; rumbleGain = strong + weak;
     pad.vibrationActuator.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => { });
   }

@@ -96,12 +96,12 @@ export function install(ctx) {
   // ---------------------------------------------------------------- hit feedback
   // One cue a tick, the most important: kill, head, shield, flesh. Nothing here moves the aim.
   const RANK = { flesh: 1, shield: 2, head: 3, kill: 4 };
-  const mark = $('hitmark'); let cue = '', cueAt = 0, shownRank = 0, hold = 0;
+  const mark = $('hitmark'); let cue = '', cueAt = 0, shownRank = 0;
   hooks.on('hit', (o, by, info) => {
     if (by !== game.me || o === by) return;
     const kind = info.killed ? 'kill' : info.head && info.precision ? 'head' : o.shield > 0 || info.popped ? 'shield' : 'flesh';
     if (!cue || RANK[kind] > RANK[cue]) cue = kind;
-    if (kind === 'kill' && info.weapon && WEAPONS[info.weapon]) hold = .08;
+    if (info.amount > 0 || info.killed) confirm(o, by, info);
   });
   function playCue() {
     if (!cue) return;
@@ -115,17 +115,46 @@ export function install(ctx) {
     else if (kind === 'shield') { tone(2500, .035, 'sine', .045, .8); tone(3400, .025, 'sine', .02); }
     else { snd('bullet-hit-flesh', undefined, 0, 0, .22); tone(170, .06, 'triangle', .09, .6); }
   }
-  // A tiny hold of the weapon on a kill: the view model stays where it was for a few frames.
-  const held = new ctx.THREE.Vector3(), heldRot = new ctx.THREE.Euler();
+  // World aim and the controller stay independent of the first-person rig.
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let pending = 0, age = 1, weight = 0, lastPulse = -Infinity;
+  function confirm(o, by, info) {
+    if (!by || by !== game.me || o === by || (!info.killed && !(info.amount > 0))) return;
+    pending = Math.max(pending, info.killed ? 4 : info.head && info.precision ? 3 : info.popped ? 2 : 1);
+  }
+  hooks.on('confirmedHit', confirm);
+  const rig = ctx.viewRig;
   hooks.on('frame', dt => {
-    const rig = ctx.viewRig;
-    if (hold > 0) { hold -= dt; rig.position.copy(held); rig.rotation.copy(heldRot); }
-    else { held.copy(rig.position); heldRot.copy(rig.rotation); }
+    const now = performance.now();
+    if (pending && (pending === 4 || now - lastPulse >= 48)) {
+      const kill = pending === 4;
+      weight = kill ? 1.8 : pending === 3 ? 1.28 : pending === 2 ? 1.14 : 1;
+      age = 0; lastPulse = now;
+      if (settings.rumble) {
+        if (feel.input === 'touch') {
+          try { navigator.vibrate?.(kill ? [22, 26, 16] : 11); } catch {}
+        } else feel.rumble?.(kill ? .67 : .16, kill ? .58 : .44, kill ? 105 : 36, true);
+      }
+    }
+    pending = 0;
+    // A short compression followed by a smaller return. Absolute offsets cannot accumulate.
+    const t = age / (weight > 1.5 ? .19 : .115);
+    const k = t < 1 && !reduced.matches ? Math.sin(t * 6.2831853) * (1-t) * (1-t) * weight *
+      Math.min(1, Math.max(0, settings.shake ?? 1)) * (P.aim ? .32 : 1) : 0;
+    rig.position.z = .013 * k;
+    rig.rotation.z = -.017 * k;
+    rig.rotation.x = .006 * k;
+    age += Math.max(0, dt);
   });
+  function clearImpact() {
+    age = 1; pending = weight = 0; lastPulse = -Infinity;
+    rig.position.z = rig.rotation.x = rig.rotation.z = 0;
+  }
+  hooks.on('back', f => { if (f === game.me) clearImpact(); });
 
   // ---------------------------------------------------------------- the round
   hooks.on('tick', dt => { recover(dt); playCue(); });
-  hooks.on('round', () => { reset(); P.aim = false; hold = 0; cue = ''; });
+  hooks.on('round', () => { reset(); P.aim = false; clearImpact(); cue = ''; });
 
   installStory(ctx);
   installPad(ctx);

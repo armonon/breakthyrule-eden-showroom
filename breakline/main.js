@@ -68,6 +68,10 @@ let holds = findHolds(L, nav);
 // The first-person weapon is drawn in its own little scene over the world.
 const viewScene = new THREE.Scene(), viewCam = new THREE.PerspectiveCamera(60, 1, .01, 10);
 viewScene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.4)); const vl = new THREE.DirectionalLight(0xffffff, 1); vl.position.set(1, 2, 1); viewScene.add(vl);
+// A cool edge on the receiver opposite the warm key. The world shadow pass is unchanged.
+vl.color.setHex(0xffdfbe); vl.intensity = 1.35;
+const edge = new THREE.DirectionalLight(0x95cdff, 2.35);
+edge.position.set(-3, 2, -2); viewScene.add(edge);
 const viewRig = new THREE.Group(); viewScene.add(viewRig);
 // The gun and arms in it are drawn by viewguns.js.
 function setViewGun(kind) { ctx.viewGun?.(kind); }

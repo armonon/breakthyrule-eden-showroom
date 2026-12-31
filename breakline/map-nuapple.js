@@ -128,7 +128,7 @@ export function buildNuApple(scene, L) {
     g.putImageData(img, 0, 0); }); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t; })();
   // The night's look (bl-ten wave 2), every number that was tuned by eye. ?light=gain:8,amb:.2 tries others for a visit;
   // breaklineCtx.light({ ... }) sets them live.
-  const LOOK = { gain: 5, amb: .3, dir: .3, shade: .5, occ: .8, hemi: .9, moon: 1.1, fill: .25, probe: 9, keep: .6, wet: 1, mirror: 1, neon: 3, glow: 1.5, bulb: 3.2, sign: 2, gun: 1, env: 1 };
+  const LOOK = { gain: 5, amb: .3, dir: .3, shade: .55, occ: .85, hemi: .9, moon: 1.1, fill: .25, probe: 9, keep: .6, wet: 1, mirror: 1.18, neon: 2.65, glow: 1.5, bulb: 2.85, sign: 1.75, gun: 1, env: 1 };
   for (const kv of (location.search.match(/[?&]light=([^&]+)/)?.[1] || '').split(',')) { const [k, v] = kv.split(':'); if (k in LOOK && isFinite(+v)) LOOK[k] = +v; }
   // Where the moon stands: Form's sky (the GLB's extras) says, so the moon in the sky, the light on the landmarks and the
   // shadows in the bake agree. Until the GLB is in, the level document's own numbers (34° up, 200° round).
@@ -487,7 +487,7 @@ export function buildNuApple(scene, L) {
   }
 
   // ---------------------------------------------------------------- the night sky
-  const dome = new THREE.SphereGeometry(150, 24, 16), colors = [], low = new THREE.Color(0x2c2236), high = new THREE.Color(0x070a1a), c = new THREE.Color();
+  const dome = new THREE.SphereGeometry(150, 24, 16), colors = [], low = new THREE.Color(0x473451), high = new THREE.Color(0x081631), c = new THREE.Color();
   for (let i = 0; i < dome.attributes.position.count; i++) { c.copy(low).lerp(high, Math.pow(Math.max(0, Math.min(1, dome.attributes.position.getY(i) / 70)), .6)); colors.push(c.r, c.g, c.b); }
   dome.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   root.add(new THREE.Mesh(dome, flat({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })));
@@ -509,18 +509,63 @@ export function buildNuApple(scene, L) {
         vec2 q = d.xz / (d.y + .28) * .22;
         float n = texture2D(uNoise, q + vec2(uTime * .0016, uTime * .0007)).r * .62 + texture2D(uNoise, q * 2.7 - vec2(uTime * .0011, 0.)).g * .38;
         float cloud = smoothstep(.47, .78, n) * smoothstep(.0, .22, d.y) * .62;
-        vec3 cc = mix(vec3(.035, .042, .075), vec3(.42, .5, .68), pow(max(md, 0.), 5.)) + vec3(.1, .06, .055) * pow(1. - max(d.y, 0.), 3.);
+        vec3 cc = mix(vec3(.042, .072, .145), vec3(.42, .5, .68), pow(max(md, 0.), 5.)) + vec3(.17, .078, .061) * pow(1. - max(d.y, 0.), 3.);
         // the moon: a disc with a little of a face, a tight glow and a wide faint one
         vec2 f = vec2(dot(d, normalize(cross(uMoon, vec3(0., 1., 0.)))), d.y - uMoon.y) * 9.;
         float disc = smoothstep(.9993, .99955, md);
         vec3 moon = vec3(1.9, 1.95, 2.1) * (.72 + .28 * texture2D(uNoise, f).b) * disc;
         float halo = pow(max(md, 0.), 900.) * .5 + pow(max(md, 0.), 60.) * .1 + pow(max(md, 0.), 7.) * .035;
         vec3 col = cc * cloud + (moon * (1. - cloud * .85) + vec3(.6, .7, 1.) * halo * (1. + cloud * 1.5)) ;
+        // Cool light fans from the fair towers, broken up by the cloud layer.
+        float h = max(0., d.y);
+        float beam = abs(abs(d.z) - abs(d.x)*.26 + h*.32);
+        float fan = 1. - smoothstep(.002,.009+.085*h,beam);
+        col += vec3(.18,.26,.39)*fan*smoothstep(.065,.19,h)*(1.-smoothstep(.21,.76,h))*(.38+n*.68);
         gl_FragColor = vec4(col, cloud);
         #include <colorspace_fragment>
       }` });
   const skyLayer = new THREE.Mesh(new THREE.SphereGeometry(138, 32, 16), skyMat); skyLayer.name = 'nuapple moon and cloud'; skyLayer.renderOrder = 2; root.add(skyLayer);
 
+  // Exposition skyline. A pair of steel rims, spoke lattice, brass lamps and
+  // suspended cabins, all batched into a single static draw beyond the walls.
+  if (!phone) {
+    const parts = [], v = new THREE.Vector3(), axis = new THREE.Vector3(0,1,0);
+    const beam = (a,b,width,color,depth=width) => {
+      const matrix = new THREE.Matrix4(), rot = new THREE.Quaternion();
+      v.subVectors(b,a);
+      const size = new THREE.Vector3(width,v.length(),depth);
+      rot.setFromUnitVectors(axis,v.normalize());
+      matrix.compose(v.addVectors(a,b).multiplyScalar(.5),rot,size);
+      parts.push([matrix,color]);
+    };
+    const iron = 0x25273a, gilt = 0xe09b52, bulb = 0xffdb9c, teal = 0x6ccada;
+    const pt = (a,r,x=0) => new THREE.Vector3(x,r*Math.cos(a),r*Math.sin(a));
+    const count = 36, turn = 2*Math.PI/count;
+    for (const x of [-1.3,1.3]) {
+      for (const z of [-6,6]) beam(pt(0,0,x),new THREE.Vector3(x*2,-16,z),.45,iron);
+      for(let j=0;j<count;j++) {
+        const a=j*turn, b=a+turn;
+        for(const r of [9.2,10.2]) beam(pt(a,r,x),pt(b,r,x),.13,gilt);
+        beam(pt(a,9.2,x),pt(b,10.2,x),.095,teal);
+        beam(pt(a,1,x),pt(a,10.2,x),.077,j%3?iron:gilt);
+        beam(pt(a,1.48,x),pt(b,1.48,x),.22,bulb);
+        if(x<0) for(let i=0;i<3;i++) {
+          const t=a+i*turn/3;
+          beam(pt(t,10.08,x-.15),pt(t,10.36,x-.15),.24,bulb);
+        }
+      }
+    }
+    for(let j=0;j<count;j+=2) {
+      const a=j*turn, p=pt(a,10);
+      beam(pt(a,10,-1.4),pt(a,10,1.4),.2,iron);
+      const cabin=(y,h,w,c)=>beam(p.clone().add(new THREE.Vector3(0,y,0)),p.clone().add(new THREE.Vector3(0,y+h,0)),2.25,c,w);
+      cabin(-1.65,.62,1.68,iron);cabin(-1.03,.68,1.46,j%4?teal:bulb);cabin(-.35,.2,1.96,gilt);
+    }
+    const wheel=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({fog:false}),parts.length);
+    wheel.name='Exposition wheel';wheel.position.set(37,16,14);wheel.rotation.y=-.27;
+    parts.forEach(([matrix,c],i)=>{wheel.setMatrixAt(i,matrix);wheel.setColorAt(i,new THREE.Color(c).multiplyScalar(c===bulb?2.1:.77));});
+    root.add(wheel);
+  }
   // ---------------------------------------------------------------- the landmarks, each on one card
   // The Moon Temple and the Observatory, the two seen past the launch decks, are drawn sharper than the rest; all of them
   // take the night's fog, so the far ones sink into the haze (phase 4: scenery beyond the walls).
@@ -640,7 +685,7 @@ export function buildNuApple(scene, L) {
           float fStone = .3;
           #endif
           float fLow = texture2D( uNoise, vWPos.xz * .023 ).b * .62 + texture2D( uNoise, vWPos.xz * .091 + .4 ).r * .38;
-          formPud = smoothstep( .5, .6, fLow - ( fStone - .3 ) * .3 );
+          formPud = smoothstep( .465, .595, fLow - ( fStone - .3 ) * .3 );
           diffuseColor.rgb *= mix( .82, .4, formPud );
         #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -648,7 +693,7 @@ export function buildNuApple(scene, L) {
           roughnessFactor = clamp( roughnessFactor + ( fnB - .5 ) * .3, .05, 1. );
         #endif
         #ifdef FORM_WET
-          roughnessFactor = mix( roughnessFactor * .62, .03, formPud );
+          roughnessFactor = mix( roughnessFactor * .55, .045, formPud );
         #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         #ifdef FORM_WET

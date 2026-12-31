@@ -156,7 +156,7 @@ export function createNet(ctx) {
     if (name === 'breach') a[0] = breachReplay(ctx.L, a[0]);   // the same cuts in this page's boxes, then the picture (breach-view.js)
     if (name === 'matchEnd') { hooks.emit('matchEnd', game.score[f.team] > game.score[1 - f.team]); return; }
     if ((name === 'fire' || name === 'shot') && a[0] === f) return;   // the shot of your own was drawn when you pressed the button
-    if (name === 'hit' && a[1] === f) { if (performance.now() / 1000 - localHitAt > .8) localHits = 0; if (localHits > 0 && !a[2].killed) { localHits--; return; } }   // its marker was shown at once; the server's word only adds a kill
+    if (name === 'hit' && a[1] === f) { if (performance.now() / 1000 - localHitAt > .8) localHits = 0; if (localHits > 0 && !a[2].killed) { localHits--; hooks.emit('confirmedHit', ...a); return; } }   // its marker was shown at once; the server's word only adds a kill
     if (name === 'round') { f.k = sim.blankKit(); f.in = blankInput(); history = []; const r = f.pendingRow; if (r && f.ctl) f.ctl.reset({ x: r.x, z: r.z, y: r.y, yaw: r.yaw, nextTick: f.ctl.tick }); }
     hooks.emit(name, ...a);
   }
