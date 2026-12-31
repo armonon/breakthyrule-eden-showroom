@@ -1,3 +1,4 @@
+import { rayBoxes } from './arena.js?v=2bd5c12d0e78';
 // BREAKLINE part: real weapon models in first person, on the floor and in every fighter's hands.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
 //
@@ -267,7 +268,7 @@ export function install(ctx) {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;')
           .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG + `
           {float nv=abs(dot(normal,normalize(vViewPosition)));vec3 base=(mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.333))),.25)+.012)*(1.-.65*metalnessFactor);
-           totalEmissiveRadiance+=base*(.05+.15*nv*nv)+vec3(.022,.024,.03)*pow(1.-nv,3.);}`);
+           totalEmissiveRadiance+=base*(.05+.15*nv*nv)+mix(vec3(.021,.016,.012),vec3(.046,.061,.087),smoothstep(-.55,.65,normal.y))*pow(1.-nv,3.);}`);
       };
       m.customProgramCacheKey = () => 'bl-own'; skins.set(key, m); return m;
     }
@@ -343,6 +344,13 @@ export function install(ctx) {
       const hood = hoodOf(.027 * s, .023 * s, .0022 * s, .011 * s, .006 * s); hood.translate(0, .0065 * s, -.012 * s); list.push(hood);
       const em = block(.016 * s, .006 * s, .012 * s, .002 * s, .0006, INK.edge); em.translate(0, .0068 * s, .012 * s); list.push(em);
       for (const x of [-1, 1]) { const sc = turned([[.0001, 0], [.0022 * s, 0], [.0022 * s, .0012], [.0001, .0012]], 8, INK.black); sc.rotateY(x * PI / 2); sc.translate(x * .0122 * s, .0035 * s, .004 * s); list.push(sc); }
+      // Raised protective ears and a brass witness line, merged with the housing.
+      for (const sign of [-1,1]) {
+        const ear=block(.0028*s,.016*s,.015*s,.0009*s,.00035,INK.edge);
+        ear.translate(sign*.013*s,.002*s,-.011*s); list.push(ear);
+        const mark=block(.003*s,.0009,.0015,.0003,.00016,0xe4b973);
+        mark.translate(sign*.005*s,.0128*s,.016*s);list.push(mark);
+      }
       list.push(disc(.00075, -.012 * s, INK.dot, 1, h));
       const glass = new T.PlaneGeometry(.0226 * s, .0186 * s); glass.translate(0, h, -.012 * s);
       return { geo: join(list), glass, h, len: .04 * s };
@@ -376,6 +384,8 @@ export function install(ctx) {
       const r = .0172 * s, L = (s < .9 ? .125 : .168), list = [];
       const p = [[.0042, .002], [.0042, 0], [r - .0018, 0], [r, .0018]]; for (const z of [.022, .03, .038]) p.push([r, z - .0012], [r - .0009, z], [r, z + .0012]);
       p.push([r, L - .03], [r - .0012, L - .028], [r - .0012, L - .004], [r - .004, L], [.0075, L]);
+      // Machined bands catch the key light independently of the barrel.
+      for(const z of [L-.024,L-.018,L-.012]) list.push(turned([[r-.0014,z],[r+.0002,z+.0007],[r+.0002,z+.002],[r-.0014,z+.0027]],24,INK.edge));
       list.push(turned(p, 24)); list.push(disc(.0042, -.0015, INK.black).rotateY(PI));
       return { geo: join(list), len: L, over: .03 };
     },
@@ -796,12 +806,16 @@ export function install(ctx) {
     rig.add(group); arms = { group, sides };
   }
   const shoulder = V(), u = V(), pp = V(), elbow = V(), reach = V(), ud = V(), ld = V(), n = V(), ft = V(), tt = V();
-  function solve(side, hand) {
+  function solve(side, hand, dt) {
+    // Each joint eases into its grip, including a return from a planted palm.
+    const blend = 1 - Math.exp(-42 * dt);
+    const curls = side.curls ??= new Float32Array(24).fill(NaN);
+    const curl = (i, target) => curls[i] = Number.isFinite(curls[i]) ? curls[i] + (target-curls[i])*blend : target;
     side.upper.position.copy(side.rest); side.upper.updateMatrixWorld(true); side.upper.getWorldPosition(shoulder);
     ft.copy(hand.f).normalize(); tt.copy(hand.t); tt.addScaledVector(ft, -tt.dot(ft)).normalize();
     const a = side.a, b = side.b; u.subVectors(hand.p, shoulder); let d = u.length(); u.normalize();
     const over = d - (a + b) * .97;   // shoulder follows a grip the straight arm can't reach
-    if (over > 0) { const move = Math.min(over, .24); shoulder.addScaledVector(u, move); d -= move; reach.copy(shoulder); side.upper.parent.worldToLocal(reach); side.upper.position.copy(reach); side.upper.updateMatrixWorld(true); }
+    if (over > 0) { const move = Math.min(over, .26); shoulder.addScaledVector(u, move); d -= move; reach.copy(shoulder); side.upper.parent.worldToLocal(reach); side.upper.position.copy(reach); side.upper.updateMatrixWorld(true); }
     d = Math.max(Math.min(d, (a + b) * .999), Math.abs(a - b) + 1e-3);
     const cosA = (a * a + d * d - b * b) / (2 * a * d), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
     pp.copy(side.pole).addScaledVector(u, -side.pole.dot(u)).normalize();
@@ -814,9 +828,9 @@ export function install(ctx) {
     setWorldQ(side.wrist, basisQ(ft, tt, qT).multiply(side.wristInv));
     for (let i = 0; i < side.fingers.length; i++) {
       const chain = side.fingers[i], c = hand.curl[i];
-      for (let j = 0; j < chain.length; j++) chain[j].quaternion.copy(chain[j].userData.rest).multiply(qCurl.setFromAxisAngle(zAxis, (Array.isArray(c) ? c[j] : c) * PI / 180));
+      for (let j = 0; j < chain.length; j++) chain[j].quaternion.copy(chain[j].userData.rest).multiply(qCurl.setFromAxisAngle(zAxis, curl(i*4+j,Array.isArray(c) ? c[j] : c) * PI / 180));
     }
-    for (let j = 0; j < side.thumb.length; j++) side.thumb[j].quaternion.copy(side.thumb[j].userData.rest).multiply(qCurl.setFromAxisAngle(zAxis, (hand.thumbCurl[j] || 0) * PI / 180));
+    for (let j = 0; j < side.thumb.length; j++) side.thumb[j].quaternion.copy(side.thumb[j].userData.rest).multiply(qCurl.setFromAxisAngle(zAxis, curl(20+j,hand.thumbCurl[j] || 0) * PI / 180));
   }
   // Hand targets in view space. put() takes a grip from weapon space; mix() leans the hand part of the way to another.
   const R = { p: V(), f: V(), t: V(), curl: HOLD.warden.right.curl, thumbCurl: HOLD.warden.right.thumbCurl }, Lh = { p: V(), f: V(), t: V(), curl: HOLD.warden.left.curl, thumbCurl: HOLD.warden.left.thumbCurl };
@@ -904,6 +918,7 @@ export function install(ctx) {
     if (A.kind && A.base !== 'flag' && kind !== 'flag' && guns.has(kind) && guns.get(A.kind).root.visible) { if (A.pending !== kind) { A.pending = kind; A.down = 0; } if (A.down < 1) return; }
     A.pending = null; A.down = 0; A.idle = 0;
     const old = guns.get(A.kind); if (old) old.root.visible = false;
+    anchor.weight=0; A.cover=0;
     A.kind = guns.has(kind) ? kind : ''; A.base = baseOf(A.kind); A.draw = 1; A.reload = 0; A.was = false; A.push = 0; A.pumpT = 9; A.sinceFire = 9; A.heat = 0; A.flash = 0; A.kick = A.kickV = A.rise = A.riseV = 0;
     flash.visible = false; shellInHand.visible = false; shellInHand2.visible = false; A.cylGoal = A.cylTurn = 0;
     const g = guns.get(A.kind); if (g) g.root.visible = true;
@@ -925,7 +940,11 @@ export function install(ctx) {
 
   const pos = V(), rot = V(), thrown = V(), off = V(), eul = new T.Euler(), wm = V();
   const freeP = V(), freeF = V(), freeT = V(), FLAT = [6, 8, 10, 12], HOOK = [38, 46, 52, 56], FIST = [78, 84, 88, 90], THUMB_OUT = [8, 8, 8], THUMB_IN = [34, 30, 26]; let freeC = FLAT;
+  const anchor={p:V(),f:V(),weight:0};
+  const viewForward=V(), wallLeft=V();
   function frame(dt, now) {
+    // Solve in neutral view space. The later feel hook moves hands and gun together.
+    rig.position.z=rig.rotation.x=rig.rotation.z=0; rig.updateWorldMatrix(true,false);
     const { game, P } = ctx, f = game.me; if (!f) return;
     dt = Math.max(0, Math.min(dt, .05));   // the first frame after a start can carry a negative step
     const w = f.weapons[f.slot], kind = f.flag ? 'flag' : w?.kind;
@@ -977,8 +996,21 @@ export function install(ctx) {
       if (long) { rot.z += ph * .075 * s; pos.y += Math.sin(P.bob * 2) * .012 * s; pos.x += ph * .012 * s; }
       else if (A.base !== 'flag') { pos.y -= ph * .05 * s; pos.z += ph * .07 * s; rot.x += ph * .24 * s; }
     }
+    // A long barrel withdraws before reaching cover. No change to the simulation ray.
+    const eye=ctx.camera.position;
+    viewForward.set(0,0,-1).applyQuaternion(ctx.camera.quaternion);
+    const length=Math.max(.34,Math.min(1.15,-v.muzzle[2]-pos.z));
+    const distance=real && !f.mk && !ctx.bench && A.base!=='flag'
+      ? rayBoxes(ctx.L.boxes,eye.x,eye.y-.09,eye.z,viewForward.x,viewForward.y,viewForward.z,length+.15).t : length+.15;
+    const tight=ease(clamp01((length+.15-distance)/.45))*hip;
+    A.cover=(A.cover||0)+(tight-(A.cover||0))*(1-Math.exp(-dt*(tight>(A.cover||0)?24:14)));
+    const tuck=A.cover*hip;
+    pos.z+=.105*tuck; pos.y-=.055*tuck; rot.x-=.46*tuck; rot.z+=.17*tuck;
+    // Preserve a compact silhouette through a shoulder roll.
+    const roll=real && f.roll>0 ? Math.sin(PI*clamp01(f.roll/.5))*hip : 0;
+    pos.y-=.095*roll; pos.z+=.055*roll; rot.z+=.41*roll; rot.x-=.14*roll;
     // On a vault or a climb the gun goes down and across the body, out of the way of the hand on the cover.
-    { A.climb = (A.climb || 0) + ((real && f.mk ? 1 : 0) - (A.climb || 0)) * Math.min(1, dt * 12); const c = A.climb;
+    { A.climb = (A.climb || 0) + ((real && f.mk ? 1 : 0) - (A.climb || 0)) * (1-Math.exp(-dt*15)); const c = A.climb;
       if (c > .001) { const lift = Math.sin((f.mp || 0) * Math.PI); pos.y -= (.09 + .04 * lift) * c; pos.x += .07 * c; pos.z += .04 * c; rot.z += .5 * c; rot.x -= .25 * c; } }
     // A run along a wall: the gun is canted off the wall and rides the strides; a wall brushed at a run, a little.
     { const want = real ? (f.wall | 0) + (f.air ? 0 : (f.brush | 0) * .3) : 0; A.wall = (A.wall || 0) + (want - (A.wall || 0)) * Math.min(1, dt * 10); const wl = A.wall * hip;
@@ -1162,15 +1194,27 @@ export function install(ctx) {
       const mp = f.mp || 0, c = A.climb || 0, busy = 1 - Math.max(lMag, lRack), ph = Math.sin(P.bob);
       const kS = (A.slide || 0) * (1 - ads), kL = clamp01(((f.landT || 0) - .2) / .22) * (1 - ads), kP = v.pistol ? A.sprint : 0;
       let k = 0, fist = false, onWall = false; const kW = clamp01(-(A.wall || 0) * (f.air ? 1 : 3.3)) * (1 - ads);   // a wall on the left: the palm is on it
-      if (c > .01) { k = c;
+      if (c > .01 && f.mk) { k = c * (1-ramp(mp,.64,.97));
         if (f.mk === 1 && f.mv === 3) { freeP.set(-.14, -.06 - .2 * mp, -.7 + .4 * mp); freeF.set(-.2, .1, -1); freeC = FLAT; }                     // a dive: the arm goes first
         else if (f.mk === 1) { freeP.set(-.2 - .04 * mp, -.17 - .13 * mp, -.58 + .38 * mp); freeF.set(-.25, .05, -1); freeC = FLAT; }     // the palm on the top; the body passes over it
         else if (f.mk) { const u = ease(clamp01(mp / .75)); freeP.set(-.2, .16 - .5 * u, -.55 + .2 * u); freeF.set(-.15, .15 - .3 * u, -1); freeC = mp < .5 ? HOOK : FLAT; } }   // fingers over the edge, then pressing it down
-      else if (kW > .01) { k = kW; onWall = true; freeP.set(-.37, -.09 + Math.sin(A.t * (f.air ? 11 : 7)) * .02, -.56 + Math.cos(A.t * (f.air ? 11 : 7)) * .04); freeF.set(-.25, .3, -.92); freeC = FLAT; }
+      else if (kW > .01) { k = kW; onWall = true; wallLeft.set(-1,0,0).applyQuaternion(ctx.camera.quaternion);
+        const gap=rayBoxes(ctx.L.boxes,eye.x,eye.y-.18,eye.z,wallLeft.x,wallLeft.y,wallLeft.z,.76).t;
+        const phase=P.bob||0;
+        k *= 1-ramp(gap,.54,.76);
+        freeP.set(-Math.max(.23,Math.min(.47,gap-.05)), -.1+.025*Math.sin(phase), -.49+.085*Math.cos(phase)); freeF.set(-.25, .3, -.92); freeC = FLAT; }
       else if (kS > .01 && kS >= kL) { k = kS; freeP.set(-.36, -.24 + Math.sin(A.t * 37) * .004, -.5); freeF.set(-.55, -.05, -.83); freeC = FLAT; }
       else if (kL > .01) { k = kL; freeP.set(-.24, -.25, -.48); freeF.set(-.2, 0, -1); freeC = FLAT; }
       else if (kP > .01) { k = kP; fist = true; freeP.set(-.21, -.33 + .1 * ph, -.3 - .13 * ph); freeF.set(.1, .45 + .3 * ph, -.85); freeC = FIST; }
-      k = ease(clamp01(k)) * busy;
+      k = ease(clamp01(k)) * busy * (1-ads);
+      // Withdraw to the grip through the last known contact on an interrupted move.
+      if(k>.001){
+        anchor.p.copy(freeP);anchor.f.copy(freeF);anchor.curl=freeC;anchor.wall=onWall;anchor.fist=fist;
+      }else if(anchor.weight>.001){
+        freeP.copy(anchor.p);freeF.copy(anchor.f);freeC=anchor.curl;onWall=anchor.wall;fist=anchor.fist;
+      }
+      anchor.weight+=(k-anchor.weight)*(1-Math.exp(-dt*(k>anchor.weight?44:28)));
+      k=anchor.weight*busy;
       if (k > .001) { freeF.normalize(); if (fist) freeT.set(.35, 1, .1); else if (onWall) freeT.set(.25, .95, .2); else freeT.set(0, 1, 0).cross(freeF).negate();   // palm down: the thumb to the inside
         Lh.p.lerp(freeP, k); Lh.f.lerp(freeF, k); Lh.t.lerp(freeT, k); if (k > .5) { Lh.curl = freeC; Lh.thumbCurl = fist ? THUMB_IN : THUMB_OUT; } }
     }
@@ -1186,7 +1230,7 @@ export function install(ctx) {
     }
     if (arms) {
       arms.group.updateMatrixWorld(true);
-      solve(arms.sides.R, R); solve(arms.sides.L, Lh);
+      solve(arms.sides.R, R, dt); solve(arms.sides.L, Lh, dt);
     }
     if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(A.base === 'drifter' ? -.01 : .052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
     if (shells) for (const [m, x] of [[shellInHand, -.012], [shellInHand2, .012]]) { m.visible = true; m.position.copy(Lh.p).add(off.set(.045 + x, .05, -.05)); m.quaternion.copy(gun.root.quaternion); }
