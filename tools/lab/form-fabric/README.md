@@ -264,3 +264,5 @@ Cinzel, amber light, engraved floor ring; `site/lab-fitting.css`), the working p
 `POST /api/lab/commissions` (`server/lab/commissions.mjs`). Staff see them in `/lab-admin` → Commissions, download the
 pattern (1:1 SVG, DXF, tiled or plotter PDF) and the Form project, quote a price and move the request through its statuses. Nothing is
 charged when a request is sent.
+
+Drawn fronts and backs (plan type `torso`) are moved into Form's stock frame (centred, top on the shoulder line at 0.30 of the height) and placed by `createStockLaunchMapper` as its torso, on a `dress` copy of the project, so the shoulders close over the shoulder, the armhole stays open and long panels flare below the hips; a stock sleeve sewn into a drawn armhole starts from it. The older crotch-split ray mapping is the fallback.

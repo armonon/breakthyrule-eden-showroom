@@ -24,7 +24,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
 let F = null, T = null;
 
-export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=4'); T = window.THREE; return F; }
+export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=5'); T = window.THREE; return F; }
 
 /** A starting estimate from the character's sliders; the real posed body is then tape-measured. */
 function bodyFromCharacter(c, heightMm) {
@@ -148,13 +148,13 @@ const topoWaiting = new Map();
 function topoJob(project, fine) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=3', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=4', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
   return new Promise((ok, no) => {
     const id = ++topoJobs; topoWaiting.set(id, { ok, no });
-    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=4', import.meta.url).href }); }
+    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=5', import.meta.url).href }); }
     catch (e) { topoWaiting.delete(id); no(e); }
   });
 }

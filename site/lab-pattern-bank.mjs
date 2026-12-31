@@ -24,9 +24,9 @@ const LEGWEAR = new Set(['trousers', 'shorts']);
 const region = p => p.stockPlacement?.region || p.bank?.region || '';
 // A garment drawn by hand (no block pieces) wears its drawn front and back as the torso, as the cloth does.
 const drawnTorso = pr => !pr.pieces.some(p => p.stockPlacement?.region === 'torso' || p.stockPlacement?.region === 'leg');
-export const torsos = pr => pr.pieces.filter(p => (region(p) === 'torso' || (!p.stockPlacement && !p.place && !p.bank && drawnTorso(pr))) && (p.role === 'front' || p.role === 'back'));
+export const torsos = pr => pr.pieces.filter(p => (region(p) === 'torso' || (!p.stockPlacement && !p.place && !p.bank?.item && drawnTorso(pr))) && (p.role === 'front' || p.role === 'back'));
 /** Tops: front and back bodices with an armhole or a neckline (a T-shirt, hoodie or dress; not a skirt). */
-export const bodices = pr => torsos(pr).filter(p => region(p) === 'torso' && p.edgeNames.some(n => /^(attach-(left|right)-|neck-|attach-hood-)/.test(n)));
+export const bodices = pr => torsos(pr).filter(p => (region(p) === 'torso' || p.edgeNames.some(n => /^attach-(left|right)-/.test(n))) && p.edgeNames.some(n => /^(attach-(left|right)-|neck-|attach-hood-)/.test(n)));
 export const sleeves = pr => pr.pieces.filter(p => region(p) === 'sleeve');
 export const legs = pr => pr.pieces.filter(p => region(p) === 'leg');
 const skirtPanels = pr => torsos(pr).filter(p => !bodices(pr).includes(p) && p.edgeNames.some(n => n === 'waist' || n === 'waist-seam'));
@@ -533,7 +533,7 @@ function bodyItem([id, name, note, change]) {
   return {
     id: 'body-' + id, cat: 'bodies', name, note, icon: bodyIcon(id),
     current: pr => bodices(pr).length >= 2 && (bodices(pr)[0].bank?.body || 'straight') === id,
-    check: pr => bodices(pr).length < 2 ? 'Body shapes are for tops.' : pr.kind === 'dress' && (id === 'cropped' || id === 'longline') ? 'Lengthen or shorten a dress with the Length steps under Size & fit.' : null,
+    check: pr => bodices(pr).length < 2 ? 'Body shapes are for tops.' : bodices(pr).some(b => ['right', 'left'].some(side => Object.values(sidePoints(b)[side]).some(i => i < 0))) ? 'Body shapes work on a block’s side seams: on a drawn top, drag its side points instead.' : pr.kind === 'dress' && (id === 'cropped' || id === 'longline') ? 'Lengthen or shorten a dress with the Length steps under Size & fit.' : null,
     apply(pr, F) {
       for (const b of bodices(pr)) {
         // The side points as first drafted are kept, so styles never compound (boxy, then fitted, is fitted).

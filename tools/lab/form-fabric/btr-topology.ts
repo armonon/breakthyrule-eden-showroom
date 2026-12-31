@@ -78,7 +78,21 @@ export function placementPlan(project: GarmentProject) {
 /** Launch positions for every placed piece (metres, Form's frame: Z up, front towards −Y). */
 export function createPlacedLaunchMapper(project: GarmentProject, plan = placementPlan(project)): Mapper {
   const pieces = project.pieces as Placed[], byId = new Map(pieces.map(p => [p.id, p]));
-  const stock = pieces.some(p => p.stockPlacement) ? createStockLaunchMapper(project) : null;
+  // Drawn fronts and backs go through Form's own stock torso placement (shoulder seams closed over the shoulder, the
+  // armhole kept open, a long panel flared like a dress below the hips), moved into the stock frame: centred, their
+  // highest point on the stock shoulder line (0.30 of the height above the body's middle). Form's mapper then sees
+  // them as its torso, so a stock sleeve sewn into a drawn armhole starts from that armhole.
+  const framed = new Map<string, { piece: PatternPiece; dx: number; dy: number }>();
+  for (const p of pieces) {
+    if (plan.get(p.id)?.type !== "torso") continue;
+    const xs = p.points.map(q => q.x), ys = p.points.map(q => q.y);
+    const dx = -(Math.min(...xs) + Math.max(...xs)) / 2, dy = project.avatar.height * .30 - Math.max(...ys);
+    const move = (q: FabricPoint) => ({ x: q.x + dx, y: q.y + dy });
+    framed.set(p.id, { dx, dy, piece: { ...p, points: p.points.map(move), curves: p.curves?.map(c => ({ ...c, c1: move(c.c1), c2: move(c.c2) })), stockPlacement: { region: "torso" } } as PatternPiece });
+  }
+  const stockProject = framed.size ? { ...project, kind: project.kind === "custom" ? "dress" : project.kind, pieces: pieces.map(p => framed.get(p.id)?.piece ?? p) } as GarmentProject : project;
+  let stock: Mapper | null = null;
+  if (pieces.some(p => p.stockPlacement) || framed.size) { try { stock = createStockLaunchMapper(stockProject) as Mapper; } catch { stock = null; } }
   // Sleeves launch to a length Form scales by garment kind (long for hoodies, short otherwise): a long sleeve on a
   // T-shirt or a short one on a hoodie uses the other kind's mapper, so it starts along the arm at its own length.
   const sleeveMappers = new Map<string, Mapper>();
@@ -86,8 +100,8 @@ export function createPlacedLaunchMapper(project: GarmentProject, plan = placeme
     if (!stock) return null;
     const ys = p.points.map(q => q.y), long = (Math.max(...ys) - Math.min(...ys)) > project.avatar.armLength * .55;
     const kind = long ? "hoodie" : "tshirt";
-    if (project.kind === kind || (kind === "tshirt" && project.kind === "dress")) return stock as Mapper;
-    if (!sleeveMappers.has(kind)) sleeveMappers.set(kind, createStockLaunchMapper({ ...project, kind } as GarmentProject) as Mapper);
+    if (stockProject.kind === kind || (kind === "tshirt" && stockProject.kind === "dress")) return stock as Mapper;
+    if (!sleeveMappers.has(kind)) sleeveMappers.set(kind, createStockLaunchMapper({ ...stockProject, kind } as GarmentProject) as Mapper);
     return sleeveMappers.get(kind)!;
   };
   const { bvh, normals } = fittingSurface(project);
@@ -125,6 +139,10 @@ export function createPlacedLaunchMapper(project: GarmentProject, plan = placeme
     const c = (left + right) / 2, w = (right - left) / 2;
     return Number.isFinite(w) && w > 1 ? { c, w } : { c: 0, w: 100 };
   };
+  const stockTorso = (q: FabricPoint, p: PatternPiece): [number, number, number] | null => {
+    const f = framed.get(p.id); if (!f || !stock) return null;
+    try { const out = (stock as Mapper)({ x: q.x + f.dx, y: q.y + f.dy }, f.piece, 0); return out.every(Number.isFinite) ? out : null; } catch { return null; }
+  };
   const torso = (q: FabricPoint, p: PatternPiece): [number, number, number] => {
     const legs = lower(project.kind), topZ = h * (legs ? .115 : .30);
     const z = Math.max(-h * .45, (q.y - torsoTop) * .001 + topZ);
@@ -147,7 +165,7 @@ export function createPlacedLaunchMapper(project: GarmentProject, plan = placeme
   const map: Mapper = (q, p, layer) => {
     const how = plan.get(p.id)?.type;
     if (how === "stock") return ((p.stockPlacement!.region === "sleeve" && sleeveMapper(p)) || stock!)(q, p, layer);
-    if (how === "torso") return torso(q, p);
+    if (how === "torso") return stockTorso(q, p) ?? torso(q, p);
     if (how === "patch") return patch(q, p as Placed, layer);
     if (how === "band") return band(q, p, layer);
     return [q.x * .001, 0.4, q.y * .001];

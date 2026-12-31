@@ -78,6 +78,28 @@ test('a pocket moves on its host and stays inside it', () => {
   for (const q of o.points) assert.ok(q.x <= Math.max(...xs) && q.y >= Math.min(...ys));
 });
 
+test('a top drawn by hand, with armholes, takes sleeves, cuffs, collars and pockets', () => {
+  const base = F.createGarmentTemplate('tshirt', 'M');
+  const pts = [[-60, 330], [-200, 285], [-240, 100], [-260, -300], [260, -300], [240, 100], [200, 285], [60, 330], [0, 240]].map(([x, y]) => ({ x, y }));
+  const names = r => ['shoulder-right', `attach-right-${r}`, 'side-right', 'hem', 'side-left', `attach-left-${r}`, 'shoulder-left', 'neck-0', 'neck-1'];
+  const front = { id: 'f', name: 'Front', role: 'front', points: pts, edgeNames: names('front'), position: { x: 0, y: 0 }, grainAngle: 0 };
+  const back = { ...structuredClone(front), id: 'b', name: 'Back', role: 'back', edgeNames: names('back'), position: { x: 700, y: 0 } };
+  const seams = [0, 2, 4, 6].map(i => ({ id: 's' + i, name: 's' + i, a: { pieceId: 'f', edgeIndex: i }, b: { pieceId: 'b', edgeIndex: i }, type: 'plain', easeRatio: 1, enabled: true }));
+  const drawn = { ...base, kind: 'custom', pieces: [front, back], seams, graphics: [] };
+  placed(drawn, 'drawn top');
+  const fits = B.ITEMS.filter(it => !it.check(drawn)).map(it => it.id);
+  for (const id of fits) { const { project } = B.item(id).apply(structuredClone(drawn), F); valid(project, `drawn top + ${id}`); placed(project, `drawn top + ${id}`); }
+  for (const id of ['sleeve-long', 'sleeve-short', 'pocket-patch', 'band-hem']) assert.ok(fits.includes(id), `${id} fits a drawn top (${B.item(id).check(drawn)})`);
+  let pr = B.item('sleeve-long').apply(structuredClone(drawn), F).project;
+  pr = B.item('band-cuffs').apply(pr, F).project;
+  assert.equal(pr.pieces.filter(p => p.stockPlacement?.region === 'sleeve').length, 2, 'two sleeves');
+  assert.equal(pr.pieces.filter(p => p.bank?.item === 'cuff').length, 2, 'two cuffs');
+  const t = placed(pr, 'drawn top with sleeves and cuffs');
+  // The sleeves hang along the arms: their particles reach out past the shoulders.
+  let wide = 0; for (let i = 0; i < t.positions.length; i += 3) wide = Math.max(wide, Math.abs(t.positions[i]));
+  assert.ok(wide > .35, `sleeves reach along the arms (${wide.toFixed(2)} m)`);
+});
+
 test('a garment drawn by hand takes pockets and whatever else fits it', () => {
   const base = F.createGarmentTemplate('tshirt', 'M');
   const pts = [[-80, 270], [-245, 230], [-260, 10], [-245, -560], [245, -560], [260, 10], [245, 230], [80, 270], [0, 205]].map(([x, y]) => ({ x, y }));

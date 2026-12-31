@@ -4,10 +4,10 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=16';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=96';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=100';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=4';
 const $ = id => document.getElementById(id);
-import * as B from './lab-pattern-bank.mjs?v=3';
+import * as B from './lab-pattern-bank.mjs?v=4';
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
 import { madeFacts, MADE_GARMENTS } from '/labkit/made.mjs';
@@ -234,19 +234,26 @@ function drawPattern() {
     svg.append(s('polyline', { points: drawing.map(q => `${q.x},${-q.y}`).join(' '), class: 'mk-drawing' }));
     drawing.forEach((q, i) => svg.append(s('circle', { cx: q.x, cy: -q.y, r: (i ? 7 : 12) * unit, class: 'mk-draw-point' + (i ? '' : ' is-first') })));
   }
-  if (!project.pieces.length && !drawing.length) {
-    // A blank page: a faint front to the model's size to draw over, and the three steps from paper to a garment.
-    const av = project.avatar || {}, hw = Math.round(((av.bust || 920) / 4 + 30)), nk = Math.round((av.neck || 380) / 6.5), sh = Math.round((av.shoulder || 460) / 2), top = Math.round((av.height || 1750) * .19), hem = -Math.round((av.height || 1750) * .17);
-    const ghost = [[-nk, top], [-sh, top - 45], [-hw, top - 230], [-hw, hem], [hw, hem], [hw, top - 230], [sh, top - 45], [nk, top], [0, top - 90]];
-    svg.append(s('polygon', { points: ghost.map(([x, y]) => `${x},${-y}`).join(' '), class: 'mk-ghost' }));
+  const ghost = ghostOutline();
+  if (ghost) svg.append(s('polygon', { points: ghost.map(q => `${q.x},${-q.y}`).join(' '), class: 'mk-ghost' }));
+  if (ghost && !drawing.length) {
+    const top = ghost[0].y;
     const t = s('text', { x: 0, y: -(top + 60 + 4 * 24 * unit), class: 'mk-empty' });
-    const lines = [`1 · ${coarse ? 'Tap' : 'Click'} round the faint front (your model’s size), then the first point.`, `2 · ${coarse ? 'Mirror copy under the piece' : 'Ctrl+M'} makes the back from it.`, '3 · Auto-sew (More tools) joins shoulders and sides: it drapes.', 'Then add sleeves, collars and pockets from the pattern bank.'];
+    const lines = [`1 · ${coarse ? 'Tap' : 'Click'} the faint front’s corners in turn (they snap; it is your model’s size), then the first again.`, `2 · ${coarse ? 'Mirror copy under the piece' : 'Ctrl+M'} makes the back from it.`, '3 · Auto-sew (More tools) joins shoulders and sides: it drapes.', 'Then add sleeves, collars and pockets from the pattern bank.'];
     lines.forEach((line, i) => { const ts = s('tspan', { x: 0, dy: i ? 24 * unit : 0 }); ts.textContent = line; t.append(ts); });
     svg.append(t);
   }
   for (const b of document.querySelectorAll('[data-make-tool]')) b.setAttribute('aria-pressed', String(b.dataset.makeTool === tool));
   svg.dataset.tool = tool;
   $('make-hint').textContent = (coarse ? TOUCH_HINTS : HINTS)[tool] || '';
+}
+/** A blank page's faint front, to the model's size (bust at the underarm, hips at the hem, plus ease): drawn under the
+ *  first piece, and clicks near its corners snap to them, so the first front is a good one. Null once a piece exists. */
+function ghostOutline() {
+  if (project?.pieces?.length || project?.kind !== 'custom') return null;
+  const av = project.avatar || {}, H = av.height || 1750, chest = Math.round((av.bust || 920) / 4 + 30), hip = Math.round(Math.max(av.bust || 920, av.hip || 960) / 4 + 40);
+  const nk = Math.round((av.neck || 380) / 6.5), sh = Math.round((av.shoulder || 460) / 2), top = Math.round(H * .19), hem = -Math.round(H * .17);
+  return [[-nk, top], [-sh, top - 45], [-chest, top - 230], [-hip, hem], [hip, hem], [chest, top - 230], [sh, top - 45], [nk, top], [0, top - 90]].map(([x, y]) => ({ x, y }));
 }
 const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'pleat', 'notch']);
 const HINTS = {
@@ -335,8 +342,10 @@ function onPointerDown(e) {
   }
   if (target.dataset.handle) { remember(); dragging = { kind: 'handle', piece: target.dataset.piece, edge: +target.dataset.curve, key: target.dataset.handle }; $('make-svg').setPointerCapture(e.pointerId); return; }
   if (tool === 'draw') {
-    const q = toPattern(e);
+    let q = toPattern(e);
     if (drawing.length >= 3 && Math.hypot(q.x - drawing[0].x, q.y - drawing[0].y) < Math.max(viewBox.w, viewBox.h) / 45) return closeDrawing();
+    const near = (ghostOutline() || []).find(g => Math.hypot(q.x - g.x, q.y - g.y) < Math.max(viewBox.w, viewBox.h) / 40);
+    if (near) q = { ...near };
     drawing.push(q); drawPattern(); return;
   }
   const pid = target.dataset.piece || target.closest('g.mk-piece')?.querySelector('polygon')?.dataset.piece;
@@ -592,11 +601,11 @@ function removePoint(pieceId, i) {
  *  (bottom), a wide top (a waist), the neckline (neck-0, neck-1…: the edges round the top middle), shoulders (sloping
  *  edges at the top), sides (upright edges). Auto-sew joins shoulders to shoulders and sides to sides, and leaves the
  *  hem, top and neckline open; the cloth holds a garment by its neckline or waist. */
-function edgeNamesFor(pts) {
+function edgeNamesFor(pts, role = 'front') {
   const ys = pts.map(q => q.y), xs = pts.map(q => q.x), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
   const cx = (x0 + x1) / 2, w = x1 - x0 || 1, H = y1 - y0 || 1, tol = Math.max(8, H * .06);
   let neck = 0;
-  return pts.map((a, i) => {
+  const names = pts.map((a, i) => {
     const b = pts[(i + 1) % pts.length], dx = b.x - a.x, dy = b.y - a.y, mx = (a.x + b.x) / 2;
     const flat = Math.abs(dy) <= Math.abs(dx) * .5, upright = Math.abs(dx) <= Math.abs(dy) * .6, side = mx < cx ? 'right' : 'left';
     if (flat && Math.max(a.y, b.y) - y0 <= tol) return 'hem';
@@ -607,12 +616,24 @@ function edgeNamesFor(pts) {
     if (upright) return 'side-' + side;
     return 'Edge ' + (i + 1);
   });
+  // An armhole: the side edge that starts where a shoulder ends (its outer point) and stays in the top half. Named as
+  // Form names a block's armhole, so sleeves from the pattern bank set into it; Auto-sew leaves it open.
+  const n = pts.length, same = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 1;
+  names.forEach((name, i) => {
+    const m = /^shoulder-(left|right)$/.exec(name); if (!m) return;
+    const a = pts[i], b = pts[(i + 1) % n], outer = Math.abs(a.x - cx) > Math.abs(b.x - cx) ? a : b;
+    for (const j of [(i + 1) % n, (i - 1 + n) % n]) {
+      const c = pts[j], d = pts[(j + 1) % n];
+      if (names[j] === 'side-' + m[1] && (same(c, outer) || same(d, outer)) && y1 - Math.min(c.y, d.y) <= H * .45) { names[j] = `attach-${m[1]}-${role}`; break; }
+    }
+  });
+  return names;
 }
 /** Drawn front and back sewn by their edge names: right shoulder to right shoulder, the second right side edge to the
  *  second right side edge, and so on (matching by position alone crosses sides once the pieces lie side by side). */
 function sewByName(pr) {
   const used = new Set(pr.seams.flatMap(sm => [sm.a.pieceId + ':' + sm.a.edgeIndex, sm.b.pieceId + ':' + sm.b.edgeIndex]));
-  const drawn = pr.pieces.filter(p => !p.stockPlacement && !p.place && !p.bank && p.role !== 'facing');
+  const drawn = pr.pieces.filter(p => !p.stockPlacement && !p.place && !p.bank?.item && p.role !== 'facing');
   const seams = [...pr.seams];
   for (const f of drawn.filter(p => p.role === 'front')) for (const b of drawn.filter(p => p.role === 'back')) {
     const count = {};
@@ -635,12 +656,12 @@ function crossed(pr, sm) {
   return !!(a && b && (a[1] !== b[1] || a[2] !== b[2]));
 }
 /** Openings: the top, hem and neckline of drawn pieces (no block placement) are left unsewn by Auto-sew. */
-const isOpening = (p, i) => !p.stockPlacement && /^(hem|top|neck-\d+)$/.test(p.edgeNames[i] || '');
+const isOpening = (p, i) => !p.stockPlacement && /^(hem|top|neck-\d+|attach-(left|right)-\w+)$/.test(p.edgeNames[i] || '');
 function closeDrawing() {
   if (drawing.length < 3) return;
   remember();
   const cx = drawing.reduce((a, q) => a + q.x, 0) / drawing.length, cy = drawing.reduce((a, q) => a + q.y, 0) / drawing.length;
-  const n = project.pieces.length + 1, id = 'piece-' + crypto.randomUUID().slice(0, 8), names = edgeNamesFor(drawing);
+  const n = project.pieces.length + 1, id = 'piece-' + crypto.randomUUID().slice(0, 8), names = edgeNamesFor(drawing, n === 1 ? 'front' : n === 2 ? 'back' : 'free');
   const p = { id, name: n === 1 ? 'Front' : n === 2 ? 'Back' : 'Piece ' + n, role: n === 1 ? 'front' : n === 2 ? 'back' : 'free', points: drawing.map(q => ({ x: Math.round(q.x - cx), y: Math.round(q.y - cy) })), edgeNames: names, grainAngle: 0, seamAllowance: 10, cutQuantity: 1, mirror: false, position: { x: Math.round(cx), y: Math.round(cy) }, rotation: 0 };
   drawing = [];
   try { let draft = { ...project, pieces: [...project.pieces, p] }; draft = F.updatePatternPiece(draft, p); const had = draft.seams.length; try { draft = F.autoBindPatternEdges(sewByName(draft)); const find = id => draft.pieces.find(x => x.id === id); draft = { ...draft, seams: [...draft.seams.slice(0, had), ...draft.seams.slice(had).filter(sm => !crossed(draft, sm) && !(isOpening(find(sm.a.pieceId), sm.a.edgeIndex) && isOpening(find(sm.b.pieceId), sm.b.edgeIndex)))] }; } catch {} project = draft; selected = id; selPoint = null; tool = 'select'; changed();
@@ -981,6 +1002,7 @@ function copyPiece(p, { mirror = false, graphics = project.graphics || [], at = 
   if (mirror && !p.stockPlacement && (p.role === 'front' || p.role === 'back') && !project.pieces.some(x => x.id !== p.id && x.role === (p.role === 'front' ? 'back' : 'front'))) {
     copy.role = p.role === 'front' ? 'back' : 'front';
     if (/^(front|back)$/i.test(p.name)) copy.name = copy.role === 'back' ? 'Back' : 'Front';
+    copy.edgeNames = copy.edgeNames.map(n => n.replace(/^attach-(left|right)-(front|back)$/, `attach-$1-${copy.role}`));
   }
   try {
     let draft = { ...project, pieces: [...project.pieces, copy], graphics: [...(project.graphics || []), ...graphics.filter(g => g.pieceId === p.id).map(g => ({ ...g, id: crypto.randomUUID(), pieceId: id }))].slice(0, 32) };
