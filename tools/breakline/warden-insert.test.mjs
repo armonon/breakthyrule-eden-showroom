@@ -22,3 +22,8 @@ test('hand and magazine travel together', () => {
   assert.match(src, /gun\.mag\.position\.set\(W\?\.perShell \? 0 : magX, W\?\.perShell \? 0 : magY, W\?\.perShell \? 0 : magZ\)/);
   assert.match(src, /A\.kind === 'warden'\) \{\s*mix\(Lh, hold\.mag, gun\.root, lMag, magX [-+] [\d.]+, magY [-+] [\d.]+, magZ [-+] [\d.]+\)/);
 });
+test('the magazine keeps its detail in the one merged mesh', () => {
+  assert.match(src, /witness holes with brass/);
+  assert.match(src, /insert\(turned\(/, 'the top round');
+  assert.ok((src.match(/insert\(disc\(/g) || []).length >= 4, 'witness holes');
+});

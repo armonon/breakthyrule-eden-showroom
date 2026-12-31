@@ -494,9 +494,21 @@ export function install(ctx) {
       } else {
         // The sleeve, base and rim are merged into one moving mesh at load.
         const insert = (part, y) => mag.push(part.translate(0, y, 0).rotateX(-.22).translate(0, -.006, .014));
-        insert(block(.016, .077, .019, .003, .0007, INK.edge), -.038);
+        insert(block(.016, .077, .019, .003, .0007, 0x6a6c6e), -.038);
         insert(block(.019, .004, .023, .003, .0006, INK.black), -.041);
         insert(block(.017, .0018, .020, .0025, .0003, INK.knob), -.036);
+        // Pressed ribs, a spine, witness holes with brass behind them, feed lips and the top round.
+        const STEEL = 0x85888a, BRASS = 0xb9934a;
+        for (const x of [-1, 1]) {
+          for (const z of [-.0045, .0045]) insert(block(.0012, .058, .0022, .0005, .0003, STEEL).translate(x * .008, 0, z), -.028);
+          insert(block(.0016, .005, .013, .0006, .0003, STEEL).translate(x * .0062, 0, -.001), .0385);
+        }
+        insert(block(.0045, .062, .0014, .0006, .0003, STEEL).translate(-.0042, 0, .0095), -.030);
+        for (const y of [-.018, -.006, .006, .018]) {
+          insert(disc(.0021, .0099, INK.black).translate(.003, 0, 0), y); insert(disc(.0014, .0101, BRASS).translate(.003, 0, 0), y);
+          for (const x of [-1, 1]) { insert(disc(.0019, .0081, INK.black).rotateY(x * PI / 2), y); insert(disc(.0013, .0083, BRASS).rotateY(x * PI / 2), y); }
+        }
+        insert(turned([[.0001, -.0095], [.0022, -.0075], [.0042, -.003], [.0045, .001], [.0045, .0085], [.0001, .0085]], 14, BRASS), .0415);
       }
     } else if (kind === 'stinger') {
       // A slotted octagonal shroud over the barrel jacket, a ring sight and a pale drum face.
