@@ -69,6 +69,8 @@ export function loadNuApple() {
   // A scan that fails to load leaves the code-drawn texture in its place.
   const scan = ([key, urls]) => Promise.all(urls.map(u => load(u).catch(() => null))).then(t => { got[key] = t; });
   const models = Object.entries(SCENERY).map(([key, url]) => glb(key, url).catch(e => console.warn('[breakline] landmark', key, e)));
+  if (formOn() && !/[?&]gardens=0\b/.test(location.search))
+    models.push(glb('garden', '/assets/breakline/form/exposition.glb?v=25c').catch(e=>console.warn('[breakline] Exposition Gardens unavailable',e)));
   // The Form look: geometry, the lightmap (no material uses it as a glTF texture, so it is fetched by index) and the
   // scene's extras (covers, surface table, lights). Missing or broken, the box look stays.
   const form = !formOn() ? null : new window.ShowroomGLTFLoader().loadAsync(FORM_GLB).then(async g => {
@@ -987,6 +989,26 @@ export function buildNuApple(scene, L) {
     ready(renderer) {
       life.ready();
       try { useForm(); } catch (e) { console.warn('[breakline] the Form look failed; the box look stays', e); for (const m of formCovered) m.visible = true; }
+      if (got.garden && !root.getObjectByName('Exposition Gardens')) {
+        const garden=got.garden.clone();
+        garden.name='Exposition Gardens';
+        garden.traverse(m=>{
+          if(!m.isMesh)return;
+          m.castShadow=false;
+          m.receiveShadow=m.name==='Promenade';
+          if(m.name==='Promenade'){
+            m.material=m.material.clone();
+            m.material.normalMap=cobbleNor;
+            m.material.normalScale.set(.37,.37);
+            m.material.roughnessMap=cobbleRough;
+          }
+          if(m.name==='Glass'){
+            m.material=m.material.clone();
+            m.material.color.setScalar(2.15);
+          }
+        });
+        root.add(garden);
+      }
       if (painted || !renderer) return; painted = true;
       paint(renderer);
       try { captureEnv(renderer); } catch (e) { console.warn('[breakline] no night reflections', e); }
