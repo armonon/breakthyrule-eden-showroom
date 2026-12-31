@@ -20,6 +20,14 @@
  const all={id:'all',title:'Everything',blurb:'Books and source material already on our shelf.',tags:books.map(b=>b.tag),query:''};
  let topics=[all], topicsError='', subjectGroups=[], topicsReady=false;
  const expandTopics=$('topic-expand-all');
+ // Preserve direct links when social apps strip URL fragments.
+ const picture=new URLSearchParams(location.search).get('picture');
+ if(!location.hash && picture && /^[a-z0-9-]{1,120}$/.test(picture)){
+  const url=new URL(location.href);
+  url.searchParams.delete('picture');
+  url.hash='gallery/'+picture;
+  history.replaceState(history.state,'',url);
+ }
  const initialHash=location.hash;
  const topicRequest=(async()=>{
   // Keep the complete directory available with the page, even on a slow connection.

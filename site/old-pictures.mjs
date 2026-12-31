@@ -113,7 +113,7 @@ function open(first, set) {
       button('Open the book', { icon: 'book', className: 'gal-btn gal-main', title: 'Open the book here, at this page', onclick: () => { if (item.slug) { box.close(); openFromPage(item.slug, item.c ?? null, item.b || 0); } else openBook({ title: item.title, author: item.author, url: 'https://archive.org/details/' + item.scan, page: item.leaf + 1 }); } }),
       button('Wear it', { icon: 'shirt', className: 'gal-btn', title: 'Take this picture to the Garment Lab as a print', onclick: () => wearPicture(item.full, `${item.cap}, ${item.title}`) }),
       want.book !== item.key && button('More from this book', { icon: 'image', className: 'gal-btn', onclick: () => { stay = false; want.book = item.key; want.theme = ''; want.query = ui.find.value = ''; box.close(); fresh(); } }),
-      h('a', { className: 'gal-btn', href: '/images/archive-posters/' + item.id + '.jpg', target: '_blank', rel: 'noopener', textContent: 'View poster' }),
+      h('a', { className: 'gal-btn', href: '/images/archive-posters/' + item.id + '.jpg?v=centaur1', target: '_blank', rel: 'noopener', textContent: 'View poster' }),
       button('Copy link', { icon: 'copy', className: 'gal-btn', onclick: async () => { try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}#gallery/${item.id}`); toast('Link copied.'); } catch { toast('The link is in the address bar.'); } } }));
     prev.disabled = index === 0; next.disabled = index === set.length - 1;
     address(item.id);
