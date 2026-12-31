@@ -165,6 +165,12 @@ for (const [k, o] of Object.entries(SKINS)) {
   const v = VIEW[h]; VIEW[k] = { ...v, muzzle: o.muzzle, sight: o.sight, sightZ: o.sightZ ?? v.sightZ, eject: [v.eject[0], o.muzzle[1] + .004, v.eject[2]], ...(o.view || {}) };
 }
 
+// First-person grips that differ from the class's own; the world copy keeps HOLD. The Evensong's cloth-wrapped butt is
+// deeper than the Halflight's stock, so its firing hand sits lower and further out, round the wood instead of in it.
+const HELD = {
+  evensong: { ...HOLD.evensong, right: G([.0649, .0042, .105], [-.483, -.217, -.848], [.39, .888, -.245], [[10, 30, 30], 62, 85, 81], [10, 20, 20]) },
+};
+
 export function install(ctx) {
   const T = ctx.THREE, U = window.ShowroomBufferGeometryUtils, hooks = ctx.hooks;
   const boxGun = ctx.gunMesh;
@@ -968,7 +974,7 @@ export function install(ctx) {
     for (const q of puffs) if (q.life > 0) { q.life -= dt; q.s.position.y += .09 * dt; q.s.scale.setScalar(.05 + (1 - q.life / .9) * .2); q.s.material.opacity = Math.max(0, q.life / .9) * .8; if (q.life <= 0) q.s.visible = false; }
     if (!gun || !f.alive) return;
     { const g = guns.get(A.kind), w = ctx.game.me?.weapons?.[ctx.game.me.slot]; if (g && g.built && w && w.kind === A.kind && g.fitKey !== (w.att | 0)) fit(g, w.att); }
-    const W = ctx.WEAPONS[A.kind], v = guns.get(A.kind)?.view || VIEW[A.kind], hold = HOLD[A.kind];
+    const W = ctx.WEAPONS[A.kind], v = guns.get(A.kind)?.view || VIEW[A.kind], hold = HELD[A.kind] || HOLD[A.kind];
     A.t += dt; A.sinceFire += dt; A.pumpT += dt; A.throwT += dt;
     A.draw = Math.max(0, A.draw - dt / .3);
     // Under the realistic rules (rules.sim) the sim owns how far the sights are up (f.ads, in the gun's own time) and how
