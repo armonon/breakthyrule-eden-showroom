@@ -1,3 +1,4 @@
+import {togglePrint,collected} from './journal.mjs'
 import pictures from './folio.json'
 import css from './folio.css'
 
@@ -10,14 +11,14 @@ export function mountFolio({haven,bindings,readExcerpt,readPicture,esc,icon}){
  gallery.id='eden-gallery'
  gallery.setAttribute('aria-labelledby','gallery-title')
  gallery.innerHTML=`<header><h2 id="gallery-title">Look inside a book</h2><small>${new Set(plates.map(a=>a.slug)).size} books · <output aria-live="polite" aria-atomic="true"></output></small></header>
- <div class="folio-case">
+ <div class="folio-case"><i class="lamp" aria-hidden="true"></i><i class="ink" aria-hidden="true"></i>
   <div class="folio-spread"><button type="button" class="eden-print"></button></div>
   <div class="folio-controls">
    <button type="button" data-prev>${icon('arrow-right')} Previous</button>
    <button type="button" data-passage>Read passage</button>
    <button type="button" data-more>Next ${icon('arrow-right')}</button>
   </div>
- </div>`
+ <button data-collect>Save picture</button></div>`
  const one=s=>gallery.querySelector(s)
  const spread=one('.folio-spread'),open=one('.eden-print'),status=one('output')
  const src=a=>window.koPlates?.[a.src]||a.src
@@ -40,8 +41,19 @@ export function mountFolio({haven,bindings,readExcerpt,readPicture,esc,icon}){
   right.innerHTML='<strong>'+esc(title)+'</strong><span class="folio-by">'+esc(credit)+'</span><q class="folio-excerpt">'+esc(excerpt)+'</q><span class="folio-read">'+icon('book-open')+'Open book '+icon('arrow-right')+'</span>'
   return [left,right]
  }
+ const save=one('[data-collect]')
+ function sync(){
+  const yes=collected(plates[index]);save.setAttribute('aria-pressed',String(yes));save.textContent=yes?'✓ Picture saved':'Save picture'
+ }
+ save.onclick=()=>togglePrint(plates[index])
+ document.addEventListener('eden:prints',sync)
+ document.addEventListener('eden:trail',e=>{
+  const next=plates.indexOf(pictures[e.detail]);if(next<0||busy)return
+  requestAnimationFrame(()=>{render(next,pages(next));one('.folio-case').scrollIntoView({block:'start'});save.focus({preventScroll:true})})
+ })
  function render(i,leaves){
-  index=i
+  if(i!==index)document.dispatchEvent(new Event('eden:turn'))
+  index=i;sync()
   open.replaceChildren(...leaves)
   const a=plates[i]
   open.setAttribute('aria-label','Open '+bindings.get(a.slug).title+' at '+a.cap+'. '+a.excerpt)
@@ -101,7 +113,7 @@ export function mountFolio({haven,bindings,readExcerpt,readPicture,esc,icon}){
  function visit(action){
   if(busy)return
   document.addEventListener('btr:reader-closed',()=>requestAnimationFrame(()=>{
-   if(gallery.getClientRects().length)gallery.scrollIntoView({block:'start',behavior:'instant'})
+   if(gallery.getClientRects().length)one('.folio-case').scrollIntoView({block:'start',behavior:'instant'})
   }),{once:true})
   action(plates[index])
  }

@@ -6,7 +6,7 @@ html body.ko-library{
  --bevel:inset 0 2px 0 #ffdd9e52,inset 0 -3px 0 #170b06ad,inset 0 0 0 2px #3b1e13,0 2px 0 #100a05,0 4px 8px #0007;
 }
 html body.ko-library[data-section] :is(.kt-bar .nav a,.ko-dock a),
-html body.ko-library #main :is(#ko-haven,#research,#ko-catalog):is([id]) :is(button,.folio-read):not(.eden-print,.grove-compass,.ko-dot,[data-volume],.net-plane *),
+html body.ko-library #main :is(#ko-haven,#research,#ko-catalog):is([id]) :is(button,.folio-read):not(.eden-print,.grove-compass,.ko-dot,.engraving-row button,[data-volume],.net-plane *),
 html body.ko-library #btr-reader .rdr-bar button:not(.rdr-where *) {
  --glaze:#542d1194;
  color:var(--board-ink)!important;text-shadow:0 1px 2px #130904;

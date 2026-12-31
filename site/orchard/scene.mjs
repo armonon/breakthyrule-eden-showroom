@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {grow} from './tree.mjs'
+import {sign} from './eden.mjs'
 export function scene(host,branches,pick,preview){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"})
  const canvas=renderer.domElement
@@ -71,10 +72,20 @@ export function scene(host,branches,pick,preview){
  world.add(dust)
  const ray=new T.Raycaster(),pointer=new T.Vector2()
  const badges=branches.map((b,i)=>{
-  const el=document.createElement('button');el.hidden=true;el.className='ko-dot';el.textContent=['✧','⌖','◷','♜','⚙','☼','◇','☾','❧','◒','✳','✴','⚖'][i];el.dataset.label=b.t;el.title=b.t;el.setAttribute('aria-label',b.t);el.style.setProperty('--h',b.h);el.onclick=()=>pick(i);host.append(el);return el
+  const el=document.createElement('button');el.hidden=true;el.className='ko-dot';el.innerHTML=sign(b,true);el.onfocus=el.onpointerenter=()=>highlight(i);el.onblur=el.onpointerleave=()=>highlight(-1);el.dataset.label=b.t;el.title=b.t;el.setAttribute('aria-label',b.t);el.style.setProperty('--h',b.h);el.onclick=()=>pick(i);host.append(el);return el
  })
  let last=NaN,scale=1,w,h,active=-1,angle=0,zoom=1,drag,frame=0,offset=0,panY=0
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ function highlight(i){
+  lit=i;last=NaN
+  badges.forEach((el,k)=>el.classList.toggle('ko-highlight',i===k))
+  for(let a of fruit)a.body.material.emissive.setHex(a.i===i?0xe5440a:a.i===active?0x751400:0x230000)
+  update()
+ }
+ let lit=-1
+ const light=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ light.setAttribute('class','branch-light');light.setAttribute('aria-hidden','true')
+ host.append(light)
  function screen(p){let v=p.clone().applyMatrix4(root.matrixWorld).project(cam);return [(v.x+1)*w/2,(1-v.y)*h/2]}
  root.children[0].material.onBeforeCompile=shader=>{
   shader.uniforms.koTime=wind
@@ -201,9 +212,19 @@ export function scene(host,branches,pick,preview){
   compass.style.setProperty("--bearing",(-root.rotation.y)+"rad")
   last=pose
   let used=[]
+  const focus=lit>=0?lit:active
+  if(focus<0)light.replaceChildren()
+  else{
+   const [x,y]=screen(anchors[focus])
+   const rays=fruit.filter(a=>a.i===focus).map(a=>{
+    const [u,v]=screen(a.group.position)
+    return 'M'+x+' '+y+' Q'+u+' '+y+' '+u+' '+v
+   })
+   light.innerHTML='<path d="M'+w/2+' '+h+' Q'+w/2+' '+y+' '+x+' '+y+' '+rays.join(' ')+'"/>'
+  }
   anchors.forEach((p,i)=>{
    let [x,y]=screen(p.clone().add(new T.Vector3(0,i===7?-1.08:-.73,.95)))
-   let hide=active!==-1&&i!==active||x<13||x>w-13||y<13||y>h-13||used.some(([a,b])=>Math.hypot(x-a,y-b)<38)
+   let hide=active!==-1&&i!==active||x<23||x>w-23||y<23||y>h-23||used.some(([a,b])=>Math.hypot(x-a,y-b)<48)
    badges[i].hidden=hide
    if(!hide){used.push([x,y]);badges[i].style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'}
   })
@@ -251,32 +272,29 @@ export function scene(host,branches,pick,preview){
   canvas.setPointerCapture(e.pointerId)
   const a=hit(e)
   if(a&&e.pointerType!=='mouse'){
-   glow(a);preview(a.i,a.j)
+   glow(a);preview(a.i,a.j,e)
    held=setTimeout(()=>{if(drag)drag.inspect=true},360)
   }
  }
  canvas.onpointermove=e=>{
   if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7){clearTimeout(held);preview();drag.moved=true}if(Math.abs(e.clientX-drag.x)>7){angle=drag.angle+(e.clientX-drag.x)*4/w;route=null;root.rotation.y=angle;[offset,panY,scale]=destination();update()}return}
-  let a=hit(e);canvas.style.cursor=a?'pointer':'grab';if(e.pointerType==='mouse')preview(a?.i,a?.j);if((a||selected)!==hovered)glow(a||selected)
+  let a=hit(e);canvas.style.cursor=a?'pointer':'grab';if(e.pointerType==='mouse')preview(a?.i,a?.j,e);if((a||selected)!==hovered)glow(a||selected)
  }
  canvas.onpointercancel=()=>{clearTimeout(held);drag=null;preview();glow(selected)}
- canvas.onpointerleave=()=>{if(!drag){preview();glow(selected)}}
+ canvas.onpointerleave=e=>{if(!drag&&e.pointerType==='mouse'){preview();glow(selected)}}
  canvas.onpointerup=e=>{
   if(!drag||!e.isPrimary)return
   clearTimeout(held);preview()
   let {inspect,moved}=drag;drag=null
-  if(!moved){let a=hit(e);if(a)pick(a.i,a.j,{x:e.clientX,y:e.clientY,inspect})}
+  if(!moved){let a=hit(e);if(a&&!inspect&&e.pointerType!=='mouse')return preview(a.i,a.j,e,true);if(a)pick(a.i,a.j,{x:e.clientX,y:e.clientY,inspect})}
  }
  return {
   snapshot(){return {active,angle,zoom,selected}},
   restore(s){active=s.active;angle=s.angle;zoom=s.zoom;selected=s.selected;glow(selected);travel(540)},
-  highlight(i){
-   badges.forEach((el,k)=>el.classList.toggle('ko-highlight',i===k))
-   for(let a of fruit)a.body.material.emissive.setHex(a.i===i?0xe5440a:a.i===active?0x751400:0x230000)
-   update()
-  },
-  focus(i,j){
+  highlight,
+  focus(i,j){lit=-1;
    preview();badges.forEach(el=>el.classList.remove('ko-highlight'))
+
    selected=fruit.find(a=>a.i===i&&a.j===j)
    last=NaN;active=i;angle=i<0?0:-anchors[i].x*.038;zoom=1
    glow(selected);travel()

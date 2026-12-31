@@ -99,7 +99,14 @@ export function createBook(page, scroll, hooks) {
     const sheet = leafFor(dir, change); run(sheet, dir > 0 ? 0 : 1, dir > 0 ? 1 : 0, n === 2 ? 780 : 560);
   }
   const inside = dir => dir > 0 ? k + n < count : k > 0;
-  function turn(dir) { if (!on) return; if (inside(dir)) animate(dir, () => show(k + dir * n)); else if (hooks.can(dir)) hooks.over(dir); }
+  function pageSound() {
+    if (document.body.classList.contains('ko-library')) document.dispatchEvent(new Event('eden:turn'));
+  }
+  function turn(dir) {
+    if (!on) return;
+    if (inside(dir)) { pageSound(); animate(dir, () => show(k + dir * n)); }
+    else if (hooks.can(dir)) { pageSound(); hooks.over(dir); }
+  }
   function goTo(at, quick) { const to = first(at); if (to === k) return; if (quick) show(to); else animate(to > k ? 1 : -1, () => show(to)); }
 
   // ---------- fingers, wheel ----------
@@ -113,7 +120,7 @@ export function createBook(page, scroll, hooks) {
   const release = event => {
     if (!hold || event.pointerId !== hold.id) return; const { dir, sheet, x, t, from, p = 0 } = hold, far = Math.abs(event.clientX - x), keep = event.type === 'pointerup' && (far > pw * .3 || far > 28 && performance.now() - t < 320) && (event.clientX - x) * dir < 0; hold = null; if (!dir) return;
     if (!sheet) { if (keep) turn(dir); return; } if (sheet.done) { hooks.moved(); return; }
-    const to = keep === (dir > 0) ? 1 : 0; run(sheet, p, to, 120 + 380 * Math.abs(to - p)); if (keep) hooks.moved(); else sheet.after = () => show(from);
+    const to = keep === (dir > 0) ? 1 : 0; run(sheet, p, to, 120 + 380 * Math.abs(to - p)); if (keep) { pageSound(); hooks.moved(); } else sheet.after = () => show(from);
   };
   addEventListener('pointerup', release); addEventListener('pointercancel', release);
   let wheel = 0, rest = 0;

@@ -1,0 +1,113 @@
+/* Carved signs, brass fittings, ink on vellum. */
+body.ko-library{--guild-paper:linear-gradient(#efd6a6c9,#caa064b8),url(/images/reader/paper.webp) center/cover;--guild-brass:linear-gradient(#ffe6a1,#dea954 52%,#c58b42 55%,#ebbd65)}
+#realm-bar,#eden-atlas,body.ko-library #ko-preview{font:16px Georgia,serif}
+#realm-bar{display:flex;justify-content:center;gap:5px;padding:5px 3px;background:linear-gradient(#494138,#28251f 22%,#191917 86%,#3c352b);border-block:1px solid #775433;box-shadow:0 4px 12px #0007;position:relative;z-index:6}
+#realm-bar button,#eden-atlas button,#ko-preview button{font:bold 16px Georgia,serif;min-height:44px;color:#ffe2a5;cursor:pointer;border:1px solid #987043;border-radius:6px;background:linear-gradient(#473126db,#201611ec),var(--walnut,#362519);box-shadow:inset 0 1px 2px #fce2b544,0 2px 3px #0009;padding:5px clamp(10px,3vw,42px)}
+#realm-bar button:is(:hover,[aria-pressed=true]),#ko-preview button:first-of-type,#eden-atlas button:hover{background:var(--guild-brass);color:#27160c}
+#eden-atlas{margin:auto;width:min(96vw,630px);max-height:92dvh;border:6px ridge #996935;background:var(--guild-paper)!important;color:#39200d;border-radius:12px;padding:15px;box-shadow:inset 0 0 35px #73361087,0 20px 80px #000}
+#eden-atlas::backdrop{background:#060f0ce6}
+#eden-atlas header{display:flex;align-items:center;justify-content:space-between;font-size:24px}
+#eden-atlas .paths{display:grid;grid-template-columns:1fr 1fr;gap:9px 12%;margin:14px auto;position:relative;isolation:isolate}
+.paths:before{content:"";position:absolute;inset:2% 36%;z-index:-1;background:#74512c;clip-path:polygon(48% 100%,48% 82%,0 76%,48% 79%,48% 65%,0 61%,48% 63%,48% 50%,0 46%,48% 48%,48% 35%,0 31%,48% 32%,48% 19%,0 14%,48% 16%,48% 4%,0 0,50% 2%,100% 0,52% 4%,52% 16%,100% 14%,52% 19%,52% 32%,100% 31%,52% 35%,52% 48%,100% 46%,52% 50%,52% 63%,100% 61%,52% 65%,52% 79%,100% 76%,52% 82%,52% 100%)}
+#eden-atlas .paths button{display:flex;gap:6px;align-items:center;padding:5px 9px;position:relative;min-height:51px;text-align:left}
+#eden-atlas svg{width:25px;flex:none}
+#eden-atlas .paths button:last-child{grid-column:1/-1;justify-self:center}
+#eden-atlas .visited:after{content:'◆';position:absolute;right:-5px;top:-6px;color:#ffa746;text-shadow:0 1px 2px black}
+#eden-atlas [aria-current=true]{outline:3px solid #21613a}
+html body.ko-library #main #ko-haven #orchard:not([data-detail]) .ko-world{order:1}
+html body.ko-library #main #ko-haven #orchard:not([data-detail]) #ko-side .eden-jump{display:grid;position:static;grid-template-columns:1fr 1fr;margin:8px auto}
+#main #ko-haven #ko-side .eden-picks h2{font-size:19px;margin:4px auto 10px}
+html body.ko-library #main #ko-haven #ko-side .eden-picks button{min-height:62px}
+html body.ko-library #main #ko-haven .hero{margin:0 auto;padding-block:12px}
+#main #ko-haven .eden-code{display:none}
+html body.ko-library #main #ko-haven #ko-stage .ko-dot{width:44px;height:44px;z-index:2}
+.ko-dot svg{width:23px;pointer-events:none}
+#ko-stage .branch-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#ffdb81;stroke-width:2;filter:drop-shadow(0 0 5px #ffaa26);opacity:.8}
+body.ko-library #ko-preview{position:fixed;bottom:auto;transform:none;z-index:400;width:min(94vw,350px);background:#251a12fa;border:3px ridge #d2a262;color:#fff2c9}
+#ko-preview span{display:block;color:#ecd7b2}
+#ko-preview button{margin:8px 3px 0;padding-inline:14px}
+html body.ko-library #main #ko-haven #orchard #ko-side .eden-read,html body.ko-library #main #ko-haven #eden-gallery button[data-passage],html body.ko-library[data-section] #main #research .dd-finder form button[type],html body.ko-library[data-section] #main #research .dd-finder .rs-row button{background:var(--guild-brass)!important;color:#321c0c!important;text-shadow:0 1px #fff6!important;border:2px ridge #ddb571!important}
+#ko-side .eden-read :is(strong,small){display:block;color:inherit;margin:3px auto}
+#eden-gallery .folio-case,body[data-section=desk] #research .desk-layout{position:relative;border:5px ridge #694932;border-radius:12px;background:radial-gradient(ellipse at 15% 20%,#f8a33857,transparent 49%),linear-gradient(#25140b60,#170c07ab),url(/images/reader/desk.webp) center/cover;box-shadow:inset 0 0 28px #100700,0 10px 26px #0008;padding-bottom:16px;text-align:center}
+#eden-gallery .folio-page{text-align:left}
+#eden-gallery .folio-case [data-collect]{min-height:44px;margin:10px auto 0;padding:8px 20px}
+.lamp,.ink{position:absolute;top:35%;left:4%;width:27px;height:83px;background:linear-gradient(90deg,#b08042,#ffecb4,#ba844b);box-shadow:0 7px 9px #140a04;border-radius:4px;pointer-events:none}
+.lamp:after,.ink:after{content:"";position:absolute;bottom:-10px;left:-15px;width:57px;height:16px;background:var(--guild-brass);border-radius:50%;box-shadow:0 7px 9px #140a04}
+.lamp:before{content:"";position:absolute;bottom:100%;left:6px;width:15px;height:34px;border-radius:80% 0 65% 50%;transform:rotate(-12deg);background:#fff7c9;box-shadow:0 0 10px 4px #ffbf4f,0 0 68px 33px #ff992161}
+@media(prefers-reduced-motion:no-preference){.lamp:before{animation:flicker 1.75s ease-in-out infinite alternate}@keyframes flicker{to{transform:rotate(9deg) scaleY(.9);opacity:.86}}}
+.ink{left:auto;right:4%;top:63%;height:36px;background:linear-gradient(90deg,#090c0e,#3d4350,#12131b);border-top:5px ridge #a97b39}
+.ink:after{height:5px;bottom:-3px;width:32px;left:-2px}
+.ink:before{content:"";position:absolute;bottom:100%;left:0;width:30px;height:136px;background:linear-gradient(90deg,#ac8c66 48%,#563823 49%,#eed9ae 53%);clip-path:polygon(50% 0,100% 34%,69% 50%,99% 44%,95% 61%,55% 77%,52% 100%,46% 100%,43% 77%,0 60%,20% 59%,0 56%,0 30%);transform-origin:bottom;transform:rotate(14deg)}
+body[data-section=desk] #research .desk-layout{text-align:left;padding:clamp(7px,1.6vw,22px)}
+.study-album{margin:12px 0;padding:14px;background:#21180ff2;border:1px solid #936934;border-radius:7px}
+#research .engraving-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,45%),1fr));gap:8px;margin:12px 0 19px}
+html body.ko-library[data-section] #main #research .engraving-row button:has(img){display:flex;flex-direction:column;align-items:stretch;padding:7px!important;background:var(--guild-paper)!important;font:600 16px/1.2 Georgia,serif;color:#301d10!important;text-shadow:none!important;text-align:center;gap:6px;width:100%;height:auto;overflow-wrap:anywhere}
+.engraving-row img{width:100%;height:95px;object-fit:contain;mix-blend-mode:multiply;filter:sepia(.45)}
+#research :is(.ll-canopy,.net-window){background:radial-gradient(circle at 90% 14%,#fff2c333,transparent 36%),var(--guild-paper);box-shadow:inset 0 0 28px #623610ae;border:4px ridge #926132;color:#342211}
+#research .net-window svg path{stroke:#744b2f}
+#research .ll-canopy :is(h3,p){color:#432712}
+.ko-library :focus-visible{outline:3px solid #ffda75!important;outline-offset:2px}
+html body.ko-library #btr-reader .rdr-bar .rdr-text-toggle{display:inline-flex!important}
+@media(max-width:1040px){.ink,.lamp{display:none}}
+@media(max-width:820px){
+ #realm-bar button{font-size:14px;padding:4px;flex:1}
+ #eden-atlas{padding:7px}
+ #eden-atlas .paths{column-gap:6%}
+ #eden-atlas .paths button{font-size:14px;padding:4px;gap:4px}
+ #eden-atlas svg{width:19px}
+ #ko-side .eden-picks>div{gap:6px}
+ html body.ko-library #main #ko-haven #ko-side .eden-picks button{min-height:60px;padding:6px 3px;font-size:14px;gap:3px}
+ html body.ko-library #main #ko-haven #ko-side .eden-jump button{min-height:44px;padding:6px;font-size:14px}
+ #eden-gallery .folio-case{border-width:0}
+ #research .engraving-row{grid-template-columns:1fr 1fr}
+}
+#realm-bar button{display:flex;align-items:center;justify-content:center;gap:7px}
+#realm-bar svg{width:20px}
+html body.ko-library #main #ko-haven #orchard #ko-side .eden-read *:is(strong,small){color:#382110!important;text-shadow:none}
+#main #ko-haven #orchard:not([data-detail]){gap:5px!important}
+#main #ko-haven #orchard[data-detail]{scroll-margin-top:85px}
+#main :is(.study-album,#eden-gallery){scroll-margin-top:82px}
+html body.ko-library #main :is(#ko-catalog,#research,#ko-haven) h2{font-family:Georgia,serif;color:#ffe4b5}
+html body.ko-library[data-section] #main #research :is(.dd-finder,.ll-overview),html body.ko-library #main #ko-catalog :is(select,input){background:linear-gradient(#362318e8,#241812f2),var(--plank);color:#ffeac8;border:1px solid #916638}
+html body.ko-library[data-section] #main #research .dd-finder input{color:#352617;background:#f9e6bd;border:2px inset #dcc394;caret-color:#40200c}
+#research .dd-finder input::placeholder{color:#6d5333}
+#main #research .engraving-row button img{border-bottom:1px solid #804c2a66;padding:3px}
+@media(min-width:1050px){
+ html body.ko-library #main #ko-haven #orchard:not([data-detail]) #ko-side .eden-jump{position:absolute;top:-110px;right:0;left:auto}
+ html body.ko-library #main #ko-haven #orchard:not([data-detail]) #ko-side .eden-picks h2{margin-top:-8px}
+}
+@media(max-width:820px){
+ #realm-bar button{font-size:14px;white-space:nowrap;flex:auto}
+ #realm-bar svg{width:16px}
+ #main #ko-haven #orchard:not([data-detail]){margin-top:8px!important}
+ #main #ko-haven #ko-side .eden-picks h2{font-size:17px;margin:0 auto 6px}
+}
+@media(max-width:375px){#realm-bar svg{display:none}}
+#eden-gallery .folio-case{scroll-margin-top:78px}
+@media(max-height:740px){
+ #eden-gallery .folio-controls{margin-top:20px}
+ #eden-gallery .folio-case{scroll-margin-top:50px}
+}
+html body.ko-library[data-section] #main #research .engraving-row button:has(img):is(button){background:var(--guild-paper)!important;color:#301d10!important;border:2px solid #a67a46!important;box-shadow:0 4px 8px #0008}
+html body.ko-library #main #ko-haven .hero .library-kicker:after{content:none}
+html body.ko-library #main #research .at-map.ll-atlas .ll-stem :is(small,h3),
+html body.ko-library #main #research .at-map.ll-atlas .ll-leaf :is(h3,h4,small,blockquote,p){color:#38230e!important;text-shadow:none}
+html body.ko-library #main #research .at-map.ll-atlas .ll-leaf{background:var(--guild-paper);color:#352516}
+html body.ko-library .kt-bar{z-index:20}
+#realm-bar{z-index:2}
+#eden-gallery .folio-case [data-collect][aria-pressed=true]{outline:2px solid #ffc35e}
+@media(min-width:1050px){
+ html body.ko-library #main #ko-haven .hero{max-width:100%;pointer-events:none}
+ html body.ko-library #main #ko-haven .hero a{pointer-events:auto}
+}
+.kt-bar .pocket-map{font:bold 15px Georgia,serif;color:#f9dc92;min-height:44px;cursor:pointer;background:#372313;border:1px solid #926638;border-radius:6px;padding:5px 12px;white-space:nowrap}
+.kt-bar .pocket-map[hidden]{display:none}
+@media(max-width:1070px){.kt-bar:has(.pocket-map:not([hidden])) .ll-thread{display:none}}
+#realm-bar button{scroll-margin-block:90px}
+@media(max-width:820px){.kt-bar .pocket-map{position:absolute;right:10px;top:50%;transform:translateY(-50%)}}
+/* Pin the global header only after the explorer controls have cleared it. */
+html body.ko-library .kt-bar:has(.pocket-map[hidden]){position:relative;top:auto}
+@media(max-width:380px){
+ html body.ko-library .kt-bar .ll-thread{display:none}
+ html body.ko-library .kt-bar:has(.pocket-map:not([hidden])) .brand{margin-left:0}
+}

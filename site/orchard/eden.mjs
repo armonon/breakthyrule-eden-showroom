@@ -22,6 +22,10 @@ const labels={
  'symbols-myth':['Myths','orbit','#89e3d1'],
  'power-society':['People & power','scale','#b6d1ff']
 }
+export function sign(b,short=false){
+ const [name,glyph]=labels[b.area]||[b.name,'book-open']
+ return icon(glyph)+(short?'':name)
+}
 const featured=['dreams','forgotten-places','sun-sky','old-technologies','symbols-myth','growing-crafts']
 export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture,onTree,onShelf,onTopic,highlight}){
  const style=document.createElement('style');style.textContent=css;document.head.append(style)
@@ -90,10 +94,10 @@ export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture
   onTopic(...bag.splice(Math.floor(Math.random()*bag.length),1)[0])
  }
  const shortcuts='<div class="eden-picks"><h2>Pick a subject</h2><div>'+featured.map(id=>tile(id,true)).join('')+'</div></div>'+
-  '<div class="eden-jump"><button data-board>'+icon('layout-grid')+'All subjects</button><button data-random>'+icon('dices')+'Surprise me</button></div>'
- return {start(side){
+  '<div class="eden-jump"><button data-look>'+icon('book-open')+'Look inside</button><button data-random>'+icon('dices')+'Surprise me</button></div>'
+ return {directory:()=>directoryOpen(true),start(side){
   side.innerHTML=shortcuts
-  side.querySelector('[data-board]').onclick=()=>directoryOpen(true)
+  side.querySelector('[data-look]').onclick=()=>scroll(haven.querySelector('.folio-case'))
   side.querySelector('[data-random]').onclick=surprise
   for(const btn of side.querySelectorAll('[data-i]')){
    btn.onpointerenter=btn.onfocus=()=>highlight(+btn.dataset.i)

@@ -7,6 +7,7 @@ import {adjacent,bySubject} from './paths.mjs'
 import {onward,journeys,forgetTrips} from './discovery.mjs'
 import {cover} from '../reading-ui.mjs'
 import {books,book,pageAt,searchBook} from '../reading-data.mjs'
+import {album,illustratedIndex} from './journal.mjs'
 import {openFromPage} from '../reader.mjs'
 import {desk,writeDesk,reference,saveRef,link,cite} from '../research-store.mjs'
 const el=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text??'',className:cls||''})
@@ -116,7 +117,7 @@ export function research(catalog,flow){
    if(searching){field.requestSubmit();return}
    if(connections){connect(connections);return}
    if(last)renderHits()
-   else{results.replaceChildren();explore(results,'')}
+   else{results.replaceChildren(el('h3','Illustrated index'),illustratedIndex(run));explore(results,'')}
   }
   if(mode==='Compare')comparison(g)
   if(mode==='Projects'&&!panel.querySelector('.at-map'))projects()
@@ -573,6 +574,8 @@ export function research(catalog,flow){
    out.append(empty)
   }
   deskLayout.append(deskSide,deskMain);panel.replaceChildren(deskLayout)
+  const prints=album(openFromPage,i=>document.dispatchEvent(new CustomEvent('eden:trail',{detail:i})))
+  const resume=deskMain.querySelector('.rs-resume');if(resume)resume.after(prints);else deskMain.prepend(prints)
   const overview=el('section',null,'ll-overview')
   const count=new Set([...(project.maps||[]).flatMap(m=>[...m.steps.map(x=>x.slug),...(bySubject[m.subject]||[]).map(a=>a[0]),...(m.snapshot?.branches||[]).flatMap(a=>a.children.map(x=>x.slug))]),...trips.flatMap(t=>t.steps.map(s=>s.slug)),...project.items.map(x=>x.slug)])
   const pics=project.items.filter(x=>x.picture).length
