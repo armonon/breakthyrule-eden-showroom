@@ -1,7 +1,7 @@
 import pictures from './folio.json'
 import css from './folio.css'
 
-export function mountFolio({haven,bindings,readPicture,esc,icon}){
+export function mountFolio({haven,bindings,readExcerpt,readPicture,esc,icon}){
  const plates=pictures.filter(p=>bindings.has(p.slug))
  if(!plates.length)return
  const style=document.createElement('style')
@@ -9,12 +9,12 @@ export function mountFolio({haven,bindings,readPicture,esc,icon}){
  const gallery=document.createElement('section')
  gallery.id='eden-gallery'
  gallery.setAttribute('aria-labelledby','gallery-title')
- gallery.innerHTML=`<header><h2 id="gallery-title">Look inside a book</h2><small>${new Set(plates.map(a=>a.slug)).size} illustrated books</small></header>
+ gallery.innerHTML=`<header><h2 id="gallery-title">Look inside a book</h2><small>${new Set(plates.map(a=>a.slug)).size} books · <output aria-live="polite" aria-atomic="true"></output></small></header>
  <div class="folio-case">
   <div class="folio-spread"><button type="button" class="eden-print"></button></div>
   <div class="folio-controls">
    <button type="button" data-prev>${icon('arrow-right')} Previous</button>
-   <output aria-live="polite" aria-atomic="true"></output>
+   <button type="button" data-passage>Read passage</button>
    <button type="button" data-more>Next ${icon('arrow-right')}</button>
   </div>
  </div>`
@@ -36,14 +36,15 @@ export function mountFolio({haven,bindings,readPicture,esc,icon}){
   img.onerror=()=>{img.replaceWith(document.createTextNode(a.cap))}
   img.src=src(a);left.querySelector('.folio-frame').append(img)
   if(title.length>33)right.classList.add('lengthy')
-  right.innerHTML='<span class="folio-ornament" aria-hidden="true">❦</span><strong>'+esc(title)+'</strong><span class="folio-by">'+esc(credit)+'</span><span class="folio-read">'+icon('book-open')+'Open book '+icon('arrow-right')+'</span>'
+  const excerpt=a.excerpt+(/[.?!]$/.test(a.excerpt)?'':'…')
+  right.innerHTML='<strong>'+esc(title)+'</strong><span class="folio-by">'+esc(credit)+'</span><q class="folio-excerpt">'+esc(excerpt)+'</q><span class="folio-read">'+icon('book-open')+'Open book '+icon('arrow-right')+'</span>'
   return [left,right]
  }
  function render(i,leaves){
   index=i
   open.replaceChildren(...leaves)
   const a=plates[i]
-  open.setAttribute('aria-label','Open '+bindings.get(a.slug).title+' at '+a.cap)
+  open.setAttribute('aria-label','Open '+bindings.get(a.slug).title+' at '+a.cap+'. '+a.excerpt)
   status.innerHTML=(i+1)+' / '+plates.length+'<span class="folio-sr"> · '+esc(a.cap)+'</span>'
  }
  function turn(dir,manual=false){
@@ -95,12 +96,14 @@ export function mountFolio({haven,bindings,readPicture,esc,icon}){
   if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
   e.preventDefault();turn(e.key==='ArrowRight'?1:-1)
  }
- open.onclick=e=>{
-  if(busy||(suppress&&e.detail!==0))return
+ open.onclick=e=>{if(!suppress||e.detail===0)visit(readPicture)}
+ one('[data-passage]').onclick=()=>visit(readExcerpt)
+ function visit(action){
+  if(busy)return
   document.addEventListener('btr:reader-closed',()=>requestAnimationFrame(()=>{
    if(gallery.getClientRects().length)gallery.scrollIntoView({block:'start',behavior:'instant'})
   }),{once:true})
-  readPicture(plates[index])
+  action(plates[index])
  }
  open.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||busy)return

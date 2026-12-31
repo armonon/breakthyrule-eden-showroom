@@ -1,4 +1,5 @@
 import night from './night.css'
+import timber from './timber.css'
 import {createBoard} from './eden.mjs'
 import {journeys} from './discovery.mjs'
 import {desk} from '../research-store.mjs'
@@ -228,8 +229,6 @@ async function start(){
   ready=true
   const fonts=location.protocol==='file:'?Promise.resolve():loadFonts()
   idle(()=>{
-   const grain=wood(448,112)
-   shelves.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.89)+'")')
    fonts.then(()=>idle(finishBinding))
   })
  },{rootMargin:'380px 0px'})
@@ -381,6 +380,7 @@ async function start(){
  }
  const back=t=>'<button data-back>← '+t+'</button>'
  const board=createBoard({branches,haven,esc,bindings,
+  readExcerpt:a=>openFromPage(a.slug,a.chapter,a.block,{find:a.excerpt}),
   readPicture:a=>openFromPage(a.slug,a.c,Math.max(0,a.b),{picture:a.src}),
   highlight:i=>tree?.highlight(i),
   onTree(i){pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
@@ -534,7 +534,11 @@ async function start(){
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
- document.head.append(make('style',{textContent:night}))
+ document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}))
+ idle(()=>{
+  const grain=wood(512,128)
+  document.body.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.91)+'")')
+ })
  const thread=make('details',{className:'ll-thread'})
  navigation.before(thread)
  function refreshThread(){

@@ -5,6 +5,11 @@ export function scene(host,branches,pick,preview){
  const canvas=renderer.domElement
  canvas.setAttribute('aria-label','3D apple tree. Drag sideways to turn it. Choose a book using an apple or the branch list.')
  host.prepend(canvas)
+ const compass=document.createElement('button')
+ compass.className='grove-compass';compass.type='button';compass.dataset.op='home'
+ compass.title='Reset tree view';compass.setAttribute('aria-label',compass.title)
+ compass.innerHTML='<span aria-hidden="true">N</span><i aria-hidden="true"></i>'
+ host.parentElement.append(compass)
  const small=matchMedia('(max-width:820px)')
  const world=new T.Scene(),cam=new T.OrthographicCamera(-6,6,5,-5,.1,100)
  cam.position.set(0,6.5,22);cam.lookAt(0,3.95,0)
@@ -193,6 +198,7 @@ export function scene(host,branches,pick,preview){
   syncFruit();renderer.render(world,cam)
   const pose=[root.rotation.y,cam.zoom,offset,panY,active].join('/')
   if(!route&&last===pose&&badges[0].style.transform){idle(now);return}
+  compass.style.setProperty("--bearing",(-root.rotation.y)+"rad")
   last=pose
   let used=[]
   anchors.forEach((p,i)=>{

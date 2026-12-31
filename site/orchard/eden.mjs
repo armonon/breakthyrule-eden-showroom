@@ -23,7 +23,7 @@ const labels={
  'power-society':['People & power','scale','#b6d1ff']
 }
 const featured=['dreams','forgotten-places','sun-sky','old-technologies','symbols-myth','growing-crafts']
-export function createBoard({branches,haven,esc,bindings,readPicture,onTree,onShelf,onTopic,highlight}){
+export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture,onTree,onShelf,onTopic,highlight}){
  const style=document.createElement('style');style.textContent=css;document.head.append(style)
  const board=document.createElement('section')
  board.id='eden-board'
@@ -44,7 +44,7 @@ export function createBoard({branches,haven,esc,bindings,readPicture,onTree,onSh
     b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+icon('arrow-right')+'</button>').join('')+
    '</div></article>'
  }
- mountFolio({haven,bindings,readPicture,esc,icon})
+ mountFolio({haven,bindings,readExcerpt,readPicture,esc,icon})
  board.innerHTML='<button class="eden-directory" aria-expanded="false" aria-controls="eden-list">'+icon('layout-grid')+'All subjects <small>'+branches.length+' subjects · '+total+' topics</small>'+icon('chevron-down')+'</button><div id="eden-list" hidden><header><h2 id="eden-heading" tabindex="-1">All subjects</h2><button data-all>Expand all</button></header><div class="eden-tiles">'+ordered.map(id=>tile(id)).join('')+'</div></div>'
  const directory=board.querySelector('.eden-directory'),directoryList=board.querySelector('#eden-list')
  function directoryOpen(on){

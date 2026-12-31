@@ -52,3 +52,24 @@
  #eden-gallery .source.lengthy .folio-ornament{display:none}
  #eden-gallery .folio-page.source{padding-inline:4%}
 }
+#eden-gallery .folio-page.source{gap:4%;padding:2.5% 4%}
+#eden-gallery .source strong{font-size:clamp(19px,3.28cqw,37px)}
+#eden-gallery .source.lengthy strong{font-size:clamp(16px,2.6cqw,28px)}
+#eden-gallery .folio-by{font-size:clamp(14px,1.83cqw,19px)}
+.folio-excerpt{display:block;font:italic clamp(17px,2.12cqw,23px)/1.36 Georgia,serif;text-wrap:pretty;quotes:"“" "”";color:#392615;max-width:35ch}
+.folio-excerpt:before{content:open-quote}
+.folio-excerpt:after{content:close-quote}
+#eden-gallery .folio-turn .folio-page.source{padding:5% 8%}
+@media(max-width:760px){
+ #eden-gallery .folio-spread{aspect-ratio:auto;height:clamp(374px,95vw,490px)}
+ #eden-gallery .folio-controls{gap:7px}
+ #eden-gallery .folio-controls button{font-size:clamp(12px,3.35vw,15px);padding:9px 10px;gap:3px}
+ #eden-gallery .folio-page.source{gap:3%;padding:3% 3.4%}
+ #eden-gallery .source strong{font-size:clamp(16px,4.7cqw,25px)}
+ #eden-gallery .source.lengthy strong{font-size:clamp(14px,4.2cqw,20px)}
+ #eden-gallery .folio-by{font-size:clamp(13px,3.55cqw,17px)}
+ #eden-gallery .folio-excerpt{font-size:clamp(14px,4cqw,20px);line-height:1.2}
+ #eden-gallery .folio-turn .folio-page.source{padding:6% 6.8%}
+ #eden-gallery .folio-frame{flex:0 1 62%}
+}
+@media(max-width:355px){#eden-gallery .folio-controls button svg{display:none}}
