@@ -13,7 +13,10 @@ for (const id of ['cross-tee','god-loves-you-v2-tee']) PRODUCT_DESIGNS[id].avail
 export const ONE_PRINT = new Set(['bulletproof-tee']);
 export const SECOND_PRINT_CENTS = 1000;
 export const secondPrintCents = (designId, garment, labMode) => garment === 'tee' && labMode !== 'cut-sew' && Object.hasOwn(PRODUCT_DESIGNS, designId) && !ONE_PRINT.has(designId) ? SECOND_PRINT_CENTS : 0;
-// Belts and necklaces are silver, or the whole metal in one solid colour for more (owner's choice, December 2026). Nothing else about them can be changed.
+// Metal finishes color the entire piece. Plastic affects only the pendant.
+export const PLASTIC_NECKLACE_CENTS = 12000;
+const plasticNecklace = (p,o) => p.family==='necklace' && o?.material==='plastic';
+
 export const METAL_COLORS = {silver:{name:'Silver',hex:null},red:{name:'Red',hex:'#c8102e'},orange:{name:'Orange',hex:'#f26a1b'},yellow:{name:'Yellow',hex:'#f2c230'},green:{name:'Green',hex:'#1f9d55'},blue:{name:'Blue',hex:'#1f5fd1'},violet:{name:'Violet',hex:'#7a3fd1'},pink:{name:'Pink',hex:'#ff4fa3'},black:{name:'Black',hex:'#1a1a1c'}};
 export const METAL_COLOR_ADD_CENTS = 10000;
 const metalOf = (p, options) => ['belt','necklace'].includes(p.family) && options?.metal && options.metal !== 'silver' && Object.hasOwn(METAL_COLORS, options.metal) ? options.metal : null;
@@ -61,11 +64,20 @@ export function normalizeStudioProduct(raw, artworkPool = []) {
   if(source.color!=null&&source.color!=='white')return {ok:false,errors:['Daily Apple 3 Pack comes in white.']};
   options.size=source.size;options.color='white';
  }
+ if(p.family==='necklace'){
+  const material=source.material??'metal';
+  if(!['metal','plastic'].includes(material))return {ok:false,errors:['Choose a necklace material.']};
+  options.material=material;
+  if(material==='plastic'){
+   options.pendantColor=hexColor(source.pendantColor);
+   if(!options.pendantColor)return {ok:false,errors:['Choose a pendant color.']};
+  }
+ }else if(source.material==='plastic')return {ok:false,errors:['Plastic is available for necklaces only.']};
  if(p.family==='belt') {
   options.strapColor=hexColor(source.strapColor);
   if(!options.strapColor)return {ok:false,errors:['Choose a strap color.']};
  }
- if(['belt','necklace'].includes(p.family)){const metal=source.metal??'silver';if(!Object.hasOwn(METAL_COLORS,metal))return {ok:false,errors:['Choose silver or a color.']};options.metal=metal;}
+ if(['belt','necklace'].includes(p.family)){const metal=plasticNecklace(p,options)?'silver':source.metal??'silver';if(!Object.hasOwn(METAL_COLORS,metal))return {ok:false,errors:['Choose silver or a color.']};options.metal=metal;}
  if(p.family==='necklace')options.chain='22-inch sterling silver French cable · 3.4 mm';
  if(p.family==='trucker') {
   if(!['trucker','baseball'].includes(source.style))return {ok:false,errors:['Choose a hat shape.']};
@@ -83,6 +95,10 @@ export function normalizeStudioProduct(raw, artworkPool = []) {
 export function priceStudioProduct(item){
  if(item.productId==='donation'){const cents=Math.round((item.options?.amount??3)*100);return {unitCents:cents,totalCents:cents,lines:[{label:'Donation',cents}]};}
  const p=STUDIO_PRODUCTS[item.productId],weight=['headband','skully'].includes(p.family)?HEADWEAR_WEIGHTS[item.options?.weight??'thin']:null;
+ if(plasticNecklace(p,item.options)){
+  const unitCents=PLASTIC_NECKLACE_CENTS;
+  return {unitCents,totalCents:unitCents*item.quantity,lines:[{label:'Plastic pendant + sterling silver chain',cents:unitCents}]};
+ }
  const extra=weight?.addCents||0,metal=metalOf(p,item.options),colour=metal?METAL_COLOR_ADD_CENTS:0,unitCents=p.priceCents+extra+colour;
  return {unitCents,totalCents:unitCents*item.quantity,lines:[{label:p.family==='belt'?'Complete belt · buckle + strap':p.family==='necklace'?'Complete necklace · pendant + chain':p.name,cents:p.priceCents},...(extra?[{label:'Heavy fabric',cents:extra}]:[]),...(colour?[{label:'Color: '+METAL_COLORS[metal].name,cents:colour}]:[])]};
 }
@@ -94,7 +110,8 @@ export function describeStudioProduct(item){const p=STUDIO_PRODUCTS[item.product
  if(p.family==='daily-apple')spec.push('Size: '+o.size+' · all three tees','White Hanes tees · red bitmap apple on the chest','Packaging: three tees in one bag');
  if(p.family==='mask')spec.push(...(p.contents?['Contains: '+p.contents]:[]),'Tube mask · one size','In collaboration with Premenission · premenission.com');
  if(o.strapColor)spec.push('Strap color: '+o.strapColor);
- if(['belt','necklace'].includes(p.family))spec.push('Metal: '+(metalOf(p,o)?METAL_COLORS[o.metal].name+' · one solid color'+(p.family==='necklace'?', pendant and chain':''):'Silver'));
+ if(plasticNecklace(p,o))spec.push('Pendant: Plastic · '+o.pendantColor);
+ else if(['belt','necklace'].includes(p.family))spec.push('Metal: '+(metalOf(p,o)?METAL_COLORS[o.metal].name+' · one solid color'+(p.family==='necklace'?', pendant and chain':''):'Silver'));
  if(o.chain)spec.push('Chain: '+o.chain);
  if(o.style)spec.push('Shape: '+(o.style==='baseball'?'Baseball cap':'Mesh trucker'),'Panels: '+Object.entries(o.colors).map(([k,v])=>k+' '+v).join(' / '),'Graphics: '+(o.picks.map(g=>g.id).join(', ')||'No graphics'));
  if(item.notes)spec.push('Studio notes: '+item.notes);

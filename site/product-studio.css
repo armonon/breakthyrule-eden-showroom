@@ -265,7 +265,10 @@ html body.silkroad-product .studio-metal-grid .studio-choice-face { min-height:0
 html body.silkroad-product .studio-metal-dot { width:16px;height:16px;border-radius:50%;border:1px solid #ffffff55;flex:none; }
 /* A hat's colourways show their two colours (the page's button rule painted them all dark). */
 html body.silkroad-product #product-config .hat-customizer button.hat-colorway { background:linear-gradient(var(--front) 0 60%,var(--brim) 60%) !important;min-height:0;padding:0; }
-html body.silkroad-product #viewer transparent-spin { filter:var(--metal-filter,none); }
+html body.silkroad-product #viewer transparent-spin :is(.transparent-spin__poster,.transparent-spin__canvas) { filter:url(#necklace-finish); }
+html body.silkroad-product .necklace-material { grid-template-columns:repeat(2,minmax(0,1fr)); }
+html body.silkroad-product .necklace-material .studio-choice-face { min-height:0; padding:10px 12px; }
+html body.silkroad-product .studio-metal-grid + .studio-custom-color { margin-top:10px; }
 
 /* FW27: the Garment boxes wear the chosen graphic and cloth (drawn on a canvas over the bare body's picture), and the graphic's ink. */
 .sv-face canvas{display:none;width:100%;height:auto;aspect-ratio:15/17;object-fit:contain}

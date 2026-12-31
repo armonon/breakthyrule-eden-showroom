@@ -1,4 +1,4 @@
-import { rotateFinish, paint, paintBelt, tintPreview, METAL_COLORS, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=colors-2';
+import { rotateFinish, paint, paintBelt, changeFinish, METAL_COLORS, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=colors-2';
 // One featured canvas per metal collection shares one studio renderer. Each piece
 // makes two complete turns before advancing; the other box is a poster overview.
 // Point at a piece in that overview and it stands in the featured box at once (picture first, then the turning model); the round goes on from it.
@@ -113,7 +113,34 @@ function load(item, first = false) {
   const promise = new Promise(resolve => queue[first ? 'unshift' : 'push']({item, resolve})); pending.set(item.model, promise); pump(); return promise;
 }
 
+// Reuse the previous, decoded frame during a handoff. In fallback mode the
+// old belt image needs its own filter, since paintBelt mutates the matrix.
+function fadePrevious(row,slot) {
+  slot.fade?.cancel();
+  slot.overlay?.remove();
+  if (motion.matches || !row.finish || !row.visible.has(slot.host)) return;
+  const live = slot.host.dataset.modelReady === 'true';
+  if (!live && !slot.image.naturalWidth) return;
+  const layer = live ? (slot.oldFrame ??= document.createElement('canvas')) : (slot.oldImage ??= new Image());
+  if (live) {
+    layer.width=layer.height=SIZE;
+    layer.getContext('2d').drawImage(slot.canvas,0,0);
+  } else if(row.finish.strapColor) {
+    paintBelt(layer,slot.canvas.dataset.product,row.finish);
+  } else {
+    layer.src=slot.image.src;
+    paint(layer,row.finish.metal);
+  }
+  layer.setAttribute('aria-hidden','true');
+  Object.assign(layer.style,{opacity:1,pointerEvents:'none',background:'#10120f'});
+  slot.host.insertBefore(layer,slot.name);
+  slot.overlay=layer;
+  const anim=slot.fade=layer.animate([{opacity:1},{opacity:0}],{duration:320,easing:'ease-in-out'});
+  anim.onfinish=()=>{if(slot.fade===anim){layer.remove();slot.fade=null;}};
+}
+
 function recolor(row, slot, item) {
+  if(slot.host.dataset.modelReady!=='true' && slot.canvas.dataset.product===item.id) fadePrevious(row,slot);
   const finish = row.finish = rotateFinish(item.id, row.finish);
   const {metal, strapColor} = finish;
   const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency || 'USD', maximumFractionDigits: 0}).format(item.price + METAL_COLOR_ADD_CENTS / 100);
@@ -129,6 +156,7 @@ function recolor(row, slot, item) {
 }
 
 function publish(row, slot, item) {
+  if(slot.canvas.dataset.product!==item.id) fadePrevious(row,slot);
   if (row.key === 'necklaces') slot.image.src = item.poster;
   slot.image.alt = item.name;
   slot.name.textContent = item.name;
@@ -138,7 +166,14 @@ function publish(row, slot, item) {
 }
 
 function prepareNext(row) {
-  if (!renderer || row.next || !row.catalog.length || !active(row) || motion.matches) return;
+  if (row.next || !row.catalog.length || !active(row) || motion.matches) return;
+  const next=compactMetalSelection(row.catalog,row.round+1)[0];
+  if (row.preloaded!==next.id) {
+    row.preloaded=next.id;
+    const poster=new Image();
+    poster.src=row.key==='belts'?'/btr-belts/colors/'+next.id+'.png':next.poster;
+  }
+  if (!renderer) return;
   row.next = Promise.all(compactMetalSelection(row.catalog, row.round + 1).map(item => load(item)));
 }
 
@@ -209,7 +244,7 @@ function draw(time) {
       if (!row.visible.has(slot.host)) return;
       slot.canvas.dataset.turn = String(Math.min(2, Math.floor(row.angle / TAU)));
       const entry = row.entries[index]; if (!entry) return;
-      if (entry.finish !== row.finish) { tintPreview(entry.root, row.finish); entry.finish = row.finish; }
+      if (entry.finish !== row.finish) { changeFinish(entry.root,row.finish,slot.host.dataset.modelReady==='true'); entry.finish = row.finish; }
       entry.root.rotation.y = row.angle % TAU; fit(row, entry);
       scene.add(entry.root); renderer.render(scene, camera); scene.remove(entry.root);
       slot.ctx.clearRect(0, 0, SIZE, SIZE); slot.ctx.drawImage(renderer.domElement, 0, 0);

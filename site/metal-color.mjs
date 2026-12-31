@@ -116,3 +116,30 @@ export function shadeStrap(material) {
   };
   material.needsUpdate = true;
 }
+
+// Transition only the materials on the displayed model. Cached meshes and
+// fast reversals start from the color actually on screen.
+const transitions = new WeakMap();
+export function changeFinish(root, finish, animate = true) {
+  if (!root) return;
+  const pending = transitions.get(root);
+  if (pending) cancelAnimationFrame(pending);
+  if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tintPreview(root,finish);
+    return;
+  }
+  const start = new Map();
+  root.traverse(o => {
+    if (o.isMesh) for (const m of [].concat(o.material)) if (m?.color) start.set(m.color,m.color.clone());
+  });
+  tintPreview(root,finish);
+  const values = Array.from(start,([color,from])=>[color,from,color.clone()]);
+  const begin = performance.now();
+  function tick(now) {
+    const t = Math.min(1,Math.max(0,(now-begin)/420));
+    for(const [color,from,to] of values)color.lerpColors(from,to,t*t*(3-2*t));
+    if (t < 1) transitions.set(root,requestAnimationFrame(tick));
+    else transitions.delete(root);
+  }
+  tick(begin);
+}

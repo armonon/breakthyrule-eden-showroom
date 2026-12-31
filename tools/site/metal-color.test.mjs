@@ -49,3 +49,24 @@ test('cached materials return to original silver without resetting a custom stra
   for(const part of parts.slice(0,3))assert.equal(part.material.color.value,'#cccccc');
   assert.equal(parts[3].material.color.value,'#123abc');
 });
+
+test('plastic necklaces include the custom color and keep their sterling chain at $120',async()=>{
+  const {describeStudioProduct}=await import('../../labkit/product-options.mjs');
+  const {createCart}=await import('../../labkit/cart.mjs');
+  const cart=createCart(null);
+  const raw={product:'studio-product',quantity:2,unitCents:1,options:{material:'plastic',metal:'blue',pendantColor:'#33Aa88',chain:'other'}};
+  for(const p of Object.values(STUDIO_PRODUCTS).filter(p=>p.family==='necklace'&&p.available!==false)){
+    const result=normalizeStudioProduct({...raw,productId:p.id});
+    assert.equal(result.ok,true);
+    const {item}=result;
+    assert.equal(item.options.metal,'silver');
+    assert.equal(item.options.pendantColor,'#33aa88');
+    assert.match(item.options.chain,/sterling silver/);
+    assert.match(describeStudioProduct(item).spec.join(' '),/Plastic · #33aa88/);
+    assert.equal(priceStudioProduct(item).totalCents,24000);
+    assert.equal(normalizeStudioProduct({...item,options:{material:'plastic',pendantColor:'#xyz'}}).ok,false);
+    assert.equal(normalizeStudioProduct({...item,options:{material:'unknown'}}).ok,false);
+    assert.equal(cart.add(item).ok,true);
+  }
+  assert.equal(normalizeStudioProduct({...raw,productId:'belt-orange',options:{...raw.options,strapColor:'#ffffff'}}).ok,false);
+});

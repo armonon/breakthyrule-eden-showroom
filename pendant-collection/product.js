@@ -1,3 +1,5 @@
+import { frames } from './frames.mjs';
+import { METAL_COLORS } from '../labkit/product-options.mjs';
 import './transparent-spin.js?v=site-audit-1';
 
 const byId = id => document.getElementById(id);
@@ -92,17 +94,84 @@ export async function renderPendantProduct(slug) {
   views.setAttribute('role', 'group');
   views.setAttribute('aria-label', 'Choose necklace view');
   const buttons = new Map();
-  function render(view) {
+  // The film keeps the same vertical axis through a turn. Split at the
+  // mounting ring, accounting for the letterbox above and below the artwork.
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('aria-hidden','true');
+  svg.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
+  svg.innerHTML='<filter id="necklace-finish" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'+
+    '<feColorMatrix in="SourceGraphic" type="matrix" result="chain"/>'+
+    '<feColorMatrix in="SourceGraphic" type="matrix" result="pendant"/>'+
+    '<feMerge><feMergeNode in="chain"/><feMergeNode in="pendant"/></feMerge></filter>';
+  document.body.append(svg);
+  const [chain,pendant]=svg.querySelectorAll('feColorMatrix');
+  const identity=[1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0];
+  function matrix(hex,plastic=false){
+    if(!hex)return identity;
+    // A softer contrast curve for colored plastic, with neutral highlights.
+    const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+    return rgb.flatMap(c=>{
+      const gain=plastic?.75*c+.12:1.35*c;
+      return [.3*gain,.59*gain,.11*gain,0,c*(plastic?.29:.04)];
+    }).concat([0,0,0,1,0]);
+  }
+  let frame,colors;
+  function finish(){
+    const dye=viewer.dataset.pendantColor;
+    const metal=matrix(METAL_COLORS[viewer.dataset.metal]?.hex);
+    const target=[metal,dye?matrix(dye,true):metal],from=colors;
+    cancelAnimationFrame(frame);
+    const start=performance.now();
+    function draw(now){
+      const t=!from||matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,Math.max(0,(now-start)/210));
+      const mix=t*t*(3-2*t);
+      colors=target.map((m,i)=>m.map((v,j)=>from?from[i][j]+(v-from[i][j])*mix:v));
+      chain.setAttribute('values',colors[0].join(' '));
+      pendant.setAttribute('values',colors[1].join(' '));
+      if(t<1)frame=requestAnimationFrame(draw);
+    }
+    draw(start);
+  }
+  function align(){
+    const player=stage.firstElementChild;
+    if(!player||!player.clientHeight)return;
+    const full=stage.dataset.view==='full',ratio=(full?640:1220)/900;
+    const height=Math.min(player.clientHeight,player.clientWidth/ratio);
+    const y=Math.round(player.clientHeight/2+(frames[slug][full?0:1]-.5)*height);
+    chain.setAttribute('height',y);
+    pendant.setAttribute('y',y);
+    pendant.setAttribute('height',player.clientHeight-y);
+  }
+  const observer=new ResizeObserver(align);
+  viewer.addEventListener('btr:pendant-color',finish);
+  finish();
+  let revision=0;
+  async function render(view) {
+    const ticket=++revision;
+    const switching=!!stage.firstElementChild;
+    const poster=new Image();
+    poster.src=`${item.media}${item.slug}-${view === 'full' ? 'hung' : 'close'}-poster.webp`;
+    if(switching){
+      if(view===stage.dataset.view)return;
+      // Keep the current frame visible during the fetch. A later tap wins.
+      await poster.decode().catch(()=>{});
+      if(ticket!==revision)return;
+    }
     stage.dataset.view = view;
     for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(name === view));
     const player = document.createElement('transparent-spin');
     player.setAttribute('src', `${item.media}${item.slug}-${view === 'full' ? 'hung' : 'close'}-packed.mp4`);
-    player.setAttribute('poster', `${item.media}${item.slug}-${view === 'full' ? 'hung' : 'close'}-poster.webp`);
+    player.setAttribute('poster',poster.src);
     player.setAttribute('width', view === 'full' ? '640' : '1220');
     player.setAttribute('height', '900');
     player.setAttribute('label', item.name + (view === 'full' ? ' necklace with chain' : ' pendant detail'));
     player.setAttribute('autoplay', '');
+    observer.disconnect();
     stage.replaceChildren(player);
+    if(switching&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      player.animate([{opacity:.5,transform:'scale(.98)'},{opacity:1,transform:'scale(1)'}],{duration:200,easing:'ease-out'});
+    observer.observe(player);
+    align();
   }
   for (const [view, label] of [['full', 'Full necklace'], ['detail', 'Pendant detail']]) {
     const button = element('button', 'ghost', label);

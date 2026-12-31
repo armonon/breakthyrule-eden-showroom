@@ -1,4 +1,4 @@
-import { nextFinish, tintPreview, paintCard, paintBelt, finishLink, METAL_COLOR_ADD_CENTS } from '/site/metal-color.mjs?v=colors-2';
+import { nextFinish, tintPreview, changeFinish, paintCard, paintBelt, finishLink, METAL_COLOR_ADD_CENTS } from '/site/metal-color.mjs?v=colors-2';
 document.addEventListener('DOMContentLoaded',()=>{
  // The home category is upgraded by home.js at DOMContentLoaded; run after it.
  queueMicrotask(()=>{
@@ -12,11 +12,12 @@ document.addEventListener('DOMContentLoaded',()=>{
    let finish=nextFinish(true), lastPass=0;
    if(card)paintCard(card,id,finish);
    cards.push({canvas,slug,url:'/btr-belts/models/'+slug+'.glb',finishForPass(root,pass){
-    if(pass!==lastPass){
+    const changing=pass!==lastPass;
+    if(changing){
      lastPass=pass;finish=nextFinish(true,finish);
      if(card)paintCard(card,id,finish);
     }
-    tintPreview(root,finish);
+    changeFinish(root,finish,changing);
     return finish;
    }});
   }
@@ -29,7 +30,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     link.href=finishLink('/product?item='+belt.id,finish);
     document.querySelector('.belt-feature-copy .fine').textContent='$'+(belt.price+METAL_COLOR_ADD_CENTS/100)+' USD · buckle and strap included.';
     paintBelt(stage.querySelector('.belt-poster'),belt.id,finish);
-    tintPreview(root,finish);
+    changeFinish(root,finish);
    };
    let belt=BTR_BELTS.find(b=>b.designSlug==='neon-shamrock');
    const media=window.mountBeltMedia(stage,belt.designSlug,{baseURL:new URL('/btr-belts/',location.href),onFrame(yaw){

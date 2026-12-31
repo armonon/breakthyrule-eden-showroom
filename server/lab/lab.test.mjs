@@ -406,7 +406,7 @@ test('a design printed front and back is $10 more as a tee; one print, other gar
   assert.equal(of('bulletproof-tee', 'tee', 'random'), 3500); assert.equal(of('wanted-jesus-tee', 'hoodie', 'random'), 5500); assert.equal(of('core-tee', 'tee', 'cut-sew'), 9000);
 });
 
-test('a belt or necklace is silver, or one solid colour for $100 more; nothing else about it can be chosen', async () => {
+test('metal belts and necklaces are silver or one solid colour for $100 more', async () => {
   const { STUDIO_PRODUCTS, normalizeStudioProduct, priceStudioProduct, describeStudioProduct, METAL_COLORS } = await import('../../labkit/product-options.mjs');
   const belt = (metal, extra = {}) => normalizeStudioProduct({ product: 'studio-product', productId: 'belt-crimson-screamer', quantity: 1, options: { strapColor: '#151619', ...(metal ? { metal } : {}), ...extra } });
   const silver = belt(), red = belt('red'), base = STUDIO_PRODUCTS['belt-crimson-screamer'].priceCents;
