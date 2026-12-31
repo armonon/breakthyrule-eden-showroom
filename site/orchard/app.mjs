@@ -25,13 +25,25 @@ const base=new URL('./',document.baseURI),address=u=>new URL(u,base).href
 async function start(){
  const original=$('#tree'),index=window.koIndex||await fetch(address('search.json')).then(r=>r.json())
  const entries=await catalogEntries()
+ const additions=entries.filter(e=>e.slug.startsWith('ll-pg-'))
+ for(const e of additions){
+  const u='books/'+e.slug+'/'
+  index.push({k:'Book',t:e.title+' — '+e.author,a:e.area,u})
+  e.chapters.forEach((t,j)=>index.push({k:'Chapter',t,a:e.area,u:u+(j+1)+'.html'}))
+ }
+ const counts=original.parentElement.querySelectorAll('.figures b')
+ if(counts.length>=2){
+  counts[0].textContent=entries.length
+  counts[1].textContent=entries.reduce((sum,e)=>sum+e.chapters.length,0)
+  if(additions.length)counts[1].parentElement.lastChild.textContent=' sections'
+ }
  const bindings=new Map(entries.map(e=>[e.slug,e]))
  const keys=[...original.querySelectorAll('.tree-key button')],books=index.filter(x=>x.k==='Book'),chapters=index.filter(x=>x.k==='Chapter')
  const branches=keys.map((key,i)=>{
   let b=index.find(x=>x.k==='Branch'&&x.u==='areas/'+key.dataset.branch+'/')
   return {...b,h:key.style.getPropertyValue('--h'),name:b.t,area:key.dataset.branch,topics:topics[key.dataset.branch],books:books.filter(x=>x.a===b.t)}
  })
- books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ')})
+ books.forEach(b=>{b.ch=chapters.filter(x=>x.u.startsWith(b.u)).sort((a,c)=>parseInt(a.u.split('/').pop())-parseInt(c.u.split('/').pop()));[b.name,b.by]=b.t.split(' — ');const e=bindings.get(b.u.split('/')[1]);if(e?.slug.startsWith('ll-pg-')){b.name=e.title;b.by=e.author}})
  let marks=read('marks',{}),saved=read('saved',[]),recent=read('last','')
  const slug=b=>b.u.split('/')[1]
  const record=b=>({slug:slug(b),title:b.name,author:b.by,url:'/archive#read/'+slug(b)})
@@ -116,8 +128,9 @@ async function start(){
  const info=$('.foot')
  const brand=$('.kt-bar .brand')
  if(brand){
-  brand.lastChild.textContent='Break Thy Rule'
-  brand.href='https://breakthyrule.com/'
+  brand.replaceChildren(make('img',{src:'/assets/brand/logo-night-480.webp',alt:'Break Thy Rule',className:'ll-logo'}))
+  brand.setAttribute('aria-label','Break Thy Rule · Open splash screen')
+  brand.href='https://breakthyrule.com/?splash'
  }
  document.querySelectorAll('template[id^="kt-br-"]').forEach(template=>{
   for(const label of template.content.querySelectorAll('.eyebrow,.muted'))if(!label.children.length){
@@ -144,6 +157,18 @@ async function start(){
   const label=esc(x.title+' — '+x.by+(x.pdf?' · PDF ↗':''))
   const tag=x.pdf?'a':'button'
   return '<'+tag+(x.pdf?' target="_blank" rel="noopener" href="'+esc(x.pdf)+'"':' type="button" data-ref="'+x.i+'"')+' aria-label="'+label+'" title="'+label+'" '+attr+'>'+content+'</'+tag+'>'
+ }
+ const moreBooks=make('section',{className:'ll-more'})
+ if(additions.length){
+  moreBooks.append(make('h3',{textContent:'Additional volumes · '+additions.length}))
+  const shelf=make('div',{className:'rs-shelf ko-gathered'})
+  for(const e of additions){
+   const b=books.find(x=>slug(x)===e.slug)
+   const item=make('button',{type:'button',onclick:()=>readBook(b)})
+   item.append(cover(e),make('b',{textContent:e.title}),make('small',{textContent:e.author}))
+   shelf.append(item)
+  }
+  moreBooks.append(shelf);catalog.append(moreBooks)
  }
  let scoped=null
  function scope(i,keys,label){
@@ -182,6 +207,7 @@ async function start(){
    })
   }
   grid.innerHTML=rows.join('')
+  moreBooks.hidden=!!scoped||!grid.hidden
   gathered.hidden=!scoped||grid.hidden===false
   if(!gathered.hidden){
    rack.hidden=true;gathered.replaceChildren()

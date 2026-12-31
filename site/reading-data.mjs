@@ -7,6 +7,20 @@ const shards = new Map();
 export const shelfJson = async file => { const response = await fetch('/site/data/shelves/' + file); if (!response.ok) throw new Error('unavailable'); return response.json(); };
 const json = async (file, options) => {
  file=globalThis.koArchive?file.split("?")[0]:file
+ if(file==='index.json'&&globalThis.llVolumes){
+  const extras=globalThis.llVolumes
+  const raw=Uint8Array.from(atob(globalThis.koArchive[file]),x=>x.charCodeAt(0))
+  const data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+  data.books.push(...extras)
+  return data
+ }
+ if(globalThis.koArchive&&globalThis.llShards?.[file]&&!globalThis.koArchive[file]){
+  await new Promise((ok,fail)=>{
+   const s=document.createElement('script')
+   s.src=new URL(globalThis.llShards[file],location.href).href
+   s.onload=ok;s.onerror=fail;document.head.append(s)
+  })
+ }
  if(globalThis.koArchive?.[file]){
   const raw=Uint8Array.from(atob(globalThis.koArchive[file]),x=>x.charCodeAt(0))
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()

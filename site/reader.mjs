@@ -179,6 +179,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
   const rail=element('section',null,'atlas')
   rail.append(element('small',trip?.subject||'Reading desk'),cover(entry,'rr-cover-s'),element('h3',data.title),element('small',[data.author,data.year].filter(Boolean).join(' · ')),
    action('Related sources ↗',()=>drawer('sources')),action('Research map ↗',showMap),action('Explore a word ↗',()=>exploreTerm('')))
+  if(slug.startsWith('ll-pg-'))rail.append(h('a',{href:data.source,textContent:'Project Gutenberg ↗',target:'_blank',rel:'noopener'}))
   if(data.scan)rail.append(action('Original scan ↗',()=>scanPanel(topBlock())))
   if(trail.length)rail.append(action('← '+trail.at(-1).title,retrace))
   ui.rail.replaceChildren(rail)
@@ -198,7 +199,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
   }
   ui.book.el.style.setProperty('--cloth', entry.cloth || `hsl(${entry.hue ?? 30} 30% 20%)`);
   setTimeout(() => { if (at && !root.hidden) voice.warm(); }, 2500);
-  if (data.outside && !data.pics) latePictures(data);
+  if (data.outside && !data.pics && !data.slug.startsWith("ll-pg-")) latePictures(data);
   if (fresh||trail.length) ui.book.openUp(cover(entry, 'bk-lid-cover'), entry.cloth || `hsl(${entry.hue ?? 30} 30% 20%)`);
 }
 export function close() {
@@ -362,7 +363,7 @@ function coverPage() {
     h('p', { className: 'rdr-source' },
       data.scan && h('a', { href: 'https://archive.org/details/' + data.scan, target: '_blank', rel: 'noopener', textContent: 'See the original scan ↗' }),
       data.outside ? (!data.scan && data.source && h('a', { href: data.source, target: '_blank', rel: 'noopener', textContent: 'Its page at ' + data.credit + ' ↗' })) : null),
-    h('p', { className: 'rdr-fine', textContent: data.outside && !data.ocr ? 'The text comes from ' + data.credit + ', read here in our reader.' : `Scanned text${data.year ? ' (' + data.year + ')' : ''}: expect the odd misread word.` })
+    h('p', { className: 'rdr-fine', textContent: data.slug.startsWith('ll-pg-') ? data.credit : data.outside && !data.ocr ? 'The text comes from ' + data.credit + ', read here in our reader.' : `Scanned text${data.year ? ' (' + data.year + ')' : ''}: expect the odd misread word.` })
   ];
 }
 // Keep this book in your collection (the Collection tab).
@@ -609,7 +610,7 @@ function showSel(parts, rect, existing = null) {
       : button('Highlight', { icon: 'pen', className: 'rdr-sel-btn', onclick: () => { keep(parts); done(); } }),
     button(existing?.note ? 'Edit note' : 'Note', { icon: 'note', className: 'rdr-sel-btn', onclick: () => { hideSel(); noteEditor(parts, existing, rect); } }),
     button('Listen', { icon: 'voice', className: 'rdr-sel-btn', title: 'Read aloud from here', onclick: () => { done(); voice.from(parts[0].b, parts[0].s); } }),
-    !at.data.outside && button('Project', { icon:'book', className:'rdr-sel-btn', onclick:()=>{const b=parts[0].b;toast(saveRef(reference(at.data,at.c,b,text,pageAt(at.data.chapters[at.c],b))));done()} }),
+    (!at.data.outside||at.slug.startsWith('ll-pg-')) && button('Project', { icon:'book', className:'rdr-sel-btn', onclick:()=>{const b=parts[0].b;toast(saveRef(reference(at.data,at.c,b,text,pageAt(at.data.chapters[at.c],b))));done()} }),
     button('Quote card', { icon: 'image', className: 'rdr-sel-btn', onclick: () => { done(); quote(text, parts[0].b); } }),
     button('Copy', { icon: 'copy', className: 'rdr-sel-btn', onclick: async () => { try { await navigator.clipboard.writeText(`“${text}”\n— ${cite()}\nhttps://breakthyrule.com/archive#read/${at.slug}/${at.c + 1}/b${parts[0].b}`); toast('Copied with its source.'); } catch { toast('Copying is blocked in this browser.'); } done(); } }));
   const extra=[...ui.sel.children].slice(3)
@@ -798,6 +799,7 @@ function sourcesPanel(){
  const source=String(data.chapters[c]?.b[anchor]?.[1]||'')
  const controls=element('div',null,'atlas at-actions')
  controls.append(action('Explore',()=>exploreTerm('',start)),action('Map',showMap))
+ if(slug.startsWith('ll-pg-'))controls.append(h('a',{href:data.source,textContent:data.credit.split(' · ')[0]+' ↗',target:'_blank',rel:'noopener'}))
  if(data.scan)controls.append(action('Scan',()=>scanPanel(start)))
  if(c>=0&&data.chapters[c].b[start]?.[0]==='p')controls.append(action('Pin',e=>{
   const x=reference(data,c,start,data.chapters[c].b[start][1],pageAt(data.chapters[c],start))

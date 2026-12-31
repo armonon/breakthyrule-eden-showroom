@@ -8,7 +8,7 @@ export function scene(host,branches,pick,preview){
  const small=matchMedia('(max-width:820px)')
  const world=new T.Scene(),cam=new T.OrthographicCamera(-6,6,5,-5,.1,100)
  cam.position.set(0,6.5,22);cam.lookAt(0,3.95,0)
- const {root,fruit,anchors}=grow(branches.map(b=>b.books.length),small.matches)
+ const {root,fruit,anchors}=grow(branches.map(b=>Math.min(6,b.books.length)),small.matches)
  root.getObjectByName('Moss').visible=false
  world.add(root,new T.HemisphereLight(0xfff6dc,0x866349,1.02))
  function lamp(x,y,z,c,p){let l=new T.DirectionalLight(c,p);l.position.set(x,y,z);world.add(l)}

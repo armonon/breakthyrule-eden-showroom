@@ -45,7 +45,7 @@ export function research(catalog,flow){
  const header=el('div',null,'rs-row'),tabs=el('div',null,'rs-tabs'),panel=el('div'),message=el('div',null,'rs-message')
  message.setAttribute('role','status');header.append(el('h2','Research'),tabs);root.append(header,panel,message)
  let timer,searching=false,mode='Search',generation=0,compare=[],hits=[],last='',filter='',sample=[],lastTopic='',connections=null,missing=0
- const input=el('input');input.type='search';input.placeholder='Search inside 24 books · “exact phrase”';input.setAttribute('aria-label','Full text search')
+ const input=el('input');input.type='search';input.placeholder='Search inside '+flow.entries.length+' books · “exact phrase”';input.setAttribute('aria-label','Full text search')
  const field=el('form',null,'rs-row'),submit=el('button','Search');field.append(input,submit)
  const results=el('div')
  const announce=text=>{message.textContent=text;clearTimeout(timer);timer=setTimeout(()=>message.textContent='',3500)}
@@ -71,7 +71,7 @@ export function research(catalog,flow){
   }else if(name==='Compare'){
    trail.append(btn('← '+(previous==='Topic'?subject.name:previous),()=>{show(previous);top()}),btn('Clear comparison',()=>{compare=[];show(previous);top()}))
   }else if(name==='Discover')trail.append(btn('← Tree',flow.home))
-  if(mode==='Search'){panel.append(field,results);if(searching){field.requestSubmit();return}if(connections){connect(connections);return}if(last&&!connections)renderHits();if(!last&&!connections)results.replaceChildren(el('small','567 chapters · Quotation marks match a phrase. PDFs are excluded.'))}
+  if(mode==='Search'){panel.append(field,results);if(searching){field.requestSubmit();return}if(connections){connect(connections);return}if(last&&!connections)renderHits();if(!last&&!connections)results.replaceChildren(el('small',flow.entries.reduce((n,x)=>n+x.chapters.length,0)+' chapters · Quotation marks match a phrase. PDFs are excluded.'))}
   if(mode==='Search'&&!last&&!connections)explore(results,'')
   if(mode==='Discover')discover(g)
   if(mode==='Discover'||mode==='Search')shelfTools()
