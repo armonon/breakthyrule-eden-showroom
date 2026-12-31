@@ -183,24 +183,35 @@ for (const [key, name] of pictures.themes) {
 }
 const prints = [...illustrations.values()];
 const printBooks = [...new Set(prints.map(p=>p.title))].sort();
+const opening = ['haeckel-0046','jones-0136','flamsteed-0096','blackwell-0215','fludd-0191','haeckel-0490','job-0014','jones-0034','stukeley-0086','hermeticum-0370'];
+const wall = [...opening.map(id=>illustrations.get(id)).filter(Boolean),...prints.filter(p=>!opening.includes(p.id))];
 page('/library/illustrations/', {
-  title:'Historical Book Illustrations and Prints', h1:'The illustrated archive',
+  title:'Graphic Archive of Historical Book Illustrations', h1:'Graphic Archive',
   description:`Browse ${prints.length} illustrations from ${printBooks.length} books. Search by artist, subject or date and read the source volumes behind the prints.`,
-  image:prints[0].poster,ld:[{'@type':'ImageGallery',name:'The illustrated archive',url:SITE+'/library/illustrations/',numberOfItems:prints.length}],
-  body:`<style>
-  .print-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:24px 0;font:15px Courier,monospace}
-  .print-controls :is(input,select){max-width:100%;min-width:0;flex:1 1 240px;padding:12px;border:1px solid currentColor;background:transparent;color:inherit;font:16px Courier,monospace}
-  .print-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:32px 20px}
-  .print-grid figure{margin:0;min-width:0}.print-grid figure[hidden]{display:none}
-  .print-grid img{width:100%;height:330px;object-fit:contain;background:#eee9dc;display:block}
-  .print-grid figcaption{font:15px/1.4 Courier,monospace;margin-top:10px;overflow-wrap:anywhere}.print-grid small{display:block;margin:5px 0}
-  </style><p class="lede">Choose a print, then tap the illustration to read the book. You can also open the original scan below each print.</p>
-  <div class="print-controls"><input id="find-print" type="search" aria-label="Search the archive" placeholder="Title, artist, subject or year"><select id="print-book" aria-label="Filter by book"><option value="">All ${printBooks.length} books</option>${printBooks.map(b=>'<option>'+esc(b)+'</option>').join('')}</select><output id="print-total">${prints.length} prints</output></div>
-  <div class="print-grid">${prints.map((p,i)=>`<figure data-book="${esc(p.title)}" data-topic="${esc(p.subject)}"><a href="${p.url}&amp;nosplash=1"><img ${i<4?'':'loading="lazy"'} decoding="async" src="${p.poster}" alt="${esc(p.caption)}"></a><figcaption><a href="${p.url}&amp;nosplash=1"><strong>${esc(p.caption)}</strong></a><small>${esc(p.title)} · ${esc(p.author)} · ${esc(p.year)}</small><a href="${esc(p.original)}">Original scan ↗</a></figcaption></figure>`).join('')}</div>
+  image:wall[0].poster,ld:[{'@type':'ImageGallery',name:'Graphic Archive',url:SITE+'/library/illustrations/'}],
+  body:`<style>${fs.readFileSync(path.join(root,'tools/seo/graphic-archive.css'),'utf8')}</style>
+  <div class="folio"><span>${printBooks.length} books &nbsp; / &nbsp; ${prints.length} plates</span><img width="72" height="72" src="/site/eden-apple-red-bitmap.png" alt=""><span>Break Thy Rule &nbsp; / &nbsp; Los Angeles</span></div>
+  <div class="print-controls">
+  <label class="finder"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg><input id="find-print" type="search" aria-label="Search the archive" placeholder="Search a title, artist or year"></label>
+  <select id="print-book" aria-label="Filter by book"><option value="">All ${printBooks.length} books</option>${printBooks.map(b=>'<option>'+esc(b)+'</option>').join('')}</select>
+  <select id="print-topic" aria-label="Filter by subject"><option value="">All subjects</option>${pictures.themes.map(([,t])=>'<option>'+esc(t)+'</option>').join('')}</select>
+  <button id="shuffle-print" type="button">Shuffle ↝</button><button id="print-size" type="button" aria-pressed="false">Larger prints</button></div>
+  <div class="print-note"><output id="print-total">${prints.length} prints</output><span>Choose a print to open its book.</span><button id="print-reset" type="button">Reset</button></div>
+  <div class="print-grid">${wall.map((p,i)=>`<figure data-book="${esc(p.title)}" data-topic="${esc(p.subject)}">
+  <a class="plate" href="${p.url}&amp;nosplash=1"><img ${i<6?'':'loading="lazy"'} decoding="async" src="${p.poster}" alt="${esc(p.caption)}"></a>
+  <figcaption><div><span>${esc(p.subject)}</span><time>${esc(p.year)}</time></div>
+  <a class="print-name" href="${p.url}&amp;nosplash=1">${esc(p.caption)}</a>
+  <small>${esc(p.title)} · ${esc(p.author)}</small>
+  <a href="${p.url}&amp;nosplash=1">Open print ↗</a> <a href="${esc(p.original)}">Original scan ↗</a></figcaption></figure>`).join('')}</div>
+  <p id="empty-print" hidden>No matching prints. Try another word or reset the filters.</p>
   <script>{
-    const search=document.querySelector('#find-print'),book=document.querySelector('#print-book'),cards=document.querySelectorAll('.print-grid figure');
-    function filterPrints(){let n=0;for(const el of cards){el.hidden=!!((book.value&&book.value!==el.dataset.book)||!(el.textContent+' '+el.dataset.topic).toLowerCase().includes(search.value.trim().toLowerCase()));if(!el.hidden)n++}document.querySelector('#print-total').textContent=n+(n===1?' print':' prints')}
-    search.oninput=book.onchange=filterPrints;filterPrints()
+    const el=id=>document.getElementById(id), search=el('find-print'),book=el('print-book'),topic=el('print-topic'),wall=document.querySelector('.print-grid'), cards=[...wall.children];
+    function filterPrints(){let n=0;for(const card of cards){card.hidden=!!((book.value&&book.value!==card.dataset.book)||(topic.value&&topic.value!==card.dataset.topic)||!card.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));if(!card.hidden)n++}el('print-total').textContent=n+(n===1?' print':' prints');el('empty-print').hidden=n!==0}
+    search.oninput=book.onchange=topic.onchange=filterPrints;
+    el('print-reset').onclick=()=>{search.value=book.value=topic.value='';wall.append(...cards);filterPrints()};
+    el('shuffle-print').onclick=()=>{const order=cards.slice();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}wall.append(...order)};
+    el('print-size').onclick=function(){const big=wall.classList.toggle('large');this.setAttribute('aria-pressed',String(big));this.textContent=big?'Smaller prints':'Larger prints'};
+    filterPrints()
   }</script>`
 });
 const picTotal = themeCards.reduce((s, c) => s + parseInt(c.note), 0);

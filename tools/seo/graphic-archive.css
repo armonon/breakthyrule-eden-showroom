@@ -1,0 +1,32 @@
+body.guide{background:#f6f3ea;color:#242119;--red:#a52117;--wire:1px solid #908b7d;--mono:'Courier New',monospace}
+.guide main#guide{width:min(94vw,1750px);padding-top:16px}
+.guide .crumbs{font:13px var(--mono);color:#655e54;margin:0 0 12px}
+.guide #guide h1{font:italic 400 clamp(55px,9vw,145px)/1 'Times New Roman',serif;letter-spacing:-.064em;text-align:center;color:var(--red);margin:0 auto 14px}
+.folio,.print-note,.print-controls,.print-grid figcaption div{display:flex;align-items:center;justify-content:space-between}
+.folio,.print-note,.print-grid figcaption div{font:bold 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.folio{position:relative;border-block:1px solid;padding:12px 0}
+.folio img{position:absolute;left:50%;transform:translateX(-50%);height:34px;width:34px;object-fit:contain}
+.print-controls{gap:14px;margin:24px 0 12px}
+.finder{display:flex;align-items:center;gap:10px;flex:2;min-width:0;border-bottom:1px solid}
+.print-controls :is(input,select,button),.print-note button{color:inherit;background:none;border:0;border-radius:0;font:15px var(--mono);cursor:pointer;padding:10px 4px;min-width:0}
+.finder input{cursor:text;flex:1;font-size:16px}
+.print-controls select{border-bottom:1px solid;flex:1;max-width:26%;text-overflow:ellipsis}
+.print-controls button{border:1px solid;padding:10px 16px}
+.print-controls button:hover,.print-controls button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}
+.print-note{margin-bottom:18px;color:#635e53;letter-spacing:0}
+.print-note button,.print-note output{color:var(--red);font:bold 13px var(--mono)}
+.print-note button{text-decoration:underline;text-underline-offset:4px}
+.print-grid{display:grid;gap:44px 1.7vw;grid-template-columns:repeat(4,minmax(0,1fr))}
+.print-grid.large{grid-template-columns:repeat(2,minmax(0,1fr))}
+.guide .print-grid figure{margin:0;min-width:0;overflow-wrap:anywhere}
+.plate{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;background:#e8e3d6;overflow:hidden;padding:4%;box-sizing:border-box}
+.plate img{width:100%;height:100%;object-fit:contain;transition:transform .25s ease;min-height:0}
+.plate:hover img{transform:scale(1.04)}
+.print-grid figcaption div{border-bottom:var(--wire);padding:12px 0 6px;color:var(--red);font-size:11px}
+.print-grid figcaption .print-name{display:block;font:400 clamp(21px,1.8vw,32px)/1.12 Georgia,serif;letter-spacing:-.027em;text-decoration:none;margin:11px 0 8px}
+.print-grid figcaption small{display:block;font:14px/1.42 var(--mono);color:#5e594f;margin:8px 0}
+.print-grid figcaption a:not(.print-name){display:inline-block;margin-right:12px;font:bold 12px/2 var(--mono)}
+.print-grid a:hover{color:var(--red)}
+.guide #guide :focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:1050px){.print-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.print-controls{flex-wrap:wrap;gap:10px}.finder{flex-basis:100%}.print-controls button{padding-inline:10px}}
+@media(max-width:730px){.print-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 14px}.print-grid.large{grid-template-columns:100%}.folio{font-size:10px}.folio span{max-width:40%}.folio span:last-child{text-align:right}.print-controls{display:grid;grid-template-columns:1fr 1fr}.finder{grid-column:1/-1}.print-controls select{max-width:100%;width:100%;font-size:14px}.print-controls button{font-size:13px}.print-note span{font-size:10px;text-transform:none;text-align:center;max-width:44%}.print-grid figcaption small{font-size:12px}.print-grid figcaption div{font-size:9px;gap:6px}.print-grid figcaption .print-name{font-size:19px}.print-grid figcaption a:not(.print-name){font-size:11px}.guide #guide h1{font-size:13vw}}
