@@ -24,7 +24,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 /* until the picture is here */
 #btr-splash>.btr-apple{position:absolute;left:calc(50% - var(--a)/2);top:calc(42% - var(--a)/2)}#btr-splash.is-ready>.btr-apple{display:none}
 #btr-splash .splash-enter{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);border:0;padding:0;margin:0}
-#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,780px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+#btr-splash .splash-doors{position:absolute;left:50%;bottom:var(--doors);transform:translateX(-50%);width:min(100%,1120px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;
  opacity:0;transition:opacity 1.2s ease .6s}
 #btr-splash.is-ready .splash-doors{opacity:1}
 #btr-splash .splash-door{display:flex;flex-direction:column;align-items:center;color:#f6efe2;text-decoration:none;-webkit-user-drag:none}
@@ -34,7 +34,7 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 #btr-splash .splash-door canvas,#btr-splash .splash-door .is-ready img{opacity:0}
 #btr-splash .splash-door .is-ready canvas{opacity:1}
 #btr-splash .splash-door strong{position:relative;height:var(--name);padding:0 12px;background:radial-gradient(closest-side,#0b080ce0,#0b080ca8 60%,transparent);
- font:400 19px/var(--name) 'BTR Special Elite','Courier New',monospace;letter-spacing:0;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 10px #000;transition:text-shadow .4s ease}
+ font:400 clamp(13px,1.75vw,19px)/var(--name) 'BTR Special Elite','Courier New',monospace;letter-spacing:0;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 10px #000;transition:text-shadow .4s ease}
 #btr-splash .splash-door strong::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:1.4px;border-radius:2px;background:linear-gradient(90deg,transparent,#f6efe2 25% 75%,transparent);transform:scaleX(0);transition:transform .5s ease-out}
 #btr-splash .splash-door:hover :is(img,canvas){transform:scale(1.14)}
 #btr-splash .splash-door:is(:hover,:focus-visible) strong{text-shadow:0 1px 2px #000,0 0 9px #ffe9c4}
@@ -43,11 +43,12 @@ html.btr-splashing,html.btr-splashing body{overflow:hidden!important}
 @media(max-height:560px) and (min-width:701px){#btr-splash .splash-mark{font-size:clamp(48px,20vh,110px)}#btr-splash{--door:84px;--enter:14px;--doors:var(--enter);--name:28px}#btr-splash .splash-door strong{font-size:16px}}
 @media(max-width:700px){
  #btr-splash .splash-mark{font-size:clamp(40px,15vw,96px);padding:0}
- #btr-splash{--door:clamp(84px,28vw,126px);--name:28px}
- #btr-splash .splash-mark{bottom:calc(var(--doors) + var(--door) + 8px)}
- #btr-splash .splash-doors{gap:0;padding:0 6px;grid-template-columns:repeat(4,minmax(0,1fr))}
- #btr-splash .splash-door [data-portal-stage]{width:20vw;flex:none}
- #btr-splash .splash-door strong{font-size:clamp(11px,3.3vw,17px);padding:0 2px}
+ /* two rows of three */
+ #btr-splash{--door:clamp(84px,min(27vw,16vh),122px);--name:28px}
+ #btr-splash .splash-mark{bottom:calc(var(--doors) + 2*var(--door) + 14px)}
+ #btr-splash .splash-doors{gap:6px 0;padding:0 6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #btr-splash .splash-door [data-portal-stage]{width:28vw;flex:none}
+ #btr-splash .splash-door strong{font-size:clamp(12px,3.7vw,17px);padding:0 2px}
 }
 @media(prefers-reduced-motion:reduce){
  #btr-splash .splash-art{animation:none!important}
