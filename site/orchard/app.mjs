@@ -1,3 +1,4 @@
+import night from './night.css'
 import {createBoard} from './eden.mjs'
 import {journeys} from './discovery.mjs'
 import {desk} from '../research-store.mjs'
@@ -59,15 +60,23 @@ async function start(){
   if(!old||starred(record(b)))toggleStar(record(b))
   return favorite(b)
  }
- const view=make('div',{id:'ko-view'}),wrap=make('section',{id:'orchard'})
+ const wrap=make('section',{id:'orchard'})
  document.head.append(make('style',{textContent:css}))
- view.innerHTML='<button data-mode="3d">3D tree</button><button data-mode="2d">2D tree</button><button data-explore>Discover</button><button data-resume hidden>Resume</button><small>Drag to turn · Pick an apple to open a book</small>'
+ document.documentElement.dataset.archiveTheme='night'
  wrap.innerHTML='<div id="ko-side" aria-label="Explore branches" role="region"></div><div class="ko-world"><div id="ko-stage"></div><div class="ko-tools">'+[['left','↶','Rotate left'],['out','−','Zoom out'],['home','Reset','Reset tree'],['in','+','Zoom in'],['right','↷','Rotate right'],['motion','Ⅱ','Pause breeze']].map(([op,t,a])=>'<button data-op="'+op+'" aria-label="'+a+'">'+t+'</button>').join('')+'</div></div>'
  const haven=make('div',{id:'ko-haven'}),hero=$('#main .hero')
- original.before(haven)
- haven.append(hero,view,wrap)
+ original.before(haven);original.hidden=true
+ haven.append(hero,wrap)
+ // Decorative code falls in short, fixed columns, without an animation loop.
+ const rain=make('div',{className:'eden-code',ariaHidden:'true'})
+ for(let i=0;i<22;i++){
+  const strip=make('span',{textContent:Array.from({length:9+i*7%17},(_,k)=>'01イアキ10ネソユテ1001'[Math.floor(7*Math.sin(i*11+k*3.7)+7)]).join('')})
+  strip.style.paddingTop=(i*59%145)+'px'
+  rain.append(strip)
+ }
+ haven.prepend(rain)
  hero.querySelector('h1').textContent='The Knowledge Tree'
- hero.querySelector('.hero-text').prepend(make('div',{className:'library-kicker',textContent:'Living Library'}))
+ hero.querySelector('.hero-text').prepend(make('div',{className:'library-kicker',textContent:'Digital Eden'}))
  document.head.append(make('style',{textContent:readerCSS.replaceAll('#archive-market','body.ko-library')}))
  document.head.append(make('style',{textContent:design}))
  document.body.classList.add('ko-library');document.body.style.setProperty('--ko-forest','url('+forest+')')
@@ -96,7 +105,7 @@ async function start(){
    display(0);pick(i)
    if(branches[i].topics[Number(number)])topic(Number(number))
    if(name==='library')navigate(1)
-  }else if(name==='discover'){display(2,0);study.show('Discover')}
+  }
   else{
    if(name==='library'){active=-1;topicContext=null}
    navigate(Math.max(0,destinations.indexOf(name)))
@@ -107,7 +116,7 @@ async function start(){
   document.body.dataset.section=['grove','shelf','research','desk'][n]
   page=n
   const directory=$('#main>.ll-index');if(directory)directory.hidden=n!==0
-  haven.hidden=n!==0;original.hidden=n!==0||mode!=='2d';catalog.hidden=n!==1
+  haven.hidden=n!==0;catalog.hidden=n!==1
   study.root.hidden=n<2
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)(n===0?haven:n===1?catalog:study.root).animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})
   for(const a of [...navLinks,...dock.children]){if(+a.dataset.page===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
@@ -116,7 +125,7 @@ async function start(){
  function navigate(n){
   display(n)
   if(n!==1)remember(destinations[n])
-  if(n===0){list();switchMode(mode)}
+  if(n===0)list()
   if(n===1){if(topicContext?.refs.length||topicContext?.pdf)topicContext.shelf();else if(active>=0&&!branches[active].books.length)scope(active,[...new Set(branches[active].topics.flatMap(t=>t.refs.map(r=>r[0])))]);else scope(active)}
   if(n===2)study.search()
   if(n===3)study.show('Projects')
@@ -130,8 +139,8 @@ async function start(){
  }
  const continuation=make('button',{className:'ko-cont',hidden:true})
  wrap.after(continuation)
- continuation.onclick=()=>view.querySelector('[data-resume]').click()
- const hint=view.querySelector('small')
+ continuation.onclick=()=>{const b=books.find(b=>b.u===recent);if(b)readBook(b)}
+ const hint=make('small',{textContent:matchMedia('(pointer:coarse)').matches?'Tap an apple to read · Drag to spin':'Pick an apple to read · Drag to spin'})
  // Bibliographic display. Additional analysis stays on the original site.
  const info=$('.foot')
  if($('.site-foot')){
@@ -339,18 +348,7 @@ async function start(){
   if(ref)readBook(books[+ref.dataset.ref],ref.dataset.chapter==null?null:+ref.dataset.chapter)
  }
  layout(false)
- original.addEventListener('click',e=>{
-  const link=e.target.closest('.fruit,.limb-link,.tree-key button');if(!link||e.ctrlKey||e.metaKey)return
-  const item=books.find(b=>slug(b)===link.dataset.id)
-  const i=keys.findIndex(k=>k.dataset.branch===link.dataset.branch)
-  if(!item&&i<0)return
-  e.preventDefault();e.stopPropagation()
-  if(item)readBook(item);else pick(i)
- },true)
  if(info)info.innerHTML='<a href="/archive.html#read">Archive</a> · <a href="timeline.html">Timeline</a> · <span>Transcribed editions may contain OCR errors.</span>'
- document.querySelectorAll('.tree .blabel,.tree .bcount,.tree-key button').forEach(el=>{
-  for(const node of el.childNodes)if(node.nodeType===3)node.textContent=node.textContent.replace(/(\d+) read/g,'$1 available')
- })
  wrap.querySelector('.ko-world').prepend(hint)
  const preview=make('div',{id:'ko-preview',hidden:true})
  wrap.querySelector('.ko-world').append(preview)
@@ -362,11 +360,11 @@ async function start(){
  }
 
 
- let topicContext=null,previousView=null,tree,active=-1,mode='3d',chosen=null
+ let topicContext=null,previousView=null,tree,active=-1,chosen=null
  const side=$('#ko-side'),mobile=()=>matchMedia('(max-width:820px)').matches
  function resume(){
   const b=books.find(x=>x.u===recent)
-  view.querySelector('[data-resume]').hidden=continuation.hidden=!b
+  continuation.hidden=!b
   const current=catalog.querySelector('.ko-current')
   current.hidden=!b
   if(b){
@@ -375,28 +373,21 @@ async function start(){
   }
   if(b)continuation.innerHTML='<span>Last opened</span><b>'+esc(b.name)+'</b><small>Resume →</small>'
  }
- function switchMode(m){
-  mode=m;wrap.hidden=false;original.hidden=m==='3d';wrap.classList.toggle('flat',m==='2d');if(m==='2d')wrap.before(original);else haven.after(original)
-  view.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.mode===m))
-  haven.classList.toggle('flat',m==='2d')
-  hint.textContent=matchMedia('(pointer:coarse)').matches?'Tap an apple to read · Drag to spin':'Pick an apple to read · Drag to spin'
-  store('mode',m)
- }
  function reveal(){
   side.scrollTop=0
   const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
-  if(mobile()||mode==='2d')window.scrollTo({top:0,behavior:'instant'})
-  else if(view.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) view.scrollIntoView({block:'start',behavior})
+  if(mobile())window.scrollTo({top:0,behavior:'instant'})
+  else if(wrap.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) wrap.scrollIntoView({block:'start',behavior})
  }
  const back=t=>'<button data-back>← '+t+'</button>'
  const board=createBoard({branches,haven,esc,highlight:i=>tree?.highlight(i),
-  onTree(i){switchMode(tree?'3d':'2d');pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
+  onTree(i){pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
   onShelf(i){active=i;topicContext=null;navigate(1)},
   onTopic(i,k){active=i;topic(k)}
  })
  function list(){
   remember('tree')
-  original.hidden=mode!=='2d';topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
+  topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
   board.start(side)
   side.scrollTop=0
  }
@@ -415,16 +406,30 @@ async function start(){
   topicContext=null;active=i;chosen=null;tree?.focus(i)
   original.hidden=true
   wrap.dataset.detail=''
-  side.innerHTML=back('All subjects')+'<h2>'+esc(b.t)+'</h2><div class="ko-topics">'+b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+'<span>›</span></button>').join('')+'</div>'+(b.books.length?'<button class="ko-shelf-link" data-related>On the shelf · '+b.books.length+' ↗</button>'+b.books.map(card).join(''):'<button class="ko-shelf-link" data-related>Related books ↗</button>')
+  const first=b.books.find(x=>x.u===recent)||b.books.find(x=>marks[x.u])||b.books[0]
+  const browse=make('button',{className:'ko-shelf-link',textContent:b.books.length===1?'See on bookshelf →':b.books.length?'See all '+b.books.length+' books →':'See related books →'})
+  browse.dataset.related=''
+  side.innerHTML=back('All subjects')+'<h2>'+esc(b.t)+'</h2><div class="ko-topics">'+b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+'<span>›</span></button>').join('')+'</div>'+b.books.filter(x=>x!==first).map(card).join('')
+  side.querySelector('h2').after(browse)
+  if(first){
+   const entry=bindings.get(slug(first))
+   const start=make('button',{className:'eden-read'})
+   const label=make('span',{textContent:shortTitles[slug(first)]||first.name})
+   label.prepend(make('strong',{textContent:marks[first.u]?'Continue reading':'Start reading'}))
+   if(entry)start.append(cover(entry,'rr-cover-s'))
+   start.append(label,make('span',{textContent:'→'}))
+   start.onclick=()=>readBook(first)
+   browse.before(start)
+  }
   const art=artwork[b.area]
   if(art){
    const visual=make('button',{className:'ko-plate',title:art.title})
    const img=make('img',{src:window.koPlates?.[art.src]||art.src,alt:art.cap})
    visual.append(img,make('span',{textContent:art.cap}))
    visual.onclick=()=>openFromPage(art.slug,art.c,Math.max(0,art.b))
-   side.querySelector('h2').after(visual)
+   side.append(visual)
   }
-  if(!art){
+  if(!art&&!first){
    const entry=bindings.get(b.books.length?slug(b.books[0]):b.topics.find(t=>t.refs.length)?.refs[0][0])
    if(entry){
     const figure=make('button',{className:'ko-plate ko-source'})
@@ -464,7 +469,11 @@ async function start(){
   const slug=b.u.split('/')[1],m=place(slug)
   const ref=topicContext?.refs.find(r=>r[0]===slug)
   if(ref&&n==null&&scoped?.includes(slug)&&!catalog.hidden)return openFromPage(slug,ref[1],ref[2],{subject:topicContext.name,find:ref[3][0]})
-  return openFromPage(slug,n??m?.c??marks[b.u]?.n??0,n==null?m?.b||0:block,{resumePage:n==null})
+  // Gutenberg front matter remains available via the chapter selector.
+  const titles=bindings.get(slug)?.chapters||[]
+  const start=slug.startsWith('ll-pg-')&&titles[0]==='Opening pages'
+   ?Math.max(0,titles.findIndex((t,i)=>i>0&&!/^(table of )?contents$/i.test(t.trim()))):0
+  return openFromPage(slug,n??m?.c??marks[b.u]?.n??start,n==null?m?.b||0:block,{resumePage:n==null})
  }
  function bound(origin){
   readBook(chosen)
@@ -494,12 +503,6 @@ async function start(){
   }
   reveal()
  }
- view.onclick=e=>{
-  let a=e.target.closest('button');if(!a)return
-  if(a.dataset.mode){list();switchMode(a.dataset.mode)}
-  if(a.hasAttribute('data-explore')){remember('discover');display(2,0);study.show('Discover');window.scrollTo(0,0)}
-  if(a.hasAttribute('data-resume'))readBook(books.find(b=>b.u===recent))
- }
  wrap.onclick=e=>{
   let a=e.target.closest('button');if(!a)return
   const d=a.dataset
@@ -521,14 +524,15 @@ async function start(){
   else if('start'in d)open(marks[chosen.u]?.n||0,true)
  }
  try{tree=scene($('#ko-stage'),branches,pick,showPreview)}catch(error){
-  console.warn('3D unavailable',error);wrap.querySelector('.ko-world').hidden=true;wrap.style.display='block';view.querySelector('[data-mode="3d"]').textContent='List'
+  console.warn('3D unavailable',error);wrap.querySelector('.ko-world').hidden=true;wrap.style.display='block'
  }
- list();sync();switchMode(tree?read('mode','3d'):'2d')
+ list();sync()
  study=research(catalog,{entries,branches,artwork,topic(name){
   const i=branches.findIndex(a=>a.topics.some(t=>t.name===name))
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
+ document.head.append(make('style',{textContent:night}))
  const thread=make('details',{className:'ll-thread'})
  navigation.before(thread)
  function refreshThread(){
@@ -562,7 +566,7 @@ async function start(){
  const deep=new URLSearchParams(location.search).get('read')
  if(deep){
   const b=books.find(x=>x.u.split('/')[1]===deep.split('/')[0])
-  if(b){switchMode('3d');book(b);let n=b.ch.findIndex(x=>x.u==='books/'+deep);open(n<0?marks[b.u]?.n||0:n,n<0)}
+  if(b){book(b);let n=b.ch.findIndex(x=>x.u==='books/'+deep);open(n<0?marks[b.u]?.n||0:n,n<0)}
  }
 }
 start().catch(console.error)

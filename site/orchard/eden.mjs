@@ -39,8 +39,8 @@ export function createBoard({branches,haven,esc,onTree,onShelf,onTopic,highlight
    '<h3><button class="eden-open" aria-expanded="false" aria-controls="eden-choices-'+i+'">'+
    icon(symbol)+'<span>'+esc(label)+'<small>'+esc(b.name)+'</small></span>'+icon('chevron-down')+'</button></h3>'+
    '<div class="eden-choices" hidden id="eden-choices-'+i+'">'+
+    '<div><button data-visit>Explore</button><button data-shelf>'+icon('book-open')+(b.books.length?'Books · '+b.books.length:'Find books')+'</button></div>'+
     b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+icon('arrow-right')+'</button>').join('')+
-    '<div><button data-visit>See on tree</button><button data-shelf>'+icon('book-open')+' Books · '+b.books.length+'</button></div>'+
    '</div></article>'
  }
  board.innerHTML='<header><div><div class="eden-label">'+branches.length+' subjects · '+total+' topics</div><h2 id="eden-heading" tabindex="-1">What are you curious about?</h2></div><button data-all>Expand all</button></header><div class="eden-tiles">'+ordered.map(id=>tile(id)).join('')+'</div>'

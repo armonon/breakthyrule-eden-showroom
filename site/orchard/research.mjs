@@ -46,7 +46,7 @@ export function research(catalog,flow){
  root.append(trail)
  const header=el('div',null,'rs-row'),tabs=el('div',null,'rs-tabs'),panel=el('div'),message=el('div',null,'rs-message')
  message.setAttribute('role','status');header.append(el('h2','Research'),tabs);root.append(header,panel,message)
- let timer,searching=false,mode='Search',generation=0,compare=[],hits=[],last='',filter='',sample=[],lastTopic='',connections=null,missing=0
+ let timer,searching=false,mode='Search',generation=0,compare=[],hits=[],last='',filter='',connections=null,missing=0
  const input=el('input');input.type='search';input.placeholder='Word, book or author';input.setAttribute('aria-label','Full text search')
  const field=el('form',null,'rs-row'),submit=el('button','Search');field.append(input,submit)
  const results=el('div',null,'dd-results'),finder=el('section',null,'dd-finder'),suggestions=el('div',null,'dd-suggest')
@@ -89,12 +89,12 @@ export function research(catalog,flow){
  }
  const announce=text=>{message.textContent=text;clearTimeout(timer);timer=setTimeout(()=>message.textContent='',3500)}
  const top=()=>root.scrollIntoView({block:'start'})
- const actions=['Search','Discover','Compare','Projects']
+ const actions=['Search','Compare','Projects']
  function updateTabs(){
   header.querySelector('h2').textContent=mode==='Topic'?subject.name:mode==='Projects'?'My desk':connections&&mode==='Search'?'Connections':mode
   for(const [i,b] of [...tabs.children].entries()){
-   b.hidden=i!==2||!compare.length||mode==='Compare'
-   b.textContent=actions[i]+(i===2&&compare.length?' · '+compare.length:'')
+   b.hidden=i!==1||!compare.length||mode==='Compare'
+   b.textContent=actions[i]+(i===1&&compare.length?' · '+compare.length:'')
    b.setAttribute('aria-pressed',String(mode===actions[i]))
   }
  }
@@ -109,7 +109,7 @@ export function research(catalog,flow){
    subjectPage(g)
   }else if(name==='Compare'){
    trail.append(btn('← '+(previous==='Topic'?subject.name:previous),()=>{show(previous);top()}),btn('Clear comparison',()=>{compare=[];show(previous);top()}))
-  }else if(name==='Discover')trail.append(btn('← Tree',flow.home))
+  }
   if(mode==='Search'){
    panel.append(finder,results)
    suggestions.replaceChildren()
@@ -118,15 +118,8 @@ export function research(catalog,flow){
    if(last)renderHits()
    else{results.replaceChildren();explore(results,'')}
   }
-  if(mode==='Discover')discover(g)
-  if(mode==='Discover')shelfTools()
   if(mode==='Compare')comparison(g)
   if(mode==='Projects'&&!panel.querySelector('.at-map'))projects()
- }
- function shelfTools(){
-  const actions=el('div',null,'atlas at-actions')
-  for(const name of ['Index','Illustrations'])actions.append(btn(name,()=>newView(name)))
-  panel.prepend(actions)
  }
  function newView(name,origin=mode){
   root.dataset.view=name;++generation;panel.replaceChildren();trail.replaceChildren(btn('← '+(origin==='Topic'?subject.name:origin),()=>show(origin)))
@@ -379,28 +372,6 @@ export function research(catalog,flow){
     const box=card(ref,hit.shared);box.prepend(el('strong',hit.shared.join(' · ')));out.append(box)
    }
   }catch{status.textContent='Comparison unavailable. Retry from a passage.'}
- }
- async function discover(g){
-  const bar=el('div',null,'rs-row'),out=el('div',null,'rs-grid')
-  bar.append(el('small','Original passages · Different subjects and publication years'),btn('Another selection',()=>{sample=[];show('Discover')}))
-  panel.append(bar,out)
-  try{
-   if(!sample.length){
-    const list=(await books()).filter(x=>x.slug!==lastTopic),picked=[],areas=new Set(),years=new Set()
-    while(list.length&&picked.length<3){
-     const otherCentury=picked.length===1&&picked[0].year?list.filter(a=>a.year&&!areas.has(a.area)&&(Number(a.year)<=1900)!==(Number(picked[0].year)<=1900)):[]
-     const pool=otherCentury.length?otherCentury:list
-     const a=pool[Math.floor(Math.random()*pool.length)];list.splice(list.indexOf(a),1)
-     if(areas.has(a.area)||years.has(a.year))continue
-     const d=await book(a.slug);if(g!==generation)return
-     let choice,n=0
-     d.chapters.forEach((ch,c)=>ch.b.forEach(([t,s],b)=>{if(t==='p'&&s.length>170&&s.length<560&&/^[“‘A-Z]/.test(s)&&/[.!?”]$/.test(s)&&Math.random()<1/++n)choice=row(d,c,b)}))
-     if(choice){areas.add(a.area);years.add(a.year);picked.push({...choice,area:a.area})}
-    }
-    sample=picked.sort((a,b)=>a.year-b.year);lastTopic=sample[0]?.slug
-   }
-   for(const x of sample){const node=card(x);node.prepend(el('strong',x.area));out.append(node)}
-  }catch{out.textContent='Books unavailable. Retry selection.'}
  }
  async function comparison(g){
   const columns=el('div',null,'rs-columns');panel.append(columns)

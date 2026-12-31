@@ -146,6 +146,7 @@ export function scene(host,branches,pick,preview){
   batches[0].instanceColor.needsUpdate=true
   for(const batch of batches)batch.instanceMatrix.needsUpdate=true
  }
+ let slowFrames=0,autoPaused=false
  let route,selected,visible=true,timer,paused=false,time=0,previous=0
  const motion=host.parentElement.querySelector('[data-op=motion]')
  function moving(){return !paused&&!reduced.matches}
@@ -166,6 +167,11 @@ export function scene(host,branches,pick,preview){
  function draw(now){
   frame=0
   if(!w||!h||!visible||document.hidden||document.querySelector('#btr-reader:not([hidden])'))return
+  // Leave the scene interactive on devices that cannot sustain the idle breeze.
+  if(previous&&moving()&&!route&&!drag&&!autoPaused){
+   slowFrames=now-previous>270?slowFrames+1:0
+   if(slowFrames>=3){paused=true;autoPaused=true;motionLabel()}
+  }
   const dt=previous?Math.min(120,now-previous):0
   previous=now
   if(route){
