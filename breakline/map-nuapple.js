@@ -3,6 +3,7 @@
 // the flag, bunting and bulb strings, rooftop launch decks, and the Moon Temple and the Observatory beyond the walls
 // (each drawn once into a flat card). Plain and quiet at body height so fighters stand out; the decoration is above 3 m.
 // Everything is merged by material and frozen. No lights are added.
+import { plantGardens } from './map-canopy.js';
 import { BOUNDS, BAY_X, PAD_X, TEAM, disposeTree } from './arena.js?v=47e44f47a0b8';
 import { loadLife, buildLife } from './map-life.js?v=47e44f47a0b8';
 import { makeStreet } from './map-street.js?v=47e44f47a0b8';
@@ -1008,6 +1009,9 @@ export function buildNuApple(scene, L) {
           }
         });
         root.add(garden);
+        if (!/[?&]planting=0\b/.test(location.search)) {
+          root.add(plantGardens(THREE,L.boxes,life.wind,phone,matchMedia('(prefers-reduced-motion: reduce)').matches));
+        }
       }
       if (painted || !renderer) return; painted = true;
       paint(renderer);
