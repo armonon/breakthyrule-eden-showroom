@@ -25,7 +25,7 @@ async function load() {
   }));
   for (const plate of ours.plates || []) {
     const book = shelf.find(entry => entry.slug === plate.s);
-    if (book) all.push({ id: plate.full.split('/').at(-1).replace('.webp', ''), key: plate.s, cap: plate.cap, w: plate.w, h: plate.h, theme: data.plates[plate.s] || 'life', title: book.title, author: book.author, year: book.year, slug: plate.s, c: plate.c, b: plate.b, thumb: plate.thumb, full: plate.full });
+    if (book) all.push({ id: plate.full.split('/').at(-1).replace('.webp', ''), key: plate.s, source: plate.src, cap: plate.cap, w: plate.w, h: plate.h, theme: data.plates[plate.s] || 'life', title: book.title, author: book.author, year: book.year, slug: plate.s, c: plate.c, b: plate.b, thumb: plate.thumb, full: plate.full });
   }
   for (const item of all) item.text = fold([item.cap, item.title, item.author, item.year, themes.find(([id]) => id === item.theme)?.[1]].join(' '));
   mix(Math.floor(Date.now() / 86400000));
@@ -89,7 +89,7 @@ function open(first, set) {
   view?.close();
   let index = Math.max(0, set.indexOf(first)), start = null, stay = true;
   const back = document.activeElement;
-  const image = h('img', { alt: '', draggable: false }), stage = h('div', { className: 'gal-stage' }, image);
+  const image = h('img', { alt: '', draggable: false }), sourceLink = h('a', { style: 'display:contents' }, image), stage = h('div', { className: 'gal-stage' }, sourceLink);
   const count = h('span', { className: 'gal-count' }), name = h('div', { className: 'gal-name', ariaLive: 'polite' }), actions = h('div', { className: 'gal-actions' });
   const prev = button('Previous picture', { icon: 'back', className: 'gal-step', hideLabel: true, onclick: () => go(-1) }), next = button('Next picture', { icon: 'next', className: 'gal-step', hideLabel: true, onclick: () => go(1) });
   const shut = button('Close', { icon: 'close', className: 'gal-step gal-shut', hideLabel: true, onclick: () => box.close() });
@@ -109,8 +109,18 @@ function open(first, set) {
     image.style.width = ''; image.src = item.full; image.alt = item.cap;
     count.textContent = `${index + 1} of ${set.length}`;
     name.replaceChildren(h('strong', { textContent: item.cap }), h('span', { textContent: `${item.title}, ${item.author}, ${item.year}` }));
+    const readSource = () => { if (item.slug) { box.close(); openFromPage(item.slug, item.c ?? null, item.b || 0); } else openBook({ title: item.title, author: item.author, url: 'https://archive.org/details/' + item.scan, page: item.leaf + 1 }); };
+    sourceLink.href = item.source || 'https://archive.org/details/' + item.scan + '/page/n' + item.leaf + '/mode/1up';
+    sourceLink.title = 'Read ' + item.title;
+    sourceLink.setAttribute('aria-label', 'Read ' + item.title + ' — ' + item.cap);
+    sourceLink.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (stage.classList.contains('is-big')) zoom(event);
+      else readSource();
+    };
     actions.replaceChildren(look,
-      button('Open the book', { icon: 'book', className: 'gal-btn gal-main', title: 'Open the book here, at this page', onclick: () => { if (item.slug) { box.close(); openFromPage(item.slug, item.c ?? null, item.b || 0); } else openBook({ title: item.title, author: item.author, url: 'https://archive.org/details/' + item.scan, page: item.leaf + 1 }); } }),
+      button('Open the book', { icon: 'book', className: 'gal-btn gal-main', title: 'Open the book here, at this page', onclick: readSource }),
       button('Wear it', { icon: 'shirt', className: 'gal-btn', title: 'Take this picture to the Garment Lab as a print', onclick: () => wearPicture(item.full, `${item.cap}, ${item.title}`) }),
       want.book !== item.key && button('More from this book', { icon: 'image', className: 'gal-btn', onclick: () => { stay = false; want.book = item.key; want.theme = ''; want.query = ui.find.value = ''; box.close(); fresh(); } }),
       h('a', { className: 'gal-btn', href: '/images/archive-posters/' + item.id + '.jpg?v=plate90', target: '_blank', rel: 'noopener', textContent: 'View poster' }),
@@ -120,7 +130,7 @@ function open(first, set) {
     if (set[index + 1]) new Image().src = set[index + 1].full;
   };
   function go(by) { const to = index + by; if (to < 0 || to >= set.length) return; index = to; show(); if (document.activeElement === document.body || document.activeElement?.disabled) (by > 0 ? prev : next).focus(); }
-  image.onclick = zoom;
+  image.style.cursor = 'pointer';
   image.onerror = () => { if (image.src.endsWith(set[index].full)) image.src = set[index].thumb; };
   box.addEventListener('keydown', event => { if (stage.classList.contains('is-big') && event.target === stage) return; if (event.key === 'ArrowRight') go(1); else if (event.key === 'ArrowLeft') go(-1); else return; event.preventDefault(); });
   stage.addEventListener('click', event => { if (event.target === stage && !stage.classList.contains('is-big')) box.close(); });
