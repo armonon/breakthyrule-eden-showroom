@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {books, existingPages} from './living-library.mjs'
@@ -31,4 +32,10 @@ test('All books are linked from the tree and their subjects. Every transcription
   assert.deepEqual(text,b.chapters.flatMap(c=>c.b.filter(r=>r[0]==='p'&&r[1]).map(r=>r[1])),b.slug)
   assert.equal(article.match(/<section id=/g).length,b.chapters.length)
  }
+})
+
+test('The SVG tree retains all its accessible labels',()=>{
+ const original=fs.readFileSync(new URL('../../knowledge/index.html',import.meta.url),'utf8')
+ const labels=html=>html.match(/<svg[^>]+id="ktTree"[\s\S]*?<\/svg>/)[0].match(/<title>[^<]*<\/title>/g)
+ assert.deepEqual(labels(docs.get('/knowledge/')),labels(original))
 })

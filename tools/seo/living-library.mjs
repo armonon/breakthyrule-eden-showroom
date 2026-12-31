@@ -66,8 +66,11 @@ export function existingPages(){
  const output=new Map()
  function update(url,title,description,graph,body){
   const input=read(url+(url.endsWith('/')?'index.html':'')).replace(marker,'')
-  const html=input.replace(/(<a class="card area" href="areas\/([a-z-]+)\/"[^>]*>.*?<span class="cm">)[^<]+/g,(entry,start,id)=>groups.has(id)?start+amount(groups.get(id).length):entry).replace(/<title>[^<]*<\/title>|<meta (?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/gi,'')
-   .replace('</head>',()=>head(url,title,description,graph)+'</head>')
+  const html=input.replace(/(<a class="card area" href="areas\/([a-z-]+)\/"[^>]*>.*?<span class="cm">)[^<]+/g,(entry,start,id)=>groups.has(id)?start+amount(groups.get(id).length):entry)
+   .replace(/<head>[\s\S]*?<\/head>/i,old=>{
+    const metadata=old.replace(/<title>[^<]*<\/title>|<meta (?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/gi,'')
+    return metadata.replace('</head>',()=>head(url,title,description,graph)+'</head>')
+   })
   output.set(url,body(html))
  }
  const ordered=[...groups.values()].flat()
