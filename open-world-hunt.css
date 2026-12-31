@@ -16,5 +16,13 @@
 /* Nobody to fight and nothing to spend: only the torch, your hands and your legs. */
 .hunt body.dead-city #city-pads :is([data-city=fire],[data-city=swap],[data-city=bash],[data-city=aim],[data-city=reload],[data-city=nade],[data-city=away]){display:none}
 .hunt body.dead-city #city-pads [data-city=light]{right:120px;bottom:120px}
-.hunt body.dead-city :is(#combat-hud,#bag-launcher){display:none!important}
+.hunt body.dead-city #combat-hud,.hunt body:not(.dead-city) #bag-launcher{display:none!important}
+.hunt body.dead-city #bag-launcher{position:fixed!important;left:max(16px,env(safe-area-inset-left))!important;top:calc(max(16px,env(safe-area-inset-top)) + 120px)!important;right:auto!important;z-index:44;display:flex!important;visibility:visible!important;align-items:center;gap:8px;min-height:42px;padding:8px 12px;width:auto;height:auto;opacity:1;background:#111612ed;border:1px solid #b5b29885;border-radius:4px;color:#efe6cd;font:600 13px/1 'DM Sans',sans-serif;letter-spacing:.05em;cursor:pointer;pointer-events:auto}
+.hunt #bag-launcher svg{width:19px;height:19px}.hunt #bag-launcher kbd{padding:3px 5px;border:1px solid #fff5;border-radius:3px;font:12px monospace}
+.hunt #bag-launcher:focus-visible,.hunt #eden-bag button:focus-visible{outline:2px solid #f1cf89;outline-offset:2px}
+.hunt #eden-bag :is(.bag-armour,.bag-shirts){display:none}
+.hunt #eden-bag .bag-pages{margin:0}.hunt #eden-bag .bag-pages p{line-height:1.5}
+.hunt #eden-bag .bag-grid:empty{display:none}
+@media(pointer:coarse),(max-width:700px){.hunt #bag-launcher kbd{display:none}.hunt body.dead-city #bag-launcher span{display:inline!important}.hunt body.dead-city #bag-launcher{top:calc(max(16px,env(safe-area-inset-top)) + 108px)!important}}
+
 @media (prefers-reduced-motion:reduce){#hunt-over{transition:none}}

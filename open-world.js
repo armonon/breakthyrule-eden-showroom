@@ -37,7 +37,7 @@ G.edenBaked=PLAIN?null:G.createEdenBakedLight?.(T,{onShadowChange:()=>{renderer.
 let garden=null,pyramidGate=null,districtParts=[],districtShown=true;
 if(DISTRICT){
  const before=new Set(scene.children);
- garden=G.createExpeditionScene(T,scene,{layout,reduced,mobile:phone,onChange:noop,prepareModel:null});
+ garden=G.createExpeditionScene(T,scene,{layout,reduced,mobile:phone,onChange:noop,prepareModel:null,hunt:HUNT});
  pyramidGate=G.createPyramidCollision({unlocked:()=>!!garden.pyramid.inspect().unlocked});
  scene.attach(garden.sky);
  districtParts=[...garden.root.children,...scene.children.filter(c=>!before.has(c)&&c!==garden.root&&c!==garden.sky&&!c.isLight)];
@@ -460,6 +460,7 @@ function stats(){
 }
 function frame(now){
  if(failed)return;requestAnimationFrame(frame);
+ if(HUNT&&document.getElementById('eden-bag')?.open){held.clear();edges=0;acc=0;last=now;return;}
  try{
  // Once the first ring of land stands, later first texture uploads are spread over frames (asset-loader.js).
  if(!paced&&live.size>=9&&!queue.length&&!pending.size){paced=true;G.edenUploadPacer?.attach(renderer);}G.edenUploadPacer?.tick();
