@@ -48,3 +48,23 @@ test('thousands of phrases, each with one page that exists', () => {
   assert.ok(list.length > 5000, String(list.length)); assert.equal(new Set(list.map(r => r.k)).size, list.length);
   for (const r of list) assert.ok(known.has(r.page), r.k + ' -> ' + r.page);
 });
+
+import { GAMES } from './content.mjs';
+test('all active games have discoverable guides, screenshots and playable actions', () => {
+  const xml = sitemap();
+  assert.deepEqual(GAMES.map(g => g.slug).sort(), ['breakline','cowninja','dimintorman','eden','nu-apple','one-world','orchard-court']);
+  assert.ok(!xml.includes('/games/beyond-eden/'));
+  for (const g of GAMES) {
+    const url = '/games/' + g.slug + '/', page = pages.get(url);
+    assert.ok(pages.get('/games/').html.includes('href="' + url + '"'));
+    assert.ok(xml.includes('<loc>' + SITE + url + '</loc>'));
+    assert.ok(page.html.includes('rel="canonical" href="' + SITE + url + '"'));
+    assert.ok(page.html.includes('alt="' + g.alt + '"') && page.html.includes(g.tip));
+    assert.equal(page.description, g.summary);
+    assert.ok(has(g.play) && page.html.includes('href="' + g.play + '"'));
+    const graph = JSON.parse(page.html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+    const game = graph['@graph'].find(x => x['@type'] === 'VideoGame');
+    assert.equal(game.potentialAction.target, SITE + g.play);
+    assert.ok(has(game.screenshot.slice(SITE.length)));
+  }
+});
