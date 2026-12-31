@@ -6,6 +6,7 @@
 // Runs in the Netlify build (netlify.toml); what it writes is not in git (.gitignore), so run it to look locally:
 //   node tools/seo/build.mjs            write       --check   build and test everything, write nothing
 //   node tools/seo/build.mjs --keywords  also write docs/seo/keywords.csv and docs/seo/pages.csv
+import {books as livingBooks, edition, existingPages} from './living-library.mjs';
 import {catalog,shapes} from '../../site/fw27-prints.mjs';
 import {offer} from '../../netlify/edge-lib/fw27-store.mjs';
 import fs from 'node:fs';
@@ -191,7 +192,7 @@ for (const g of READING) {
 }
 page('/library/', { title: 'Free Esoteric Library: Hidden Knowledge Books', h1: 'The library', kw: ['esoteric library', 'free esoteric library', 'esoteric library online', 'hidden knowledge library', 'hidden knowledge books', 'deep knowledge library', 'occult library free', 'esoteric books free', 'forbidden knowledge books', 'ancient knowledge library', 'free occult books', 'public domain esoteric books', 'esoteric knowledge', 'secret knowledge books', 'hidden library', 'secret library online', 'hidden books library', 'online library of strange books'],
   description: `A free esoteric library: ${topics.topics.length} subjects and ${num(totalBooks)} scanned books on secret societies, alchemy, lost cities, dreams, symbols and hidden history.`,
-  body: `<p class="lede">${topics.topics.length} subjects and ${num(totalBooks)} free scanned books, most of them older than 1931. They open here, with no account.</p><p><a class="go" href="/archive">Open the reading room</a><a class="go" href="/knowledge/">The Knowledge Tree</a></p>${topics.groups.map(g => `<h2><a href="/library/${g.id}/">${esc(g.title)}</a></h2>${links(g.ids.map(id => [`/library/${id}/`, topicOf.get(id).title, num(counts[id])]))}`).join('')}<h2>Whole books, typeset</h2><p>${shelfBooks.length} books you can read, search, mark and listen to.</p>${links(shelfBooks.map(b => [`/knowledge/books/${b.slug}/`, b.title, `${b.author}, ${b.year}`]))}<h2>The reading room</h2>${links(READING.map(g => [`/library/${g.slug}/`, fillIn(g.name)]))}<h2>Old pictures</h2>${links(themeCards.map(c => [c.url, c.name, c.note]))}`,
+  body: `<p class="lede">${topics.topics.length} subjects and ${num(totalBooks)} free scanned books, most of them older than 1931. They open here, with no account.</p><p><a class="go" href="/archive">Open the reading room</a><a class="go" href="/knowledge/">The Knowledge Tree</a></p>${topics.groups.map(g => `<h2><a href="/library/${g.id}/">${esc(g.title)}</a></h2>${links(g.ids.map(id => [`/library/${id}/`, topicOf.get(id).title, num(counts[id])]))}`).join('')}<h2>Whole books, typeset</h2><p>${livingBooks.length} books you can read, search, mark and listen to.</p>${links(livingBooks.map(b => [b.url, b.name, [b.author,b.year].filter(Boolean).join(", ")]))}<h2>The reading room</h2>${links(READING.map(g => [`/library/${g.slug}/`, fillIn(g.name)]))}<h2>Old pictures</h2>${links(themeCards.map(c => [c.url, c.name, c.note]))}`,
   ld: [{ '@type': 'Library', name: 'The Break Thy Rule library', url: SITE + '/library/', isAccessibleForFree: true }] });
 
 // ---------- make ----------
@@ -253,6 +254,7 @@ page('/games/', { title: 'Free Browser Games: Shooters, Horror, Parkour & More',
   description: `${GAMES.length} free 3D games that run in your browser: a team shooter, horror, stealth, parkour, basketball and a living world. No download and no account.`,
   body: `<p class="lede">${GAMES.length} games made by Break Thy Rule. Free, in 3D, on a computer or a phone. Nothing to download.</p>${cards(GAMES.map(gameCard), true)}<h2>By kind</h2>${links(GENRES.map(x => [`/games/${x.slug}/`, x.name]))}`, ld: [listLd('Free browser games', '/games/', GAMES.map(gameCard))] });
 
+for (const b of livingBooks.filter(b=>b.added)) pages.set(b.url, edition(b));
 // ---------- sitemap ----------
 const FIXED = ['/', '/returns/', '/clothing/', '/library/', '/make/', '/games/', '/lab', '/gallery', '/archive', '/about', '/core.html', '/accessories.html', '/belts.html', '/size-guide', '/showroom-start.html', '/cowninja.html', '/breakline.html', '/valley.html', '/one-world.html', '/expedition.html', '/showroom.html'];
 // The Knowledge Tree: all of it but the second, frank reading of the same branches, and its search page.
@@ -272,7 +274,9 @@ export function sitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${addresses().map(u => `<url><loc>${esc(SITE + u)}</loc>${(pages.get(u)?.images || own.get(u) || []).slice(0, 200).map(pic).join('')}</url>`).join('\n')}\n</urlset>\n`;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const library = existingPages();
   if (!process.argv.includes('--check')) {
+    for (const [url, html] of library) fs.writeFileSync(path.join(root,url,url.endsWith('/')?'index.html':''),html);
     for (const [url, p] of pages) { const dir = path.join(root, url); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), p.html); }
     fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap());
   }
