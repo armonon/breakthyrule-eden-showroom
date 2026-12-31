@@ -1,3 +1,4 @@
+import {mountFolio} from './folio.mjs'
 import icons from './eden-icons.json'
 import css from './eden.css'
 
@@ -22,7 +23,7 @@ const labels={
  'power-society':['People & power','scale','#b6d1ff']
 }
 const featured=['dreams','forgotten-places','sun-sky','old-technologies','symbols-myth','growing-crafts']
-export function createBoard({branches,haven,esc,bindings,artwork,readPicture,onTree,onShelf,onTopic,highlight}){
+export function createBoard({branches,haven,esc,bindings,readPicture,onTree,onShelf,onTopic,highlight}){
  const style=document.createElement('style');style.textContent=css;document.head.append(style)
  const board=document.createElement('section')
  board.id='eden-board'
@@ -43,41 +44,7 @@ export function createBoard({branches,haven,esc,bindings,artwork,readPicture,onT
     b.topics.map((t,k)=>'<button data-topic="'+k+'">'+esc(t.name)+icon('arrow-right')+'</button>').join('')+
    '</div></article>'
  }
- // Keep a stable spread while the reader is open. Each picture uses the edition’s
- // own chapter and paragraph coordinates, not a keyword search for its caption.
- const plates=['sacred-spaces','sun-sky','forgotten-places','symbols-myth','old-technologies','growing-crafts','old-world','power-society','hidden-orders']
-  .map(id=>artwork[id]).filter(a=>a&&bindings.has(a.slug))
- const gallery=document.createElement('section')
- gallery.id='eden-gallery'
- gallery.setAttribute('aria-labelledby','gallery-title')
- gallery.innerHTML='<header><h2 id="gallery-title" tabindex="-1">Look inside a book</h2><button type="button" data-more>Show three more '+icon('arrow-right')+'</button></header><div class="eden-plates"></div><span class="plate-count" role="status"></span>'
- const row=gallery.querySelector('.eden-plates'),more=gallery.querySelector('[data-more]')
- let offset=0
- function spread(){
-  row.replaceChildren()
-  const batch=plates.slice(offset,offset+3)
-  for(const a of batch){
-   const entry=bindings.get(a.slug),button=document.createElement('button')
-   button.type='button';button.className='eden-print'
-   button.innerHTML='<span class="eden-mat"></span><strong>'+esc(a.cap)+'</strong><span class="eden-cite">'+esc(a.title)+'<small>'+esc(entry.author||'')+'</small></span><span class="eden-enter">'+icon('book-open')+'Open book '+icon('arrow-right')+'</span>'
-   const img=new Image()
-   img.alt='';img.loading='lazy';img.decoding='async'
-   img.onerror=()=>{button.firstChild.textContent=a.title}
-   img.src=window.koPlates?.[a.src]||a.src
-   button.firstChild.append(img)
-   button.onclick=()=>readPicture(a)
-   row.append(button)
-  }
-  gallery.querySelector('.plate-count').textContent='Pictures '+(offset+1)+' to '+(offset+batch.length)+' of '+plates.length
- }
- more.hidden=plates.length<=3
- more.onclick=()=>{offset=(offset+3)%plates.length;spread()}
- const next=more.cloneNode(true)
- next.removeAttribute('data-more')
- next.className='eden-next'
- next.onclick=()=>{more.click();more.focus({preventScroll:true});scroll(gallery)}
- gallery.append(next)
- if(plates.length){spread();haven.append(gallery)}
+ mountFolio({haven,bindings,readPicture,esc,icon})
  board.innerHTML='<button class="eden-directory" aria-expanded="false" aria-controls="eden-list">'+icon('layout-grid')+'All subjects <small>'+branches.length+' subjects · '+total+' topics</small>'+icon('chevron-down')+'</button><div id="eden-list" hidden><header><h2 id="eden-heading" tabindex="-1">All subjects</h2><button data-all>Expand all</button></header><div class="eden-tiles">'+ordered.map(id=>tile(id)).join('')+'</div></div>'
  const directory=board.querySelector('.eden-directory'),directoryList=board.querySelector('#eden-list')
  function directoryOpen(on){
