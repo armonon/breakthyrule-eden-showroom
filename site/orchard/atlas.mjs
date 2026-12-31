@@ -1,3 +1,4 @@
+import {matchContext,markEvidence} from './context.mjs'
 import {pattern,names} from './lexicon.mjs'
 import {mapState,network} from './constellation.mjs'
 export {network as mapView} from './constellation.mjs'
@@ -51,30 +52,34 @@ export async function volumes(next,alive=()=>true){
  return missing
 }
 export async function concordance(query,alive,context=''){
- const re=pattern(query),hits=[],anchor=entities(context)
+ const evaluate=matchContext(query,context),alternatives=[],hits=[],re=pattern(query),anchor=entities(context)
  const contextWords=new Set((context.toLowerCase().match(/[a-z]{6,}/g)||[]).filter(w=>!query.toLowerCase().includes(w)))
  const missing=await volumes(d=>{
-  const found=[]
+  const found=[],other=[]
   d.chapters.forEach((ch,c)=>ch.b.forEach(([tag,text],b)=>{
    if(tag!=='p')return
-   const m=re.exec(text)
+   const m=re.exec(text),rank=evaluate(text,!!m)
+   if(!m&&rank?.terms.length&&!rank.conflict){
+    other.push({c,b,find:pattern(rank.terms[0]).exec(text)?.[0]||rank.terms[0],terms:rank.terms,score:rank.score})
+   }
    if(m){
     const echoes=new Set((text.toLowerCase().match(/[a-z]{6,}/g)||[]).filter(w=>contextWords.has(w)))
     const score=Number(text.length>95)+anchor.reduce((n,x)=>n+Number(x.re.test(text)),0)+Math.min(4,echoes.size)*.6+Number(re.test(ch.t))*.8
-    found.push({c,b,find:m[0],score})
+    found.push({c,b,find:m[0],score:score+rank.score,conflict:rank.conflict})
    }
   }))
+  if(other.length)alternatives.push({d,found:other.sort((a,b)=>b.score-a.score).slice(0,3)})
   found.sort((a,b)=>b.score-a.score)
   if(found.length)hits.push({d,found})
  },alive)
  hits.sort((a,b)=>b.found[0].score-a.found[0].score||Number(a.d.year)-Number(b.d.year))
- return {hits,missing}
+ return {hits,missing,alternatives:alternatives.sort((a,b)=>b.found[0].score-a.found[0].score).slice(0,8)}
 }
 export function recentQueries(){
  try{return JSON.parse(localStorage.getItem('btr-queries'))||[]}catch{return []}
 }
 export function rememberQuery(q,subject=''){
- try{localStorage.setItem('btr-queries',JSON.stringify([{q,subject},...recentQueries().filter(a=>a.q!==q||a.subject!==subject)].slice(0,16)))}catch{}
+ try{const data=desk(),p=data.projects[data.current];p.queries=[{q,subject},...(p.queries||[]).filter(a=>a.q!==q||a.subject!==subject)].slice(0,24);writeDesk(data);localStorage.setItem('btr-queries',JSON.stringify([{q,subject},...recentQueries().filter(a=>a.q!==q||a.subject!==subject)].slice(0,16)))}catch{}
 }
 function marked(text,find){
  const el=element('span'),s=excerpt(text,find),i=s.toLowerCase().indexOf(find.toLowerCase())
@@ -96,15 +101,29 @@ export function queryBox(host,initial,open,{context='',seen=[],back,subject='',o
   out.replaceChildren(element('p','Searching…'))
   try{
    rememberQuery(q,subject)
-   const {hits,missing}=await concordance(q,alive,context)
+   const {hits,missing,alternatives}=await concordance(q,alive,context)
    if(!alive())return
    const n=hits.reduce((s,a)=>s+a.found.length,0)
    out.replaceChildren(element('small',n+' '+(n===1?'passage':'passages')+' · '+hits.length+(hits.length===1?' book':' books')+(missing?' · '+missing+' unavailable':'')))
+   const also=element('details',null,'ll-also')
+   if(alternatives.length){
+    also.append(element('summary','Related wording · '+alternatives.length+(alternatives.length===1?' book':' books')))
+    for(const {d,found} of [...alternatives].sort((a,b)=>Number(seen.includes(a.d.slug))-Number(seen.includes(b.d.slug)))){
+     const {c,b,find,terms}=found[0],x=rowAt(d,c,b)
+     const go=action('',()=>open(d.slug,c,b,{find,via:q,subject}))
+     const passage=element('span',excerpt(x.text,find,200))
+     markEvidence(passage,terms)
+     go.append(element('small',[d.title,d.year,x.page?'p. '+x.page:''].filter(Boolean).join(' · ')),passage)
+     also.append(go)
+    }
+    also.open=!n
+    out.append(also)
+   }
    if(!n){
     const add=action('Add to research queue',()=>{add.textContent=request(q)?'Queued':'Storage unavailable'})
-    out.append(add);return
+    out.append(add);if(!alternatives.length)return
    }
-   if(hits.length>1){
+   if(hits.filter(h=>!h.found[0].conflict).length+alternatives.length>1){
     const graph=element('div')
     const toggle=action('Map results',()=>{
      if(!graph.hidden){graph.hidden=true;toggle.textContent='Map results';return}
@@ -112,10 +131,10 @@ export function queryBox(host,initial,open,{context='',seen=[],back,subject='',o
      const drawer=panel.closest('.rdr-drawer')
      if(drawer)drawer.dataset.size='92'
      requestAnimationFrame(()=>toggle.scrollIntoView({block:'start'}))
-     const steps=hits.map(({d,found})=>({slug:d.slug,title:d.title,...found[0],read:seen.includes(d.slug)}))
+     const steps=[...hits.filter(h=>!h.found[0].conflict),...alternatives.filter(a=>!hits.some(h=>h.d.slug===a.d.slug))].map(({d,found})=>({slug:d.slug,title:d.title,...found[0],read:seen.includes(d.slug)}))
      const name='“'+q+'”'
      network(graph,{subject:name,steps,
-      open:(s,c,b,o)=>open(s,c,b,{find:o.find,via:q,subject,seen}),
+      open:(s,c,b,o)=>open(s,c,b,{find:o.find,via:o.via||q,subject,seen}),
       save:()=>{const d=desk();return pinMap(name,steps,d.projects[d.current],()=>writeDesk(d),subject)},
       search:term=>{input.value=term;run()}
      })
@@ -123,16 +142,21 @@ export function queryBox(host,initial,open,{context='',seen=[],back,subject='',o
     graph.hidden=true;toggle.className='word-graph';out.append(toggle,graph)
    }
    const group=element('div',null,'at-branches')
-   const expansion='btr-expanded:'+subject+'/'+q.toLowerCase()
+   const dstore=desk(),expansion='btr-expanded:'+(dstore.current?dstore.projects[dstore.current].name+'/':'')+subject+'/'+q.toLowerCase()
    let restored=null
    try{restored=JSON.parse(localStorage.getItem(expansion))}catch{}
    const opened=new Set(Array.isArray(restored)?restored:[])
    const remember=()=>{try{localStorage.setItem(expansion,JSON.stringify([...opened]))}catch{}}
-   if(origin)out.append(element('p',origin,'at-origin'))
+   if(origin)panel.setAttribute('aria-label',origin)
+   if(context){
+    const from=element('details',null,'ll-from')
+    from.append(element('summary',origin||'Source'),marked(context,pattern(q).exec(context)?.[0]||q))
+    out.append(from)
+   }
    out.append(group)
-   for(const {d,found} of hits.sort((a,b)=>Number(seen.includes(a.d.slug))-Number(seen.includes(b.d.slug)))){
+   for(const {d,found} of hits.sort((a,b)=>Number(a.found[0].conflict)-Number(b.found[0].conflict)||Number(seen.includes(a.d.slug))-Number(seen.includes(b.d.slug)))){
     const node=element('details'),summary=element('summary'),body=element('div')
-    summary.append(element('small',[seen.includes(d.slug)?'Visited':'',d.author,d.year,found.length+'×'].filter(Boolean).join(' · ')),element('b',d.title))
+    summary.append(element('small',[found[0].conflict?'Other context':'',seen.includes(d.slug)?'Visited':'',d.author,d.year,found.length+'×'].filter(Boolean).join(' · ')),element('b',d.title))
     node.append(summary,body);group.append(node)
     let offset=0
     const more=action('More passages',()=>paint())
@@ -140,7 +164,7 @@ export function queryBox(host,initial,open,{context='',seen=[],back,subject='',o
      more.remove()
      for(const hit of found.slice(offset,offset+4)){
       const {c,b,find}=hit,x=rowAt(d,c,b),go=action('',()=>open(d.slug,c,b,{find,via:q,subject}))
-      go.append(element('small',x.heading+(x.page?' · p. '+x.page:'')),marked(x.text,find))
+      go.append(marked(x.text,find),element('small',x.heading+(x.page?' · p. '+x.page:'')))
       const pin=action('Pin passage',()=>{pin.textContent=saveRef({...x,find,topic:subject})})
       body.append(go,pin)
      }
@@ -162,7 +186,7 @@ export function pinMap(subject,steps,project,commit,origin){
  const maps=project.maps??=[]
  const name=subject||steps[0].title
  const i=maps.findIndex(m=>m.name===name&&(!m.steps.length||m.steps[0]?.slug===steps[0]?.slug))
- const value={name,subject,origin,snapshot:mapState(subject,steps),steps:steps.map(({slug,c,b,title,find,via,read})=>({slug,c,b,title,find,via,read}))}
+ const value={name,subject,origin,snapshot:mapState(subject,steps),steps:steps.map(({slug,c,b,title,find,via,read,terms})=>({slug,c,b,title,find,via,read,terms}))}
  if(i>=0)maps[i]=value;else maps.unshift(value)
  return commit()?'Map pinned':'Storage unavailable'
 }

@@ -1187,3 +1187,40 @@ html.bkv-open{overflow:hidden}
 .net-pages{display:flex;align-items:center;justify-content:center;gap:9px}
 :is(#archive-market,body.ko-library) .net-pages button{min-width:42px;justify-content:center;font-size:22px}
 @container(max-width:740px){.net-pages{width:100%}}
+
+/* Shared research surface */
+#btr-reader.rdr :is(.rdr-bar,.rdr-drawer,.study-rail){
+ --panel:#102e26;--brass:#f2d49a;--line:#ccad7540;--paper:#f9f3e1;
+ background:#102e26;color:#f9f3e1
+}
+#btr-reader .rdr-drawer>header button{min-width:44px;min-height:44px}
+#btr-reader .ll-trail{border-block:1px solid #ebcc8c42;margin:10px 0;padding:3px 0}
+#btr-reader .ll-trail summary,.atlas :is(.ll-also,.ll-from) summary{padding:12px 2px;cursor:pointer;color:inherit;font:500 14px/1.4 system-ui}
+#btr-reader .ll-trail button,.atlas .ll-also button{display:block;width:100%;text-align:left;margin:5px 0}
+#btr-reader .ll-trail button[aria-current]{color:#ffdc91;border-left:3px solid;padding-left:12px}
+.atlas .ll-also button span,.atlas .ll-from span{display:block;font:17px/1.48 Georgia,serif;margin:8px 0}
+#btr-reader .rdr-drawer .at-branches details button>span{font:18px/1.47 Georgia,serif}
+#btr-reader .rdr-drawer .at-branches{padding-left:0;margin:10px 0;border:none}
+#btr-reader .rdr-drawer .at-branches details{margin:6px 0}
+#btr-reader .rdr-drawer .atlas:has(.at-branches)>div:has(.at-branches){display:flex;flex-direction:column;gap:5px}
+#btr-reader .rdr-drawer .ll-from{order:5}
+#btr-reader .rdr-drawer .at-branches summary{padding:10px}
+#btr-reader .rdr-drawer .at-branches summary b{font:21px Georgia}
+.at-map .net-field{background-color:#0c2b22}
+.at-map .net-bar small{color:#efdbb8}
+.at-map .net-branch-line{stroke:#d3b36f}
+.at-map .net-detail{overscroll-behavior:contain}
+.at-map .net-window:focus-visible{outline:3px solid #fbd688;outline-offset:-4px}
+:is(#archive-market,body.ko-library) .at-map :is(.net-bar,.net-tools,.net-meta) button{min-width:42px;min-height:42px}
+:is(#archive-market,body.ko-library) .at-map .net-detail .net-evidence button.ll-branch{background:#183e31!important;color:#fff2ce!important;min-height:44px;justify-content:center}
+.at-map .net-plane button.net-book span{overflow-wrap:anywhere}
+#btr-reader .rdr-drawer .at-map .net-window{height:41dvh}
+#btr-reader .rdr-drawer .at-map .net-layout{display:block}
+#btr-reader .rdr-drawer .at-map .net-legend{display:none}
+#btr-reader .rdr-drawer:has(.at-map) .rdr-drawer-body{padding-inline:8px}
+@media(max-width:750px){
+ #btr-reader .rdr-drawer .at-map .net-window{height:38dvh}
+ #btr-reader .rdr-drawer .at-map .net-bar{padding:8px}
+ #btr-reader .rdr-drawer .at-map .net-bar strong{font-size:16px}
+}
+#btr-reader .rdr-drawer .at-map .net-layout:has(.net-detail[hidden]) .net-window{height:60dvh}

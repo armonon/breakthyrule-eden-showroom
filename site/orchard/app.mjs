@@ -1,3 +1,5 @@
+import {journeys} from './discovery.mjs'
+import {desk} from '../research-store.mjs'
 import artwork from './artwork.json'
 import '../../books.js'
 import {BOXES,planNow} from '../bookcase-still.mjs'
@@ -398,6 +400,31 @@ async function start(){
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
+ const thread=make('details',{className:'ll-thread'})
+ navigation.before(thread)
+ function refreshThread(){
+  const d=desk(),project=d.projects[d.current]
+  const path=journeys().find(t=>t.project?t.project===project.name:!d.current)
+  thread.hidden=!path;thread.open=false;thread.replaceChildren()
+  if(!path)return
+  const title=path.subject||path.steps[0].title
+  const label=make('summary',{textContent:title,title})
+  const menu=make('div')
+  const link=(text,fn)=>{
+   const b=make('button',{textContent:text})
+   b.onclick=()=>{thread.open=false;fn()};menu.append(b)
+  }
+  menu.append(make('small',{textContent:project.name}))
+  for(const x of path.steps)link([x.via&&x.via!==title?'“'+x.via+'”':'',x.title].filter(Boolean).join(' → '),()=>openFromPage(x.slug,x.c,x.b,{tripId:path.id,subject:path.subject,find:x.find,seen:path.steps.map(s=>s.slug)}))
+  link('Research map',()=>{navigate(3);study.drawMap(path,'Projects')})
+  link('My desk',()=>navigate(3))
+  thread.append(label,menu)
+ }
+ refreshThread()
+ document.addEventListener('btr:reader-closed',refreshThread)
+ document.addEventListener('btr:research',refreshThread)
+ document.addEventListener('pointerdown',e=>{if(!thread.contains(e.target))thread.open=false})
+ thread.onkeydown=e=>{if(e.key==='Escape'){thread.open=false;thread.querySelector('summary')?.focus()}}
  lastBrowse=null
  if(location.hash.startsWith('#read/')){navigate(0);restoring=false}
  else restore()

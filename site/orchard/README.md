@@ -60,3 +60,17 @@ sh build.sh
 The local TF-IDF and truncated SVD model fits the full transcription corpus. Only cross-volume candidates passing the similarity and lexical evidence checks are exported. These supplement the existing Nomic links. The recurring names and phrases in the index are automatically extracted candidates across multiple books. Check the printed source for spelling and OCR errors.
 
 In the reader, enable word exploration to tap a word directly. Test Compare with two passages and check Both on mobile. In Sacred Architecture, page through the map and check that the source details follow the selected book. Map state and desk items stay in the current browser.
+
+## Investigations and expanded maps
+
+Running semantic.py now writes both neighbors.mjs and concepts.mjs. The latter contains SVD word neighbours and automatically proposed alternative spellings. Check proposals against the printed pages before adding them to the approved list in lexicon.mjs. The original transcription is preserved. Context ranking uses local vocabulary, overlap, proximity and a small set of ambiguity rules. Related wording is displayed separately from literal matches. These are leads for inspection, never evidence of historical influence.
+
+Select a source and choose a term in Research map. The branch control adds up to four passages from other volumes. Additional expansions preserve the existing graph. Pin map stores a snapshot in the active investigation. Re-pin after editing a saved snapshot. Local searches, trail links and saved sources use browser storage.
+
+Run node verify.mjs for data integrity and relevance cases. From an environment with Playwright and Chromium installed, run the following against the packed preview.
+
+```sh
+node experience.cjs /absolute/path/to/Knowledge-Tree-3D.html
+```
+
+This exercises touch and keyboard input, viewport overflow, map labels, repeated expansion, undo, saving and reopening, alternate phrasing and word sense at three widths. It prints elapsed times for startup through opening the map and a branch. For physical-device checks, use the same Dream Temples and Homer route on iOS Safari and Android Chrome. Record time to first interaction, branch latency, touch scrolling and memory pressure across five books. Check the keyboard, landscape rotation and return from the scan viewer. Chromium emulation cannot measure these devices.

@@ -190,7 +190,7 @@ export function scene(host,branches,pick,preview){
   let used=[]
   anchors.forEach((p,i)=>{
    let [x,y]=screen(p.clone().add(new T.Vector3(0,i===7?-1.08:-.73,.95)))
-   let hide=active!==-1&&i!==active||x<13||x>w-13||y<13||y>h-13||used.some(([a,b])=>Math.hypot(x-a,y-b)<29)
+   let hide=active!==-1&&i!==active||x<13||x>w-13||y<13||y>h-13||used.some(([a,b])=>Math.hypot(x-a,y-b)<38)
    badges[i].hidden=hide
    if(!hide){used.push([x,y]);badges[i].style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'}
   })

@@ -161,3 +161,68 @@ body.ko-library #research .at-map .net-plane button.net-term[aria-pressed=true]{
  body.ko-library #research .at-map .net-plane button.net-term{font-size:20px}
 }
 body.ko-library #research .net-pages small{color:#f3ddac}
+
+/* The subject, volume and investigation share a single palette. */
+body.ko-library #main #ko-haven .ko-world{border-radius:0;box-shadow:none;background:none;overflow:visible}
+#main #ko-haven .ko-world:after{mask-image:radial-gradient(ellipse closest-side,#000 45%,#0009 78%,transparent 100%);inset:-5% -3%;opacity:.87}
+#main #ko-haven #ko-stage{mask-image:linear-gradient(transparent,#000 8% 93%,transparent)}
+#main #ko-stage .ko-dot{border:1px solid #f4d99eaa;background:#10291fa8;box-shadow:0 2px 7px #142c22}
+#main #ko-stage .ko-dot.ko-highlight{z-index:5}
+#main #ko-haven .ko-tools{background:#0a211bc9;border:1px solid #dbbb762e;padding:2px 8px;border-radius:99px;width:fit-content;margin-inline:auto}
+body.ko-library #research .ll-overview{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:15px 0 20px;margin-bottom:22px;border-block:1px solid var(--line)}
+body.ko-library #research .ll-overview>span{flex-basis:100%;font:14px/1.6 system-ui;color:#545845}
+body.ko-library #research .ll-overview select{font:22px Georgia;border:none;max-width:100%;background:transparent}
+body.ko-library #research .ll-terms{display:flex;gap:6px;overflow-x:auto;margin-block:14px;padding-bottom:5px}
+body.ko-library #research .ll-terms button{white-space:nowrap;min-height:42px;border-radius:32px}
+body.ko-library #research .ll-terms [aria-pressed=true]{background:#173b30;color:#ffefc7}
+body.ko-library #research .rs-columns blockquote{max-height:55dvh;overflow:auto}
+body.ko-library #research .at-map.ll-full{position:fixed;inset:0;z-index:300;width:100vw;max-width:none;height:100dvh;margin:0;border-radius:0;background:#0d2b22;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body:has(#research:not([hidden]) .ll-full){overflow:hidden}
+body.ko-library #research .at-map.ll-full :is(.net-window,.net-detail){height:calc(100dvh - 84px);max-height:none}
+body.ko-library #research .at-map .net-bar small{color:#f4dcb0}
+body.ko-library #research .net-detail .net-tags button{min-height:40px}
+body.ko-library #research .at-map .net-plane button:focus-visible{outline:3px solid #ffc670;outline-offset:4px}
+@media(max-width:760px){
+ #ko-haven .hero .figures,#ko-haven .library-kicker{display:none}
+ #main #ko-haven #orchard{margin-top:4px}
+ #main #ko-haven .ko-world:after{inset:0}
+ #main #ko-haven .ko-tools button{width:auto;min-width:43px;height:43px}
+ #main #ko-stage .ko-dot{width:30px;height:30px}
+ body.ko-library #research .at-map.ll-full .net-window{height:54dvh}
+ body.ko-library #research .at-map.ll-full .net-detail{height:auto;min-height:36dvh}
+ body.ko-library #research .at-map .net-bar{gap:5px}
+ body.ko-library #research .at-map .net-bar strong{flex:1 1 auto;overflow-wrap:anywhere}
+ body.ko-library #research .at-map .net-bar button{padding:5px 8px;min-height:44px}
+ body.ko-library #research .rs-tools button{min-height:44px}
+}
+body.ko-library:has(#research:not([hidden]) .ll-full) :is(.kt-bar,.ko-dock){visibility:hidden}
+body.ko-library #research .at-map.ll-full .net-bar{position:sticky;top:0;z-index:8;background:#102f25}
+body.ko-library #research .at-map.ll-full{z-index:2147480000}
+body.ko-library #research .at-map .net-detail{scroll-padding-bottom:64px}
+@media(max-width:760px){
+ body.ko-library #main #ko-haven .hero .figures{display:none}
+ body.ko-library #research .at-map.ll-full .net-bar{padding:8px 12px}
+ body.ko-library #research .at-map.ll-full .net-window{height:46dvh}
+}
+.ll-thread{position:relative;margin-left:clamp(10px,3vw,52px);color:#f5e1b8}
+.ll-thread summary{font:16px Georgia;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:min(24vw,300px);padding:12px 6px}
+.ll-thread summary:before{content:'↳ ';color:#c3ac78}
+.ll-thread summary:after{content:'  ⌄'}
+.ll-thread>div{position:absolute;z-index:20;top:100%;left:0;display:grid;gap:3px;width:min(88vw,340px);max-height:74dvh;overflow:auto;padding:20px;background:#102e26;border:1px solid #ecd29247;border-radius:12px;box-shadow:0 12px 32px #0004}
+.ll-thread button{padding:11px 0;min-height:44px;border:0;border-top:1px solid #efce932d;background:none;color:#ffedc9;text-align:left;cursor:pointer;font:17px/1.35 Georgia}
+.ll-thread button:hover{color:white;text-decoration:underline}
+.ll-thread small{font:13px system-ui;margin-bottom:10px}
+body.ko-library #research .at-map.ll-full .net-layout:has(.net-detail[hidden]){display:block}
+body.ko-library #research .at-map.ll-full .net-layout:has(.net-detail[hidden]) .net-window{height:calc(100dvh - 128px)}
+@media(max-width:800px){
+ .ll-thread{margin-left:auto;min-width:0}
+ .ll-thread summary{max-width:42vw;font-size:15px}
+ .ll-thread>div{left:auto;right:0}
+ body.ko-library .kt-bar:has(.ll-thread:not([hidden])) .brand{font-size:15px;white-space:nowrap}
+}
+@media(max-width:760px){
+ body.ko-library #research .rs-columns[data-side=both] .rs-card{padding:12px 14px}
+ body.ko-library #research .rs-columns[data-side=both] .rs-card h3{font-size:20px;margin:5px 0}
+ body.ko-library #research .rs-columns[data-side=both] .rs-card blockquote{max-height:17dvh;margin:8px 0}
+ body.ko-library #research .rs-columns[data-side=both] .rs-card .rr-cover{width:36px}
+}

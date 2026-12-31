@@ -21,6 +21,7 @@ export function onward({slug,c,b,subject='',seen=[],literal=false}){
  return result
 }
 
+import {desk} from '../research-store.mjs'
 const storageKey='btr-trails-v1'
 export function journeys(){
  try{
@@ -31,11 +32,12 @@ export function journeys(){
 }
 export function recordTrip(id,subject,step){
  if(!id||step.c<0)return
- const all=journeys(),steps=all.find(x=>x.id===id)?.steps||[]
+ const all=journeys(),existing=all.find(x=>x.id===id),steps=existing?.steps||[]
+ const d=desk(),project=existing?.project??d.projects[d.current].name
  const last=steps.at(-1)
  if(last?.slug===step.slug&&last.c===step.c&&last.b===step.b)return
  if(!steps.some(x=>x.slug===step.slug))steps.push(step)
  else return
- try{localStorage.setItem(storageKey,JSON.stringify([{id,subject,steps},...all.filter(x=>x.id!==id)].slice(0,20)))}catch{}
+ try{localStorage.setItem(storageKey,JSON.stringify([{id,subject,steps,project},...all.filter(x=>x.id!==id)].slice(0,20)))}catch{}
 }
-export function forgetTrips(){try{localStorage.removeItem(storageKey)}catch{}}
+export function forgetTrips(ids){try{localStorage.setItem(storageKey,JSON.stringify(journeys().filter(t=>!ids.includes(t.id))))}catch{}}

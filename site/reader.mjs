@@ -58,7 +58,7 @@ function build() {
   ui.words=button('Explore',{className:'rdr-tool rdr-words',title:'Tap a word to explore',pressed:false,onclick:()=>{
    const on=ui.words.getAttribute('aria-pressed')!=='true'
    ui.words.setAttribute('aria-pressed',String(on));root.classList.toggle('word-mode',on)
-   drawer(null);if(on)toast('Tap a word to explore')
+   drawer(null);ui.words.title=on?'Select a word in the text':'Tap a word to explore'
   }})
   ui.bar = h('header', { className: 'rdr-bar' },
     button('Back', { icon: 'back', className: 'rdr-tool rdr-back', title: 'Return to previous source or close (Esc)', onclick: retrace }),
@@ -185,6 +185,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
   if(trip){
     if(!trip.seen.includes(slug))trip.seen.push(slug)
     recordTrip(trip.id,trip.subject,{slug,c,b,find,via,title:data.title,heading:data.chapters[c]?.t})
+    rail.prepend(trailList())
     history.replaceState(historyData(),'')
   }
   store.visit(); root.classList.remove('is-blank');
@@ -717,10 +718,24 @@ function follow(slug,c,b,options){
  }
  return openFromPage(slug,c,b,options)
 }
+function trailList(){
+ const group=element('details',null,'ll-trail')
+ const steps=journeys().find(t=>t.id===trip?.id)?.steps||[]
+ group.append(element('summary',[trip?.subject||'Reading trail',steps.length+' books'].join(' · ')))
+ for(const s of steps){
+  const link=action([s.via&&s.via!==trip?.subject?'“'+s.via+'”':'',s.title].filter(Boolean).join(' → '),()=>follow(s.slug,s.c,s.b,{find:s.find,via:s.via,subject:trip?.subject}))
+  if(s.slug===at.slug)link.setAttribute('aria-current','step')
+  group.append(link)
+ }
+ group.append(action('Research map',showMap))
+ return group
+}
 function exploreTerm(q,b=topBlock(),back=()=>drawer('sources',true)){
  const context=at.data.chapters[at.c]?.b[b]?.[1]||''
- researchPane('explore','Explore in library')
+ researchPane('explore','Explore')
+ if(q)ui.drawer.dataset.size='92'
  queryBox(ui.drawerBody,q,follow,{context:String(context),seen:trip?.seen||[at.slug],origin:at.data.title,back,subject:trip?.subject})
+ if(trip)ui.drawerBody.append(trailList())
 }
 function showMap(){
  researchPane('map','Research map')
@@ -745,7 +760,7 @@ function scanPanel(b){
  const frame=element('iframe')
  frame.title=d.title+' · '+page;frame.src=scanURL(x,true)
  const flag=action('Flag transcription',()=>{flag.textContent=request(d.title+' · '+(x.heading||'')+' · '+(page?'p. '+page:'block '+b)+' · '+String(x.text).slice(0,110))?'Flagged locally':'Storage unavailable'})
- panel.append(action('← Sources',()=>drawer('sources',true)),element('p',[d.title,d.year,page?'Printed p. '+page:'Page number unavailable'].filter(Boolean).join(' · ')),link,frame,flag)
+ panel.append(action('← Sources',()=>drawer('sources',true)),element('p',[d.title,d.year,page?'Printed p. '+page:'Page number unavailable'].filter(Boolean).join(' · ')),link,element('small','OCR transcription · nearest page marker'),element('blockquote',String(x.text)),frame,flag)
  const pages=element('div',null,'at-actions')
  if(/^\d+$/.test(String(page))){
   let n=Number(page)
@@ -802,7 +817,7 @@ function sourcesPanel(){
  }
  const via=journeys().find(t=>t.id===trip?.id)?.steps.find(s=>s.slug===slug)?.via
  if(via&&via!==subject)items.push(action('Explore “'+via+'”',()=>exploreTerm(via,start)))
- if(subject)items.push(h('strong',{className:'rdr-thread',textContent:subject}))
+ if(trip)items.push(trailList())
  if(trail.length)items.push(button('← '+trail.at(-1).title,{className:'rdr-ghost rdr-wide',onclick:retrace}))
  const sections=subject?[[subject,original],['This passage',refs.filter(r=>!original.some(o=>o[0]===r[0]))]]:[['This passage',refs]]
  for(const [section,rows] of sections){
@@ -822,9 +837,9 @@ function sourcesPanel(){
    const year=Number(other.year)-Number(data.year)
    relation.textContent=[section===subject?find:bridge(source,passage[1],label),year<0?'Earlier publication':year>0?'Later publication':''].filter(Boolean).join(' · ')
    const common=label.split(' · ').find(w=>source.toLowerCase().includes(w.toLowerCase())&&passage[1].toLowerCase().includes(w.toLowerCase()))
-   if(common||section===subject){
+   {
     const evidence=element('details',null,'atlas source-evidence')
-    evidence.append(element('summary','Compare passages'),element('small',data.title),element('p',excerpt(source,common||at.find)),element('small',other.title),element('p',excerpt(passage[1],common||find)))
+    evidence.append(element('summary','Compare passages'),element('small',[data.title,data.year,pageAt(data.chapters[c],anchor)].filter(Boolean).join(' · ')),element('p',excerpt(source,common||at.find)),element('small',[other.title,other.year,pageAt(other.chapters[n],b)].filter(Boolean).join(' · ')),element('p',excerpt(passage[1],common||find)))
     target.after(evidence)
    }
    const offset=Math.max(0,passage[1].toLowerCase().indexOf(find.toLowerCase())-68)
