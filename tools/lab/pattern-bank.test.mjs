@@ -175,3 +175,27 @@ test('on a drafted block bank bands are placed like the block\'s own (Form meshe
   assert.equal(B.bodices(r.project)[0].bank?.neck, 'crew', 'a rib put on a square neck makes it a crew');
   assert.match(r.message, /square corner/);
 });
+
+test('sleeve lengths are measured from the shoulder, so a sleeve is as long on a T-shirt as on a cuffed crewneck', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tee = Bl.draftBlock('tshirt', { size: 'M' }), crew = Bl.draftBlock('crewneck', { size: 'M' });
+  const span = p => { const ys = p.points.map(q => q.y); return Math.max(...ys) - Math.min(...ys); };
+  // Cap top to the end of the cuff, if there is one (a cuff is sewn on the sleeve's hem and adds its height).
+  const length = pr => { const s = pr.pieces.find(p => p.part === 'sleeve'), c = pr.pieces.find(p => p.part === 'cuff' && p.stockPlacement?.side === s.stockPlacement?.side); return span(s) + (c ? span(c) : 0); };
+  assert.ok(Math.abs(length(B.item('sleeve-short').apply(structuredClone(tee), F).project) - length(tee)) < 8, 'a short sleeve on a T-shirt is its drafted length');
+  const arm = tee.avatar.armLength;
+  for (const id of ['sleeve-elbow', 'sleeve-three-quarter', 'sleeve-long']) {
+    const a = length(B.item(id).apply(structuredClone(tee), F).project), b = length(B.item(id).apply(structuredClone(crew), F).project);
+    assert.ok(Math.abs(a - b) < arm * .04, `${id}: ${Math.round(a)} mm on the T-shirt, ${Math.round(b)} on the crewneck`);
+  }
+  const long = length(B.item('sleeve-long').apply(structuredClone(tee), F).project);
+  assert.ok(long > arm * .9 && long < arm, `a long sleeve reaches the wrist (${Math.round(long)} of ${arm} mm)`);
+});
+
+test('a tapered or wide leg is shaped at the knee as well as the hem, and back again', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tr = Bl.draftBlock('trousers', { size: 'M' });
+  const knee = pr => { const p = pr.pieces.find(x => x.part === 'leg-front'), a = p.points[p.edgeNames.findIndex(e => /inseam-lower$/.test(e))], b = p.points[p.edgeNames.findIndex(e => /outseam-middle$/.test(e))]; return Math.abs(b.x - a.x); };
+  const k0 = knee(tr), taper = B.item('leg-tapered').apply(structuredClone(tr), F).project, wide = B.item('leg-wide').apply(structuredClone(taper), F).project;
+  assert.ok(knee(taper) < k0 * .9, 'tapered: narrower at the knee');
+  assert.ok(knee(wide) > k0 * 1.15, 'wide (picked after tapered): wider at the knee than drafted');
+  assert.ok(Math.abs(knee(B.item('leg-straight').apply(wide, F).project) - k0) < 1, 'straight puts the drafted knee back');
+});
