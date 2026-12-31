@@ -20,6 +20,7 @@ for(const {slug} of read('index').books){
 console.log(JSON.stringify(a))
 """]))
 stop=set(ENGLISH_STOP_WORDS)|set('said like say time men man great long shall little come think things let thought old new just good fact chapter given having second quite different form place seen book know certain true far possible present day thing does generally according common probably following example illustrations figure called believe note number taken account particularly appears reason view better known away words hand world case point usually read self author speaking history page letter years find instance result cases manner large parts end word people nearly right left early period illustration sense certainly considerable ordinary general character purpose work modern ancient year says kind course natural human story similar times merely evidence means position power state character condition'.split())
+stop.update('thee thou hast shalt thine hath doth unto thus thee thyself whence wherefore therein amongst thereupon whose would could ought fifth fourth third first sixth seventh eighth ninth tenth hundred thousand philadelphia london edition copyright printed chapter volume vols pages following likewise though must might something away above hence'.split())
 texts=[x[3] for x in rows]
 ids=list(dict.fromkeys(x[0] for x in rows))
 which=np.array([ids.index(x[0]) for x in rows])
@@ -27,10 +28,34 @@ V=TfidfVectorizer(stop_words=sorted(stop),token_pattern=r"(?u)\b[^\W\d_]{4,}\b",
 X=V.fit_transform(texts)
 names=V.get_feature_names_out()
 df=np.asarray((X>0).sum(axis=0)).ravel()
-Z=normalize(TruncatedSVD(n_components=176,random_state=28,n_iter=5).fit_transform(X))
+model=TruncatedSVD(n_components=176,random_state=28,n_iter=5)
+Z=normalize(model.fit_transform(X))
 print(X.shape,flush=True)
 # Retain only cross-volume neighbours with inspectable vocabulary in both passages.
 generic=set('ought action actions explains explained explaining method methods process interval recalled recall remembered forget manner attention effect effecting cause condition extent whatever actually doubt supposed exactly handmaid happier promoters speech says better used readily possessed difficult work stage happened necessary instance actual possible remarkable year interesting even question course mention connection existence reference view different objects study connection illustrations comparison force activity consequence want applied appears produce number said books described parts small large generally gives line ideas usually nature returned knowledge persons received ordinary probably appeared subject portion brought single example entire circumstances cases supposed mention familiar fact following mere times given causes suggests human consider consideration assume spirit object observation strange immediately present directly mentioned left greatest effect example usually story form memories seen possible myself appear reality account present hand nearly appeared immediately appearances state measured compare greater regards direction distant times general respect distinct power thinking explain seen happened called believe passed forms half curious simple suppose commonly natural taken important merely influence great value general special likely opinions particular expression'.split())
+def lemma(w):
+ return re.sub(r'ies$', 'y', w) if w.endswith('ies') else re.sub(r'(?<!s)(?<!u)(?<!i)s$', '', w)
+# Word neighbours from the same local latent space, used for query expansion.
+pool=np.array([i for i,w in enumerate(names) if 6<=df[i]<480 and w not in generic and len(w)>4])
+vectors=normalize(model.components_[:,pool].T)
+concepts={}
+for start in range(0,len(pool),192):
+ sims=vectors[start:start+192]@vectors.T
+ for k,line in enumerate(sims):
+  w=names[pool[start+k]]
+  options=[names[pool[j]] for j in np.argsort(-line)[:12] if line[j]>.66 and lemma(names[pool[j]])!=lemma(w)]
+  if options:concepts[w]=options[:4]
+# Conservative OCR/diacritic candidate pairs. Preserve the printed text.
+import unicodedata
+def fold(word):
+ w=unicodedata.normalize('NFKD',word.lower().replace('æ','ae').replace('œ','oe'))
+ return ''.join(c for c in w if c.isalpha()).replace('rn','m').replace('cl','d').replace('vv','w').replace('ſ','s')
+counts=collections.Counter(re.findall(r'(?u)\b[^\W\d_]{5,}\b',' '.join(texts).lower()))
+groups=collections.defaultdict(list)
+for w in counts:groups[fold(w)].append(w)
+variants=[v for v in groups.values() if len(v)>1 and max(counts[w] for w in v)>=4 and all(len(w)>=6 or not w.isascii() for w in v)]
+Path('concepts.mjs').write_text('export const variants='+json.dumps(variants)+'\nexport const concepts='+json.dumps(concepts,separators=(',',':'))+'\n')
+print(len(concepts),len(variants),flush=True)
 post=X.T.tocsr()
 edges={};proper=collections.defaultdict(set);freq=collections.Counter()
 for i,s in enumerate(texts):
@@ -56,6 +81,8 @@ for i,s in enumerate(texts):
   if ranks[k]<.325:break
   j=js[k]; shared=sorted(cand[j],key=lambda w:df[w])
   shared=[w for w in shared if names[w] not in generic]
+  roots=set()
+  shared=[w for w in shared if lemma(names[w]) not in roots and not roots.add(lemma(names[w]))]
   if not shared:continue
   if which[j] in used or cos[k]<.42 or dot[k]<.085:continue
   if len(shared)<2 and (df[shared[0]]>45 or dot[k]<.16 or cos[k]<.62):continue

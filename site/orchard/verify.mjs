@@ -118,3 +118,28 @@ assert.equal(paragraphCount,indexed)
 for(const [query,text] of [['temple sleep','temple-sleep'],['dream','dreams'],['dreams','dream'],['Asclepius','Asklepios'],['dream','drearn'],['cities','city']])assert(pattern(query).test(text),query)
 assert(!pattern('dream').test('daydream'))
 console.log(indexed,'paragraphs indexed,',links,'locally ranked links verified')
+
+// Relevance regressions. Structural verification alone cannot establish historical relevance.
+import {matchContext} from './context.mjs'
+const temple=passage(bySubject['Dream Temples'][0])
+const healing=passage(bySubject['Dream Temples'][1])
+const alternate=matchContext('temple sleep',temple)(healing)
+assert(alternate?.terms.includes('sleeping')&&alternate.terms.includes('temple'))
+const ribot=books.get('ribot-psychology-of-attention').chapters.flatMap(ch=>ch.b).find(([tag,t])=>tag==='p'&&/antecedent incubation/i.test(t))[1]
+const sense=matchContext('incubation',temple)
+assert(sense(ribot,true).conflict)
+assert(!sense(temple,true).conflict)
+assert(matchContext('mercury','planet orbit')('metal chemical mercury',true).conflict)
+assert(pattern('Æneas').test('Aeneas'))
+assert(!pattern('comets').test('cornets'))
+assert(!pattern('clearly').test('dearly'))
+assert(!pattern('danger').test('clanger'))
+for(const d of books.values())d.chapters.forEach((ch,c)=>ch.b.forEach(([tag],b)=>{
+ if(tag!=='p')return
+ for(const r of related([d.slug,c,b].join('/'))){
+  const words=r[3].split(' · ')
+  assert(!words.some(w=>/^(thee|thou|shalt|hast|fourth|fifth)$/.test(w)))
+  assert(!words.some(w=>words.includes(w+'s')))
+ }
+}))
+console.log('Context, alternative wording, ambiguous spellings and evidence checks passed')

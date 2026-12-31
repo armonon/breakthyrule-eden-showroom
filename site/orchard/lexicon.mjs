@@ -1,3 +1,7 @@
+import {variants as pairs} from './concepts.mjs'
+// Candidate variants require review before they affect search. Never alter the edition.
+const approved=new Set('condusion fumished centrès deamess mernnon omament æneas hatfielcl ægean nivemais tavemier charnpollion capricomus bohrnen hoemle handsorn'.split(' '))
+export const recognized=pairs.filter(a=>a.some(v=>approved.has(v)))
 import index from './neighbors.mjs'
 const addresses=[],ids=new Map()
 for(const [slug,chs] of Object.entries(index.runs))for(const [c,blocks] of Object.entries(chs)){
@@ -17,7 +21,7 @@ export const names=new Map(index.names)
 export const paragraphCount=addresses.length
 const aliases=['dream|dreams|drearn|drearns','temple|temples|ternple|ternples','symbolism|sjTubolism','Epidaurus|Epidauros','Asklepios|Asclepius|Aesculapius|Æsculapius|Asklepius|iEsculapius','Daedalus|Dædalus','Giza|Gizeh|Ghizeh','Ampère|Ampere','Cuzco|Cusco','Knossos|Cnossos','colour|color','centre|center','labour|labor','connexion|connection','symbolise|symbolize','archaeology|archæology|archeology','pharaoh|pharao','dreamt|dreamed','Egyptian|Ægyptian','phenomenon|phenomena|phænomena','analysis|analyses','city|cities','library|libraries','man|men','woman|women','child|children']
 const families=new Map()
-for(const group of aliases){
+for(const group of [...aliases,...recognized.map(a=>a.join('|'))]){
  const words=group.toLowerCase().split('|')
  for(const w of words)families.set(w,words)
 }
