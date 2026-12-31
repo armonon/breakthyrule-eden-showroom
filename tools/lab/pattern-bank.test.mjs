@@ -1,0 +1,99 @@
+// Pattern bank (site/lab-pattern-bank.mjs): every item on every base garment it fits, then the garment is still a
+// valid pattern (no piece crosses itself, every seam names real edges) and Form's cloth topology places every piece
+// on the body (none left out, every particle near the fitting body). Run: node --test tools/lab/pattern-bank.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../node_modules/three/build/three.module.js';
+globalThis.THREE = THREE; globalThis.window = globalThis;
+const F = await import('../../site/form/form-fabric.mjs');
+const B = await import('../../site/lab-pattern-bank.mjs');
+const KINDS = ['tshirt', 'hoodie', 'dress', 'trousers', 'shorts', 'skirt'];
+
+function valid(pr, label) {
+  for (const p of pr.pieces) assert.doesNotThrow(() => F.updatePatternPiece(pr, p), `${label}: ${p.name} is a valid outline`);
+  for (const s of pr.seams) for (const x of [s.a, s.b]) {
+    const p = pr.pieces.find(q => q.id === x.pieceId);
+    assert.ok(p && x.edgeIndex >= 0 && x.edgeIndex < p.points.length, `${label}: seam ${s.name} names a real edge`);
+  }
+}
+function placed(pr, label) {
+  const t = F.buildGarmentClothTopology(pr, 2, false, true, true);
+  assert.deepEqual(t.unplaced, [], `${label}: every piece is placed`);
+  const h = pr.avatar.height * .001;
+  for (let i = 0; i < t.positions.length; i += 3) {
+    const [x, y, z] = [t.positions[i], t.positions[i + 1], t.positions[i + 2]];
+    assert.ok(Number.isFinite(x + y + z), `${label}: finite`);
+    assert.ok(Math.abs(x) < .75 && Math.abs(y) < .5 && z > -h * .62 && z < h * .62, `${label}: particle ${i / 3} on the body (${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)})`);
+  }
+  return t;
+}
+
+for (const kind of KINDS) test(`bank items on a ${kind}`, () => {
+  const base = F.createGarmentTemplate(kind, 'M');
+  let tried = 0;
+  for (const it of B.ITEMS) {
+    if (it.check(base)) continue;
+    tried++;
+    const { project } = it.apply(structuredClone(base), F);
+    valid(project, `${kind} + ${it.id}`);
+    placed(project, `${kind} + ${it.id}`);
+  }
+  assert.ok(tried > 3, `${kind}: ${tried} items fit`);
+});
+
+test('styles combine and swap: a sweatshirt with pockets, then back', () => {
+  let pr = F.createGarmentTemplate('hoodie', 'M');
+  for (const id of ['collar-neckband', 'band-cuffs', 'band-hem', 'pocket-kangaroo', 'sleeve-three-quarter', 'neck-v', 'body-boxy', 'collar-mock', 'sleeve-bell', 'collar-hood', 'body-fitted', 'sleeve-drop', 'sleeve-none', 'sleeve-long']) {
+    const it = B.item(id), why = it.check(pr);
+    assert.equal(why, null, `${id} fits (${why})`);
+    pr = it.apply(pr, F).project; valid(pr, id);
+    if (id === 'sleeve-bell') assert.equal(pr.pieces.filter(p => p.bank?.item === 'cuff').length, 2, 'cuffs follow a sleeve swap');
+  }
+  placed(pr, 'combined');
+  assert.ok(pr.pieces.some(p => p.stockPlacement?.region === 'hood'), 'hood on');
+  assert.equal(pr.pieces.filter(p => p.bank?.item === 'neckband').length, 0, 'the hood replaced the collar');
+  assert.equal(pr.pieces.filter(p => p.bank?.item === 'cuff').length, 0, 'sleeveless took the cuffs off');
+});
+
+test('a waistband takes the waist and gives it back', () => {
+  let pr = F.createGarmentTemplate('trousers', 'M');
+  pr = B.item('band-waist').apply(pr, F).project;
+  const band = pr.pieces.find(p => p.bank?.item === 'waistband');
+  assert.ok(band.edgeNames.includes('waist'));
+  assert.equal(pr.pieces.filter(p => p.edgeNames.includes('waist')).length, 1);
+  const t = placed(pr, 'waistband');
+  assert.ok(t.inverseMass.some(m => m === 0), 'the band top is held');
+  pr = B.removeBankPiece(F, pr, band.id);
+  assert.equal(pr.pieces.filter(p => p.edgeNames.includes('waist')).length, 4);
+});
+
+test('a pocket moves on its host and stays inside it', () => {
+  let pr = F.createGarmentTemplate('tshirt', 'M');
+  pr = B.item('pocket-patch').apply(pr, F).project;
+  const p = pr.pieces.find(x => x.place);
+  const at = B.patchAt(pr, p, { x: 9999, y: -9999 });
+  assert.ok(at.u < 1 && at.v > 0);
+  const o = B.patchOutline(pr, { ...p, place: { ...p.place, ...at } });
+  const xs = o.host.points.map(q => q.x), ys = o.host.points.map(q => q.y);
+  for (const q of o.points) assert.ok(q.x <= Math.max(...xs) && q.y >= Math.min(...ys));
+});
+
+test('a garment drawn by hand takes pockets and whatever else fits it', () => {
+  const base = F.createGarmentTemplate('tshirt', 'M');
+  const pts = [[-80, 270], [-245, 230], [-260, 10], [-245, -560], [245, -560], [260, 10], [245, 230], [80, 270], [0, 205]].map(([x, y]) => ({ x, y }));
+  const names = ['shoulder-right', 'side-right', 'side-right', 'hem', 'side-left', 'side-left', 'shoulder-left', 'neck-0', 'neck-1'];
+  const front = { id: 'f', name: 'Front', role: 'front', points: pts, edgeNames: names, position: { x: 0, y: 0 }, grainAngle: 0 };
+  const back = { ...structuredClone(front), id: 'b', name: 'Back', role: 'back', position: { x: 700, y: 0 } };
+  const seams = [0, 1, 2, 4, 5, 6].map(i => ({ id: 's' + i, name: 's' + i, a: { pieceId: 'f', edgeIndex: i }, b: { pieceId: 'b', edgeIndex: i }, type: 'plain', easeRatio: 1, enabled: true }));
+  const drawn = { ...base, kind: 'custom', pieces: [front, back], seams, graphics: [] };
+  placed(drawn, 'drawn');
+  let tried = 0;
+  for (const it of B.ITEMS) {
+    if (it.check(drawn)) continue;
+    tried++;
+    const { project } = it.apply(structuredClone(drawn), F);
+    valid(project, `drawn + ${it.id}`); placed(project, `drawn + ${it.id}`);
+  }
+  assert.ok(B.item('pocket-patch').check(drawn) === null, 'a patch pocket fits a drawn front');
+  assert.ok(tried >= 3, `${tried} items fit a drawn garment`);
+});

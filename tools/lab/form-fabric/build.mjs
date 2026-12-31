@@ -9,9 +9,10 @@ const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(h
 const formApp = path.resolve(process.argv[2] || path.join(repo, '..', 'form-studio'), 'app');
 if (!fs.existsSync(path.join(formApp, 'fabric-engine.ts'))) { console.error('Form Studio not found at ' + formApp + ' (pass its path).'); process.exit(1); }
 const out = path.join(repo, 'site', 'form'), entry = path.join(here, '.entry.ts');
-const sdf = path.join(here, '.btr-sdf.ts');
+const sdf = path.join(here, '.btr-sdf.ts'), topology = path.join(here, '.btr-topology.ts');
 fs.writeFileSync(sdf, fs.readFileSync(path.join(here, 'btr-sdf.ts'), 'utf8').replaceAll('FORM_APP', formApp));
-fs.writeFileSync(entry, fs.readFileSync(path.join(here, 'entry.ts'), 'utf8').replaceAll('FORM_APP', formApp).replace('BTR_DIR/btr-sdf.ts', sdf));
+fs.writeFileSync(topology, fs.readFileSync(path.join(here, 'btr-topology.ts'), 'utf8').replaceAll('FORM_APP', formApp));
+fs.writeFileSync(entry, fs.readFileSync(path.join(here, 'entry.ts'), 'utf8').replaceAll('FORM_APP', formApp).replace('BTR_DIR/btr-sdf.ts', sdf).replace('BTR_DIR/btr-topology.ts', topology));
 const banner = '// Form Studio fabric engine (armonon/form-studio, app/fabric-*), bundled for the Break Thy Rule Garment Lab.\n// Rebuild: tools/lab/form-fabric/README.md. Includes cdt2d (MIT) and three-mesh-bvh (MIT); see site/form/LICENSES.txt.';
 const toGlobalThree = { name: 'three-global', setup(b) {
   b.onResolve({ filter: /^three$/ }, () => ({ path: path.join(here, 'three-global.js') }));
@@ -26,5 +27,5 @@ try {
   const staged = path.join(here, '.btr-cloth-worker.ts');
   fs.writeFileSync(staged, fs.readFileSync(path.join(here, 'btr-cloth-worker.ts'), 'utf8').replaceAll('FORM_APP', formApp));
   try { await esbuild.build({ ...common, entryPoints: [staged], outfile: path.join(out, 'btr-cloth-worker.mjs') }); } finally { fs.rmSync(staged, { force: true }); }
-} finally { fs.rmSync(entry, { force: true }); fs.rmSync(sdf, { force: true }); }
+} finally { fs.rmSync(entry, { force: true }); fs.rmSync(sdf, { force: true }); fs.rmSync(topology, { force: true }); }
 console.log('Built site/form/form-fabric.mjs, form-fabric-worker.mjs and btr-cloth-worker.mjs from ' + formApp);

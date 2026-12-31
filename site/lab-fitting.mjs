@@ -24,7 +24,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cache = new Map();
 let F = null, T = null;
 
-export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=2'); T = window.THREE; return F; }
+export async function loadFabric() { F ||= await import('./form/form-fabric.mjs?v=4'); T = window.THREE; return F; }
 
 /** A starting estimate from the character's sliders; the real posed body is then tape-measured. */
 function bodyFromCharacter(c, heightMm) {
@@ -148,13 +148,13 @@ const topoWaiting = new Map();
 function topoJob(project, fine) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=1', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=3', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
   return new Promise((ok, no) => {
     const id = ++topoJobs; topoWaiting.set(id, { ok, no });
-    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=2', import.meta.url).href }); }
+    try { topoWorker.postMessage({ id, project, fine, three: document.querySelector('script[src*="three.min.js"]')?.src, fabric: new URL('./form/form-fabric.mjs?v=4', import.meta.url).href }); }
     catch (e) { topoWaiting.delete(id); no(e); }
   });
 }
@@ -614,6 +614,14 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     const M = st.material, mx = M[a * 2] * w.x + M[b * 2] * w.y + M[c * 2] * w.z, my = M[a * 2 + 1] * w.x + M[b * 2 + 1] * w.y + M[c * 2 + 1] * w.z;
     return Number.isFinite(mx + my) ? { id, at: { x: mx, y: my } } : { id, at: null };
   }
+  // The piece selected on the pattern glows faintly on the cloth, so pattern and garment read as one.
+  let lit = null;
+  function applyHighlight() {
+    const c = st.cloth; if (!c || !st.groupPieces || savedMaterials) return;
+    const mats = Array.isArray(c.material) ? c.material : [c.material];
+    mats.forEach((m, k) => { if (!m?.emissive) return; const on = lit && st.groupPieces[k] === lit; m.emissive.setHex(on ? 0x6b7a1e : 0x000000); m.emissiveIntensity = on ? .55 : 1; });
+    render();
+  }
   // Fit map: how much each part of the settled cloth is stretched (red) or eased/compressed (blue) against its pattern.
   let fitMap = false;
   // Strain is measured from the solver's own positions (the drawn cloth is lifted off the body, which would read as
@@ -675,7 +683,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       render(); return info;
     }
     if (savedMaterials) { c.material = savedMaterials; savedMaterials = null; }
-    render(); return null;
+    applyHighlight(); render(); return null;
   }
   el.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * (e.deltaY > 0 ? .92 : 1.08), .7, 3); render(); }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); st.yaw += d * Math.PI / 8; render(); } });
@@ -811,6 +819,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       geo.setIndex(index); geo.computeVertexNormals();
       st.cloth = new T.Mesh(geo, mats); await ready(st.cloth); if (run !== st.run || stale()) { geo.dispose(); for (const m of mats) m.dispose(); st.cloth = null; return; } turn.add(st.cloth); frameGarment(); render();
       st.groupPieces = topo.pieceParticleRanges.map(r => r.pieceId); st.ranges = topo.pieceParticleRanges.map(r => ({ ...r }));
+      applyHighlight();
       // The warp and weft links inside each piece with their length on the flat pattern: what the fit map measures.
       const patternRest = patternLengths(topo, owner), links = [];
       // Each link's stretch allowance comes from the fabric (Form's stretchWarp / stretchWeft, %), by its direction
@@ -929,7 +938,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       let hit = drapeCache.get(dkey);
       if (!hit && !window.labStopAt) { hit = await storedDrape(dkey); if (run !== st.run || stale()) return; }
       if (hit && hit.length === count * 3 && !window.labStopAt) { drapeCache.delete(dkey); drapeCache.set(dkey, hit); st.cloth.visible = true; paint(hit.slice()); finish(); onStatus('Draped. Drag to turn it.'); render(); return; }
-      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=6', import.meta.url), { type: 'module' }); st.solver = worker;
+      const worker = new Worker(new URL('./form/btr-cloth-worker.mjs?v=7', import.meta.url), { type: 'module' }); st.solver = worker;
       let frames = 0, still = 0, lastPos = null;
       const calm = staged ? settle + morph + 20 : warm ? 50 : 125, doneAt = staged ? settle + morph : 40;
       if (staged) { st.cloth.visible = false; onStatus('Fitting the garment to your model…'); }
@@ -984,6 +993,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     prepareBody, drape, render,
     /** Fit map on or off; returns { tightShare } (share of the cloth using over half the fabric's stretch) when on. */
     setFitMap(on) { fitMap = !!on; return applyFitMap(); },
+    highlight(id) { if ((id || null) === lit) return; lit = id || null; applyHighlight(); },
     refreshFitMap() { return fitMap ? applyFitMap() : null; },
     /** Per piece: { pieceId, tight, snug, eased, where } (shares of its cloth), from the settled drape; null before one. */
     fitReport,
