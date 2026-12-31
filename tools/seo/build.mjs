@@ -90,6 +90,7 @@ const orderTable = garments => `<h2>How they are made</h2><div class="scroll"><t
 <div class="prose"><ul><li><b>Random</b>: you choose the design, garment and size. We choose the base and its color.</li><li><b>Blank</b>: you choose the color, on a vintage or new blank.</li><li><b>Cut &amp; Sew</b>: a new garment, cut and sewn by us in 100% cotton.</li></ul><p>${garments.includes('tee') ? `A tee printed on the front and the back is ${usd(SECOND_PRINT_CENTS)} more. ` : ''}Everything is printed in house in Los Angeles. Sizes and flat measurements are in the <a href="/size-guide">size guide</a>.</p></div>`;
 const topics = json('site/data/topics.json'), topicOf = new Map(topics.topics.map(t => [t.id, t])), counts = json('site/data/shelves/index.json').topics;
 const editions=catalog();
+const shelfEditions = slug => editions.filter(p=>slug==='fall-winter-27'||shapes[p.kind][2]===slug);
 function printShelf(slug) {
   const groups=Object.entries(shapes).filter(([kind,[,,section]])=>section===slug || slug==='fall-winter-27');
   return groups.map(([kind,[style]])=>{
@@ -111,12 +112,12 @@ for (const c of CLOTHING) {
   const near = CLOTHING.filter(x => x !== c);
   page(url, { title: c.title, h1: c.name, kw: c.kw, image: list[0].img.split('?')[0], description: `${c.title}: ${lede} See every piece in 3D. ${list.slice(0, 3).map(x => x.name).join(', ')} and more.`,
     body: `<p class="lede">${esc(lede)}</p>${c.note ? `<p>${c.note}</p>` : ''}${cards(list)}${printShelf(c.slug)}${extra}${garment ? orderTable(garment) : ''}${reading}<h2>More clothing</h2>${links(near.map(x => [`/clothing/${x.slug}/`, x.name]))}<p><a href="/make/">Design your own instead</a></p>`,
-    ld: [listLd(c.name, url, list)], images: list.map(x => [x.img, x.name]) });
+    ld: [listLd(c.name, url, list)], images: [...list.map(x => [x.img, x.name]), ...shelfEditions(c.slug).map(p=>[p.image,p.name])] });
   clothingCards.push({ url, img: list[{ esoteric: 1, spiritual: 2, hoodies: 8, crewnecks: 9, 'fall-winter-27': 2, hats: 3 }[c.slug] || 0].img, name: c.name, note: lede.split('. ')[0].replace(/\.$/, ''), group: c.group });
 }
 page('/clothing/', { title: 'Esoteric, Avant-Garde & Streetwear Clothing', h1: 'Clothing', kw: ['esoteric clothing brand', 'creative clothing brand', 'cool clothing brands', 'unique clothing store', 'fun clothing store', 'trendy clothing store', 'graphic clothing', 'alternative clothing', 'artist made clothing', 'weird clothes', 'cool clothes online'],
   description: `Shop graphic tees, hoodies, crewnecks, belts, necklaces, hats and masks by garment or by subject: esoteric, spiritual, avant-garde and streetwear. Printed in Los Angeles.`,
-  body: `<p class="lede">Every piece we sell, by garment and by subject. Printed in house in Los Angeles.</p>` + ['Garments', 'Accessories', 'By subject', 'Collections'].map(g => `<h2>${g}</h2>${cards(clothingCards.filter(c => c.group === g))}`).join('') + `<h2>Ordering</h2><div class="prose"><ul><li>Shipping is $10 within the United States and $25 to other countries.</li><li>Pieces printed on a blank leave first. Cut &amp; Sew pieces are made from the start and take longer.</li><li>Every piece can be turned in 3D on its own page.</li></ul></div>`,
+  body: `<p class="lede">Every piece we sell, by garment and by subject. Printed in house in Los Angeles.</p><p><a href="/gallery">See the garment gallery</a> · <a href="/library/illustrations/">Browse historic book illustrations</a></p>` + ['Garments', 'Accessories', 'By subject', 'Collections'].map(g => `<h2>${g}</h2>${cards(clothingCards.filter(c => c.group === g))}`).join('') + `<h2>Ordering</h2><div class="prose"><ul><li>Shipping is $10 within the United States and $25 to other countries.</li><li>Pieces printed on a blank leave first. Cut &amp; Sew pieces are made from the start and take longer.</li><li>Every piece can be turned in 3D on its own page.</li></ul></div>`,
   ld: [listLd('Clothing', '/clothing/', clothingCards)] });
 
 // ---------- library ----------
@@ -188,7 +189,9 @@ const wall = [...opening.map(id=>illustrations.get(id)).filter(Boolean),...print
 page('/library/illustrations/', {
   title:'Graphic Archive of Historical Book Illustrations', h1:'Graphic Archive',
   description:`Browse ${prints.length} illustrations from ${printBooks.length} books. Search by artist, subject or date and read the source volumes behind the prints.`,
-  image:wall[0].poster,ld:[{'@type':'ImageGallery',name:'Graphic Archive',url:SITE+'/library/illustrations/'}],
+  images:wall.map(p=>[p.poster,p.caption]),
+  image:wall[0].poster,ld:[{'@type':'ImageGallery',name:'Graphic Archive',url:SITE+'/library/illustrations/',
+    image:wall.map(p=>({'@type':'ImageObject',contentUrl:SITE+p.src,thumbnailUrl:SITE+p.poster,url:SITE+p.url,caption:p.caption,isPartOf:{'@type':'Book',name:p.title,url:p.original}}))}],
   body:`<style>${fs.readFileSync(path.join(root,'tools/seo/graphic-archive.css'),'utf8')}</style>
   <div class="folio"><span>${printBooks.length} books &nbsp; / &nbsp; ${prints.length} plates</span><img width="72" height="72" src="/site/eden-apple-red-bitmap.png" alt=""><span>Break Thy Rule &nbsp; / &nbsp; Los Angeles</span></div>
   <div class="print-controls">
@@ -198,7 +201,7 @@ page('/library/illustrations/', {
   <button id="shuffle-print" type="button">Shuffle ↝</button><button id="print-size" type="button" aria-pressed="false">Larger prints</button></div>
   <div class="print-note"><output id="print-total">${prints.length} prints</output><span>Choose a print to open its book.</span><button id="print-reset" type="button">Reset</button></div>
   <div class="print-grid">${wall.map((p,i)=>`<figure data-book="${esc(p.title)}" data-topic="${esc(p.subject)}">
-  <a class="plate" href="${p.url}&amp;nosplash=1"><img ${i<6?'':'loading="lazy"'} decoding="async" src="${p.poster}" alt="${esc(p.caption)}"></a>
+  <a class="plate" href="${p.url}&amp;nosplash=1"><img ${i<6?'':'loading="lazy"'} decoding="async" src="${p.poster}" alt="${esc(p.caption)} — ${esc(p.title)} (${esc(p.year)})"></a>
   <figcaption><div><span>${esc(p.subject)}</span><time>${esc(p.year)}</time></div>
   <a class="print-name" href="${p.url}&amp;nosplash=1">${esc(p.caption)}</a>
   <small>${esc(p.title)} · ${esc(p.author)}</small>
@@ -303,20 +306,46 @@ export function knowledge(dir = 'knowledge', out = []) {
   }
   return out;
 }
+// Read only the JSON literals used on /gallery, including the owner's exclusions.
+const wallScript = read('site/gallery-wall.js').replaceAll('\r\n','\n');
+function literal(start, end) {
+  const offset=wallScript.indexOf(start), from=offset+start.length, to=wallScript.indexOf(end,from);
+  if(offset<0 || to<0) throw Error('Gallery data changed: '+start);
+  return JSON.parse(wallScript.slice(from,to));
+}
+const excludedPhotos = new Set([...literal('const excluded=new Set(',');'),...literal('const removedGalleryImages=new Set(',');')]);
+const photos = literal('const gallery=',';\n');
+const restored = literal('const restoredGarments=',';gallery.items.splice');
+const byPhoto=new Map(items.map(id=>[products[id].image.split('?')[0],'/product?item='+id]));
+for(const item of json('site/data/garment-wall.json').items)
+  if(item.href && items.includes(item.href.split('=')[1])) byPhoto.set(item.src,item.href);
+const activePhotos=photos.items.filter(p=>!excludedPhotos.has(p.id));
+activePhotos.splice(2,0,...restored.filter(p=>!excludedPhotos.has(p.id)));
+export const galleryPhotos=[...new Map(activePhotos.map(p=>[p.src,p])).values()];
+export function galleryHTML(source){
+  const graph={'@context':'https://schema.org','@type':'ImageGallery',name:'Break Thy Rule — Worn in real life',url:SITE+'/gallery',
+    image:galleryPhotos.map(p=>({'@type':'ImageObject',contentUrl:SITE+p.src,caption:p.alt,
+      ...(byPhoto.has(p.src)?{about:{'@type':'Thing',url:SITE+byPhoto.get(p.src)}}:{})}))};
+  const fallback=galleryPhotos.map(p=>`<a href="${esc(byPhoto.get(p.src)||p.src)}"><img loading="lazy" width="240" src="${esc(p.src)}" alt="${esc(p.alt)}"></a>`).join('');
+  return source.replace(/<!--gallery-index-->[\s\S]*?<!--end-gallery-index-->/g,'')
+    .replace('</main>',()=>`<!--gallery-index--><script type="application/ld+json">${JSON.stringify(graph).replace(/</g,'\\u003c')}</script><noscript>${fallback}</noscript><!--end-gallery-index--></main>`);
+}
 export const addresses = () => [...new Set([...FIXED, ...prints.map(p=>p.url), ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
 export const booksSitemap = () => sitemap(livingBooks.map(b=>b.url));
 export function sitemap(urls=addresses()) {
   const pic = ([src, cap]) => `<image:image><image:loc>${esc(SITE + src.split('?')[0])}</image:loc></image:image>`;
   const own = new Map(items.map(id => ['/product?item=' + id, [[products[id].image, '']]]));
+  own.set('/gallery',galleryPhotos.map(p=>[p.src,p.alt]));
   for(const p of prints) own.set(p.url,[[p.src,p.caption],[p.poster,p.caption]]);
   for(const p of editions) own.set(p.path,[[p.image,p.name]]);
   for(const b of livingBooks) if(b.cover?.startsWith('/images/') && has(b.cover)) own.set(b.url,[[b.cover,b.title]]);
   // No lastmod: every build would claim that every page is new, and Google stops believing dates like that.
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(u => `<url><loc>${esc(SITE + u)}</loc>${(pages.get(u)?.images || own.get(u) || []).slice(0, 200).map(pic).join('')}</url>`).join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(u => `<url><loc>${esc(SITE + u)}</loc>${(pages.get(u)?.images || own.get(u) || []).slice(0, 1000).map(pic).join('')}</url>`).join('\n')}\n</urlset>\n`;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const library = existingPages();
   if (!process.argv.includes('--check')) {
+    fs.writeFileSync(path.join(root,'gallery.html'),galleryHTML(read('gallery.html')));
     for (const [url, html] of library) fs.writeFileSync(path.join(root,url,url.endsWith('/')?'index.html':''),html);
     for (const [url, p] of pages) { const dir = path.join(root, url); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), p.html); }
     fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap());

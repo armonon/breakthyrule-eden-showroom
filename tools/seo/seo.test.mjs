@@ -15,7 +15,7 @@ test('every page has its own title, description and heading', () => {
     assert.ok(!/undefined|NaN|\[object/.test(template), u); for (const m of p.html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)) JSON.parse(m[1]); }
 });
 test('every link and picture on them leads somewhere', () => {
-  const redirects = new Set(['/', '/lab', '/archive', '/about', '/size-guide']);
+  const redirects = new Set(['/', '/lab', '/archive', '/about', '/size-guide', '/gallery']);
   for (const [u, p] of pages) for (const [, ref] of p.html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
     const path = ref.replace(/&amp;/g, '&').split(/[?#]/)[0];
     if (path === '/product') { const id = /item=([\w-]+)/.exec(ref)[1]; assert.ok(items.includes(id), `${u}: ${ref}`); continue; }
