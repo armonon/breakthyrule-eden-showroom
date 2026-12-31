@@ -1,9 +1,14 @@
-// Four decorative destinations share one WebGL context. The links remain native links.
+// Decorative destinations (eden, lab, gallery, archive, and shop and broadcast on the splash) share one WebGL context. The links remain native links.
+// Used by index.html, product.html, the game picker (showroom-start.html) and the opening splash (site/splash.js). On the section, data-apple names a lighter
+// apple model and data-garments limits how many garments the lab icon turns through;
+// data-distance moves the view back (1.2 leaves room for the opening book in a small box).
 const APPLE_URL = 'https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/closed-back-apple-back-reveal.glb';
 const GARMENT_SLUGS = ['war-witnesses-tee', 'dance-to-your-vibration-tee', 'illuminati-crewneck', 'eternal-thermal', 'kiss-rosary-tee', 'jesus-health-insurance-hoodie'];
 const mounted = new WeakMap();
 
-export function setupProductPortals(section = document.getElementById('product-portals')) {
+// cell: draw at one pixel per this many CSS pixels; paint(ctx, width, height): a finish put on every drawn frame
+// (the splash bitmaps the icons with the two).
+export function setupProductPortals(section = document.getElementById('product-portals'), { cell = 0, paint = null } = {}) {
   if (!section) return null;
   if (mounted.has(section)) return mounted.get(section);
   const T = window.THREE;
@@ -12,16 +17,18 @@ export function setupProductPortals(section = document.getElementById('product-p
   const cards = [...section.querySelectorAll('[data-portal]')].map(link => {
     const stage = link.querySelector('[data-portal-stage]');
     const canvas = stage?.querySelector('[data-portal-canvas]');
-    return stage && canvas ? { link, stage, canvas, kind: link.dataset.portal, ctx: canvas.getContext('2d'), visible: false, model: null, time: 0, yaw: -.35, dirty: true, loading: false, failed: false, next: null, changeAt: 2.5 } : null;
+    return stage && canvas ? { link, stage, canvas, kind: link.dataset.portal, ctx: canvas.getContext('2d', { willReadFrequently: !!paint }), visible: false, model: null, time: 0, yaw: -.35, dirty: true, loading: false, failed: false, next: null, changeAt: 2.5 } : null;
   }).filter(card => card?.ctx);
   let playing = !media.matches, userChoice = false, destroyed = false, failed = false;
   let renderer = null, scene = null, camera = null, frame = 0, last = 0;
   let renderWidth = 0, renderHeight = 0;
   const roots = new Map(), loadedRoots = new Set();
-  const garments = GARMENT_SLUGS.map(slug => (window.showroomCollection || []).find(item => item.slug === slug && item.rackModel)).filter(Boolean);
+  const garments = GARMENT_SLUGS.map(slug => (window.showroomCollection || []).find(item => item.slug === slug && item.rackModel)).filter(Boolean).slice(0, +section.dataset.garments || undefined);
   let bag = [];
   const visible = () => cards.some(card => card.visible);
-  const pageActive = () => window.showroomPageActive?.() ?? !document.hidden;
+  // Under the opening splash (site/splash.js) the page's own icons rest; the splash has a set of its own.
+  const onSplash = !!section.closest('#btr-splash');
+  const pageActive = () => (window.showroomPageActive?.() ?? !document.hidden) && (onSplash || !document.documentElement.classList.contains('btr-splashing'));
   const running = () => playing && pageActive() && visible() && !destroyed && !failed;
 
   function updateControl() {
@@ -120,6 +127,82 @@ export function setupProductPortals(section = document.getElementById('product-p
     };
     return group;
   }
+  // The shop: a gold paper carrier bag with the brand's apple on it, rope handles and tissue showing at the top.
+  function makeBag() {
+    const group = new T.Group(), W = 1.16, H = 1.2, D = .5, low = -.76;
+    const side = (width, print) => {
+      const canvas = document.createElement('canvas'); canvas.width = Math.round(width * 320); canvas.height = 384;
+      const ctx = canvas.getContext('2d'), w = canvas.width; ctx.fillStyle = '#d9a53a'; ctx.fillRect(0, 0, w, 384);
+      ctx.fillStyle = '#b98522'; ctx.fillRect(0, 0, w, 40);
+      if (print) {
+        ctx.translate(w / 2, 214); ctx.fillStyle = '#a5141c';
+        ctx.beginPath(); ctx.moveTo(0, -62); ctx.bezierCurveTo(50, -104, 116, -66, 104, 8); ctx.bezierCurveTo(94, 72, 48, 116, 0, 92);
+        ctx.bezierCurveTo(-48, 116, -94, 72, -104, 8); ctx.bezierCurveTo(-116, -66, -50, -104, 0, -62); ctx.fill();
+        ctx.strokeStyle = '#2a160c'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -62); ctx.quadraticCurveTo(0, -98, 18, -118); ctx.stroke();
+        ctx.fillStyle = '#2f7a2c'; ctx.beginPath(); ctx.moveTo(10, -92); ctx.quadraticCurveTo(34, -128, 76, -112); ctx.quadraticCurveTo(52, -78, 10, -92); ctx.fill();
+      } else { ctx.strokeStyle = '#a87718'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, 300); ctx.lineTo(0, 384); ctx.moveTo(w / 2, 300); ctx.lineTo(w, 384); ctx.stroke(); }
+      const map = new T.CanvasTexture(canvas); map.colorSpace = T.SRGBColorSpace;
+      return new T.MeshStandardMaterial({ map, roughness: .7, side: T.DoubleSide });
+    };
+    const front = side(W, true), gusset = side(D, false), paper = material(0xd9a53a, 0, .75);
+    const panel = (width, mat, x, z, turn) => { const mesh = new T.Mesh(new T.PlaneGeometry(width, H), mat); mesh.position.set(x, low + H / 2, z); mesh.rotation.y = turn; group.add(mesh); };
+    panel(W, front, 0, D / 2, 0); panel(W, front, 0, -D / 2, Math.PI); panel(D, gusset, W / 2, 0, Math.PI / 2); panel(D, gusset, -W / 2, 0, -Math.PI / 2);
+    box(group, W, .02, D, paper, 0, low + .01, 0);
+    const tissue = new T.MeshStandardMaterial({ color: 0xf7f1e4, roughness: .9, side: T.DoubleSide, flatShading: true });
+    [[-.31, .03, .12], [-.1, -.05, -.12], [.13, .04, .08], [.32, -.02, -.12]].forEach(([x, z, lean], i) => {
+      const leaf = new T.Mesh(new T.ConeGeometry(.19, .46, 5, 1, true), tissue); leaf.position.set(x, low + H + .02 + (i % 2) * .05, z); leaf.rotation.set(lean * .6, i, lean); group.add(leaf);
+    });
+    const rope = material(0x7d1016, 0, .6), handles = [];
+    for (const z of [D / 2 + .012, -D / 2 - .012]) {
+      const handle = new T.Group(); handle.position.set(0, low + H - .07, z); group.add(handle);
+      const curve = new T.CatmullRomCurve3([[-.27, 0], [-.26, .2], [-.15, .4], [0, .46], [.15, .4], [.26, .2], [.27, 0]].map(([x, y]) => new T.Vector3(x, y, 0)));
+      handle.add(new T.Mesh(new T.TubeGeometry(curve, 28, .032, 8), rope)); handles.push(handle);
+    }
+    group.rotation.x = .1;
+    group.userData.update = time => handles.forEach((handle, i) => { handle.rotation.x = (i ? 1 : -1) * .13 + Math.sin(time * 1.7 + i) * .07; });
+    return group;
+  }
+  // The Broadcast Room: a small walnut television with rabbit ears, showing a test card that a slow band rolls down.
+  function makeTelevision() {
+    const group = new T.Group(), W = 1.62, H = 1.16, D = .78;
+    const wood = material(0x8a4a22, 0, .55), trim = material(0xd9c79a, .55, .35), dark = material(0x14120f, .1, .6), red = material(0xc3261d, .1, .45);
+    box(group, W, H, D, wood);
+    box(group, W * .72, H * .74, .34, dark, 0, -.02, -D / 2 - .14);
+    box(group, W - .1, H - .1, .05, dark, 0, 0, D / 2 + .01);
+    box(group, 1.12, .92, .05, trim, -.18, 0, D / 2 + .035);
+    const picture = document.createElement('canvas'); picture.width = 256; picture.height = 200;
+    const ctx = picture.getContext('2d'), map = new T.CanvasTexture(picture); map.colorSpace = T.SRGBColorSpace;
+    const bars = ['#f2ead8', '#e3b32c', '#2fa7a5', '#3f9b45', '#a6418c', '#d1301f', '#2c4aa8'];
+    let shown = -1;
+    const tune = time => {
+      const roll = Math.floor(time * 12) % 60; if (roll === shown) return; shown = roll;
+      bars.forEach((color, i) => { ctx.fillStyle = color; ctx.fillRect(Math.floor(i * 256 / 7), 0, 38, 146); ctx.fillStyle = bars[6 - i]; ctx.fillRect(Math.floor(i * 256 / 7), 146, 38, 20); });
+      ctx.fillStyle = '#17130f'; ctx.fillRect(0, 166, 256, 34); ctx.fillStyle = '#f2ead8'; ctx.fillRect(38, 166, 46, 34);
+      ctx.fillStyle = '#ffffff40'; ctx.fillRect(0, roll / 60 * 250 - 40, 256, 34);
+      map.needsUpdate = true;
+    };
+    tune(0);
+    // The glass bulges a little: a flat sheet pushed out in its middle.
+    const glass = new T.PlaneGeometry(1.0, .8, 14, 12), at = glass.attributes.position;
+    for (let i = 0; i < at.count; i++) at.setZ(i, .09 * (1 - (at.getX(i) / .5) ** 2) * (1 - (at.getY(i) / .4) ** 2));
+    glass.computeVertexNormals();
+    const screen = new T.Mesh(glass, new T.MeshBasicMaterial({ map, toneMapped: false })); screen.position.set(-.18, 0, D / 2 + .065); group.add(screen);
+    const knobs = [.3, .02].map(y => {
+      cylinder(group, .105, .06, trim, .59, y, D / 2 + .06); const knob = new T.Group(); knob.position.set(.59, y, D / 2 + .1); group.add(knob);
+      box(knob, .045, .17, .06, red); return knob;
+    });
+    for (let i = 0; i < 4; i++) box(group, .2, .022, .03, trim, .59, -.2 - i * .065, D / 2 + .04);
+    for (const x of [-.6, .6]) for (const z of [-.26, .26]) box(group, .09, .13, .09, dark, x, -H / 2 - .06, z);
+    const base = new T.Mesh(new T.SphereGeometry(.17, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dark); base.position.set(0, H / 2, -.05); group.add(base);
+    for (const lean of [-.75, .6]) {
+      const ear = new T.Group(); ear.position.set(0, H / 2 + .08, -.05); ear.rotation.z = lean; group.add(ear);
+      const rod = new T.Mesh(new T.CylinderGeometry(.022, .028, .5, 8), trim); rod.position.y = .25; ear.add(rod);
+      const tip = new T.Mesh(new T.SphereGeometry(.045, 12, 8), red); tip.position.y = .51; ear.add(tip);
+    }
+    group.rotation.x = .08;
+    group.userData.update = time => { tune(time); knobs[0].rotation.z = Math.sin(time * .9) * .7; };
+    return group;
+  }
   function centre(object) {
     object.updateMatrixWorld(true);
     const bounds = new T.Box3().setFromObject(object), size = bounds.getSize(new T.Vector3());
@@ -134,16 +217,18 @@ export function setupProductPortals(section = document.getElementById('product-p
     root.traverse(object => {
       if (object.geometry) resources.add(object.geometry);
       for (const mat of Array.isArray(object.material) ? object.material : object.material ? [object.material] : []) {
-        for (const value of Object.values(mat)) if (value?.isTexture) resources.add(value);
+        for (const value of [...Object.values(mat), ...Object.values(mat.userData.u || {}).map(u => u.value)]) if (value?.isTexture) resources.add(value);
         resources.add(mat);
       }
     });
     resources.forEach(resource => resource.dispose());
   }
-  async function loadModel(url) {
-    if (!roots.has(url)) roots.set(url, window.showroomAssets.model(url).then(gltf => {
+  // A garment remade from its photographs (`remade` in garment-catalog.js) comes from site/recreations.mjs, any other from its model file.
+  const garmentModel = item => item.remade ? loadModel('remade:' + item.remade, () => import('/site/recreations.mjs?v=13').then(m => m.garment(item.remade))).catch(() => loadModel(item.rackModel)) : loadModel(item.rackModel);
+  async function loadModel(url, make = () => window.showroomAssets.model(url).then(gltf => gltf.scene)) {
+    if (!roots.has(url)) roots.set(url, make().then(scene => {
       let root;
-      try { root = centre(gltf.scene); } catch (error) { disposeObject(gltf.scene); throw error; }
+      try { root = centre(scene); } catch (error) { disposeObject(scene); throw error; }
       if (destroyed) { disposeObject(root); throw Error('Portal removed'); }
       loadedRoots.add(root); return root;
     }));
@@ -165,17 +250,18 @@ export function setupProductPortals(section = document.getElementById('product-p
   function preloadNext(card) {
     if (card.next || card.loading || garments.length < 2 || !running() || !card.visible) return;
     const item = chooseGarment(card.item); card.loading = true;
-    loadModel(item.rackModel).then(model => { if (!destroyed) card.next = { item, model }; }).catch(() => {}).finally(() => { card.loading = false; });
+    garmentModel(item).then(model => { if (!destroyed) card.next = { item, model }; }).catch(() => {}).finally(() => { card.loading = false; });
   }
   function initializeCard(card) {
     if (card.model || card.loading || card.failed || destroyed) return;
-    if (card.kind === 'gallery' || card.kind === 'archive') {
-      card.model = card.kind === 'gallery' ? makeCamera() : makeBook(); loadedRoots.add(card.model); card.dirty = true; return;
+    const make = { gallery: makeCamera, archive: makeBook, shop: makeBag, broadcast: makeTelevision }[card.kind];
+    if (make) {
+      card.model = make(); loadedRoots.add(card.model); card.dirty = true; return;
     }
     const item = garments[0];
     if (!window.showroomAssets?.model || (card.kind === 'lab' && !item)) { card.failed = true; return; }
     card.loading = true;
-    loadModel(card.kind === 'eden' ? APPLE_URL : item.rackModel).then(model => {
+    (card.kind === 'eden' ? loadModel(section.dataset.apple || APPLE_URL) : garmentModel(item)).then(model => {
       if (destroyed) return;
       if (card.kind === 'lab') setGarment(card, item, model); else { card.model = model; card.dirty = true; }
       request();
@@ -188,7 +274,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function ensureRenderer() {
     if (renderer || failed || destroyed) return Boolean(renderer);
-    // No real GPU (site/gpu.js): the still pictures stay; spinning four scenes on the CPU would stall the page.
+    // No real GPU (site/gpu.js): the still pictures stay; spinning the scenes on the CPU would stall the page.
     if (!T || !window.ShowroomGLTFLoader || window.btrSoftwareGL?.()) { failed = true; playing = false; updateControl(); return false; }
     try {
       renderer = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, powerPreference: 'low-power' });
@@ -234,14 +320,14 @@ export function setupProductPortals(section = document.getElementById('product-p
       const rect = card.stage.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1) continue;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const scale = Math.min(dpr, 480 / Math.max(rect.width, rect.height));
+      const scale = cell ? 1 / cell : Math.min(dpr, 480 / Math.max(rect.width, rect.height));
       const width = Math.max(1, Math.round(rect.width * scale)), height = Math.max(1, Math.round(rect.height * scale));
       if (card.canvas.width !== width || card.canvas.height !== height) { card.canvas.width = width; card.canvas.height = height; }
       if (renderWidth !== width || renderHeight !== height) { renderer.setSize(width, height, false); renderWidth = width; renderHeight = height; }
       camera.aspect = width / height;
-      camera.position.z = Math.max(3.9, 3.3 / camera.aspect); camera.updateProjectionMatrix();
+      camera.position.z = Math.max(3.9, 3.3 / camera.aspect) * (+section.dataset.distance || 1); camera.updateProjectionMatrix();
       scene.add(card.model); renderer.render(scene, camera); scene.remove(card.model);
-      card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0);
+      card.ctx.clearRect(0, 0, width, height); card.ctx.drawImage(renderer.domElement, 0, 0); paint?.(card.ctx, width, height);
       card.stage.classList.add('is-ready'); card.dirty = false;
     }
     if (running() && cards.some(card => card.visible && card.model)) frame = requestAnimationFrame(draw); else last = 0;

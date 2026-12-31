@@ -9,7 +9,7 @@
  add('jump','Jump / vault / climb',' ',['Space']);add('sprint','Sprint / steady scope','shift',['ShiftLeft','ShiftRight']);
  add('crouch','Crouch / slide / dive / drop','c',['KeyC']);add('view','First / third person','view',['KeyK']);
  add('shoulder','Swap camera shoulder','v',['KeyV']);add('wave','Wave / emote','t',['KeyY']);
- add('help','Controls help','?',['Slash']);add('menu','Play menu','menu',['KeyP']);
+ add('help','Controls help','?',['Slash']);add('menu','Play menu','menu',['KeyP']);add('bag','Your bag','bag',['KeyO']);
  add('interact','Interact / collect / ring bell','e',['KeyE'],['walk','expedition']);
  add('flashlight','Flashlight','f',['KeyF'],['expedition']);add('flare','Fire flare','g',['KeyG','Mouse0'],['expedition']);
  add('reload','Reload','r',['KeyR'],['expedition','combat','battle','walk','horror']);

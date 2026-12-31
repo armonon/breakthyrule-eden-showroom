@@ -1,0 +1,82 @@
+{
+ "brewster-letters-on-natural-magic": {
+  "src": "/images/book-covers/brewster-letters-on-natural-magic.webp",
+  "cloth": "#2a325d",
+  "ratio": 0.653
+ },
+ "bulfinch-age-of-fable": {
+  "src": "/images/book-covers/bulfinch-age-of-fable.webp",
+  "cloth": "#600809",
+  "ratio": 0.634
+ },
+ "clodd-myths-and-dreams": {
+  "src": "/images/book-covers/clodd-myths-and-dreams.webp",
+  "cloth": "#5c1010",
+  "ratio": 0.64
+ },
+ "ditchfield-vanishing-england": {
+  "src": "/images/book-covers/ditchfield-vanishing-england.webp",
+  "cloth": "#202532",
+  "ratio": 0.637
+ },
+ "earle-home-life-in-colonial-days": {
+  "src": "/images/book-covers/earle-home-life-in-colonial-days.webp",
+  "cloth": "#5f4c2b",
+  "ratio": 0.697
+ },
+ "ellis-world-of-dreams": {
+  "src": "/images/book-covers/ellis-world-of-dreams.webp",
+  "cloth": "#313844",
+  "ratio": 0.602
+ },
+ "lang-book-of-dreams-and-ghosts": {
+  "src": "/images/book-covers/lang-book-of-dreams-and-ghosts.webp",
+  "cloth": "#2e4632",
+  "ratio": 0.664
+ },
+ "lang-historical-mysteries": {
+  "src": "/images/book-covers/lang-historical-mysteries.webp",
+  "cloth": "#2e314e",
+  "ratio": 0.642
+ },
+ "lockyer-dawn-of-astronomy": {
+  "src": "/images/book-covers/lockyer-dawn-of-astronomy.webp",
+  "cloth": "#1e271f",
+  "ratio": 0.684
+ },
+ "mace-history-of-a-mouthful-of-bread": {
+  "src": "/images/book-covers/mace-history-of-a-mouthful-of-bread.webp",
+  "cloth": "#133618",
+  "ratio": 0.66
+ },
+ "mackay-extraordinary-popular-delusions": {
+  "src": "/images/book-covers/mackay-extraordinary-popular-delusions.webp",
+  "cloth": "#223029",
+  "ratio": 0.644
+ },
+ "olcott-sun-lore-of-all-ages": {
+  "src": "/images/book-covers/olcott-sun-lore-of-all-ages.webp",
+  "cloth": "#800d0a",
+  "ratio": 0.636
+ },
+ "ribot-psychology-of-attention": {
+  "src": "/images/book-covers/ribot-psychology-of-attention.webp",
+  "cloth": "#345553",
+  "ratio": 0.655
+ },
+ "stein-sand-buried-ruins-of-khotan": {
+  "src": "/images/book-covers/stein-sand-buried-ruins-of-khotan.webp",
+  "cloth": "#5a332f",
+  "ratio": 0.62
+ },
+ "waite-real-history-of-the-rosicrucians": {
+  "src": "/images/book-covers/waite-real-history-of-the-rosicrucians.webp",
+  "cloth": "#040240",
+  "ratio": 0.654
+ },
+ "wilson-agriculture-of-the-hidatsa": {
+  "src": "/images/book-covers/wilson-agriculture-of-the-hidatsa.webp",
+  "cloth": "#4a453f",
+  "ratio": 0.63
+ }
+}

@@ -6,7 +6,7 @@
 // kills and flinches at blasts, with the city's ambience under it and the crowd's roar over it. Nothing here is solid:
 // the layout's boxes decide what can be walked on or shot. No lights are added; the crowd and the lamps carry heat for
 // the thermal scope through ctx.heatDraws (thermal.js).
-import { BOUNDS, BAY_X } from './arena.js?v=eb600e37faeb';
+import { BOUNDS, BAY_X } from './arena.js?v=b728249dd55d';
 
 const P = '/assets/cowninja/props/', LP = '/assets/look-pilot/';
 const MODELS = { lamp: P + 'street_lamp_01.glb', crate: P + 'wooden_crate_01.glb', barrel: P + 'barrel_01.glb', shrub: P + 'shrub_03.glb', car: P + 'pickup.glb', statue: LP + 'gothic_statue.glb', trees: '/assets/breakline/trees.glb',
@@ -269,7 +269,8 @@ export function buildLife(scene, L, root) {
   const snd = { c: null, master: null, bed: null, crowd: null, buf: {}, next: 0, on: false };
   function startSound() {
     if (snd.c || !window.AudioContext) return;
-    try { snd.c = new AudioContext(); snd.master = snd.c.createGain(); snd.master.gain.value = (ctx.settings?.volume ?? .8) * .6; snd.master.connect(snd.c.destination); } catch { snd.c = null; return; }
+    try { snd.shared = !!ctx.audioContext; snd.c = ctx.audioContext || new AudioContext();   // one sound context for the page: a second one cost 50 ms as the match began
+      snd.master = snd.c.createGain(); snd.master.gain.value = (ctx.settings?.volume ?? .8) * .6; snd.master.connect(snd.c.destination); } catch { snd.c = null; return; }
     snd.c.resume?.();
     for (const [key, list] of Object.entries(got.audio)) { snd.buf[key] = []; for (const ab of list) snd.c.decodeAudioData(ab.slice(0)).then(b => { snd.buf[key].push(b); if (snd.buf[key].length === 1) loop(key); }).catch(() => { }); }
   }
@@ -287,7 +288,7 @@ export function buildLife(scene, L, root) {
     roundEnd: () => { cheer.v = 1; cheer.hold = 3.5; excite = 1; shot('crowd-roar', .6); },
     go: () => { cheer.v = .7; cheer.hold = 1.6; excite = Math.min(1, excite + .5); shot('crowd-roar', .45); },
     matchEnd: () => { cheer.v = 1; cheer.hold = 5; excite = 1; shot('crowd-roar', .7); },
-    match: () => startSound(),
+    match: () => { if (!ctx.rehearsing) startSound(); },
     prewarm: () => { setupHeat(); try { if (heat) ctx.renderer.compile(heat.scn, ctx.camera); } catch { } },
   };
   for (const [name, fn] of Object.entries(react)) offs.push(hooks.on(name, fn));
@@ -332,9 +333,12 @@ export function buildLife(scene, L, root) {
       const k = made[i % made.length], n = k.people.length, sc = .96 + rand() * .1;
       Mx.compose(v3.set(x, y, z), q.setFromEuler(e.set(0, yaw + (rand() - .5) * .5, 0)), v3b.setScalar(sc)); k.mesh.setMatrixAt(n, Mx);
       k.people.push({ phase: rand() * 40, rate: .85 + rand() * .3, look: rand() < .5 }); k.mesh.count = n + 1;
-      k.aLight.array.set([.62, .57, .5], n * 3);
+      // Night on a roof over a lit street: cool sky on top of them, and the street's lamps and bulbs coming up warm from
+      // in front and below (the shader's one key light), stronger for those at the rail than for those behind.
+      const sky = .78 + rand() * .3, glowUp = .5 + rand() * .45, fx = Math.sin(yaw), fz = Math.cos(yaw), il = 1 / Math.hypot(fx, .42, fz);
+      k.aLight.array.set([.36 * sky, .39 * sky, .5 * sky], n * 3); k.aKey?.array.set([.62 * glowUp, .43 * glowUp, .22 * glowUp], n * 3); k.aKeyDir?.array.set([fx * il, -.42 * il, fz * il], n * 3);
     });
-    for (const k of made) { k.mesh.instanceMatrix.needsUpdate = true; k.aLight.needsUpdate = true; }
+    for (const k of made) { k.mesh.instanceMatrix.needsUpdate = true; k.aLight.needsUpdate = true; if (k.aKey) k.aKey.needsUpdate = true; if (k.aKeyDir) k.aKeyDir.needsUpdate = true; }
     live.kinds = made; live.want = ''; crowd.visible = false;
   }
   function setCrowd(want) {
@@ -352,7 +356,7 @@ export function buildLife(scene, L, root) {
     if (want !== live.want) setCrowd(want);
   }
   let gone = false;
-  bakeCrowd().catch(err => console.warn('[breakline] the roof crowd stays simple:', err));
+  ctx.crowdReady = bakeCrowd().catch(err => console.warn('[breakline] the roof crowd stays simple:', err));
 
   // ---------------------------------------------------------------- every frame
   let time = 0, farAt = 12;
@@ -376,7 +380,7 @@ export function buildLife(scene, L, root) {
     root, wind, dress, unfreeze, ready() { if (used) return; used = true; try { useModels(); } catch (err) { console.warn('[breakline] map models', err); } },
     dispose() {
       gone = true; for (const off of offs) off(); const i = ctx.heatDraws?.indexOf(heat?.draw); if (i >= 0) ctx.heatDraws.splice(i, 1);
-      try { snd.bed?.gain.setTargetAtTime(0, snd.c.currentTime, .1); snd.crowd?.gain.setTargetAtTime(0, snd.c.currentTime, .1); setTimeout(() => snd.c?.close(), 400); } catch { }
+      try { snd.bed?.gain.setTargetAtTime(0, snd.c.currentTime, .1); snd.crowd?.gain.setTargetAtTime(0, snd.c.currentTime, .1); setTimeout(() => { if (snd.shared) snd.master?.disconnect(); else snd.c?.close(); }, 400); } catch { }
       heat?.scn.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); for (const o of owned) o.dispose?.();
     },
   };

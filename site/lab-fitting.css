@@ -100,3 +100,9 @@ html body.lab-flow-build #build .stage-model-bar{max-width:none;padding-top:52px
 html body #build #stage-frame:has(#stage-model:not([hidden]))>.ge-viewer-button{display:none!important}
 /* While graphics are edited the sticker chip stays top left: top right is the Garment / On your model / Edit the pattern bar. */
 @media(min-width:561px){html body.lab-graphics-editing #build #stage-frame>.ge-viewer-button{top:12px;left:12px;right:auto}}
+/* The fitting model's still, on the stage until the 3D stands in the same place (site/lab-product-entry.js). */
+.make-3d{overflow:hidden}
+.fit-still{position:absolute;z-index:1;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);pointer-events:none;transition:opacity .45s;animation:fit-still 2.6s ease-in-out infinite alternate}
+.fit-still.is-gone{opacity:0;animation:none}
+@keyframes fit-still{from{filter:brightness(.86)}to{filter:brightness(1.04)}}
+@media(prefers-reduced-motion:reduce){.fit-still{animation:none;transition:none}}

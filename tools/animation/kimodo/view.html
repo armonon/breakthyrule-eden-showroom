@@ -1,0 +1,49 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Clips on the ninja</title>
+<!-- Development only: serve the repository and open this page (?only=heavy). Each row is one clip of
+     assets/anim/cowninja.json on the game's own ninja, from its first frame to its last; red marks the blow. -->
+<style>body{margin:0;background:#cfd6dc;font:11px monospace}canvas{display:block}#names{position:absolute;left:4px;top:0}#names div{position:absolute;white-space:nowrap}</style>
+<div id="names"></div><script type="importmap">
+  {
+    "imports": {
+      "three": "/assets/vendor/three-r187/build/three.webgpu.js",
+      "three/webgpu": "/assets/vendor/three-r187/build/three.webgpu.js",
+      "three/tsl": "/assets/vendor/three-r187/build/three.tsl.js",
+      "three/addons/": "/assets/vendor/three-r187/examples/jsm/"
+    }
+  }
+  </script>
+<script defer src="/movement-state.js"></script>
+<script defer src="/assets/character-human-base.js"></script>
+<script defer src="/assets/character-human-full.js"></script>
+<script defer src="/assets/character-human-assets.js"></script>
+<script defer src="/character-details.js"></script>
+<script defer src="/character-human-proxies.js"></script>
+<script defer src="/player-motion.js"></script>
+<script defer src="/character-anim.js?v=20261125-mixamo"></script>
+<script defer src="/motion-match.js"></script>
+<script defer src="/character-motion.js?v=20261125-mixamo"></script>
+<script defer src="/character-rocketbox.js"></script>
+<script defer src="/character-model.js"></script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { createNinja } from '/cowninja/cow.js';
+window.THREE = { ...THREE }; await window.GardenCharacterRocketbox?.load('midnight');
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 118, H = +Q.get('h') || 132, N = +Q.get('n') || 10;
+const lib = await (await fetch('/assets/anim/cowninja.json', { cache: 'no-store' })).json(); await GardenAnim.load(); GardenAnim.add(lib, { mirror: true });
+const only = Q.get('only')?.split(','), from = +Q.get('from') || 0, rows = Object.entries(lib.clips).filter(([id, c]) => !only || only.some(o => c.group === o || id === o)).slice(from, from + (+Q.get('rows') || 9)).map(([id, c]) => ({ id: Q.has('mirror') ? id + '~' : id, c }));
+const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: true }); renderer.setSize(W, H); await renderer.init(); const sheet = Object.assign(document.createElement('canvas'), { width: W * N, height: H * rows.length }), pen = sheet.getContext('2d'); document.body.append(sheet);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd6dc); scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 4)); const sun = new THREE.DirectionalLight(0xffffff, 4); sun.position.set(3, 5, 3); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ color: 0xb4bdc6 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const camera = new THREE.PerspectiveCamera(30, W / H, .1, 50); camera.position.set(3.6, 1.5, 2.5); camera.lookAt(0, .92, .1);   // he faces +z: right and a little towards us
+const ninja = createNinja(); scene.add(ninja.person.root); const low = () => Math.min(...['foot.L', 'foot.R'].map(b => ninja.person.byName[b].getWorldPosition(new THREE.Vector3()).y - .08), ...['toes.L', 'toes.R'].map(b => ninja.person.byName[b].getWorldPosition(new THREE.Vector3()).y - .025));
+const still = { velocity: new THREE.Vector3() };
+for (let i = 0; i < 80 && !ninja.person.skeleton; i++) await new Promise(r => setTimeout(r, 100));
+for (const [r, row] of rows.entries()) for (let k = 0; k < N; k++) {
+  const t = row.c.duration * k / (N - 1) * .999, m = ninja.person.motion; m.stop(null, .001); m.update(1 / 60, still);
+  const L = m.play(row.id, { fade: .001, speed: 0, start: t, mask: 'full', arms: true, hold: true }); L.legs = !Q.has('feet'); for (let i = 0; i < 6; i++) m.update(1 / 60, still); ninja.dress(); (row.low ||= []).push(+low().toFixed(3));
+  sun.color.set(row.c.hit != null && Math.abs(t - row.c.hit) <= row.c.duration / (N - 1) / 2 ? 0xff5030 : 0xffffff);
+  await new Promise(requestAnimationFrame); renderer.render(scene, camera); pen.drawImage(renderer.domElement, k * W, r * H, W, H);
+  if (!k) { const d = document.createElement('div'); d.textContent = row.id + '  ' + row.c.take + '  ' + row.c.duration + 's'; d.style.top = r * H + 2 + 'px'; document.getElementById('names').append(d); }
+}
+window.low = Object.fromEntries(rows.map(r => [r.id, r.low])); window.done = rows.length;
+</script>

@@ -1,12 +1,12 @@
 import { createGraphicStickerBoard } from './graphic-sticker-board.mjs';
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
-import { normalizeGraphicLayout, defaultGraphicLayer } from '/labkit/graphic-layout.mjs';
+import { normalizeGraphicLayout, defaultGraphicLayer, remapGraphicLayer } from '/labkit/graphic-layout.mjs';
 import { uploadedArtworkUrl } from '/labkit/custom-artwork.mjs';
 const h=(tag,props={},...children)=>{const e=Object.assign(document.createElement(tag),props);for(const child of children.flat())if(child!=null)e.append(child);return e;};
 const copy=value=>JSON.parse(JSON.stringify(value));
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 let sequence=0;
-export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,getPrinter,onActivate,onChange,onUpload,onStatus=()=>{},onSideChange=()=>{},getArea=null,onArea=null}){
+export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,getPrinter,onActivate,onChange,onUpload,onStatus=()=>{},onSideChange=()=>{},getArea=null,onArea=null,hasEdge=()=>true,wantsWhole=null}){
  const key='graphic-editor-'+(++sequence);let side='front',selected=null,mode='place',filter='All',showExplicit=false,search='',active=false,drag=null,attachedViewer=null,offFrame=null,activeStage=null,drawFrame=0,uploading=false;
  const history=[],future=[],inputs={},ratios=new Map();let actionBefore=null,viewPrepared=false;
  host.classList.add('garment-graphics-editor');host.setAttribute('aria-label','Graphic placement editor');host.hidden=true;
@@ -25,7 +25,7 @@ export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,
  const fine=h('details',{className:'ge-fine'},h('summary',{textContent:'Position & saturation'}),slider('x','Horizontal position',0,1,.005,v=>Math.round(v*100)+'%'),slider('y','Vertical position',0,1,.005,v=>Math.round(v*100)+'%'),slider('saturation','Saturation',0,200,1,v=>Math.round(v)+'%'));
  const remove=h('button',{type:'button',textContent:'Remove print'}),reset=h('button',{type:'button',textContent:'Reset print'}),fill=h('button',{type:'button',textContent:'Fill the panel',title:'Centre the graphic and size it to cover the whole print area'}),actions=h('div',{className:'ge-actions'},fill,remove,reset);
  // Print area of the side being edited: the usual area or edge to edge (the whole panel), where the garment has one.
- const areaStd=h('button',{type:'button',textContent:'Standard area',ariaPressed:'true'}),areaEdge=h('button',{type:'button',textContent:'Edge to edge',ariaPressed:'false'}),area=h('div',{className:'ge-segment ge-area',role:'group',ariaLabel:'Print area'},areaStd,areaEdge);
+ const areaStd=h('button',{type:'button',textContent:'Standard area',ariaPressed:'true'}),areaEdge=h('button',{type:'button',textContent:'Edge to edge',ariaPressed:'false'}),areaAll=h('button',{type:'button',textContent:'Whole garment',ariaPressed:'false',title:'Place graphics anywhere on this side, sleeves, hood and legs included'}),area=h('div',{className:'ge-segment ge-area',role:'group',ariaLabel:'Print area'},areaAll,areaStd,areaEdge);
  host.append(top,toolbar,area,shelf,layers,selection,controls,fine,actions,h('p',{className:'ge-help',textContent:'Tap a sticker to print it. Drag the print on your garment to place it.'}),status);
  // A single library node moves into the drawer and back; selections never fork.
  const dialog=h('dialog',{id:key+'-drawer',className:'ge-drawer',ariaLabel:'Sticker drawer'}),close=h('button',{type:'button',textContent:'Done choosing',ariaLabel:'Close sticker drawer'}),drawerBody=h('div',{className:'ge-drawer-body'}),drawerStatus=h('p',{className:'ge-status',role:'status',ariaLive:'polite'}),openPlaceholder=h('button',{type:'button',className:'ge-library-return',textContent:'Library is open · return it here'});
@@ -47,12 +47,14 @@ export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,
  function updateHistory(){undo.disabled=!history.length;redo.disabled=!future.length;}
  function restore(value){changed(copy(value));sync();}
  undo.onclick=()=>{if(!history.length)return;future.push(snapshot());restore(history.pop());report('Last edit undone.');};redo.onclick=()=>{if(!future.length)return;history.push(snapshot());restore(future.pop());report('Edit restored.');};
+ // Ctrl/Cmd+Z and Shift (or Y) while the graphics are being worked on; typing in a field keeps its own undo.
+ addEventListener('keydown',e=>{if(!active||!(e.ctrlKey||e.metaKey)||e.altKey||!host.offsetParent||e.defaultPrevented)return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;if(e.target.closest?.('textarea,[contenteditable],input:not([type=range]):not([type=radio]):not([type=checkbox])'))return;e.preventDefault();endAction();(k==='y'||e.shiftKey?redo:undo).click();});
  function select(which,id,show=true){side=which;selected=id;sync();if(show)turn(which);}
  function add(id){if(!active){onActivate();active=true;}const state=snapshot(),list=state.picks[side],limit=side==='front'?3:1;
   if(list.includes(id)){setMode('place');select(side,id);report(name(id)+' selected.');return true;}
   if(list.length>=limit&&limit>1){report('The front has three graphics. Remove one to add another.');return false;}
   const replacing=limit===1&&list.length>0;beginAction();if(limit===1){state.picks[side]=[id];state.graphicLayout[side]=[];}else list.push(id);
-  const index=state.picks[side].indexOf(id),count=state.picks[side].length;state.graphicLayout[side].push(defaultGraphicLayer(id,index,count,side));selected=id;changed(state);endAction();setMode('place');sync();turn(side);report(name(id)+(replacing?' replaced the previous back print.':' added. Drag it on the garment to place it.'));return true;
+  const index=state.picks[side].indexOf(id),count=state.picks[side].length;state.graphicLayout[side].push(fresh(id,index,count,side));selected=id;changed(state);endAction();setMode('place');sync();turn(side);report(name(id)+(replacing?' replaced the previous back print.':' added. Drag it on the garment to place it.'));return true;
  }
  const stickerBoard=createGraphicStickerBoard({surface:grid,pause:wallPause,shuffle:wallShuffle,getSelected:()=>getState().picks?.[side]||[],getActive:()=>selected,
   onPick(id){if(add(id)&&dialog.open)dialog.close();},
@@ -78,12 +80,19 @@ export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,
  function syncSideControls(which){onSideChange(which);const caption=viewerHost.querySelector('.core-caption');if(caption&&active)caption.textContent=(which==='front'?'Front':'Back')+' / custom graphics';for(const b of viewerScope.querySelectorAll('[data-core-side],#front,#back,#side-front,#side-back')){const value=b.dataset.coreSide||(b.id.includes('front')?'front':'back');b.setAttribute('aria-pressed',String(value===which));}}
  function turn(which){const viewer=getViewer();viewer?.view(which);viewer?.setAuto(false);syncSideControls(which);for(const b of viewerScope.querySelectorAll('[data-core-spin],#spin,.spin,[data-auto]')){b.setAttribute('aria-pressed','false');b.textContent='Spin';}scheduleOutline();}
  const syncViewerControl=e=>{const b=e.target.closest('[data-core-side],#front,#back,#side-front,#side-back,[data-core-spin],#spin,.spin,[data-auto]');if(!b||!active)return;const which=b.dataset.coreSide||(['front','side-front'].includes(b.id)?'front':['back','side-back'].includes(b.id)?'back':null);if(which){side=which;selected=null;syncSideControls(which);sync();}else if(getViewer()?.isAuto?.())setMode('orbit');};viewerScope.addEventListener('click',syncViewerControl);
- function syncArea(){const which=getArea?.(side);area.hidden=!which;if(!which)return;areaStd.setAttribute('aria-pressed',String(which!=='edge'));areaEdge.setAttribute('aria-pressed',String(which==='edge'));areaEdge.textContent=side==='front'?'Front edge to edge':'Back edge to edge';}
+ // A graphic laid out for the usual area, at the same place and size on the whole garment (a new graphic starts there).
+ const areasOf=which=>getPrinter()?.frame?.(which)?.areas||null;
+ function onWhole(layer,which){const a=areasOf(which),home=a?.[which==='front'?'standard':'full'];if(a?.all&&home)return remapGraphicLayer(layer,home,a.all,graphicRatio(layer.id),which==='back');return {...layer,x:.5+(layer.x-.5)*.4,y:.2+layer.y*.35,scale:Math.max(.08,Math.round(layer.scale*420)/1000)};}
+ const fresh=(id,index,count,which)=>{const layer=defaultGraphicLayer(id,index,count,which);return wantsWhole?.(which)?onWhole(layer,which):layer;};
+ // The print area changes with graphics already placed: they keep their place on the cloth. set() makes the change.
+ function remapArea(which,from,to,set){const a=areasOf(which),s=snapshot();if(a?.[from]&&a?.[to])s.graphicLayout[which]=s.graphicLayout[which].map(l=>remapGraphicLayer(l,a[from],a[to],graphicRatio(l.id),which==='back'));set();history.length=0;future.length=0;changed(s);sync();}
+ function syncArea(){const which=getArea?.(side);area.hidden=!which;if(!which)return;areaEdge.hidden=!hasEdge();areaAll.hidden=!wantsWhole;areaAll.setAttribute('aria-pressed',String(which==='all'));areaStd.setAttribute('aria-pressed',String(which!=='edge'&&which!=='all'));areaEdge.setAttribute('aria-pressed',String(which==='edge'));areaEdge.textContent=side==='front'?'Front edge to edge':'Back edge to edge';}
  areaStd.onclick=()=>{onArea?.(side,'standard');syncArea();scheduleOutline();report('The '+side+' prints in the standard area.');};
+ areaAll.onclick=()=>{onArea?.(side,'all');syncArea();scheduleOutline();report('Graphics go anywhere on the '+side+': drag one onto a sleeve, the hood or the hem.');};
  areaEdge.onclick=()=>{onArea?.(side,'edge');syncArea();scheduleOutline();report('The '+side+' prints edge to edge. Fill the panel to cover all of it.');};
  // Cover: the graphic centred, square to the garment and scaled until it reaches every edge of the print area.
  fill.onclick=()=>{const layer=current(),f=frameFor();if(!layer||!f)return;const aspect=f.rect.z/f.rect.w,ratio=graphicRatio(layer.id),cover=Math.max(aspect/ratio,ratio/aspect);mutate(l=>{l.x=.5;l.y=.5;l.rotation=0;l.scale=Math.round(Math.min(3,cover)*1000)/1000;});updateControls();report(name(layer.id)+' fills the '+side+(getArea?.(side)==='edge'?' panel edge to edge.':' print area.'));};
- reset.onclick=()=>{const layer=current();if(!layer)return;mutate(l=>Object.assign(l,defaultGraphicLayer(l.id,0,1,side)));sync();report('Print reset.');};
+ reset.onclick=()=>{const layer=current();if(!layer)return;mutate(l=>Object.assign(l,fresh(l.id,0,1,side)));sync();report('Print reset.');};
  remove.onclick=()=>{if(!selected)return;beginAction();const s=snapshot();s.picks[side]=s.picks[side].filter(id=>id!==selected);s.graphicLayout[side]=s.graphicLayout[side].filter(l=>l.id!==selected);selected=s.picks[side][0]||null;changed(s);endAction();sync();report('Print removed.');};
  query.oninput=()=>{search=query.value;renderLibrary();};category.onchange=()=>{filter=category.value;renderLibrary();};explicit.onchange=()=>{showExplicit=explicit.checked;renderLibrary();};
  function openDrawer(){drawerStatus.textContent='';if(!active)onActivate();sync();shelf.replaceChildren(openPlaceholder);drawerBody.append(library);browse.hidden=true;if(!dialog.open)dialog.showModal();renderLibrary();viewerButton.setAttribute('aria-expanded','true');close.focus({preventScroll:true});}
@@ -91,7 +100,7 @@ export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dialog.close();}});dialog.addEventListener('pointerdown',e=>{backdropDown=e.target===dialog&&outside(e);});dialog.addEventListener('pointercancel',()=>{backdropDown=false;});dialog.addEventListener('click',e=>{if(backdropDown&&e.target===dialog&&outside(e))dialog.close();backdropDown=false;});
  function closeDrawer(){dialog.close();}dialog.addEventListener('close',()=>{shelf.replaceChildren(library);browse.hidden=false;renderLibrary();viewerButton.setAttribute('aria-expanded','false');viewerButton.focus({preventScroll:true});});close.onclick=closeDrawer;openPlaceholder.onclick=closeDrawer;browse.onclick=viewerButton.onclick=openDrawer;
  upload.onclick=()=>{if(uploading)return;if((getState().picks?.[side]||[]).length>=3&&side==='front'){status.textContent='Remove a front graphic before uploading another.';return;}file.click();};
- file.onchange=async()=>{const image=file.files[0];file.value='';if(!image||uploading)return;const uploadSide=side;uploading=true;upload.disabled=true;onStatus(true);status.textContent='Uploading your original graphic…';try{const {uploadArtworkFile}=await import('/site/artwork-upload.mjs');const {asset}=await uploadArtworkFile(image);onUpload?.(asset);side=uploadSide;add(asset.id);renderLibrary();}catch(error){status.textContent=error.message||'The graphic could not be uploaded.';}finally{uploading=false;upload.disabled=false;onStatus(false);}};
+ file.onchange=async()=>{const image=file.files[0];file.value='';if(!image||uploading)return;const uploadSide=side;uploading=true;upload.disabled=true;onStatus(true);status.textContent='Uploading your original graphic…';window.btrApple?.(status);try{const {uploadArtworkFile}=await import('/site/artwork-upload.mjs');const {asset}=await uploadArtworkFile(image);onUpload?.(asset);side=uploadSide;add(asset.id);renderLibrary();}catch(error){status.textContent=error.message||'The graphic could not be uploaded.';}finally{uploading=false;upload.disabled=false;onStatus(false);}};
  host.addEventListener('input',e=>e.stopPropagation());host.addEventListener('change',e=>e.stopPropagation());
  function frameFor(which=side){return getPrinter()?.frame?.(which);}
  function hitAt(x,y){const viewer=getViewer(),camera=viewer?.graphicsCamera?.(),canvas=viewer?.graphicsCanvas,T=window.THREE;if(!camera||!canvas||!viewer.model())return null;
@@ -122,5 +131,5 @@ export function createGarmentGraphicsEditor({host,viewerHost,getState,getViewer,
   stage.addEventListener('keydown',e=>{if(!active||mode!=='place'||!current())return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();e.stopImmediatePropagation();const amount=e.shiftKey?.05:.01;mutate(l=>{l.x=clamp(l.x+d[0]*amount,0,1);l.y=clamp(l.y+d[1]*amount,0,1);});updateControls();},true);
  }
  const ro=new ResizeObserver(scheduleOutline);ro.observe(viewerHost);
- return {sync,previewReady(){bindViewer();if(active&&!viewPrepared){viewPrepared=true;turn(side);}scheduleOutline();},openDrawer,isUploading:()=>uploading,setUploadAvailable(available){upload.hidden=!available;},setSide:which=>select(which,null),destroy(){stickerBoard.destroy();viewerScope.removeEventListener('click',syncViewerControl);offFrame?.();ro.disconnect();cancelAnimationFrame(drawFrame);dialog.remove();svg.remove();viewerButton.remove();host.replaceChildren();}};
+ return {sync,remapArea,previewReady(){bindViewer();if(active&&!viewPrepared){viewPrepared=true;turn(side);}scheduleOutline();},openDrawer,isUploading:()=>uploading,setUploadAvailable(available){upload.hidden=!available;},setSide:which=>select(which,null),destroy(){stickerBoard.destroy();viewerScope.removeEventListener('click',syncViewerControl);offFrame?.();ro.disconnect();cancelAnimationFrame(drawFrame);dialog.remove();svg.remove();viewerButton.remove();host.replaceChildren();}};
 }

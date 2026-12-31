@@ -7,7 +7,7 @@
 // Local edit mode: open http://127.0.0.1:<port>/?edit (localhost only). Alt+click a prop to select it,
 // Alt+click the ground to move the selection there; [ ] rotate, - = scale, Backspace deletes; Save writes
 // scene.json through the workshop dev server (PUT), or downloads it when served by a plain static server.
-window.createGardenProps=function(T,scene,{camera=null,renderer=null,onChange=()=>{}}={}){
+window.createGardenProps=function(T,scene,{camera=null,renderer=null,flora=null,onChange=()=>{}}={}){
  const canvas=renderer?.domElement;
  const INSTANCE_MIN=4,SCENE_URL='/assets/props/scene.json',CATALOG_URL='/assets/props/catalog.json';
  const root=new T.Group();root.name='Workshop garden props';scene.add(root);
@@ -58,8 +58,32 @@ window.createGardenProps=function(T,scene,{camera=null,renderer=null,onChange=()
  }
  const ready=fetch(SCENE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('scene.json '+r.status);return r.json();})
   .then(data=>{layout=data;return Promise.allSettled(layout.props.map(addEntry));})
-  .then(()=>{if(editing)startEditor();})
+  .then(()=>{if(editing)startEditor();else try{fill();}catch(error){console.warn('Potted plants unavailable',error);}})
   .catch(error=>console.warn('Garden props unavailable',error));
+
+ // ---- what stands in them: earth and flowers in the pots, planters and urns, water in the basin and the birdbath.
+ // By model file: how high the earth or water lies (metres, unscaled), how wide, and the clumps as [kind, size]
+ // (kinds: 0 lavender, 1 daisies, 2 poppies, 3 roses, 4 agapanthus), taken in turn over that model's placements.
+ // Not drawn in the editor, where the props move about.
+ const FILL={'limestone-planter':{y:.478,r:.19,plants:[[3,.5],[1,.8],[4,.42],[1,.75]]},'tall-urn':{y:.83,r:.2,plants:[[3,.62],[3,.56]]},'terracotta-pot':{y:.37,r:.24,plants:[[4,.52],[2,1.15]]},
+  'wooden-planter-box':{y:.44,r:.215,square:true,plants:[[1,.95],[3,.55]]},'stone-basin':{y:.31,r:.545,water:true},'sandstone-birdbath':{y:.578,r:.265,water:true}};
+ function fill(){
+  const hash=n=>{const t=Math.sin(n*127.1)*43758.5453;return t-Math.floor(t);},round=[],square=[],pools=[],plants=[];let n=0;
+  for(const e of entries){const f=e.status==='loaded'&&FILL[Object.keys(FILL).find(k=>e.def.url.includes(k))];if(!f)continue;
+   e.def.placements.forEach((p,i)=>{const s=p.scale||1,m=placementMatrix(p).multiply(new T.Matrix4().makeTranslation(0,f.y,0)).multiply(new T.Matrix4().makeScale(f.r,f.water?1:.1,f.r));
+    (f.water?pools:f.square?square:round).push(m);if(f.water)return;
+    const [kind,size]=f.plants[i%f.plants.length];// three clumps a pot: one in the middle, two smaller leaning out of it
+    for(let k=0;k<3;k++){const a=hash(++n)*6.28,d=k?f.r*.5*s:0;plants.push({x:p.position[0]+Math.cos(a+k*3)*d,y:p.position[1]+(f.y-.02)*s,z:p.position[2]+Math.sin(a+k*3)*d,s:size*s*(k?.62+hash(n+50)*.15:.9),a:hash(n+9)*6.28,kind});}});}
+  // Earth: a low mound, its lumps and colour in the vertices.
+  const mound=(sides,turn)=>{const g=new T.CircleGeometry(1,sides,turn,Math.PI*2);g.rotateX(-Math.PI/2);return g;};
+  const earth=(corners)=>{const rings=5,seg=24,pos=[0,.35,0],col=[.5,.5,.5],idx=[];for(let r=1;r<=rings;r++)for(let k=0;k<seg;k++){const a=k/seg*Math.PI*2,q=r/rings,w=corners?1/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))):1,h=hash(r*17.31+k*3.77);pos.push(Math.cos(a)*q*w,(1-q*q)*.3+(r<rings?h*.22:0),Math.sin(a)*q*w);const c=.32+h*.5;col.push(c,c,c);}
+   for(let k=0;k<seg;k++){const b=(k+1)%seg;idx.push(0,1+b,1+k);for(let r=0;r<rings-1;r++){const i=1+r*seg;idx.push(i+k,i+b,i+seg+k,i+b,i+seg+b,i+seg+k);}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+  const soil=new T.MeshStandardMaterial({color:0x6b4a32,vertexColors:true,roughness:1}),water=new T.MeshStandardMaterial({color:0x35564f,roughness:.06,metalness:.1,transparent:true,opacity:.86});
+  const put=(name,g,m,list)=>{if(!list.length)return;const im=new T.InstancedMesh(g,m,list.length);list.forEach((x,i)=>im.setMatrixAt(i,x));im.computeBoundingSphere();im.receiveShadow=true;im.raycast=()=>{};im.name=name;root.add(im);};
+  put('Pot earth',earth(false),soil,round);put('Planter earth',earth(true),soil,square);put('Basin water',mound(28,0),water,pools);
+  flora?.()?.potted?.(root,plants).then(()=>onChange());onChange();
+ }
 
  // ---------------------------------------------------------------- local edit mode
  function pick(event){

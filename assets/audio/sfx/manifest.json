@@ -1178,6 +1178,22 @@
    "vice-camera-flash-0.mp3",
    "vice-camera-flash-1.mp3",
    "vice-camera-flash-2.mp3"
+  ],
+  "hoops-swish": [
+   "hoops-swish-0.mp3",
+   "hoops-swish-1.mp3",
+   "hoops-swish-2.mp3",
+   "hoops-swish-3.mp3"
+  ],
+  "hoops-ooh": [
+   "hoops-ooh-0.mp3",
+   "hoops-ooh-1.mp3",
+   "hoops-ooh-2.mp3"
+  ],
+  "hoops-slam": [
+   "hoops-slam-0.mp3",
+   "hoops-slam-1.mp3",
+   "hoops-slam-2.mp3"
   ]
  },
  "hashes": {
@@ -1906,6 +1922,16 @@
   "vice-typewriter-1.mp3": "871ebb83f0f8dd0f",
   "vice-camera-flash-0.mp3": "4a6779563d20c5d5",
   "vice-camera-flash-1.mp3": "c6b3571d2e33a034",
-  "vice-camera-flash-2.mp3": "d2ab1047a94aaadb"
+  "vice-camera-flash-2.mp3": "d2ab1047a94aaadb",
+  "hoops-swish-0.mp3": "659ba5fc713cb660",
+  "hoops-swish-1.mp3": "aefd7d846aa191ef",
+  "hoops-swish-2.mp3": "dbc267005a44eb42",
+  "hoops-swish-3.mp3": "956021c61bcd39a2",
+  "hoops-ooh-0.mp3": "43d1af0a9c69a0f7",
+  "hoops-ooh-1.mp3": "b2621ce46dbd79d4",
+  "hoops-ooh-2.mp3": "73a90d1aa277846f",
+  "hoops-slam-0.mp3": "0a9c4446d818eb3d",
+  "hoops-slam-1.mp3": "ff1e8a9e7af4f0c9",
+  "hoops-slam-2.mp3": "e6ca3d8c1dba9292"
  }
 }

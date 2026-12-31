@@ -47,11 +47,15 @@
  // The last few builds' bytes stay in memory too: a new garment colour is read again from them, without the builder.
  const recent=new Map();
  const keep=(k,r)=>{recent.delete(k);recent.set(k,r);for(const x of recent.keys()){if(recent.size<=3)break;recent.delete(x);}return r;};
+ // Characters built ahead of time and served as files (the Garment Lab's fitting models, site/lab-people.mjs): by glbKey without this site's own address.
+ const ready=new Map();
+ async function fetchReady({url,height}){const answer=await fetch(url);if(!answer.ok)throw Error('No such body');return {glb:new Uint8Array(await answer.arrayBuffer()),height,ms:0,shapeMs:0,steps:null};}
  async function build(p,progress){
   const k=p.glbKey;
   if(recent.has(k))return keep(k,recent.get(k));
   if(raw.has(k)){const r=await raw.get(k);raw.delete(k);return keep(k,r);}
   const kept=await stored(k);if(kept?.glb){stats.fromDevice++;return keep(k,{...kept,glb:kept.glb instanceof Uint8Array?kept.glb:new Uint8Array(kept.glb)});}
+  const at=k.replaceAll(location.origin,'');if(ready.has(at)){const made=await fetchReady(ready.get(at)).catch(()=>null);if(made){stats.ready=(stats.ready||0)+1;return keep(k,made);}}
   stats.generated++;const result=await generate(p.params,p.wearables,progress);store(k,result);return keep(k,result);
  }
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
@@ -189,7 +193,7 @@
  // Is the full character close at hand: read already, being built, built ahead, or stored on the device?
  async function cachedKey(definition){try{const p=plan(definition);return cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey)||!!(await stored(p.glbKey));}catch{return false;}}
  // How many finished characters stay built (default 4, and a page that dresses more people at once, such as BREAKLINE's nine, raises it).
- root.BTRAra={schema:null,stats,limit(n){LIMIT=Math.max(4,n|0);},GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
+ root.BTRAra={ready,schema:null,stats,limit(n){LIMIT=Math.max(4,n|0);},GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
   async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=5',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{const k=plan(definition).key;return adopted.get(k)||cache.get(k)||null;}catch{return null;}},
   adopt(definition,entry){const k=plan(definition).key;adopted.set(k,entry);return k;},

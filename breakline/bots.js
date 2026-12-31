@@ -5,8 +5,8 @@
 // charge and melee close up and flush cover with frags. Bots use the same weapons, damage and rules as the player: they
 // only press buttons. think() decides ten times a second; moveBot() carries the body out every tick, including the
 // climbs, vaults and drops of the walking grid, which take as long as a player's.
-import { WEAPONS } from './rules.js?v=eb600e37faeb';
-import { BOUNDS, PAD_X, TEAM } from './arena.js?v=eb600e37faeb';
+import { WEAPONS, SIM } from './rules.js?v=b728249dd55d';
+import { BOUNDS, PAD_X, TEAM } from './arena.js?v=b728249dd55d';
 
 export const DIFFICULTY = {
   easy: { react: [.95, 1.4], err: .153, settle: 2.1, lag: .22, head: .05, turn: 4, strafe: .55, wobble: .05, hold: 24, skill: 0 },
@@ -38,7 +38,7 @@ function deal(board, game, team) {
   // Deal by where everyone lands, so lanes don't cross: the two ends take the lanes, the middle holds and roams.
   const bots = game.fighters.filter(f => f.team === team && f.brain).sort((a, b) => a.slotIdx - b.slotIdx);
   const roles = [['anchor'], ['left', 'right'], ['left', 'anchor', 'right'], ['left', 'anchor', 'roamer', 'right']][bots.length - 1] || [];
-  bots.forEach((f, i) => board.roles.set(f.id, roles[i] || 'roamer'));
+  bots.forEach((f, i) => board.roles.set(f.id, game.rules.ffa ? 'roamer' : roles[i] || 'roamer'));
 }
 const sawEnemy = (board, o, x, y, z, clock, err, seen) => {
   let m = board.seen.get(o.id);
@@ -59,7 +59,7 @@ export function createBrain(f, game) {
       path: [], goal: null, pathAt: -99, fetch: null, huntUntil: 0, strafeDir: RNG() < .5 ? -1 : 1, strafeUntil: 0, flipAt: 0, fightX: 0, fightZ: 0, nadeAt: f.clock + rnd(2, 6), dashAt: 0, chargeAt: 0, suppressUntil: 0, hurtSeen: f.lastHurt,
       cover: null, coverAt: -9, peek: null, peekUntil: 0, peekFrom: null, baiting: false, retreatUntil: 0, pushUntil: 0, alarm: null, alarmAt: -9,
       checkAt: f.clock + 1.5, checkX: f.x, checkZ: f.z, sideUntil: 0, sideX: 0, sideZ: 0, stuck: 0, spot: null, spotUntil: 0, lane: 0, yawGoal: undefined, pitchGoal: 0, turn: 6, state: 'idle' });
-    B.memory.clear(); B.smokeAt = 0; f.wantSmoke = null; f.link = null; f.dash = null; f.air = false;
+    B.memory.clear(); B.smokeAt = 0; f.wantSmoke = null; f.link = null; f.mk = 0; f.dash = null; f.air = false;
   }
   reset();
 
@@ -69,12 +69,12 @@ export function createBrain(f, game) {
     if (d > 1.6 && Math.abs(angleTo(f.yaw, Math.atan2(dx, dz))) > FOV_HALF) return false;
     return game.sight(f.x, eyeY(), f.z, o.x, o.y + (o.crouch > .5 ? .8 : 1.1), o.z) || game.sight(f.x, eyeY(), f.z, o.x, o.y + (o.crouch > .5 ? 1.28 : 1.68), o.z);
   }
-  // At most two path searches in any tick, whoever asks.
+  // At most two path searches in any tick, whoever asks; one, and a shorter one, where sixteen may ask.
   function search(x, z, y) {
     const use = game.navUse || (game.navUse = { at: -1, n: 0 }), at = game.timeIn;
     if (use.at !== at) { use.at = at; use.n = 0; }
-    if (use.n >= 2) return null; use.n++;
-    return game.nav.path(f.x, f.z, x, z, f.y, y);
+    const many = game.rules.ffa; if (use.n >= (many ? 1 : 2)) return null; use.n++;
+    return game.nav.path(f.x, f.z, x, z, f.y, y, many ? 2500 : undefined);
   }
   function setGoal(x, z, y = 0, fresh = 2.5) {
     x = clamp(x, BOUNDS.minX + .5, BOUNDS.maxX - .5); z = clamp(z, BOUNDS.minZ + .5, BOUNDS.maxZ - .5);
@@ -82,6 +82,7 @@ export function createBrain(f, game) {
     if (g && Math.hypot(g[0] - x, g[1] - z) < 1.2 && Math.abs(g[2] - y) < .6 && f.clock - B.pathAt < fresh) return;
     if (f.link) return;
     const p = search(x, z, y); if (!p) return;
+    if (!p.length && B.fetch && Math.abs(B.fetch.x - x) + Math.abs(B.fetch.z - z) < .1) { B.noFetch = B.fetch; B.fetch = null; }   // no way up to that gun: leave it
     B.goal = [x, z, y]; B.path = p; B.pathAt = f.clock;
     // The route was pulled straight from the middle of a cell, not from where the bot stands: where that first leg
     // clips a post or a corner, step to the middle of this cell first.
@@ -141,7 +142,9 @@ export function createBrain(f, game) {
   // Every tick: turn toward the aim chosen at the last decision.
   function aimStep(dt) {
     if (B.yawGoal === undefined) return; const t = B.turn * dt;
-    f.yaw += clamp(angleTo(f.yaw, B.yawGoal), -t, t); f.pitch += clamp(B.pitchGoal - f.pitch, -t, t);
+    // The realistic rules: what the gun kicked (B.kp, B.ky, from sim.js) is pulled back at a hand's pace, by skill, not at once.
+    if (B.kp || B.ky) { const c = Math.exp(-dt * (2.6 + D().skill * 1.5)); B.kp *= c; B.ky *= c; if (Math.abs(B.kp) + Math.abs(B.ky) < 1e-4) B.kp = B.ky = 0; }
+    f.yaw += clamp(angleTo(f.yaw, B.yawGoal + (B.ky || 0)), -t, t); f.pitch += clamp(B.pitchGoal + (B.kp || 0) - f.pitch, -t, t);
   }
   function step(dt) {
     if (game.rng) RNG = game.rng;
@@ -189,7 +192,7 @@ export function createBrain(f, game) {
 
     // How the round stands, for playing safe or taking risks near time.
     const hp = list => list.reduce((s, o) => s + (o.alive ? o.shield + o.health : 0), 0);
-    const mine = alive.length + 1, theirs = enemies.length, late = game.timer < 35;
+    const mine = alive.length + 1, theirs = enemies.length, late = game.timer < 35 && !game.rules.ffa;
     const behind = late && (mine < theirs || mine === theirs && hp(mates) + f.shield + f.health < hp(enemies));
     const ahead = late && !behind;
     let vx = 0, vz = 0;
@@ -209,6 +212,7 @@ export function createBrain(f, game) {
       B.checkAt = f.clock + 1.5; B.checkX = f.x; B.checkZ = f.z;
     }
     if (f.clock < B.sideUntil) { vx = B.sideX; vz = B.sideZ; }
+    const away = flee(d); if (away) { vx = away[0]; vz = away[1]; B.state = 'flee'; f.wantCrouch = false; }
     // Keep apart from team mates: only sideways to where each is going, so a doorway never jams.
     const sp = Math.hypot(vx, vz);
     for (const m of alive) {
@@ -239,7 +243,7 @@ export function createBrain(f, game) {
     B.react -= dt;
     const onTarget = Math.abs(angleTo(f.yaw, wantYaw)) < Math.max(.04, .5 / Math.max(dist, 1)) + d.err;
     const reach = W.pellets ? 10 : W.range * .85;
-    const ready = B.react <= 0 && onTarget && w.mag > 0 && dist < reach;
+    const ready = B.react <= 0 && onTarget && w.mag > 0 && dist < reach && (!game.rules.sim || (f.ads ?? 1) >= (dist < 6 ? .5 : 1));
     if (ready && !B.baiting) f.wantFire = true;
     if (dist < 1.9 && Math.abs(dy) < 1.2 && f.meleeCool <= 0 && B.react <= .2) f.wantMelee = true;
     if (!w.mag) f.wantReload = true;
@@ -254,7 +258,7 @@ export function createBrain(f, game) {
     // Shields gone and the worse off: get out of sight.
     if (!press && mineHp < 55 && theirHp > mineHp - 15 && f.clock > B.retreatUntil + 3 && dist > 3) { B.cover = findCover(o, 8); if (B.cover) B.retreatUntil = f.clock + rnd(2.5, 5); }
     // Dodge when hit: a burst of thrust or a slide across.
-    if (d.skill > 0 && f.clock - f.lastHurt < .25 && f.clock > B.dashAt) {
+    if (d.skill > 0 && !game.rules.sim && f.clock - f.lastHurt < .25 && f.clock > B.dashAt) {
       B.dashAt = f.clock + 3.4 - d.skill * .4;
       if (RNG() < .2 + d.skill * .2) {
         const side = RNG() < .5 ? -1 : 1, px = (o.z - f.z) / (dist || 1) * side, pz = -(o.x - f.x) / (dist || 1) * side;
@@ -264,7 +268,7 @@ export function createBrain(f, game) {
     }
     // Close and weak, or looking elsewhere: shoulder charge.
     const facing = Math.abs(angleTo(o.yaw, Math.atan2(f.x - o.x, f.z - o.z)));
-    if (!shotgun && dist > 2 && dist < 3.8 && Math.abs(dy) < .5 && f.clock > B.chargeAt && B.react <= 0 && (theirHp <= 95 || facing > 1.6)) {
+    if (!game.rules.sim && !shotgun && dist > 2 && dist < 3.8 && Math.abs(dy) < .5 && f.clock > B.chargeAt && B.react <= 0 && (theirHp <= 95 || facing > 1.6)) {
       B.chargeAt = f.clock + 5; if (RNG() < .25 + d.skill * .2 && game.nav.clear(f.x, f.z, o.x, o.z, f.y)) f.wantCharge = [(o.x - f.x) / dist, (o.z - f.z) / dist];
     }
 
@@ -317,6 +321,22 @@ export function createBrain(f, game) {
     B.smokeAt = f.clock + 3; if (RNG() > chance) return;
     const k = Math.min(.45, 7 / Math.max(1, flat(o, f))); f.wantSmoke = [f.x + (o.x - f.x) * k, f.y, f.z + (o.z - f.z) * k];
   }
+  // A live grenade close by (an enemy's, or its own come back): once it has noticed it, it runs. Better bots notice
+  // sooner and more often; an easy one is caught half the time. Decided once per grenade.
+  const NOTICE = [[.5, .85], [.78, .55], [.92, .38], [.97, .28]];   // by skill: chance to notice at all, seconds it takes
+  function flee(d) {
+    let worst = null, wd = 1e9;
+    for (const n of game.grenades) {
+      if (n.smoke || n.t <= 0 || (n.f.team === f.team && n.f !== f)) continue;
+      const p = n.m.position, dd = Math.hypot(p.x - f.x, p.y - f.y - 1, p.z - f.z); if (dd < wd) { wd = dd; worst = n; }
+    }
+    const R = game.rules.frag; if (!worst || wd > R.radius + 1.2) { B.fleeOf = null; return null; }
+    if (B.fleeOf !== worst) { const [chance, wait] = NOTICE[d.skill] || NOTICE[1]; B.fleeOf = worst; B.fleeAt = RNG() < chance ? f.clock + wait * rnd(.7, 1.3) : Infinity; }
+    if (f.clock < B.fleeAt || f.link) return null;
+    const p = worst.m.position, a = Math.atan2(f.x - p.x, f.z - p.z);
+    for (const t of [0, .7, -.7, 1.4, -1.4]) { const x = Math.sin(a + t), z = Math.cos(a + t); if (game.nav.free(f.x + x * 1.2, f.z + z * 1.2, f.y)) return [x * 6.2, z * 6.2]; }
+    return [Math.sin(a) * 6.2, Math.cos(a) * 6.2];
+  }
   // A frag over the cover they went behind, never near a mate or itself.
   function tossFrag(d, lost, alive) {
     const dist = flat(lost, f);
@@ -362,6 +382,9 @@ export function createBrain(f, game) {
         B.state = 'suppress'; return [0, 0];
       }
     }
+    // In a building whose floors break (shake-sim.js): someone close above or below is reached through the floor.
+    const dig = game.dig && hunt && !f.flag ? game.dig(f, hunt) : null;
+    if (dig) { B.state = 'dig'; B.yawGoal = dig[0]; B.pitchGoal = dig[1]; B.turn = d.turn; if (Math.abs(f.pitch - dig[1]) < .15) f.wantFire = true; stay(); return [0, 0]; }
     const pad = game.side[1 - f.team] * PAD_X;
     let gx = null, gz = 0, gy = 0, fresh = 2.5;
     if (f.flag) { for (const m of B.memory.values()) if (f.clock - m.at < 1.5 && flat(m, f) > 6) { coverWithSmoke(m, .3); break; }
@@ -396,16 +419,19 @@ export function createBrain(f, game) {
       }
       // Pad guns: one each. A bot already holding a pad or power gun leaves the rest for its team mates.
       const padGun = k => WEAPONS[k]?.tier === 'pad' || WEAPONS[k]?.tier === 'power';
-      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
+      const power = B.fetch?.ready && game.pickups.includes(B.fetch) && !f.weapons.some(x => x.kind === B.fetch.kind || WEAPONS[x.kind].power) ? B.fetch : game.pickups.find(p => p.ready && p !== B.noFetch && padGun(p.kind) && (!WEAPONS[p.kind].pellets || B.role === 'roamer' || B.role === 'left' && game.round % 3 === 0) && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'roamer' && live > 18 ? 20 : 11) && !f.weapons.some(x => x.kind === p.kind || WEAPONS[x.kind].power || WEAPONS[x.kind].tier === 'pad' && WEAPONS[p.kind].tier === 'pad') && (p.x * own > -3 || live > 25));
+      // A shield lying near, and none on: go and get it.
+      const armour = f.shield <= 0 && game.pickups.find(p => p.ready && p.kind === 'shield' && Math.abs(p.y - f.y) < 2 && Math.hypot(p.x - f.x, p.z - f.z) < (B.role === 'anchor' ? 9 : 16));
       const trade = bd.trade && f.clock - bd.trade.at < 4 && Math.hypot(bd.trade.x - f.x, bd.trade.z - f.z) < 15 ? bd.seen.get(bd.trade.id) : null;
       f.wantFlag = runner;   // only the one sent for it picks it up; the rest walk past
       if (runner) { B.state = 'flag'; gx = flag.x; gz = flag.z; gy = flag.y; B.sprint = true; }
       else if (trade && game.fighters[trade.id].alive) { B.state = 'trade'; gx = trade.x; gz = trade.z; gy = trade.y; B.sprint = true; fresh = 1; }
       else if (power) { B.state = 'power'; B.fetch = power; gx = power.x; gz = power.z; gy = power.y; }
-      else if (hunt && !ahead && (f.clock < B.huntUntil || behind || alive.length + 1 >= enemies.length + 2 && live > 36 || B.role === 'roamer' && live > 32 || bd.plan === 'press' && live > 36 || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 42)) {
+      else if (armour) { B.state = 'power'; gx = armour.x; gz = armour.z; gy = armour.y; B.sprint = true; }
+      else if (hunt && !ahead && (f.clock < B.huntUntil || behind || alive.length + 1 >= enemies.length + 2 && live > 36 || B.role === 'roamer' && live > 32 || bd.plan === 'press' && live > 36 || game.rules.ffa || flat(hunt, f) < 7 && B.role !== 'anchor' || live > 42)) {
         // Come at it from this bot's own lane.
         B.state = 'hunt'; if (f.clock >= B.huntUntil) B.huntUntil = f.clock + 4; const dist = flat(hunt, f), side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
-        gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side ? 0 : hunt.y; B.sprint = dist > 14;
+        gx = hunt.x; gz = hunt.z + (dist > 12 ? side * 6 : 0); gy = dist > 12 && side && !game.level ? 0 : hunt.y; B.sprint = dist > 14;
       } else {
         if (!B.spot || f.clock > B.spotUntil) {
           B.spot = chooseSpot(d, bd, live, ahead); B.spotUntil = f.clock + rnd(4, 8);
@@ -418,7 +444,8 @@ export function createBrain(f, game) {
       }
     }
     let vx = 0, vz = 0;
-    if (B.sprint) speed = 6.4;
+    if (B.sprint) speed = game.rules.sim ? (f.spent ? SIM.speed.jog : SIM.speed.sprint) : 6.4;
+    if (f.pace) speed *= f.pace;   // how the ground lets them go (shake-sim.js footing)
     if (gx !== null) { setGoal(gx, gz, gy, fresh); [vx, vz] = steer(speed); if (!B.path.length && B.state === 'hold') B.spot = null; }
     // Look where an enemy was last known (pre-aiming the corner), else where it is going.
     let yaw = f.yaw, pitch = 0;
@@ -438,6 +465,12 @@ export function createBrain(f, game) {
   }
   // Somewhere to wait: the anchor on its own side (or a high place), the lanes forward as the round goes on.
   function chooseSpot(d, bd, live, ahead) {
+    if (game.rules.ffa) {   // everybody for themselves: anywhere in the building, about half the time on another storey
+      const floors = game.L.floors || [0], here = floors.reduce((a, b) => Math.abs(b - f.y) < Math.abs(a - f.y) ? b : a), y = RNG() < .5 ? here : floors[(RNG() * floors.length) | 0];
+      const wx = clamp(f.x + rnd(-16, 16), -19, 19), wz = clamp(f.z + rnd(-14, 14), -15, 15); let best = null, bs = 1e9;
+      for (const list of game.holds) for (const s of list) { if ((s[2] || 0) !== y) continue; const v = Math.hypot(s[0] - wx, s[1] - wz) + RNG() * 2; if (v < bs && game.nav.free(s[0], s[1], y)) { bs = v; best = [s[0], s[1], y]; } }
+      return best || [wx, wz, y];
+    }
     const own = game.side[f.team], side = B.role === 'left' ? -1 : B.role === 'right' ? 1 : 0;
     const laneZ = bd.plan === 'left' && side ? (side < 0 ? -.7 : -.35) * BOUNDS.maxZ : bd.plan === 'right' && side ? (side > 0 ? .7 : .35) * BOUNDS.maxZ : side * .65 * BOUNDS.maxZ;
     const stage = ahead ? 0 : live < d.hold || bd.plan === 'hold' && live < 32 ? 0 : live < 38 ? 1 : 2;
@@ -447,10 +480,11 @@ export function createBrain(f, game) {
     }
     const depth = B.role === 'anchor' ? [16, 13, game.flag.live ? 15 : 8] : [15, 9, -3];   // with the flag out, the anchor guards the pad it would be run to
     const wx = own * depth[stage] + rnd(-2, 2), wz = (B.role === 'anchor' || B.role === 'roamer' ? rnd(-6, 6) : laneZ) + rnd(-1.5, 1.5);
+    const floor = game.level ? game.level(f) : 0;   // which storey, in a building with more than one
     // The covered spot nearest to where this role wants to be.
     let best = null, bs = 1e9;
-    for (const s of game.holds[f.team]) { const sx = stage > 1 && B.role !== 'anchor' ? -s[0] : s[0]; if (!game.nav.free(sx, s[1])) continue; const v = Math.hypot(sx - wx, s[1] - wz) + RNG() * 3; if (v < bs) { bs = v; best = [sx, s[1], 0]; } }
-    return best && bs < 9 ? best : [wx, wz, 0];
+    for (const s of game.holds[f.team]) { const sx = stage > 1 && B.role !== 'anchor' ? -s[0] : s[0]; const y = s[2] || 0; if (game.level && y !== floor || !game.nav.free(sx, s[1], y)) continue; const v = Math.hypot(sx - wx, s[1] - wz) + RNG() * 3; if (v < bs) { bs = v; best = [sx, s[1], y]; } }
+    return best && bs < 9 ? best : [wx, wz, floor];
   }
 
   return { think: step, B, reset };
@@ -470,7 +504,8 @@ export function moveBot(f, dt, game, world) {
   const next = B.path[0];
   if (!f.link && next?.link && !f.dash) {
     const a = next.link.from;
-    if (Math.hypot(a[0] - f.x, a[1] - f.z) < .3 && Math.abs(a[2] - f.y) < .4) { f.link = { type: next.link.type, dur: next.link.dur, t: 0, x0: f.x, y0: f.y, z0: f.z, x1: next[0], y1: next[2], z1: next[1] }; B.path.shift(); }
+    const rise = next[2] - a[2], slow = world.rules.sim ? next.link.type === 'vault' ? SIM.vaultTime : rise > SIM.vault ? SIM.mantleTime : rise > 0 ? .7 : next.link.dur : next.link.dur;   // climbing takes a person's time
+    if (Math.hypot(a[0] - f.x, a[1] - f.z) < .3 && Math.abs(a[2] - f.y) < .4) { f.link = { type: next.link.type, dur: slow, t: 0, x0: f.x, y0: f.y, z0: f.z, x1: next[0], y1: next[2], z1: next[1] }; B.path.shift(); }
   }
   if (f.link) {
     const L = f.link; L.t += dt; const k = Math.min(1, L.t / L.dur);
@@ -481,14 +516,25 @@ export function moveBot(f, dt, game, world) {
     const x = L.x0 + (L.x1 - L.x0) * u, z = L.z0 + (L.z1 - L.z0) * u;
     f.vx = (L.x1 - L.x0) / L.dur; f.vz = (L.z1 - L.z0) / L.dur; f.x = x; f.z = z; f.y = y; f.vy = 0; f.crouch = 0;
     f.busy = LINK_BUSY[L.type]; f.air = L.type !== 'climb';
+    // The same words the walker gives the page, so a bot's vault and climb are drawn like a person's.
+    f.mk = L.type === 'vault' ? 1 : L.type === 'climb' ? (L.y1 - L.y0 > SIM.vault ? 3 : 2) : 0; f.mp = k; f.mv = f.mk === 1 ? 2 + (f.id & 1) : 1;
+    if (f.mk) { const v = f.mk === 1; f.mx = v ? (L.x0 + L.x1) / 2 : L.x1; f.mz = v ? (L.z0 + L.z1) / 2 : L.z1; f.my = v ? Math.max(L.y0, L.y1) + .93 : L.y1; f.mdx = L.x1 - L.x0; f.mdz = L.z1 - L.z0; }
     B.checkAt = f.clock + 1.5; B.checkX = f.x; B.checkZ = f.z;
-    if (k >= 1) { f.link = null; f.y = L.y1; }
+    if (k >= 1) { f.link = null; f.y = L.y1; f.mk = 0; }
     return;
   }
   let vx = B.wantX, vz = B.wantZ;
+  const sim = world.rules.sim;
+  if (sim) {   // a person's pace: a jog, a sprint only with the gun down and breath left, slower with the sights up or crouched
+    const w = f.weapons[f.slot], W = WEAPONS[w.kind], V = SIM.speed, s = Math.hypot(vx, vz);
+    let top = B.sprint && !B.target && !f.spent && !(w.reloading > 0) ? V.sprint : V.jog; top += (Math.min(top, V.aim * 1.5) - top) * (f.ads || 0); if (f.wantCrouch) top = Math.min(top, V.crouch);
+    top *= (1 - SIM.weight * (W.weight || 0)) * (f.flag ? SIM.flag : 1);
+    if (s > top) { vx *= top / s; vz *= top / s; }
+    f.wantDash = f.wantCharge = null; f.wantSlide = false;
+  }
   if (f.push) { vx += f.push[0] * 3; vz += f.push[1] * 3; f.push[0] *= .85; f.push[1] *= .85; if (Math.hypot(f.push[0], f.push[1]) < .1) f.push = null; }
   // Thrust, slide and shoulder charge: the same numbers the player's have.
-  if (f.wantDash && !f.dash && !f.flag) { f.dash = { t: .2, vx: f.wantDash[0] * 17, vz: f.wantDash[1] * 17 }; world.snd('whoosh-punch', f.x, f.y + 1, f.z, .5, .7); }
+  if (f.wantDash && !f.dash && !f.flag) { f.dash = world.rules.grounded ? { t: .24, vx: f.wantDash[0] * 9.5, vz: f.wantDash[1] * 9.5 } : { t: .2, vx: f.wantDash[0] * 17, vz: f.wantDash[1] * 17 }; world.snd('whoosh-punch', f.x, f.y + 1, f.z, .5, .7); }
   else if (f.wantCharge && !f.dash && !f.flag) { f.dash = { t: .28, vx: f.wantCharge[0] * 11, vz: f.wantCharge[1] * 11, charge: true }; f.meleeCool = 1.1; f.swing = 1; world.snd('whoosh-axe', f.x, f.y + 1, f.z, .7); }
   else if (f.wantSlide && !f.dash && Math.hypot(f.vx, f.vz) > 2.5) { const s = Math.hypot(f.vx, f.vz); f.dash = { t: .55, vx: f.vx / s * 7, vz: f.vz / s * 7, slide: true }; }
   f.wantDash = f.wantCharge = null; f.wantSlide = false;
@@ -497,7 +543,7 @@ export function moveBot(f, dt, game, world) {
     if (f.dash.charge) for (const o of game.fighters) if (o.alive && o.team !== f.team && Math.hypot(o.x - f.x, o.z - f.z) < 1.2 && Math.abs(o.y - f.y) < 1.2) {
       world.snd('tackle', o.x, o.y + 1, o.z, 1); world.damage(o, world.rules.charge, f, { kind: 'charge', weapon: 'charge' }); if (o.alive) o.push = [f.dash.vx / 22, f.dash.vz / 22]; f.dash.t = 0; break;
     }
-  } else { f.vx += (vx - f.vx) * Math.min(1, dt * 9); f.vz += (vz - f.vz) * Math.min(1, dt * 9); }   // a little weight on the turn
+  } else { const k = Math.min(1, dt * (sim ? 5 : 9)); f.vx += (vx - f.vx) * k; f.vz += (vz - f.vz) * k; }   // a little weight on the turn
   const floor = nav.support(f.x, f.z, f.y);
   let nx = f.x + f.vx * dt, nz = f.z + f.vz * dt;
   if (!nav.free(nx, nz, floor) && nav.free(f.x, f.z, floor)) { if (nav.free(nx, f.z, floor)) nz = f.z; else if (nav.free(f.x, nz, floor)) nx = f.x; else { nx = f.x; nz = f.z; f.vx *= .3; f.vz *= .3; } }
@@ -505,7 +551,7 @@ export function moveBot(f, dt, game, world) {
   if (f.dash && f.dash.t <= 0) f.dash = null;
   // Its own small jump, falling, and steps.
   const under = nav.support(f.x, f.z, f.y);
-  if (f.wantJump && !f.vy && f.y <= under + .01) f.vy = 5.2;
+  if (f.wantJump && !f.vy && f.y <= under + .01) f.vy = sim ? 3.9 : 5.2;
   f.wantJump = false;
   if (f.vy || f.y > under + .02) { f.vy -= GRAVITY * dt; f.y += f.vy * dt; if (f.y <= under) { f.y = under; f.vy = 0; } else f.air = true; }
   else f.y = under;

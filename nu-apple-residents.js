@@ -5,11 +5,12 @@
 // nu-apple-life.js its cheap baked people on the ones further off; both ask here who is where.
 //   window.nuAppleResidents = createNuAppleResidents({T, camera, mobile, active, stage})   (app.js)
 //   .ready()                 true once the city has answered and two frames have come
-//   .available()             false on a page with no game server (the static site): the old random crowd stays
+//   .available()             false when no game server answers: the old random crowd stays. The static site asks the
+//                            game host named in deployment.js (cityApi), so breakthyrule.com has the city while it is up
 //   .nearest(x,z,r,n,skip)   ids of the residents out of doors within r of (x,z), nearest first
 //   .at(id)                  {x,z,yaw,pose,act,run} where they are now (half a second behind the server, smoothed)
 //   .person(id)              who they are: name, job, life, home, friends, memories (from the server's last full copy)
-//   .report(kind,{x,z,victim})  carjack, gunfire, hurt, kill, runover, blast, kindness: the city hears what you did
+//   .report(kind,{x,z,victim})  carjack, gunfire, hurt, kill, runover, blast, wreck (with work: which building), kindness: the city hears what you did
 //   .you()                   what the city thinks of you: wanted, each block's opinion, the people who have one
 //   .city()                  the shops, the age and its discoveries, the mayor, the gangs, the news
 //   .show(id) / .hide()      the card with a person's name, job and what they are doing
@@ -18,14 +19,14 @@
  const POSES=['stand','walk','talk','work','sit','sleep','pray','cheer','preach','trick','beg','sweep','call','fold','dance','cower','clap','run'];
  const ACTS=['idle','home','sleep','eat','work','social','stroll','pray','vote','preach','sermon','meditate','alms','perform','watch','pickpocket','boost','hustle','beg','corner','bless','takein','campaign','jail','hospital','flee','chase','cab','gone'];
  const DELAY=.75;// seconds behind the newest frame: two frames always bracket the moment drawn
- function createNuAppleResidents({T=root.THREE,camera=null,mobile=false,active=()=>true,stage=null,base='',name=()=>''}={}){
+ function createNuAppleResidents({T=root.THREE,camera=null,mobile=false,active=()=>true,stage=null,base=root.showroomDeployment?.cityApi||'',name=()=>''}={}){
   if(/[?&]society=0\b/.test(root.location?.search||''))return null;
   let me='';try{me=localStorage.getItem('nu-apple-me')||'';if(!/^[a-z0-9]{12}$/.test(me)){me=Array.from({length:12},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.random()*36|0]).join('');localStorage.setItem('nu-apple-me',me);}}catch{me='x'+Math.random().toString(36).slice(2,13);}
-  let ok=null,fails=0,n=0,full=null,people=new Map(),frames=[],you=null,stopped=false,timer=0,busy=false,lastAt=0,offset=null;
+  let direct=!!base,ok=null,fails=0,n=0,full=null,people=new Map(),frames=[],you=null,stopped=false,timer=0,busy=false,lastAt=0,offset=null;
   const clock=()=>performance.now()/1000;
   async function poll(){
    timer=0;if(stopped)return;
-   if(!active()){timer=setTimeout(poll,2000);return;}
+   if(!active()){hide();if(toastEl)toastEl.style.opacity='0';timer=setTimeout(poll,1000);return;}// out of the city: nobody's card follows you
    if(busy)return;busy=true;
    try{const r=await fetch(`${base}/api/nu-apple/world?full=${n}&me=${me}`,{cache:'no-store',signal:AbortSignal.timeout?.(8000)});// a stuck request must not stop the city for good
     if(!r.ok||!/json/.test(r.headers.get('content-type')||''))throw Error('no city here ('+r.status+')');
@@ -37,10 +38,14 @@
     const now=clock(),off=f.t-now;offset=offset==null||Math.abs(off-offset)>3?off:offset+(off-offset)*.1;
     if(!frames.length||f.t>frames[frames.length-1].t){frames.push({t:f.t,map,shows:f.shows||[],hour:f.hour,era:f.era});if(frames.length>6)frames.shift();}
     lastAt=now;
-   }catch(e){fails++;if(!ok&&fails>=3){ok=false;stopped=true;console.info('[Nu Apple] no shared city on this server: the street crowd is local.',e.message);busy=false;return;}}
+   }catch(e){fails++;
+    // A browser on the game host's own private network may not call it from a public site (Chrome's local network rule):
+    // ask through this site instead (netlify.toml passes /api/nu-apple/ on). Everybody else keeps the direct way.
+    if(!ok&&direct){direct=false;base='';fails=0;busy=false;timer=setTimeout(poll,0);return;}
+    if(!ok&&fails>=3){ok=false;stopped=true;console.info('[Nu Apple] no shared city on this server: the street crowd is local.',e.message);busy=false;return;}}
    busy=false;timer=setTimeout(poll,fails?Math.min(8000,1000*fails):500);
   }
-  poll();
+  setTimeout(poll,0);// after the rest of this function has run: it closes the card, which is made below
   const ready=()=>ok===true&&!!full&&frames.length>=2&&clock()-lastAt<10;
   // where everybody is at the moment drawn: between the two frames around it
   let cacheAt=-1,cache=new Map();
@@ -53,8 +58,8 @@
   const at=id=>ready()?sample().get(id)||null:null;
   function nearest(x,z,r,max,skip=null){if(!ready())return [];const out=[];for(const s of sample().values()){if(skip?.has(s.id))continue;const d=Math.hypot(s.x-x,s.z-z);if(d<r)out.push([s.id,d]);}out.sort((a,b)=>a[1]-b[1]);return out.slice(0,max).map(a=>a[0]);}
   function all(){return ready()?[...sample().values()]:[];}
-  async function report(kind,{x=0,z=0,victim=null}={}){if(!ok)return null;
-   try{const r=await fetch(`${base}/api/nu-apple/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({me,name:String(name()||'').slice(0,20),kind,x:+x.toFixed?.(1)||0,z:+z.toFixed?.(1)||0,victim})});return r.ok?await r.json():null;}catch{return null;}}
+  async function report(kind,{x=0,z=0,victim=null,work=null,what=null}={}){if(!ok)return null;
+   try{const r=await fetch(`${base}/api/nu-apple/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({me,name:String(name()||'').slice(0,20),kind,x:+x.toFixed?.(1)||0,z:+z.toFixed?.(1)||0,victim,work,what})});return r.ok?await r.json():null;}catch{return null;}}
 
   // ------------------------------------------------------------------ the card: who someone is
   let card=null,cardId=null,pinned=false,cardT=0,toastEl=null,toastT=0;
@@ -114,7 +119,8 @@
     const id=pickAt(e.clientX,e.clientY);if(id!=null)show(id);else if(pinned&&e.target?.tagName==='CANVAS')hide();},true);}
   // every frame: walking up to someone shows who they are; the card follows what they are doing; a word when a block's mood changes
   let lastBlock=null,lastWanted=0,newsSeen=0;
-  function update(dt,viewer){if(!ready()){if(card&&!card.hidden&&!ok)hide();return;}
+  function update(dt,viewer){if(!active()){if(cardId!=null)hide();return;}
+   if(!ready()){if(card&&!card.hidden&&!ok)hide();return;}
    cardT+=dt;
    if(viewer&&!pinned){let near=null,nd=2.4;for(const s of sample().values()){const d=Math.hypot(s.x-viewer.x,s.z-viewer.z);if(d<nd){nd=d;near=s.id;}}
     if(near!=null&&near!==cardId)show(near,{pin:false});else if(near==null&&cardId!=null&&cardT>2.5)hide();}
@@ -129,7 +135,8 @@
   }
   // where someone's head is on screen (for checks): {x,y} in page pixels, or null when behind you
   function screenOf(id){const s=at(id);if(!s||!camera||!v3)return null;const r=(stage||document.body).getBoundingClientRect();v3.set(s.x,1.35,s.z).project(camera);if(v3.z>1||v3.z<-1)return null;return {x:r.left+(v3.x+1)/2*r.width,y:r.top+(1-v3.y)/2*r.height};}
-  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
+  const api={screenOf,camera:()=>camera&&{x:camera.position.x,y:camera.position.y,z:camera.position.z},ready,available:()=>ok!==false,me:()=>me,nearest,at,all,person:id=>people.get(id)||null,people:()=>people,// the city's day with its fraction, by the server's clock (a city hour is 150 s, the first morning began at START)
+   cityDay:()=>ok&&offset!=null?((clock()+offset)/root.NuAppleWorks.HOUR+root.NuAppleWorks.START_HOUR)/24:null,report,you:()=>you,city:()=>full,frames:()=>frames,show,hide,toast,update,
    stop(){stopped=true;clearTimeout(timer);hide();},inspect:()=>({ok,ready:ready(),n,people:people.size,frames:frames.length,out:frames.at(-1)?.map.size||0,era:full?.eraName,day:full?.day,mayor:full?.mayor?people.get(full.mayor.id)?.name:null,you,card:cardId,pinned})};
   return api;
  }

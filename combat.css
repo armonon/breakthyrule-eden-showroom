@@ -131,3 +131,11 @@ body.combat-armed #scene canvas{cursor:crosshair}
 .ch-nade{position:fixed;right:4.3%;bottom:62px;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#eee;text-shadow:0 1px 3px rgba(0,0,0,.75)}
 .ch-nade.none{opacity:.45}
 body.touch-play .ch-nade{display:none}
+/* STEEL RUN (range-drill.js) */
+#steel-run{position:absolute;left:50%;top:92px;transform:translateX(-50%);min-width:260px;max-width:calc(100vw - 32px);padding:10px 20px 12px;text-align:center;color:#f4efe2;background:rgba(12,14,12,.66);border:1px solid #c9a24a88;border-radius:6px;pointer-events:none}
+#steel-run[hidden]{display:none}#steel-run small{display:block;font-size:11px;letter-spacing:.18em;color:#f0d27a}#steel-run strong{display:block;margin:4px 0;font:600 26px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#steel-run[data-phase=count] strong{font-size:52px}#steel-run span{display:block;font-size:11px;letter-spacing:.08em}#steel-run i{display:block;height:3px;margin-top:8px;background:#ffffff22}#steel-run b{display:block;height:100%;background:#f0d27a}
+body:has(#steel-run:not([hidden])) #play-tip{display:none}
+/* The firing range on a phone uses Nu Apple's touch layout; the run's card keeps clear of the sights and buttons. */
+body.touch-arena #fight-pad,body.touch-arena:not(.battle-on) #bag-launcher{display:none!important}
+@media(max-height:500px) and (orientation:landscape){body.touch-arena #steel-run{left:auto;right:calc(16px + env(safe-area-inset-right));top:12px;transform:none;min-width:0;width:250px;padding:8px 14px 9px}body.touch-arena #steel-run strong{font-size:20px}body.touch-arena #steel-run[data-phase=count] strong{font-size:34px}}

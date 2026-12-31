@@ -7,9 +7,10 @@
 //   - hits, ammo, pickups and the score are the server's. It judges a shot where the others were on your screen, at most
 //     200 ms back (`v` on every input is the tick you were looking at).
 // Loaded only when ONLINE is pressed; the solo game never needs it.
-import { packInput, applyInput, readRow, decodeEvent, KINDS, PHASES } from './net-wire.js?v=eb600e37faeb';
-import { blankInput } from './sim.js?v=eb600e37faeb';
-import { setBarrier } from './arena.js?v=eb600e37faeb';
+import { packInput, applyInput, readRow, decodeEvent, unpackBreach, KINDS, PHASES } from './net-wire.js?v=b728249dd55d';
+import { replay as breachReplay } from './breach.js?v=b728249dd55d';
+import { blankInput } from './sim.js?v=b728249dd55d';
+import { setBarrier } from './arena.js?v=b728249dd55d';
 
 // HISTORY: the inputs kept until the server has acknowledged them (10 s). A page held up by a busy machine can be far ahead of
 // what the server has acknowledged when a snapshot is finally read; an input dropped from here could not be replayed on top
@@ -72,6 +73,7 @@ export function createNet(ctx) {
     if (!ws) return;
     net.building = true;
     try {
+      ctx.fitMover?.();   // online is always the realistic body, as the server plays it
       sim.newMatch({ size: w.size, humans: [], seed: 1 });
       game.me = game.fighters[w.you];
       for (const [id, team, slot, name, bot, look] of w.roster) { const f = game.fighters[id]; f.name = name; f.bot = !!bot; f.brain = null; f.team = team; f.slotIdx = slot; f.look = look || null; }
@@ -80,6 +82,7 @@ export function createNet(ctx) {
       f.ctl.reset({ x: f.x, z: f.z, y: f.y, yaw: f.yaw, nextTick: f.ctl.tick });
       hooks.emit('pickups'); game.pickups.length = 0;
       for (const p of w.pickups) { const o = { id: p[0], kind: p[1], x: p[2], y: p[3], z: p[4], ready: true, ammo: p[5] >= 0 ? { mag: p[5], reserve: p[6] } : null, dropped: p[5] >= 0 }; game.pickups.push(o); hooks.emit('pickupAdd', o); }
+      if (w.breach?.length) hooks.emit('breach', breachReplay(ctx.L, unpackBreach(w.breach)), 0, 0, 0, '');   // what this match's blasts have broken so far (breach.js)
       game.swapped = !!w.swapped; game.side = game.swapped ? [1, -1] : [-1, 1];
       game.phase = 'intro'; phaseIdx = -1; buffers.length = 0; lastRows.length = 0; history = []; seq = 0; sentTo = -1;
     } finally { net.building = false; }
@@ -111,7 +114,7 @@ export function createNet(ctx) {
     }
     // Grenades and smoke.
     const ng = m.gr.length; gm.grenades.length = 0;
-    for (const r of m.gr) gm.grenades.push({ id: r[0], m: { position: { x: r[1] / 100, y: r[2] / 100, z: r[3] / 100 } }, smoke: !!r[4], t: r[5] / 100, f: gm.fighters[r[6] * 4] || gm.fighters[0] });
+    for (const r of m.gr) gm.grenades.push({ id: r[0], m: { position: { x: r[1] / 100, y: r[2] / 100, z: r[3] / 100 } }, smoke: r[4] === 1, rocket: r[4] === 2, t: r[5] / 100, f: gm.fighters[r[6] * 4] || gm.fighters[0] });
     for (const c of gm.clouds) c.on = false;
     for (const r of m.cl) { const c = gm.clouds[r[0]]; if (c) Object.assign(c, { on: true, x: r[1] / 100, y: r[2] / 100, z: r[3] / 100, age: r[4] / 100, life: r[5] / 10, r: r[6] / 10, grow: r[7] / 100 }); }
     // Me: the server's account of what I carry, then the state it holds me to.
@@ -150,9 +153,10 @@ export function createNet(ctx) {
     if (name === 'pickupAdd') { const i = game.pickups.findIndex(p => p.id === a[0].id); if (i >= 0) { hooks.emit('pickupGone', game.pickups[i]); game.pickups.splice(i, 1); } game.pickups.push(a[0]); hooks.emit('pickupAdd', a[0]); return; }
     if (name === 'pickupGone') { const i = game.pickups.indexOf(a[0]); if (i >= 0) game.pickups.splice(i, 1); hooks.emit('pickupGone', a[0]); return; }
     if (name === 'pickups') { hooks.emit('pickups'); game.pickups.length = 0; return; }
+    if (name === 'breach') a[0] = breachReplay(ctx.L, a[0]);   // the same cuts in this page's boxes, then the picture (breach-view.js)
     if (name === 'matchEnd') { hooks.emit('matchEnd', game.score[f.team] > game.score[1 - f.team]); return; }
     if ((name === 'fire' || name === 'shot') && a[0] === f) return;   // the shot of your own was drawn when you pressed the button
-    if (name === 'hit' && a[1] === f) { if (performance.now() / 1000 - localHitAt > .8) localHits = 0; if (localHits > 0 && !a[2].killed) { localHits--; return; } }   // its marker was shown at once; the server's word only adds a kill
+    if (name === 'hit' && a[1] === f) { if (performance.now() / 1000 - localHitAt > .8) localHits = 0; if (localHits > 0 && !a[2].killed) { localHits--; hooks.emit('confirmedHit', ...a); return; } }   // its marker was shown at once; the server's word only adds a kill
     if (name === 'round') { f.k = sim.blankKit(); f.in = blankInput(); history = []; const r = f.pendingRow; if (r && f.ctl) f.ctl.reset({ x: r.x, z: r.z, y: r.y, yaw: r.yaw, nextTick: f.ctl.tick }); }
     hooks.emit(name, ...a);
   }
@@ -163,7 +167,7 @@ export function createNet(ctx) {
     ctx.markEye?.();
     ctx.feedInput(f);
     const I = f.in, dead = !f.alive;
-    if (dead) { I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
+    if (dead) { I.rocket = I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
     const swap = I.swap; const packed = packInput(I);
     // What the server will hear, so that what I run is what it runs.
     Object.assign(I, blankInput(), { swap: -1 }); applyInput(I, packed);
@@ -173,7 +177,7 @@ export function createNet(ctx) {
     if (P.corr) { P.corr = P.corr.map(v => v * .86); if (Math.hypot(...P.corr) < .004) P.corr = null; }
     f.px = f.x; f.py = f.y; f.pz = f.z; f.pyaw = f.yaw;
     if (!dead && !f.launch && f.ctl && game.phase !== 'over') { sim.predictTick(f); const p = f.ctl.position, h = history[history.length - 1]; h.p = [p.x, p.y, p.z]; h.r = [f.x, f.y, f.z]; }
-    else { I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
+    else { I.rocket = I.melee = I.frag = I.smoke = I.thrust = I.reload = I.interact = I.click = false; I.edges = 0; I.swap = -1; }
     if (I.swap >= 0) I.swap = -1;
     if (!flushing) { flushing = true; Promise.resolve().then(flush); }
     // Others, a little behind.
@@ -207,16 +211,26 @@ export function createNet(ctx) {
     const far = Math.hypot(b.x - a.x, b.z - a.z) > 6, t = a === b || far ? (far && R >= b.n ? 1 : 0) : Math.max(0, Math.min(1, (R - a.n) / Math.max(1, b.n - a.n)));
     o.x = lerp(a.x, b.x, t); o.y = lerp(a.y, b.y, t); o.z = lerp(a.z, b.z, t); o.yaw = turn(a.yaw, b.yaw, t); o.pitch = lerp(a.pitch, b.pitch, t); o.vx = lerp(a.vx, b.vx, t); o.vz = lerp(a.vz, b.vz, t);
     if (o.px === undefined || far) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; }
+    o.vy = lerp(a.vy || 0, b.vy || 0, t);
+    // A vault or climb as the server has it, so the body goes over the cover and not through it.
+    const m = a.mv || (t > .5 ? b.mv : 0);
+    if (m) { const n = a.mv && b.mv && b.mv[0] === a.mv[0] && b.mv[2] >= a.mv[2] ? b.mv : m; o.mk = m[0]; o.mv = m[1]; o.mp = lerp(m[2], n[2], m === a.mv ? t : 0) / 100; o.mx = m[3] / 100; o.my = m[4] / 100; o.mz = m[5] / 100; o.mdx = m[6] / 100; o.mdz = m[7] / 100; } else o.mk = 0;
+    o.slide = b.slide; if (o !== game.me) o.down = b.down;
+    // The lean, the sights and the gun's height, as the server has them: the tilt and the gun's motion are for everyone.
+    if (o !== game.me) { const off = lerp(a.off || 0, b.off || 0, t); o.lx = -Math.cos(o.yaw) * off; o.lz = Math.sin(o.yaw) * off; o.ads = lerp(a.ads || 0, b.ads || 0, t); o.raise = lerp(a.raise ?? 1, b.raise ?? 1, t);
+      const w = o.weapons && o.weapons[o.slot]; if (w) w.reloading = b.reloading ? 1 : 0; }   // a slide and a knockdown, as the server has them
     o.alive = b.alive;
     if (o.alive === false && o.fig?.root) { /* the death animation is the server's 'kill' event */ }
   }
   function localFire(f, I) {
     const w = f.weapons[f.slot], W = w && WEAPONS[w.kind]; if (!W || f.flag || !w.mag || w.reloading > 0) return;
     const t = performance.now() / 1000, want = (W.auto ? I.fire : I.click) && t - fireAt > (W.rate || .2) * .95; if (!want || f.sprinting) return;
+    const real = sim.rules.sim; if (real && (f.raise < 1 || f.busy)) return;   // gun down: after a sprint, on a climb
     fireAt = t; const [dx, dy, dz] = sim.dirOf(f), tr = sim.trace(f, dx, dy, dz, W.range);
     const end = tr.best ? tr.best.t : Math.min(tr.wall.t, W.range);
     hooks.emit('shot', f, tr.ox + dx * end, tr.oy + dy * end, tr.oz + dz * end, !tr.best && end < W.range ? 1 : 0);
     hooks.emit('fire', f, w, W, false);
+    if (real) { sim.kick(f, w, W); w.lastShot = f.clock; }   // the kick is felt at once; feedInput adds it to the aim
     if (tr.best) { localHits++; localHitAt = t; hooks.emit('hit', tr.best.o, f, { amount: 0, head: tr.best.head, precision: W.precision, weapon: w.kind, kind: '', dir: [dx, dz], killed: false, popped: false }); }
   }
   net.reset = () => { history = []; };

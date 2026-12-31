@@ -294,6 +294,11 @@ html body #build #make .mk-swatch[aria-pressed=true]{outline:3px solid #0b100b;o
  html body #build #make .make-phone-switch{display:flex;gap:0;position:sticky;top:0;z-index:6;margin:0 0 10px;padding:6px 0;background:#0b100b}
  html body #build #make .make-phone-switch button{flex:1 1 0;min-height:44px;text-align:center}
  #make[data-phone=pattern] .make-stage,#make[data-phone="3d"] .make-side{display:none}
+ /* While a finger reshapes the pattern, the cloth is seen following it in the corner away from the finger. */
+ html body #build #make[data-phone=pattern].is-following .make-stage{display:block;position:fixed;z-index:7;top:66px;right:8px;left:auto;width:42vw;height:52vw;min-height:0;margin:0;padding:0;pointer-events:none}
+ html body #build #make[data-phone=pattern].is-following.follow-left .make-stage{right:auto;left:8px}
+ html body #build #make[data-phone=pattern].is-following .make-stage>:not(.make-3d){display:none}
+ html body #build #make[data-phone=pattern].is-following .make-stage>.make-3d{width:100%;height:100%;min-height:0;max-height:none}
 }
 #make .make-phone-switch [data-phone-view="3d"].is-new::after{content:'';display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#d4e568;vertical-align:middle}
 html body #build .make-panel #make-size-hint{color:#2b3224!important;font-size:12px;line-height:1.35}
@@ -313,6 +318,18 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
  html body #build #make .make-swatches input[type=color]{padding:2px}
 }
 @media(max-width:380px){html body #build #make .make-swatches{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}}
+/* /lab#make shows Pattern from the first paint (site/lab-product-entry.js); the address must not scroll the page to it. */
+#make{scroll-margin-top:100dvh}
+
+/* Pattern on a wide screen: the status line under the fitting, the hint under the pattern and the shape row fill after
+   the page has drawn; they keep their finished height so the fitting and the Fit card stay where they are. */
+@media(min-width:901px){#build .make-stage .make-status{min-height:55px}#build #make #make-hint{min-height:43px;min-height:3lh}#build #make #make-shape{min-height:36px}#build #make .make-viewbar>.make-model-wrap{flex:1 1 100%}}/* the model row is its own row from the start: it ended there anyway once its names had come */
+
+/* What the garment measures when it is made, under the size and fit controls. */
+.mk-finished{margin-top:10px}
+.mk-finished dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:3px 14px;margin:4px 0 0;font-size:12px}
+.mk-finished dl>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted currentColor}
+.mk-finished dt,.mk-finished dd{margin:0}.mk-finished dd{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Pattern bank: category tabs over a row of picture cards (site/lab-pattern-bank.mjs). */
 .mk-bank{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px;padding:10px;border:2px solid var(--mk-line);background:#101710;box-shadow:4px 4px 0 #000}

@@ -6,7 +6,7 @@
 //        {stop:true}  save and end
 //   out: {frame, views}  {full}  {saved:json}  {log:text}  {reported:{id,result}}
 import {parentPort,workerData} from 'node:worker_threads';
-for(const f of ['npc-brain','nu-apple-society'])await import(`../${f}.js`);
+for(const f of ['npc-brain','nu-apple-works','nu-apple-society'])await import(`../${f}.js`);
 const {NuAppleSociety:City}=globalThis,{saved,seed,walk,layout,people,warm=1800}=workerData;
 let city,watchers=[],lastFull=-1e9,lastSave=Date.now(),frames=0;
 function found(old){city=City.create({seed,saved:old,walk,layout,people});city.events.length=0;
@@ -22,6 +22,6 @@ setInterval(()=>{const now=Date.now(),gone=Math.min(2,(now-at)/1000);at=now;carr
 },500);
 parentPort.on('message',m=>{
  if(m.watchers)watchers=m.watchers;
- if(m.report){let result;try{result=city.report(m.report.data);}catch(e){result={ok:false,error:e.message};}parentPort.postMessage({reported:{id:m.report.id,result}});}
+ if(m.report){let result;try{result=city.report(m.report.data);}catch(e){result={ok:false,error:e.message};}if(m.report.data.kind==='chip'&&result.ok)lastFull=0;parentPort.postMessage({reported:{id:m.report.id,result}});}
  if(m.stop)parentPort.postMessage({saved:city.save(),last:true});
 });

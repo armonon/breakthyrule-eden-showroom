@@ -34,7 +34,7 @@ window.edenBend=(T,shader,amount)=>{
  #include <project_vertex>`);
 };
 // verge(x,z): extra ground past zMax that should still grow grass (the brick road's verges inside the garden).
-window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zMax=-9.2,cell=0,radius=0,tall=1,verge=null,vergeMin=zMax}){
+window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zMax=-9.2,cell=0,radius=0,tall=1,lean=null,verge=null,vergeMin=zMax}){
  const R=radius||(mobile?16:30),CELL=cell||(mobile?.95:.58),capacity=Math.ceil(Math.PI*R*R/(CELL*CELL)*1.15);
  const quad=(ax,az)=>[[-.5*ax,0,-.5*az,0,0],[.5*ax,0,.5*az,1,0],[.5*ax,1,.5*az,1,1],[-.5*ax,1,-.5*az,0,1]];
  const p=[],n=[],uv=[],ix=[];let base=0;
@@ -44,13 +44,24 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
  const material=new T.MeshStandardMaterial({map,alphaTest:.5,alphaToCoverage:!mobile,side:T.DoubleSide,roughness:.86,metalness:0,color:0xb4c690});
  material.onBeforeCompile=shader=>{
   shader.uniforms.edenTime=wind;
-  shader.vertexShader='uniform float edenTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  shader.vertexShader='uniform float edenTime;varying vec3 vTuft;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vTuft=vec3(position.y,fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),fract(sin(dot(instanceMatrix[3].xz,vec2(39.346,11.135)))*24634.6345));
    {vec3 r=instanceMatrix[3].xyz;float h=position.y*position.y;transformed.x+=h*(sin(edenTime*1.4+r.x*.7+r.z*.4)*.09+sin(edenTime*3.3+r.z*2.1)*.025);transformed.z+=h*cos(edenTime*1.1+r.z*.6)*.07;}`);
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''));
   window.edenTranslucency(shader,.28);
+  // The scan's blades are nearly black (2% reflectance) with inked outlines: in shade a tuft read as a dark cut-out, in
+  // sun as flat tan, all gloss and no colour. Lift them to a real lawn's green, each tuft its own shade, paler at the
+  // tips; the roots take the earth's colour and end blade by blade, so no card shows a straight foot on the ground.
+  shader.fragmentShader='varying vec3 vTuft;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   {float up=clamp(vTuft.x,0.,1.),foot=fract(sin(floor(vMapUv.x*90.)*12.9898+vTuft.y*31.)*43758.5453);
+   if(up<.02+.17*foot)diffuseColor.a=0.;
+   vec3 blade=mix(diffuseColor.rgb*2.5,vec3(.085,.125,.03),.4)*mix(vec3(.82,1.,.72),vec3(1.24,1.06,.7),vTuft.y)*(.85+.3*vTuft.z);
+   blade=mix(vec3(dot(blade,vec3(.3,.6,.1))),blade,.76)*vec3(1.05,.97,1.);
+   diffuseColor.rgb=mix(vec3(.105,.085,.045),blade*mix(.75,1.25,up),smoothstep(.05,.42,up));}`).replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   reflectedLight.directSpecular*=.12;reflectedLight.indirectSpecular*=.35;`);
   window.edenBend(T,shader,.32);
  };
- material.customProgramCacheKey=()=>'eden-grass-bend';
+ material.customProgramCacheKey=()=>'eden-grass-bend-2';
  const mesh=new T.InstancedMesh(geometry,material,capacity);mesh.name='Eden grass';mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.visible=false;garden.add(mesh);
  let mask=null,N=0;
  // The mask is decoded off the main thread where the browser can (asset-loader.js).
@@ -59,7 +70,7 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
   .then(read,()=>console.warn('Grass mask unavailable; grass off'));
  const blocked=(x,z)=>{const u=Math.floor((x+120)/240*N),v=Math.floor((z+120)/240*N);for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){if(mask[(v+b)*N+u+a])return true;}return false;};
  const hash=(a,b,s)=>{const t=Math.sin(a*127.1+b*311.7+s*74.7)*43758.5453;return t-Math.floor(t);};
- const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pos=new T.Vector3(),scl=new T.Vector3();let cx=Infinity,cz=Infinity;
+ const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),pos=new T.Vector3(),scl=new T.Vector3(),up=new T.Vector3(),UP=new T.Vector3(0,1,0),tip=new T.Quaternion();let cx=Infinity,cz=Infinity;
  function rebuild(x,z){
   let count=0;const i0=Math.floor((x-R)/CELL),i1=Math.floor((x+R)/CELL),j0=Math.floor((z-R)/CELL),j1=Math.floor((z+R)/CELL);
   for(let j=j0;j<=j1&&count<capacity;j++)for(let i=i0;i<=i1&&count<capacity;i++){
@@ -67,7 +78,7 @@ window.createEdenGrass=function(T,garden,{openGround,height,mobile=false,wind,zM
    // The bake's mask treats ground past zMax as floor, so verge tufts rely on verge() and openGround() instead.
    if((!onVerge&&blocked(px,pz))||openGround(px,pz))continue;
    const fade=1-T.MathUtils.smoothstep(d,R*.72,R),density=hash(i,j,5);if(density<.12+.2*T.MathUtils.smoothstep(d,R*.4,R))continue;
-   const s=(.6+hash(i,j,3)*.5)*(.25+.75*fade);pos.set(px,height(px,pz)-.02,pz);q.setFromEuler(e.set(0,hash(i,j,4)*6.283,0));scl.set(s*1.1,s*.4*tall,s*1.1);m.compose(pos,q,scl);mesh.setMatrixAt(count++,m);
+   const s=(.6+hash(i,j,3)*.5)*(.25+.75*fade);pos.set(px,height(px,pz)-.02,pz);q.setFromEuler(e.set(0,hash(i,j,4)*6.283,0));const slope=pz>26&&!!lean?.(px,pz,up),w=slope?.62:1.1;if(slope){pos.y-=.06;q.premultiply(tip.setFromUnitVectors(UP,up.lerp(UP,.2).normalize()));}/* narrow and leaning with a slope, or the lower side of a tuft hangs in the air */scl.set(s*w,s*(slope?.5:.4)*tall,s*w);m.compose(pos,q,scl);mesh.setMatrixAt(count++,m);
   }
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
  }

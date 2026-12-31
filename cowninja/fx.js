@@ -17,7 +17,7 @@ const KINDS = {
   spark: { max: 220, additive: true, color: [1, .82, .45] },
   dust: { max: 260, additive: false, color: [.55, .5, .44] },
   breath: { max: 80, additive: false, color: [.85, .88, .9] },
-  mist: { max: 46, additive: false, color: [.62, .68, .74] },
+  mist: { max: 28, additive: false, color: [.3, .36, .43] },
   flash: { max: 12, additive: true, color: [1, .85, .55] },
 };
 
@@ -57,13 +57,13 @@ export function createFx({ scene, camera, quality = 0, rain = false }) {
   function muzzle(x, y, z, dx, dz) { emit('flash', x + dx * .5, y, z + dz * .5, { size: .5, grow: .8, life: .06 }); emit('smoke', x + dx * .6, y, z + dz * .6, { vx: dx * .8, vz: dz * .8, vy: .4, size: .25, grow: 1.1, life: .9, alpha: .3, drag: 1 }); }
   function hoofDust(x, z, speed) { emit('dust', x + rnd(-.4, .4), .55, z + rnd(-.4, .4), { vy: rnd(.2, .6), vx: rnd(-.3, .3), vz: rnd(-.3, .3), size: .4 + speed * .03, grow: 1.4 + speed * .08, life: rnd(.9, 1.5), alpha: Math.min(.5, .12 + speed * .025), drag: 1 }); }
   function breath(x, y, z, dx, dz) { emit('breath', x, y, z, { vx: dx * .5, vz: dz * .5, vy: .15, size: .12, grow: .55, life: 1.3, alpha: .22, drag: .8 }); }
-  function puff(x, y, z, n = 8, color) { for (let i = 0; i < n; i++) emit('dust', x + rnd(-.3, .3), y, z + rnd(-.3, .3), { vx: rnd(-1.5, 1.5), vz: rnd(-1.5, 1.5), vy: rnd(.3, 1.2), size: .5, grow: rnd(1.6, 2.4), life: rnd(.8, 1.4), alpha: .4, drag: 1.6, color }); }
+  function puff(x, y, z, n = 8, color) { for (let i = 0; i < n; i++) emit('dust', x + rnd(-.3, .3), y, z + rnd(-.3, .3), { vx: rnd(-1.5, 1.5), vz: rnd(-1.5, 1.5), vy: rnd(.3, 1.2), size: .35, grow: rnd(1.1, 1.9), life: rnd(.7, 1.2), alpha: .1, drag: 1.6, color }); }
 
   // Ground mist that stays round the camera: big faint sheets drifting at knee height, recycled as you move.
-  const mistOn = quality < 3;
+  const mistOn = quality < 3; let veil = 1;   // how much of it there is: none under a roof (main.js says where the camera is)
   function keepMist(fx, fz, time) {
     if (!mistOn) return; const S = systems.mist;
-    while (S.list.length < S.max) S.list.push({ x: fx + rnd(-45, 45), y: rnd(.25, 1.1), z: fz + rnd(-45, 45), vx: rnd(-.25, .25), vy: 0, vz: rnd(-.25, .25), age: rnd(0, 20), life: 1e9, s0: rnd(10, 18), s1: 0, a: rnd(.1, .2), g: 0, drag: 0, c: KINDS.mist.color, mist: true, phase: rnd(0, 6) });
+    while (S.list.length < S.max) S.list.push({ x: fx + rnd(-45, 45), y: rnd(.25, 1.1), z: fz + rnd(-45, 45), vx: rnd(-.25, .25), vy: 0, vz: rnd(-.25, .25), age: rnd(0, 20), life: 1e9, s0: rnd(10, 18), s1: 0, a: rnd(.04, .09), g: 0, drag: 0, c: KINDS.mist.color, mist: true, phase: rnd(0, 6) });
     for (const p of S.list) { const dx = p.x - fx, dz = p.z - fz; if (Math.abs(dx) > 50 || Math.abs(dz) > 50) { p.x = fx - dx * .9 + rnd(-4, 4); p.z = fz - dz * .9 + rnd(-4, 4); } p.s1 = p.s0; }
   }
   // Rain: thin streaks falling round the camera.
@@ -71,17 +71,18 @@ export function createFx({ scene, camera, quality = 0, rain = false }) {
   if (rain) { rainMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.012, .55, .012), new THREE.MeshBasicMaterial({ color: 0x8a96a2, transparent: true, opacity: .35, depthWrite: false }), Math.round(1400 * budget)); rainMesh.frustumCulled = false; scene.add(rainMesh);
     for (let i = 0; i < rainMesh.count; i++) drops.push({ x: rnd(-25, 25), y: rnd(0, 18), z: rnd(-25, 25), v: rnd(14, 19) }); }
 
-  function update(dt, time, focus) {
+  function update(dt, time, focus, under = false) {
+    veil = Math.max(0, Math.min(1, veil + (under ? -dt : dt) * 1.6));
     if (focus) keepMist(focus.x, focus.z, time);
     q.copy(camera.quaternion);
     for (const S of Object.values(systems)) {
-      let n = 0; const L = S.list;
+      let n = 0; const L = S.list; if (S === systems.mist && !veil) { S.mesh.count = 0; continue; }
       for (let i = L.length - 1; i >= 0; i--) {
         const p = L[i]; p.age += dt; if (p.age >= p.life) { L.splice(i, 1); continue; }
         const k = p.age / p.life, damp = Math.exp(-p.drag * dt);
         p.vx *= damp; p.vz *= damp; p.vy = p.vy * damp - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .02 && p.g) { p.y = .02; p.vy *= -.3; p.vx *= .6; p.vz *= .6; }
         const size = p.mist ? p.s0 : p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k));
-        const fade = p.mist ? p.a * (.75 + .25 * Math.sin(time * .2 + p.phase)) : p.a * Math.min(1, k * 8) * (1 - k) * (1 - k * .3);
+        const fade = p.mist ? p.a * veil * (.75 + .25 * Math.sin(time * .2 + p.phase)) : p.a * Math.min(1, k * 8) * (1 - k) * (1 - k * .3);
         pos.set(p.x, p.y, p.z); scl.set(size, size, size); m4.compose(pos, p.mist ? flat : q, scl); S.mesh.setMatrixAt(n, m4);
         S.alpha.array[n] = fade; S.tint.array[n * 3] = p.c[0]; S.tint.array[n * 3 + 1] = p.c[1]; S.tint.array[n * 3 + 2] = p.c[2]; n++;
       }

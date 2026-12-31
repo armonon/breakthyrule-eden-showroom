@@ -52,8 +52,13 @@ test('upward ledge hop reaches a higher shelf and replays through its catch',()=
  assert.ok(Math.abs(a.readPose().y-2.95)<1e-8,'caught the upper shelf without stacking animation root motion');
 });
 
+test('backing down a solid ledge transfers to the wall climb',()=>{
+ const a=hang();a.step(frame(2));
+ assert.equal(a.parkour.kind(),'wallclimb');
+ assert.equal(a.movement.traversal()?.kind,'wallclimb');
+});
 test('ledge release presents only the release segment and expires during free fall',()=>{
- const a=hang(),b=make(platforms);a.step(frame(2));
+ const a=hang(),b=make(platforms);a.step(frame(64,2)); // C releases the grip even with a climbable wall below.
  assert.equal(a.parkour.active(),false);assert.equal(a.movement.traversal()?.kind,'hangdrop');
  replay(a,b,Array.from({length:28},()=>frame()));
  assert.notEqual(a.movement.traversal()?.kind,'hangdrop');

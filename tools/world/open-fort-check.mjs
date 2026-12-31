@@ -2,7 +2,7 @@
 // Building and destruction inside the open world, against a server that answers /api/open-world/<seed>/fort.
 // Visitor A builds a small stone keep on open ground by a generated town, shoots it, rockets it, brings it down,
 // and blows up a generated building with charges. Visitor B, in a second browser, must see the same fort, the same
-// holes and the building gone. Everything A built is removed again at the end. Reports frame times throughout.
+// holes and the building gone. Sharing needs ?realm=0: with the Sky Realm on, every visitor's fort is their own. Everything A built is removed again at the end. Reports frame times throughout.
 import fs from 'node:fs';
 import path from 'node:path';
 import { openPage, sleep } from '../agent/headless-chrome.mjs';
@@ -12,7 +12,7 @@ const view = mobile ? { width: 844, height: 390, deviceScaleFactor: 2, mobile: t
 const X = 744, Z = -148;                                       // open, level ground 14 m from a generated building
 const ev = async (p, js) => { const v = await p.evaluate(`(async()=>JSON.stringify(await (async()=>{${js}})()))()`); return v === undefined ? undefined : JSON.parse(v); };
 async function open(q) {
-  const p = await openPage(view); await p.goto(`${base}/open-world.html?${q}`);
+  const p = await openPage(view); await p.goto(`${base}/open-world.html?realm=0&title=0&${q}`);
   for (let i = 0; i < 300 && !(await p.evaluate('!!(window.openWorld?.ready&&openWorld.fortReady&&(openWorld.fort.net?.state==="online"||openWorld.fort.net?.state==="local"))').catch(() => false)); i++) await sleep(200);
   return p;
 }
@@ -87,3 +87,5 @@ function openWorldTeleport(p, x, z) { return p.evaluate(`openWorld.teleport(${x}
 report.problems = problems.slice(0, 6);
 console.log(JSON.stringify(report, null, 1));
 fs.writeFileSync(path.join(out, `open-fort-${mobile ? 'mobile' : 'desktop'}.json`), JSON.stringify(report, null, 1));
+const bad = [report.net?.state !== 'online' && 'A never joined the shared world', !report.secondVisitor?.same && 'B arrived to a different fort', !report.holes?.same && 'different holes', !report.collapse?.same && 'different ruins', !(report.building?.downForA && report.building?.downForB) && 'the building is not down for both'].filter(Boolean);
+console.log(bad.length ? 'FAILED: ' + bad.join(', ') : 'Shared fort check passed.'); process.exit(bad.length ? 1 : 0);

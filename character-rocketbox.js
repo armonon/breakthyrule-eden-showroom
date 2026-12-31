@@ -134,7 +134,7 @@
    opacity:'discard;'},
   // Nu Apple at night (city-life.js near bodies): the coat, trousers and hood their far, baked selves wear
   // (nu-apple-life.js OUTFITS; their skirts and hats are city-life.js meshes), so a person looks the same near and far. Colours and the cross-fade come per body from two
-  // one-element instanced attributes on its own geometry: nuCoat (coat rgb; a = long coat +1, hood +2) and nuLegs (rgb;
+  // one-element instanced attributes on its own geometry: nuCoat (coat rgb; a = long coat +1, hood +2, + a tenth of the height a hat sits at: hair above it is not drawn) and nuLegs (rgb;
   // a = opacity, a screen-door dither that the far crowd draws the complement of).
   nuCoat:{vert:'attribute vec4 nuCoat;attribute vec4 nuLegs;varying vec4 vNuC;varying vec4 vNuL;',vcode:'vNuC=nuCoat;vNuL=nuLegs;',frag:'varying vec4 vNuC;varying vec4 vNuL;',
    body:NU_FADE+`{vec3 c=diffuseColor.rgb;float s=lkSkin(c),l=dot(c,vec3(.3,.59,.11)),y=vLkP.y,ax=abs(vLkP.x),bottom=.74;
@@ -142,16 +142,16 @@
     float leg=step(.12,y)*step(y,bottom)*(1.-coat)*step(.001,dot(vNuL.rgb,vec3(1.)));
     vec3 cc=vNuC.rgb*mix(.72,1.25,clamp((y-.2)/1.45,0.,1.))*(.85+.3*smoothstep(.02,.4,l)),lc=vNuL.rgb*(.58+.42*clamp(l*2.2,0.,1.));
     diffuseColor.rgb=mix(mix(c,lc,leg),cc,coat);lkSpec=mix(1.,.35,max(coat,leg));}`,
-   head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.5)discard;'}
+   head:NU_FADE,opacity:NU_FADE+'if(vNuC.a>1.9)discard;{float l=fract(vNuC.a)*10.;if(l>.1&&vLkP.y>l)discard;}'}
  };
  // Beyond Eden's own page is always night but draws the day set: the guest's self-light would glow there, so it is dimmed, and its white
  // cloth and skin are darkened to sit in the moonlight.
  const nightPage=()=>!!root.document?.body?.classList.contains('expedition-entry');
  function withLook(sh,look,kind,day=false){
   const L=LOOKS[look],code=L?.[kind];if(!code)return;
-  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert||'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
+  sh.vertexShader='varying vec3 vLkP;\n'+(L.vert?L.vert+'\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLkP=position;'+(L.vcode||'')+(L['v'+kind]||''));
   // The cloth's sheen goes with its colour: a black suit or robe under a lamp otherwise reads as grey denim.
-  sh.fragmentShader=LOOK_GLSL+(L.frag||'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code+(look==='guest'&&nightPage()?'diffuseColor.rgb*=.42;':''))
+  sh.fragmentShader=LOOK_GLSL+(L.frag?L.frag+'\n':'')+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code+(look==='guest'&&nightPage()?'diffuseColor.rgb*=.42;':''))
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=lkSpec;reflectedLight.indirectSpecular*=lkSpec;'+(day?`reflectedLight.indirectDiffuse+=diffuseColor.rgb*lkLift*${nightPage()?'.05':'1.'};`:'reflectedLight.indirectDiffuse*=1.+lkLift*2.;'));
  }
  // Day (Lambert) set with a look: a copy of each shared material that runs the base shader edit, then the look.
@@ -160,9 +160,11 @@
   const key=id+'|'+look;if(daySets.has(key))return daySets.get(key);
   const set={};for(const [kind,d] of Object.entries(day)){if(!LOOKS[look][kind]){set[kind]=d;continue;}
    const m=d.clone(),base=d.onBeforeCompile,baseKey=d.customProgramCacheKey.bind(d);m.userData.shared=true;m.name=d.name+' · '+look;
-   m.onBeforeCompile=(sh,r)=>{base.call(m,sh,r);withLook(sh,look,kind,true);};m.customProgramCacheKey=()=>baseKey()+'|look-'+look+'-'+kind;set[kind]=m;}
+   m.onBeforeCompile=(sh,r)=>{base.call(m,sh,r);withLook(sh,look,kind,true);};m.customProgramCacheKey=()=>baseKey()+'|look-'+look+'-'+kind;m.visible=drawn(look,kind);set[kind]=m;}
   daySets.set(key,set);return set;
  }
+ // A part a look throws away whole (the guest's hair) is not sent to the graphics card: a shader that keeps nothing is an error on every draw.
+ const drawn=(look,kind)=>LOOKS[look]?.[kind]!=='discard;';
  const nightSets=new Map();
  function nightMaterials(T,id,day,look=null){
   const setKey=look?id+'|'+look:id;if(nightSets.has(setKey))return nightSets.get(setKey);
@@ -194,6 +196,7 @@
    };
    if(look){const inner=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{inner(sh,r);withLook(sh,look,kind);};}
    m.customProgramCacheKey=()=>'rocketbox-night-4-'+kind+(look?'-look-'+look:'');
+   if(look)m.visible=drawn(look,kind);
    set[kind]=m;
   }
   // The matrix form-in (bots crystallising out of glyphs) patches what a body wears: the night set must carry it too.

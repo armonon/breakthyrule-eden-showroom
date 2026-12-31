@@ -21,3 +21,6 @@
 .passport-qr figcaption{font-family:var(--blackletter);color:var(--rubric);text-align:center;margin-top:6px}
 .passport-page .back a{color:var(--gold)}
 @media(max-width:800px){.passport-grid{grid-template-columns:1fr}}
+/* The passport is read after the page is drawn: its frame keeps most of a screen meanwhile, so the link and the
+   footer under it do not slide down when it arrives. */
+.passport{min-height:70vh;min-height:70svh}

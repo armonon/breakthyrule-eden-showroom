@@ -64,7 +64,7 @@ function paint(mat, u, v, out) {
 
 // The triangles a level keeps (every body triangle and a share of the hair cards), and nearby vertices
 // of the same bone merged into one (a coarser body for far away): `cell` metres on a side. Card vertices are never merged.
-function coarse(L, cell, keepCard) {
+function coarse(L, cell, keepCard, anatomy) {
   const n = L.pos.length / 3, tris = [], cardTris = [];
   for (let t = 0; t < L.idx.length / 3; t++) {
     const card = L.card[t];
@@ -79,7 +79,11 @@ function coarse(L, cell, keepCard) {
     const kind = L.hr[i * 2 + 1] >> 6;
     if (kind === HAIR.strand || kind === HAIR.beard) { map[i] = keep.length; keep.push(i); continue; }
     let best = 0, bw = -1; for (let k = 0; k < 4; k++) if (L.sw[i * 4 + k] > bw) { bw = L.sw[i * 4 + k]; best = L.si[i * 4 + k]; }
-    const key = Math.floor(L.pos[i * 3] / cell) + ',' + Math.floor(L.pos[i * 3 + 1] / cell) + ',' + Math.floor(L.pos[i * 3 + 2] / cell) + ',' + best + ',' + ((L.col[i * 3] / 24) | 0) + ',' + kind;
+    // Preserve the silhouette of lips, eyelids and individual fingers at near LOD.
+    // Separate material seams even when skin and eyes share a dominant bone.
+    const detail=anatomy?.[best]||1;
+    const pitch=cell/detail;
+    const key = (detail>1 ? L.part[i]+':' : '') + Math.floor(L.pos[i * 3] / pitch) + ',' + Math.floor(L.pos[i * 3 + 1] / pitch) + ',' + Math.floor(L.pos[i * 3 + 2] / pitch) + ',' + best + ',' + ((L.col[i * 3] / 24) | 0) + ',' + kind;
     let j = seen.get(key); if (j === undefined) { j = keep.length; seen.set(key, j); keep.push(i); }
     map[i] = j;
   }
@@ -107,11 +111,21 @@ export function bake(T, entry, { names, name = 'look' } = {}) {
   let eyeY = -9; for (const s of entry.sections) if (/^Eyes$/i.test(partOf(s))) { const p = s.geometry.attributes.position; for (let i = 0; i < p.count; i++) eyeY = Math.max(eyeY, p.getY(i)); }
   const hair = [0, 0, 0]; if (hairMat) { const c = hairMat.alphaTest > 0 ? cardColour(hairMat) : null; if (c) for (let k = 0; k < 3; k++) hair[k] = Math.round(toSrgb(Math.min(1, c[k])) * 255); else paint(hairMat, .5, .5, hair); }
   const tmp = [0, 0, 0];
-  const L = { pos: [], nrm: [], col: [], hr: [], si: [], sw: [], idx: [], card: [] };
+  const L = { part: [], pos: [], nrm: [], col: [], hr: [], si: [], sw: [], idx: [], card: [] };
   let cards = 0, cardTris = 0;
   for (const s of kept) {
     const g = s.geometry, a = g.attributes, m = matOf(s), idx = g.index.array, part = partOf(s), skin = /^Skin$/i.test(part);
     const kind = !HAIRY.test(part) ? 0 : m.alphaTest > 0 ? (FACIAL.test(part) ? HAIR.beard : HAIR.strand) : HAIR.solid, isCard = kind === HAIR.strand || kind === HAIR.beard;
+    // Use the two spare body bytes for corneal coordinates. They stay below
+    // the strand tag, so the same triangles work in thermal and shadow passes.
+    const eyes=/^Eyes$/i.test(part)?[new T.Box3(),new T.Box3()]:null;
+    if(eyes){
+      const point=new T.Vector3();
+      for(const i of idx){
+        point.fromBufferAttribute(a.position,i);
+        eyes[+(point.x>0)].expandByPoint(point);
+      }
+    }
     const tone = isCard ? cardColour(m) : null;
     const local = new Map();
     // A card is a run of triangles that share vertices: found once, so a whole card is kept or left out.
@@ -127,7 +141,7 @@ export function bake(T, entry, { names, name = 'look' } = {}) {
     for (let t = 0; t < idx.length; t++) {
       const v = idx[t]; let d = local.get(v);
       if (d === undefined) {
-        d = L.pos.length / 3; local.set(v, d);
+        L.part.push(part); d = L.pos.length / 3; local.set(v, d);
         L.pos.push(a.position.getX(v), a.position.getY(v), a.position.getZ(v)); L.nrm.push(a.normal.getX(v), a.normal.getY(v), a.normal.getZ(v));
         const u = a.uv ? a.uv.getX(v) : 0, w = a.uv ? a.uv.getY(v) : 0;
         if (isCard) {
@@ -136,7 +150,12 @@ export function bake(T, entry, { names, name = 'look' } = {}) {
           for (let k = 0; k < 3; k++) tmp[k] = Math.round(toSrgb(Math.min(1, tone[k] * shade)) * 255);
           L.hr.push(Math.round(Math.max(0, Math.min(1, u)) * 255), kind * 64 + Math.round(along * 63));
         } else {
-          paint(m, u, w, tmp); L.hr.push(0, kind * 64);
+          paint(m, u, w, tmp);
+          if(eyes){
+            const x=a.position.getX(v),y=a.position.getY(v),box=eyes[+(x>0)];
+            const center=box.getCenter(new T.Vector3()),span=Math.max(.001,box.max.x-box.min.x,box.max.y-box.min.y);
+            L.hr.push(Math.round(127.5+255*(x-center.x)/span),Math.round(31.5+59*(y-center.y)/span));
+          }else L.hr.push(0, kind * 64);
           // The scalp: skin of the head above the eyes takes the hair's colour.
           if (skin && hairMat && eyeY > -9 && a.position.getY(v) > eyeY + .055) { let best = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(v, k); if (w > bw) { bw = w; best = a.skinIndex.getComponent(v, k); } } if (best === head) { tmp[0] = hair[0]; tmp[1] = hair[1]; tmp[2] = hair[2]; } }
         }
@@ -148,10 +167,11 @@ export function bake(T, entry, { names, name = 'look' } = {}) {
       if (t % 3 === 0) L.card.push(comp ? comp[t / 3] : -1);
     }
   }
-  const full = { pos: Float32Array.from(L.pos), nrm: Float32Array.from(L.nrm), col: Uint8Array.from(L.col), hr: Uint8Array.from(L.hr), si: Uint8Array.from(L.si), sw: Uint8Array.from(L.sw), idx: L.idx, card: L.card };
+  const full = { part:L.part, pos: Float32Array.from(L.pos), nrm: Float32Array.from(L.nrm), col: Uint8Array.from(L.col), hr: Uint8Array.from(L.hr), si: Uint8Array.from(L.si), sw: Uint8Array.from(L.sw), idx: L.idx, card: L.card };
   // Every card is kept or left out as a whole, by its own number, so the near level holds every card the far one has.
   const share = CARDS.map(b => Math.min(1, b / Math.max(1, cardTris)));
-  const lods = CELL.map((c, i) => coarse(full, entry.height * c, card => hash01(card) < share[i]));
+  const anatomy=names.map(name=>/head|eye|jaw/i.test(name)?4:/wrist|finger|thumb|palm|hand/i.test(name)?2:1);
+  const lods = CELL.map((c, i) => coarse(full, entry.height * c, card => hash01(card) < share[i],i===0?anatomy:null));
   for (const l of lods) if (l.pos.length / 3 > 65535) throw Error('a baked look needs fewer than 65536 vertices');
   return { name, height: entry.height, joints: entry.joints.map(j => j.map(v => Math.round(v * 1e4) / 1e4)), lods };
 }
@@ -195,8 +215,27 @@ export function toEntry(T, b) {
     shared.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HAIR_GLSL.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + HAIR_GLSL.vertexMain);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HAIR_GLSL.fragment).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HAIR_GLSL.fragmentMain);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        if(vHair.y>.009 && vHair.y<.985){
+          vec2 eye=vec2(vHair.x-.5,(vHair.y-.495)*1.078-.022);
+          float d=length(eye),aa=clamp(fwidth(d),.01,.15);
+          float rim=smoothstep(.205-aa,.205+aa,d);
+          float pupil=smoothstep(.089-aa,.089+aa,d);
+          vec3 iris=mix(vec3(.009,.006,.005),vec3(.095,.054,.026),pupil);
+          iris*=1.-.62*smoothstep(.15,.21,d);
+          diffuseColor.rgb=mix(iris,vec3(.42,.38,.32),rim)*(1.-.42*smoothstep(.0,.18,eye.y));
+          diffuseColor.rgb+=vec3(.65)*(1.-smoothstep(.008,.04+aa*.35,length(eye-vec2(-.064,.074))));
+        }`);
+      // Close portraits receive soft light from the fairground stalls under the cap.
+      // Mask in bind space so the fill follows the face during flinches and falls.
+      sh.vertexShader = 'attribute float blPortrait; varying float vPortrait;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPortrait=blPortrait;');
+      sh.fragmentShader = 'varying float vPortrait;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        float portrait=vPortrait*(1.-smoothstep(3.,10.,length(vViewPosition)));
+        float wrap=clamp(.44+.56*dot(normal,vec3(-.46,.36,.81)),0.,1.);
+        reflectedLight.indirectDiffuse+=portrait*diffuseColor.rgb*(vec3(.09,.11,.16)+vec3(.61,.47,.38)*wrap);
+        reflectedLight.indirectSpecular+=portrait*vec3(.014,.012,.01)*pow(wrap,18.);`);
     };
-    shared.customProgramCacheKey = () => 'breakline-baked-hair';
+    shared.customProgramCacheKey = () => 'breakline-baked-portrait-eyes';
   }
   const geos = b.lods.map(L => {
     const g = new T.BufferGeometry(), n = L.pos.length / 3, col = new Float32Array(n * 3);
@@ -208,6 +247,33 @@ export function toEntry(T, b) {
     g.setIndex(new T.BufferAttribute(idx, 1));
     // Where each vertex is on its hair card: across, and kind + along (0 for everything that is not a card).
     if (L.hr) { const h = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i * 2] = L.hr[i * 2] / 255; h[i * 2 + 1] = (L.hr[i * 2 + 1] >> 6) + (L.hr[i * 2 + 1] & 63) / 63 * .99; } g.setAttribute('aHair', new T.BufferAttribute(h, 2)); }
+    // Derive the orbital shadow and brow from each rig's eye sockets in rest
+    // space. The colours then follow the face using the existing skin weights.
+    const sockets=[new T.Box3(),new T.Box3()],point=new T.Vector3();
+    for(let i=0;i<n;i++)if(L.hr?.[2*i+1]>0 && L.hr[2*i+1]<64){
+      point.fromArray(L.pos,3*i);
+      sockets[+(point.x>0)].expandByPoint(point);
+    }
+    const centers=sockets.map(box=>box.getCenter(new T.Vector3()));
+    const portrait = new Uint8Array(n);
+    for(let i=0;i<n;i++){
+      const y=L.pos[3*i+1]/b.height;
+      if(y>.8 && L.hr?.[2*i+1]===0){
+        const x=L.pos[3*i],j=+(x>0),box=sockets[j],c=centers[j];
+        const span=box.max.x-box.min.x;
+        if(span>.01 && L.pos[3*i+2]>c.z-.019){
+          const u=(Math.abs(x)-Math.abs(c.x))/span,v=(L.pos[3*i+1]-c.y)/span;
+          const arch=.53+.16*Math.cos((u-.18)*3.3);
+          const brow=Math.exp(-(((v-arch)/.116)**2+(Math.abs(u)/.72)**6));
+          const shade=Math.exp(-((u/.66)**2+((v-.23)/.35)**2));
+          const cheek=Math.exp(-(((u-.32)/.65)**2+((v+.65)/.5)**2));
+          const light=(1-.86*brow)*(1-.32*shade);
+          col[i*3]*=light*(1+.10*cheek);col[i*3+1]*=light*(1-.055*cheek);col[i*3+2]*=light;
+        }
+      }
+      if(!L.hr || L.hr[2*i+1]<64) portrait[i]=Math.round(255*Math.min(1,Math.max(0,(y-.82)/.055)));
+    }
+    g.setAttribute('blPortrait',new T.BufferAttribute(portrait,1,true));
     g.userData.shared = true; return g;
   });
   return { joints: b.joints, sections: [{ geometry: geos[0], material: shared, name: 'Baked', morphs: null }], geometries: geos, materials: [], users: 0, height: b.height, rainbow: false, baked: true, lods: geos };

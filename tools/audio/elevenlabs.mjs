@@ -8,6 +8,9 @@
 //
 //   --dry-run        say what would be generated and how many characters / seconds, spend nothing
 //   --only <prefix>  only ids / groups starting with this (e.g. --only hype.  or  --only zombie)
+//   --dir <folder>   announcer: another script's folder (COWNinja's narrator: assets/cowninja/narrator)
+//   --bitrate <k>    of the finished mp3s (default 96k)
+//   --jobs <n>       announcer: takes recorded at the same time (default 1; the plan allows 3)
 //   --limit <n>      stop after n new files (try a few before the whole set)
 //   --force          regenerate even where the text has not changed
 //
@@ -63,13 +66,13 @@ function polish(file,{lufs=-16,voice=true}={}){
  if(!hasFfmpeg)return;
  const tmp=file+'.tmp.mp3',trim='silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02';
  const af=`${trim},areverse,${trim},areverse,${voice?'highpass=f=70,':''}loudnorm=I=${lufs}:TP=-1.5:LRA=11,afade=t=in:d=0.005`;
- const r=spawnSync('ffmpeg',['-y','-v','error','-i',file,'-af',af,'-ac','1','-ar','44100','-b:a','96k',tmp]);
+ const r=spawnSync('ffmpeg',['-y','-v','error','-i',file,'-af',af,'-ac','1','-ar','44100','-b:a',opt('bitrate')||'96k',tmp]);
  if(r.status===0)return rename(tmp,file);
  console.warn('  ffmpeg failed, keeping the raw file:',String(r.stderr).slice(0,200));return unlink(tmp).catch(()=>{});
 }
 
 async function announcer(){
- const dir=path.join(ROOT,'assets/audio/announcer'),script=await readJson(path.join(dir,'lines.json')),manifest=await readJson(path.join(dir,'manifest.json'),{version:1,files:{},hashes:{}});
+ const dir=path.join(ROOT,opt('dir')||'assets/audio/announcer'),script=await readJson(path.join(dir,'lines.json')),manifest=await readJson(path.join(dir,'manifest.json'),{version:1,files:{},hashes:{}});
  manifest.files??={};manifest.hashes??={};
  let ids={};
  // A key without the voices_read permission cannot list voices: voice ids are then used as written, and the
@@ -80,7 +83,7 @@ async function announcer(){
   else for(const [slot,v] of Object.entries(script.voices)){const hit=all.find(x=>x.voice_id===v.voice)||all.find(x=>x.name.toLowerCase()===v.voice.toLowerCase())||all.find(x=>x.name.toLowerCase().startsWith(v.voice.toLowerCase()));
    if(!hit){console.error(`Voice "${v.voice}" (${slot}) is not in your account. Add it to My Voices on elevenlabs.io, or set another one in lines.json. You have:\n  `+all.map(x=>x.name).join('\n  '));process.exit(1);}
    ids[slot]=hit.voice_id;console.log(`${slot}: ${hit.name}`);}}
- const state={};let chars=0,todo=0;
+ const state={},jobs=[],save=()=>writeFile(path.join(dir,'manifest.json'),JSON.stringify(manifest,null,1)+'\n');let chars=0,todo=0;
  for(const [id,line] of Object.entries(script.lines)){
   if(only&&!id.startsWith(only))continue;
   const v=script.voices[line.v];if(!v)throw Error(`${id}: unknown voice ${line.v}`);
@@ -88,15 +91,21 @@ async function announcer(){
   for(let i=0;i<line.t.length;i++){
    const text=line.t[i],name=`${line.v}/${id}-${i}.mp3`,h=hash({text,voice:v.voice,settings:v.settings}),file=path.join(dir,name);
    if(!force&&manifest.hashes[name]===h&&existsSync(file)){files.push(name);continue;}
-   if(made>=limit){if(existsSync(file)&&manifest.hashes[name])files.push(name);continue;}
+   if(todo>=limit){if(existsSync(file)&&manifest.hashes[name])files.push(name);continue;}
    chars+=text.length;todo++;
    if(dry){console.log(`  ${name}  "${text}"`);continue;}
-   const buf=await audio(`/v1/text-to-speech/${ids[line.v]}?output_format=mp3_44100_128`,{text,voice_settings:v.settings},TTS_MODELS,state);
-   await mkdir(path.dirname(file),{recursive:true});await writeFile(file,buf);await polish(file,{lufs:-16,voice:true});
-   manifest.hashes[name]=h;files.push(name);made++;console.log(`  ${name}`);
+   jobs.push({id,i,name,h,file,text,voice:ids[line.v],settings:v.settings});
   }
-  if(!dry){if(files.length)manifest.files[id]=files;else delete manifest.files[id];await writeFile(path.join(dir,'manifest.json'),JSON.stringify(manifest,null,1)+'\n');}
+  if(!dry){if(files.length)manifest.files[id]=files;else delete manifest.files[id];}
  }
+ // Recorded a few at a time; the manifest is saved after every take, so a stop part way loses nothing paid for.
+ const record=async()=>{for(let j;(j=jobs.shift());){
+  const buf=await audio(`/v1/text-to-speech/${j.voice}?output_format=mp3_44100_128`,{text:j.text,voice_settings:j.settings},TTS_MODELS,state);
+  await mkdir(path.dirname(j.file),{recursive:true});await writeFile(j.file,buf);await polish(j.file,{lufs:-16,voice:true});
+  manifest.hashes[j.name]=j.h;const list=manifest.files[j.id]||=[];list.push(j.name);list.sort((a,b)=>parseInt(a.split('-').pop())-parseInt(b.split('-').pop()));made++;console.log(`  ${j.name}`);
+  await (saving=saving.then(save));}};
+ let saving=Promise.resolve();
+ if(!dry){await save();await Promise.all(Array.from({length:Math.max(1,Number(opt('jobs'))||1)},record));}
  console.log(dry?`announcer: ${todo} takes to generate, ${chars} characters`:`announcer: ${made} new takes (${TTS_MODELS[state.model||0]})`);
 }
 

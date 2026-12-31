@@ -3,15 +3,17 @@
 //   ValleySiege.pack(sim)      a village as plain numbers and words from the game's own lists (about 10 KB): what a raid needs
 //   ValleySiege.check(pack)    the same, checked field by field and held to what a village can really be; null if it is nonsense
 //   ValleySiege.saved(pack, Sim, seed)   a save that ValleySim.create({saved}) opens
-//   ValleySiege.army(pack)     who goes out to raid from there: their bravest, named
-//   ValleySiege.create({village, army, side, seed}, Sim) -> {sim, n, step(), cast(id,x,z), order(o), log, result}
+//   ValleySiege.army(pack, levels)   who goes out to raid from there: their bravest, named (levels: War Table, muster)
+//   ValleySiege.create({village, army, side, seed, war?}, Sim) -> {sim, n, step(), cast(id,x,z), order(o), log, result}
 //   ValleySiege.run(plan, log, Sim)      the whole raid from what the attacker did; this is what counts (server/valley-raids.mjs)
 // A raid runs in steps of a tenth of a second and every position is rounded after each, so the same list of
 // [step, what, x, z] gives the same raid. Nobody who defends can die, and at most a fifth of the stores can be taken.
 (function(root){
  const R=root.ValleyRaid,L=root.ValleyLand,STEP=.1,SHARE=.2,HOUR=16.6,SIDES=['north','north-east','east','south-east','south','south-west','west','north-west'],ANGLE={south:0,'south-east':.785,east:1.571,'north-east':2.356,north:3.1416,'north-west':3.927,west:4.712,'south-west':5.498};
- const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),r1=n=>Math.round(n*10)/10,r3=n=>Math.round(n*1000)/1000;
- const MOST={hut:34,store:5,workshop:3,tower:9,wall:40,gate:8,trap:12,bridge:1,library:1,shrine:1,temple:1,table:2,monument:3,orchard:6};
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),r1=n=>Math.round(n*10)/10,r3=n=>Math.round(n*1000)/1000,
+  // a point the attacker picked, as it will reach the server: a tenth, and never minus nought (JSON loses the sign, and atan2 does not)
+  point=n=>r1(n)+0;
+ const MOST={hut:34,store:5,armory:1,workshop:3,tower:9,wall:40,gate:8,trap:12,bridge:1,library:1,shrine:1,temple:1,table:2,monument:3,orchard:6};
 
  function pack(sim){const S=sim.state,w=sim.works.walls;void w;return {v:1,day:sim.day(),stage:S.stage,temple:S.temple||'',stores:[S.food,S.wood,S.stone].map(n=>Math.floor(Math.max(0,n))),laws:[...S.laws],
   ring:S.ring?{pts:S.ring.pts.map(p=>[r1(p[0]),r1(p[1])]),gates:[...S.ring.gates],none:[...S.ring.none]}:null,
@@ -41,23 +43,27 @@
   s.followers=p.p.map((q,i)=>{const home=s.buildings[q[10]],a=i*2.399,d=3+Math.sqrt(i)*2.1,x=home?home.x+Math.sin(home.yaw)*(4.6+i%3*.7):L.HEARTH.x+Math.sin(a)*d,z=home?home.z+Math.cos(home.yaw)*(4.6+i%3*.7):L.HEARTH.z+Math.cos(a)*d;return {...like,id:id++,name:q[0],body:q[1],tint:q[2],x:r3(x),z:r3(z),yaw:r3(a%6.28),age0:q[3],born:t,trade:q[4]||null,traits:[...q[5]],skills:Object.fromEntries(keys.map((k,j)=>[k,q[6][j]])),health:q[9],sick:0,home:home?home.id:0,bonds:{},memories:[],parents:[],kids:[],spouse:0,doubt:20,words:null,love0:q[7],fear0:q[8],pace:r3(.94+(i*7%10)/60),seen:t,mind:{needs:{hunger:15,energy:10},feelings:{love:q[7],fear:q[8]},offset:0}};});
   s.nextId=id+10;return s;}
 
- // the bravest grown-ups; the strongest of them carry the heavy hammers, the timid throw from a distance
- function army(p){const w=p.b.filter(b=>b[0]==='workshop'&&b[5]).reduce((m,b)=>Math.max(m,b[1]),0),brave={brave:.5,proud:.2,curious:.15,timid:-.8,lazy:-.1,kind:-.25,devout:0,doubter:0},score=q=>q[6][5]*.014+(q[4]==='guard'?.6:0)+q[5].reduce((s,t)=>s+(brave[t]||0),0)+(q[3]<18||q[3]>55?-2:0)+(q[9]<50?-2:0)+q[7]*.002;
-  const l=p.p.map((q,i)=>[score(q),i,q]).filter(a=>a[0]>-1).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,clamp(Math.round(p.p.length*.34)+2,3,12));
-  return l.map(([,,q],i)=>({kind:i%4===1?'breaker':i%4===3?'slinger':'taker',name:q[0],body:q[1],tint:q[2],strong:r3(1+q[6][5]*.005+w*.1)}));}
+ // the bravest grown-ups; the strongest of them carry the heavy hammers, the timid throw from a distance. The village's trades
+ // show: masons and builders put weight behind the hammers, each guard (two at most) brings one more, a smith sharpens everybody
+ function army(p,war){const w=p.b.filter(b=>b[0]==='workshop'&&b[5]).reduce((m,b)=>Math.max(m,b[1]),0),hall=p.b.filter(b=>b[0]==='armory'&&b[5]).reduce((m,b)=>Math.max(m,b[1]),0),brave={brave:.5,proud:.2,curious:.15,timid:-.8,lazy:-.1,kind:-.25,devout:0,doubter:0},score=q=>q[6][5]*.014+(q[4]==='guard'?.6:0)+q[5].reduce((s,t)=>s+(brave[t]||0),0)+(q[3]<18||q[3]>55?-2:0)+(q[9]<50?-2:0)+q[7]*.002;
+  const grown=(...t)=>p.p.filter(q=>q[3]>=16&&t.includes(q[4])).length;
+  const l=p.p.map((q,i)=>[score(q),i,q]).filter(a=>a[0]>-1).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,clamp(Math.round(p.p.length*.34)+2+hall,3,12+hall)+Math.min(2,grown('guard'))+clamp(Math.floor(war?.muster||0),0,3));const hammer=Math.min(.2,grown('mason','builder')*.04),edge=grown('smith')?.05:0;let kegs=hall*2;
+  // with an armory some carry powder; the more it has grown, the more of them and the better everybody is armed
+  return l.map(([,,q],i)=>{const kind=kegs>0&&i%3===2&&kegs--?'bomber':i%4===1?'breaker':i%4===3?'slinger':'taker';return {kind,name:q[0],body:q[1],tint:q[2],strong:r3(1+q[6][5]*.005+w*.1+hall*.12),power:r3(1+edge+(kind==='breaker'?hammer:0))};});}
 
- function create(plan,Sim){const village=saved(plan.village,Sim,plan.seed),snap=JSON.stringify(village),sim=Sim.create({saved:village}),raid=sim.raid(),log=[],api={sim,n:0,log,result:null,recording:null,step,cast,order,get purse(){return sim.state.raid?.purse||0;}};
-  raid.begin({by:'player',army:plan.army,angle:ANGLE[plan.side]??0,share:SHARE,recordStart:snap});
+ function create(plan,Sim){const village=saved(plan.village,Sim,plan.seed),snap=JSON.stringify(village),sim=Sim.create({saved:village}),raid=sim.raid(),log=[],api={sim,n:0,log,result:null,recording:null,step,cast,order,drop,get reserve(){return sim.state.raid?.reserve||[];},get purse(){return sim.state.raid?.purse||0;}};
+  raid.begin({by:'player',army:plan.army,angle:ANGLE[plan.side]??0,share:SHARE,recordStart:snap,led:true,war:plan.war||null});
   function step(){if(api.result)return false;sim.battle(STEP);api.n++;const f=n=>Math.round(n*1e4)/1e4;for(const q of sim.state.followers){q.x=f(q.x);q.z=f(q.z);q.yaw=f(q.yaw);}for(const q of sim.state.raid?.raiders||[]){q.x=f(q.x);q.z=f(q.z);q.yaw=f(q.yaw);q.hp=f(q.hp);}
    for(const e of sim.events)if(e.type==='raidDone'){api.result={...e.sum,d:plan.village.day};api.recording=e.recording;}if(api.n>(R.LIMIT+20)/STEP&&!api.result)throw Error('a raid that never ends');return true;}
-  function cast(id,x,z){x=r1(x);z=r1(z);const r=raid.cast(id,x,z);if(r.ok)log.push([api.n,id,x,z]);return r;}
+  function cast(id,x,z){x=point(x);z=point(z);const r=raid.cast(id,x,z);if(r.ok)log.push([api.n,id,x,z]);return r;}
   function order(o){if(!raid.order(o))return false;log.push([api.n,o,0,0]);return true;}
+  function drop(kind,x,z){x=point(x);z=point(z);const r=raid.drop(kind,x,z);if(r.ok)log.push([api.n,'drop-'+kind,x,z]);return r;}
   return api;}
  // what the attacker sent is a wish list: anything impossible is simply refused by the raid itself
- function run(plan,log,Sim){const s=create(plan,Sim);let i=0;while(!s.result){while(i<log.length&&log[i][0]<=s.n){const [,w,x,z]=log[i++];if(R.ORDERS.includes(w))s.order(w);else s.cast(w,x,z);}s.step();s.sim.events.length=0;}return s;}
- const checkLog=l=>Array.isArray(l)&&l.length<=120&&l.every((q,i)=>Array.isArray(q)&&q.length===4&&Number.isInteger(q[0])&&q[0]>=(i?l[i-1][0]:0)&&q[0]<2000&&(R.ORDERS.includes(q[1])||Object.hasOwn(R.COST,q[1]))&&Math.abs(q[2])<=90&&Math.abs(q[3])<=90);
+ function run(plan,log,Sim){const s=create(plan,Sim);let i=0;while(!s.result){while(i<log.length&&log[i][0]<=s.n){const [,w,x,z]=log[i++];if(R.ORDERS.includes(w))s.order(w);else if(w.startsWith('drop-'))s.drop(w.slice(5),x,z);else s.cast(w,x,z);}s.step();s.sim.events.length=0;}return s;}
+ const checkLog=l=>Array.isArray(l)&&l.length<=160&&l.every((q,i)=>Array.isArray(q)&&q.length===4&&Number.isInteger(q[0])&&q[0]>=(i?l[i-1][0]:0)&&q[0]<2000&&typeof q[1]==='string'&&(R.ORDERS.includes(q[1])||Object.hasOwn(R.COST,q[1])||q[1].startsWith('drop-')&&R.TROOPS.includes(q[1].slice(5)))&&Math.abs(q[2])<=90&&Math.abs(q[3])<=90);
  // what a raid could carry off at most; a village with less than this is left in peace
  const worth=p=>Math.floor((p.stores[0]+p.stores[1]+p.stores[2])*SHARE);
- const strength=p=>Math.round(p.p.length*2+p.b.reduce((s,b)=>s+(b[5]?{wall:1.2,gate:1.2,tower:7,trap:3}[b[0]]||0:0)*b[1],0));
+ const strength=p=>Math.round(p.p.length*2+p.b.reduce((s,b)=>s+(b[5]?{wall:1.2,gate:1.2,tower:7,trap:3,armory:6}[b[0]]||0:0)*b[1],0));
  root.ValleySiege={pack,check,checkLog,saved,army,create,run,strength,worth,SIDES,ANGLE,STEP,SHARE};
 })(typeof window!=='undefined'?window:globalThis);

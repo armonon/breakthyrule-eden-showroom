@@ -3,9 +3,11 @@
 export const TOUCH_LAYOUT = [
   ['Left thumb', 'Move; push past the ring to sprint'], ['Right side', 'Drag to look; FIRE can be dragged too'],
   ['AIM', 'Tap to aim, tap again to stop'], ['JUMP · CROUCH', 'Clamber; slide; in the air, slam'],
-  ['NADE · SMOKE', 'Frag and smoke grenades'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
+  ['NADE · SMOKE · RKT', 'Frag and smoke grenades, the rocket (one every 30 s)'], ['HIT · BOOST', 'Melee, thrust'], ['USE · SWAP · LOAD', 'Flag and pickups, weapon, reload'],
 ];
-const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['scores', 'SCORES'], ['pause', 'II']];
+// The letter each action has on a controller (pad.js); drawn by /pad-buttons.css.
+const XB = { fire: 'RT', aim: 'LT', jump: 'A', crouch: 'B', nade: 'RB', smoke: 'pad" data-dir="up', melee: 'R3', swap: 'Y', use: 'grey', reload: 'X', thrust: 'LB', rocket: 'pad" data-dir="down', scores: 'back', pause: 'start' };
+const BUTTONS = [['fire', 'FIRE'], ['aim', 'AIM'], ['jump', 'JUMP'], ['crouch', 'CROUCH'], ['nade', 'NADE'], ['smoke', 'SMOKE'], ['melee', 'HIT'], ['swap', 'SWAP'], ['use', 'USE'], ['reload', 'LOAD'], ['thrust', 'BOOST'], ['rocket', 'RKT'], ['scores', 'SCORES'], ['pause', 'II']];
 
 export function installTouch(ctx) {
   const { game, P, hooks, settings, $, WEAPONS } = ctx;
@@ -14,11 +16,11 @@ export function installTouch(ctx) {
   if (!coarse && !/[?&]touch=1/.test(location.search)) return;
   feel.touch = true; feel.input = 'touch';
   document.body.classList.add('touch');
-  // Only ask for a turn while the phone is upright.
-  if (!$('play').disabled) { const note = () => { $('menu-note').textContent = innerHeight > innerWidth ? 'Turn your phone sideways.' : ''; }; addEventListener('resize', note); note(); }
+  // Both ways up are laid out (breakline.css); sideways only shows more of the street.
+  if (!$('play').disabled) { const note = () => { $('menu-note').textContent = innerHeight > innerWidth ? 'Play it upright, or turn your phone sideways to see more.' : ''; }; addEventListener('resize', note); note(); }
 
   const el = document.createElement('div'); el.id = 'bl-touch';
-  el.innerHTML = `<div class="tz move"></div><div class="tz look"></div><div class="tstick"><i></i></div>` + BUTTONS.map(([id, label]) => `<button type="button" class="tb ${id}" aria-label="${label}">${label}</button>`).join('');
+  el.innerHTML = `<div class="tz move"></div><div class="tz look"></div><div class="tstick"><i></i></div>` + BUTTONS.map(([id, label]) => `<button type="button" class="tb ${id}" data-xb="${XB[id]}" aria-label="${label}">${label}</button>`).join('');
   document.body.append(el);
   const ring = el.querySelector('.tstick'), nub = ring.firstChild;
   const live = () => !ctx.paused() && game.phase !== 'menu' && game.phase !== 'over';
@@ -45,7 +47,8 @@ export function installTouch(ctx) {
   // Stick.
   const held = new Set(); let ox = 0, oy = 0, pushing = 0;
   const keys = (x, y, sprint) => {
-    const want = [x < -.35 && 'a', x > .35 && 'd', y < -.35 && 'w', y > .35 && 's', sprint && y < -.5 && 'shift'].filter(Boolean);
+    const m = Math.hypot(x, y), walk = m > .35 && m < .68 && ctx.rules().sim;   // realistic: a short push walks quietly
+    const want = [x < -.35 && 'a', x > .35 && 'd', y < -.35 && 'w', y > .35 && 's', sprint && y < -.5 && 'shift', walk && 'z'].filter(Boolean);
     for (const k of held) if (!want.includes(k)) { P.keys.delete(k); held.delete(k); }
     for (const k of want) { P.keys.add(k); held.add(k); }
   };
@@ -70,11 +73,13 @@ export function installTouch(ctx) {
   btn('crouch', { down: () => { P.edges |= 2; P.keys.add('c'); }, up: () => P.keys.delete('c') });
   btn('nade', { down: () => { P.fragPressed = true; } });
   btn('smoke', { down: () => { P.smokePressed = true; } });
+  btn('rocket', { down: () => { P.rocketPressed = true; } });
   btn('melee', { down: () => { P.meleePressed = true; }, move: look });
   btn('swap', { down: () => { if (!game.me.flag) ctx.swap(1 - game.me.slot); } });
   btn('use', { down: () => { P.interactHeld = 1; }, up: () => { P.interactHeld = 0; } });
   btn('reload', { down: () => { P.reloadPressed = true; } });
   btn('thrust', { down: () => { P.thrustPressed = true; } });
+  // Realistic rules: no lean or hold-your-air buttons on phones (owner's request); a stick pushed part of the way walks.
   btn('scores', { down: () => P.keys.add('tab'), up: () => P.keys.delete('tab') });
   btn('pause', { down: () => { for (const r of [...releases]) r(); ctx.pause(true); } });
 
@@ -86,7 +91,7 @@ export function installTouch(ctx) {
     const me = game.me, w = me.weapons[me.slot];
     let on = false;
     if (settings.autoFire && me.alive && w && !me.flag && game.phase === 'live' && !me.launch) {
-      const W = WEAPONS[w.kind], [dx, dy, dz] = ctx.dirOf(me), reach = W.pellets ? 8 : w.kind === 'halflight' && !P.aim ? 0 : W.falloff * 1.6;
+      const W = WEAPONS[w.kind], [dx, dy, dz] = ctx.dirOf(me), reach = W.pellets ? 8 : W.like === 'halflight' && !P.aim || w.kind === 'halflight' && !P.aim ? 0 : W.falloff * 1.6;
       const hit = ctx.trace(me, dx, dy, dz, reach, .02).best;
       on = !!hit && hit.t <= reach && ctx.sight(...ctx.eyeOf(me), hit.o.x, hit.o.y + 1.1, hit.o.z);
     }

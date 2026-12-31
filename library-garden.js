@@ -1,12 +1,8 @@
 'use strict';
-// The library's west garden, where the old pavilion stood: a flagstone walk from the reading deck to the museum's portico.
-window.createLibraryGarden=function createLibraryGarden(T,scene){
- const garden=new T.Group();garden.name='Library west garden';scene.add(garden);
- const stone=new T.MeshStandardMaterial({color:0xd6d3c4,roughness:.94});
- const from=new T.Vector3(-1.1,0,-3.5),to=new T.Vector3(-5.7,0,-1),slabShape=new T.CylinderGeometry(1,1.07,.065,9);
- for(let i=0,n=Math.ceil(from.distanceTo(to)/.8);i<=n;i++){
-  const p=from.clone().lerp(to,i/n),slab=new T.Mesh(slabShape,stone);
-  slab.position.set(p.x,-.012,p.z+Math.sin(i*2.1)*.1);slab.scale.set(.52,1,.46);slab.rotation.y=i*.9;slab.receiveShadow=true;garden.add(slab);
- }
- return {root:garden,blocks:()=>false};
+// The library's west garden, where the old pavilion stood: a flagstone walk from the reading deck to the museum's portico,
+// two stones wide like the garden's other paths and laid with them (garden.js; eden-photoreal.js swaps in the scanned rock).
+window.createLibraryWalk=function(T,{stone,shape,stones,spots}){
+ const hash=n=>{const t=Math.sin(n*127.1)*43758.5453;return t-Math.floor(t);},from=[-1.1,-3.5],to=[-5.7,-1],dx=to[0]-from[0],dz=to[1]-from[1],L=Math.hypot(dx,dz),n=Math.round(L/.85);spots.library=[];
+ for(let i=0;i<=n;i++)for(const s of [-1,1]){const k=300+i*2+(s+1)/2,o=s*.44,slab=new T.Mesh(shape,stone);
+  slab.position.set(from[0]+dx*i/n-dz/L*o+(hash(k)-.5)*.14,-.015,from[1]+dz*i/n+dx/L*o+(hash(k+40)-.5)*.14);slab.scale.set(.44+hash(k+80)*.12,1,.38+hash(k+120)*.1);slab.rotation.y=hash(k+160)*6.28;slab.receiveShadow=true;stones.add(slab);spots.library.push(slab);}
 };

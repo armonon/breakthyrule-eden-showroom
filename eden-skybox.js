@@ -19,19 +19,57 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  vec3 skyColor(vec3 d){float h=max(d.y,0.);vec3 c=mix(vec3(.87,.91,.79),vec3(.24,.58,.79),pow(h,.55));
   vec3 sun=normalize(vec3(-.38+glitch*.09*sign(sin(time*37.)),.32+glitch*.05*sign(sin(time*23.)),-.8));float s=max(dot(d,sun),0.);c+=vec3(1.,.72,.34)*pow(s,45.)*.36;c+=vec3(1.,.92,.7)*smoothstep(.9993,.9998,s)*2.;
   vec3 night=mix(vec3(.075,.11,.095),vec3(.009,.019,.023),pow(h,.45));float moon=max(dot(d,normalize(vec3(-.38,.62,-.64))),0.);night+=vec3(.72,.83,.71)*smoothstep(.99965,.9999,moon)*1.4;return mix(c,night,roadNight);}
+ float hash2(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.31);}
+ float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);}
+ float fbm2(vec2 p){return noise2(p)*.55+noise2(p*2.17+7.3)*.29+noise2(p*4.71+3.1)*.16;}
+ // One row of trees all round: n crowns, each its own width and height. x: how far below the crown's edge, y: across the crown (-1..1), z: its own shade.
+ vec3 treeRow(float turn,float e,float n,float tall,float seed){
+  float a=turn*n,cell=floor(a);vec3 best=vec3(-1.,0.,0.);
+  for(int k=-1;k<=1;k++){float id=mod(cell+float(k)+n,n)+seed,r1=hash(id*1.37),r2=hash(id*2.91+4.);
+   float x=(a-cell-float(k)-.5-(r1-.5)*.5)/(.55+.4*r2),top=tall*(.45+.55*hash(id*.73+9.))*sqrt(max(0.,1.-x*x))-e;
+   if(top>best.x)best=vec3(top,x,r2);}
+  return best;}
+ vec3 landBeyond(vec3 col,vec3 dir){
+  float e=dir.y,turn=atan(dir.x,dir.z)/6.2831853+.5;vec2 round=normalize(dir.xz);float lap=abs(turn-.5); // for the fine detail: no seam where the turn starts over
+  vec3 mist=vec3(.70,.76,.68),sunward=normalize(vec3(-.38,0.,-.8));float glow=.5+.5*dot(vec3(round.x,0.,round.y),sunward);
+  mist=mix(mist,vec3(.86,.83,.66),glow*glow*.7);vec3 land=col;float cover=0.;
+  if(e>=-.01){
+   // Three ranges of hills, each nearer one lower, greener and clearer of the haze.
+   for(int i=0;i<3;i++){float f=float(i),q=fbm2(round*(2.1+f*1.9)+f*13.7),ridge=(.155-.047*f)*(.3+1.1*q*q*1.6);
+    float edge=smoothstep(ridge+.0016,ridge-.0016,e);
+    float fold=fbm2(vec2(lap*(150.+f*110.),e*(46.+f*22.)+f*5.));
+    vec3 c=mix(vec3(.40,.53,.58),vec3(.24,.32,.19),f*.5)*(.82+.36*fold);
+    c=mix(c,mist,.72-.2*f+.22*(1.-smoothstep(0.,max(ridge,.001),e)));land=mix(land,c,edge);cover=max(cover,edge);}
+  }else{
+   // Meadow: where the look meets the ground, so its patches pass by properly as you walk.
+   float far=1.7/max(-e,.012);vec2 g=cameraPosition.xz+round*far;
+   float broad=fbm2(g*.021+4.),mid=fbm2(g*.13),fine=noise2(g*vec2(1.7,1.9));
+   vec3 c=mix(vec3(.17,.225,.085),vec3(.36,.335,.16),smoothstep(.36,.66,broad));
+   c*=.72+.4*mid+.16*(fine-.5)*(1.-smoothstep(25.,70.,far));
+   c=mix(c,vec3(.10,.14,.06),smoothstep(.56,.68,noise2(g*.055+21.))*.45);
+   // The real lawn ends at the wall's foot: the meadow starts out in the lawn's own colour and drifts into its own, in
+   // patches, over the first stretch beyond, so no line shows where one takes over from the other.
+   float past=far-length(vWorld.xz-cameraPosition.xz)+(mid-.5)*14.;
+   float turf=(noise2(g*11.)+noise2(g*27.)-1.)*(1.-smoothstep(9.,30.,far));
+   c=mix(vec3(.52,.49,.345)*(.86+.28*mid+.16*turf),c,smoothstep(1.,24.,past));
+   land=mix(c,mist,.62*(1.-exp(-far*.012)));cover=1.;
+  }
+  // Two rows of trees standing on the far edge of the meadow, lit from the sun's side.
+  if(e<.075&&e>-.03){for(int i=0;i<2;i++){float f=float(i),foot=-.006-.012*f;
+   vec3 t=treeRow(turn+f*.0031,e-foot+(.017+.008*f)*(fbm2(vec2(lap*(1500.-f*500.),e*(239.-f*80.)))-.5),310.-f*110.,.034+.026*f,f*331.);
+   float gap=smoothstep(.34,.46,noise2(round*(5.+f*2.)+f*31.)+.12*(1.-f));
+   float body=smoothstep(0.,.0022,t.x)*smoothstep(foot-.001,foot+.0015,e)*gap;
+   if(body>0.){float leaf=fbm2(vec2(lap*(2600.-f*900.),e*(414.-f*143.))),up=clamp((e-foot)/.05,0.,1.);
+    vec3 c=mix(vec3(.085,.125,.055),vec3(.33,.35,.14),clamp(.02+.62*up+1.1*(leaf-.45)+.18*t.y,0.,1.)*(.7+.3*glow));
+    c=mix(c,c*vec3(1.25,1.05,.7),t.z*.5);land=mix(land,mix(c,mist,.42-.2*f),body);cover=max(cover,body);}}}
+  land*=mix(vec3(1.),vec3(.10,.155,.15),roadNight);
+  return mix(col,land,cover);}
  void main(){
   float u=vWorld.x+vWorld.z,y=vWorld.y,dist=distance(cameraPosition,vWorld);
   if(gl_FrontFacing){
    vec3 dir=normalize(vWorld-cameraPosition);vec3 col=skyColor(dir);
-   // Matte-painted horizon, drawn by view direction like a real skybox: it stays at eye level wherever you stand.
-   float az=atan(dir.x,dir.z),e=dir.y;
-   float wave=.5+.22*sin(3.*az+1.3)+.14*sin(7.*az+.4)+.09*sin(13.*az+2.1)+.05*sin(29.*az+.7);
-   float hills=.035+.05*wave;
-   vec3 haze=mix(vec3(.55,.66,.62),vec3(.05,.08,.08),roadNight),forest=mix(vec3(.27,.38,.22),vec3(.03,.06,.05),roadNight),meadow=mix(vec3(.42,.52,.3),vec3(.05,.08,.05),roadNight);
-   if(e<hills)col=mix(col,haze,.5*(1.-max(e,0.)/hills*.35));
-   float crowns=.012+.016*(.5+.5*sin(5.*az+2.)*sin(11.*az))+.01*abs(sin(47.*az+2.*sin(17.*az)))+.004*sin(131.*az);
-   if(e<crowns)col=mix(col,forest,.78-.3*max(e,0.)/crowns);
-   if(e<0.)col=mix(col,meadow,smoothstep(0.,-.06,e));
+   // The painted country beyond the walls (landBeyond): drawn by view direction, so it stays at eye level wherever you stand.
+   if(dir.y<.2&&(photoSky.x<.5||roadNight>.01))col=landBeyond(col,dir);
    if(photoSky.x>.5)col=mix(edenPhotoSky(dir),col,roadNight);
    float near=max(1.-smoothstep(3.5,10.5,dist),flicker*.85);
    vec2 g=abs(fract(vec2(u,y)/3.)-.5);float seam=smoothstep(.484,.497,max(g.x,g.y));
@@ -58,8 +96,10 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  // Front faces only: the walls face into the garden, so from beyond Eden (the brick road, the battle) the box is
  // invisible instead of showing its back as grey scaffold panelling.
  const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.FrontSide});
+ // From Nu Apple the near walls show nothing (front faces only) but the far ones stood as dark slabs against the night sky: out there none is drawn.
+ const walls=[];let inside=true;
  function wall(width,x,z,rotation,y=height/2,h=height){
-  const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);return mesh;
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,h),material);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.name='Sky box wall';root.add(mesh);walls.push(mesh);return mesh;
  }
  const w=bounds.maxX-bounds.minX,d=bounds.maxZ-bounds.minZ,cx=(bounds.minX+bounds.maxX)/2,cz=(bounds.minZ+bounds.maxZ)/2;
  wall(w,cx,bounds.maxZ,Math.PI);
@@ -88,11 +128,34 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  const glowMat=color=>new T.MeshBasicMaterial({color,transparent:true,toneMapped:false,fog:false,depthWrite:false});
  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
  {const c=signCanvas.getContext('2d');c.fillStyle='rgba(18,12,8,.92)';c.fillRect(0,0,1024,256);c.strokeStyle='#ffc56b';c.lineWidth=10;c.strokeRect(14,14,996,228);
-  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#ff5a3c';c.shadowBlur=36;c.fillStyle='#fff1d6';c.font='700 132px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('THE ARENA',512,112);
+  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#ff5a3c';c.shadowBlur=36;c.fillStyle='#fff1d6';c.font='700 132px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('NU APPLE',512,112);
   c.shadowBlur=12;c.fillStyle='#ffc56b';c.font='600 46px "DM Sans",Arial,sans-serif';c.fillText('OPEN MATCH  ·  WALK THROUGH THE DOOR',512,206);}
  const signTex=new T.CanvasTexture(signCanvas);signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=4;
  const sign=new T.Mesh(new T.PlaneGeometry(2.7,.675),new T.MeshBasicMaterial({map:signTex,transparent:true,toneMapped:false,fog:false}));
- sign.position.set(door.x,door.height+.62,door.z+.06);sign.name='Arena sign';root.add(sign);
+ sign.position.set(door.x,door.height+.66,door.z+.225);sign.name='Arena sign';root.add(sign);
+ // The door's own front, in the manner of a fair pavilion: bronze jambs on plinths, a cornice, the sign in a marquee ringed
+ // with bulbs, a sunburst over it and a lantern either side. All fixed, joined by material, nothing in the way of the door.
+ {const front=new T.Group();front.name='Nu Apple door front';front.position.set(door.x,0,door.z);root.add(front);
+  const bronze=new T.MeshStandardMaterial({color:0x6d5130,metalness:.72,roughness:.42,emissive:0x1d1206,emissiveIntensity:.5}),night=new T.MeshStandardMaterial({color:0x182026,roughness:.7,metalness:.2}),stoneM=new T.MeshStandardMaterial({color:0xbcb29b,roughness:.9}),lit=new T.MeshBasicMaterial({color:0xffe3a8,toneMapped:false});
+  const add=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);front.add(o);return o;},slab=(w,h,d,m,x,y,z)=>add(new T.BoxGeometry(w,h,d),m,x,y,z),W=door.width/2,H=door.height;
+  for(const s of [-1,1]){const x=s*(W+.27);
+   slab(.44,.34,.36,stoneM,x,.17,.17);slab(.38,.06,.31,bronze,x,.37,.16);slab(.3,H-.45,.2,night,x,.4+(H-.45)/2,.12);
+   for(let k=-1;k<=1;k++)add(new T.CylinderGeometry(.036,.036,H-.85,10),bronze,x+k*.085,.55+(H-.85)/2,.225);
+   slab(.34,.05,.25,bronze,x,.5,.14);slab(.34,.05,.25,bronze,x,H-.27,.14);slab(.42,.2,.32,bronze,x,H-.03,.16);
+   // the lantern: an iron arm, a cap, four bars and the lit glass
+   const lx=s*(W+.27),ly=2.2;slab(.04,.04,.34,bronze,lx,ly+.32,.39);add(new T.ConeGeometry(.13,.12,6),bronze,lx,ly+.24,.52);add(new T.CylinderGeometry(.075,.055,.26,6),lit,lx,ly+.05,.52);add(new T.CylinderGeometry(.07,.04,.05,6),bronze,lx,ly-.1,.52);
+   for(let k=0;k<6;k++){const q=k*Math.PI/3+Math.PI/6;add(new T.CylinderGeometry(.007,.007,.28,4),bronze,lx+Math.cos(q)*.074,ly+.05,.52+Math.sin(q)*.074);}}
+  slab(door.width+1.05,.1,.36,bronze,0,H+.12,.18);slab(door.width+1.2,.06,.42,bronze,0,H+.2,.2);
+  const y=H+.66,w=2.94,h=.9;slab(w,h,.2,night,0,y,.11);for(const s of [-1,1]){slab(w+.06,.04,.25,bronze,0,y+s*(h/2),.125);slab(.04,h+.04,.25,bronze,s*(w/2+.01),y,.125);}
+  const bulb=new T.SphereGeometry(.026,8,6);for(let k=0;k<=18;k++){const x=-1.4+k*2.8/18;for(const s of [-1,1])add(bulb,lit,x,y+s*.392,.226);}for(let k=1;k<5;k++)for(const s of [-1,1])add(bulb,lit,s*1.4,y-.392+k*.157,.226);
+  const top=y+h/2+.02;for(let k=0;k<=10;k++){const q=k*Math.PI/10,L=k%2?.4:.56,r=slab(.05,L,.04,bronze,Math.cos(q)*(L/2+.16),top+Math.sin(q)*(L/2+.16),.1);r.rotation.z=q-Math.PI/2;}
+  add(new T.CylinderGeometry(.17,.17,.08,24,1,false,-Math.PI/2,Math.PI),bronze,0,top,.1).rotation.x=-Math.PI/2;add(new T.SphereGeometry(.07,14,10),lit,0,top+.07,.14);
+  slab(door.width+1.1,.07,.55,stoneM,0,.035,.3);// one low step
+  window.mergeStaticMeshes?.(T,front);
+  // Seen from Nu Apple, the same board names the way home.
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=314;const c=cv.getContext('2d');c.fillStyle='#10201a';c.fillRect(0,0,1024,314);c.strokeStyle='#d9b468';c.lineWidth=9;c.strokeRect(18,18,988,278);c.lineWidth=3;c.strokeRect(34,34,956,246);
+  c.textAlign='center';c.textBaseline='middle';c.shadowColor='#8fd07a';c.shadowBlur=30;c.fillStyle='#f3f6dc';c.font='700 150px "Barlow Condensed","Arial Narrow",sans-serif';c.fillText('EDEN',512,130);c.shadowBlur=8;c.fillStyle='#d9b468';c.font='600 46px "DM Sans",Arial,sans-serif';c.fillText('BACK TO THE GARDEN',512,238);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const home=new T.Mesh(new T.PlaneGeometry(2.88,.883),new T.MeshBasicMaterial({map:tex,toneMapped:false}));home.name='Way back to Eden';home.position.set(0,y,-.03);home.rotation.y=Math.PI;front.add(home);}
  const frameGlow=glowMat(0xffc56b),edge=.07;
  for(const [w,h,x,y] of [[edge,door.height,door.x-door.width/2-edge/2,door.height/2],[edge,door.height,door.x+door.width/2+edge/2,door.height/2],[door.width+edge*2,edge,door.x,door.height+edge/2]]){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),frameGlow);m.position.set(x,y,door.z+.04);m.name='Arena door glow';root.add(m);}
@@ -100,6 +163,9 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
  const arrows=[0,1,2].map(i=>{const m=new T.Mesh(new T.ShapeGeometry(arrowShape),glowMat(0xff7a4a));m.rotation.x=-Math.PI/2;m.position.set(door.x,.035,door.z+1.6+i*1.5);m.name='Arena arrow';root.add(m);return m;});
  const doorBeacon=new T.PointLight(0xffb36b,1.4,7,1.8);doorBeacon.position.set(door.x,door.height+.5,door.z+1.1);root.add(doorBeacon);
  root.traverse(n=>{if(n.isMesh){n.castShadow=false;n.frustumCulled=n.material!==material;}});
+ // Standing open, the doorway is a sheet of light: what is past it only exists once you step through (garden.js nightNear).
+ const veil=(()=>{const c=document.createElement('canvas');c.width=64;c.height=96;const g=c.getContext('2d'),r=g.createRadialGradient(32,50,4,32,50,62);r.addColorStop(0,'#ffffff');r.addColorStop(.45,'#ffeec2');r.addColorStop(1,'#f0a95c');g.fillStyle=r;g.fillRect(0,0,64,96);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  const m=new T.Mesh(new T.PlaneGeometry(door.width,door.height),new T.MeshBasicMaterial({map:t,fog:false,toneMapped:false}));m.name='Light in the doorway';m.position.set(door.x,door.height/2,door.z-.06);m.visible=false;m.userData.noHit=true;m.raycast=()=>{};root.add(m);return m;})();
  let open=0,target=0,found=false,lastNear=0;const glitches=[];
  const marker=new T.Vector3(door.x,1.75,door.z+.35);
  function passable(){return open>.72;}
@@ -119,6 +185,7 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
    return !(passable()&&Math.abs(next.x-door.x)<halfGap);
   },
   update(time,viewer,dt=.016){
+   if(viewer){const within=viewer.position.z>bounds.minZ-.6;if(within!==inside){inside=within;for(const w of walls)w.visible=within;}}
    const clock=performance.now()/1000;let g=0,f=0,fl=0;
    for(let i=glitches.length-1;i>=0;i--){const e=glitches[i],age=clock-e.start,life=e.kind==='flash'?.8:e.kind==='seams'?1.6:1.1;if(age>life){glitches.splice(i,1);continue;}
     const k=e.strength*(1-age/life)*(age<.05?age/.05:1);
@@ -126,7 +193,7 @@ window.createEdenSkybox=function(T,scene,{sky,roadX,reduced=false,bounds={minX:-
    uniforms.glitch.value=g;uniforms.flicker.value=f;uniforms.flash.value=fl;
    uniforms.time.value=reduced?0:time;
    const step=reduced?1:Math.min(1,dt*1.4);open+=Math.sign(target-open)*Math.min(Math.abs(target-open),step);
-   const eased=open*open*(3-2*open);hinge.rotation.y=eased*1.72;spill.intensity=eased*6;
+   const eased=open*open*(3-2*open);hinge.rotation.y=eased*1.72;spill.intensity=eased*6;veil.visible=open>.01;
    const near=viewer?Math.hypot(viewer.position.x-door.x,viewer.position.z-door.z):99;
    knob.visible=backKnob.visible=keyhole.visible=true;
    uniforms.doorGlow.value=found?.8:.6;

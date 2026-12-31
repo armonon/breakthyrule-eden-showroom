@@ -1,13 +1,11 @@
-// Shared garden state that is not presence: the stage-weather lever, the Fools' Ladder and each account's progress
+// Shared garden state that is not presence: the Fools' Ladder and each account's progress
 // through the garden's secrets (eden-secrets.js / eden-extras.js). Clients keep working offline; when signed in to
-// this server the weather is shared by the room, ladder results are kept per account, and progress follows the
-// account across devices.
-const STAGES = [0, 0.5, 1];
+// this server ladder results are kept per account, and progress follows the account across devices.
+// ('lever' in a saved progress is from a weather lever that was removed; it is kept so old saves still load.)
 const GLITCHES = ['sun', 'seams', 'bird'], FOUND = ['backstage', 'road', 'tree'];
 
 export function createWorld({store, save, allow, emit}) {
   store.ladder ||= {};
-  const weather = {stage: 0, by: null, at: 0};
 
   function ladderTop(limit = 10) {
     return Object.entries(store.ladder)
@@ -16,7 +14,7 @@ export function createWorld({store, save, allow, emit}) {
       .sort((a, b) => b.wins - a.wins || (a.best ?? 1e9) - (b.best ?? 1e9) || a.losses - b.losses)
       .slice(0, limit);
   }
-  const state = () => ({t: 'world', weather: {...weather}, ladder: ladderTop()});
+  const state = () => ({t: 'world', ladder: ladderTop()});
 
   // Only the fields the client keeps, with types and sizes checked; unknown keys are dropped.
   function cleanProgress(input) {
@@ -41,15 +39,6 @@ export function createWorld({store, save, allow, emit}) {
 
   return {
     state,
-    // Live message {t:'weather', stage}: anyone signed in with a character may pull the lever, a few times a minute.
-    weather(user, message) {
-      if (!user?.character) return;
-      const stage = Number(message.stage);
-      if (!STAGES.includes(stage) || stage === weather.stage) return;
-      if (!allow('weather:' + user.id, 4, 30e3)) return;
-      Object.assign(weather, {stage, by: user.name, at: Date.now()});
-      emit(state());
-    },
     // POST /api/social/ladder {result:'win'|'loss'|'decision', seconds}
     ladder(user, body) {
       if (!user?.character) throw Object.assign(new Error('Create a character to join the ladder.'), {status: 401});

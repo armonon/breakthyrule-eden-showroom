@@ -1,7 +1,7 @@
 // The Altar of Chance: a seeded, reproducible random engine. The same seed, mode and inputs always
 // give the same result, so an accepted configuration can be rebuilt exactly from its stored record.
 // It only chooses from curated, producible treatments and existing artwork — it never invents an image.
-import { OFFERINGS, RANDOM_CATEGORIES, PLACEMENTS, TECHNIQUES, RANDOM_VERSION, FITS } from './catalog.mjs';
+import { OFFERINGS, NOT_IN_LAB, RANDOM_CATEGORIES, PLACEMENTS, TECHNIQUES, RANDOM_VERSION, FITS } from './catalog.mjs';
 import { POOL_IDS, RANDOM_POOL_IDS } from './artwork-pool.mjs';
 
 export function mulberry32(seed) {
@@ -52,7 +52,7 @@ export function drawChaos(seed, { construction }, artworkPool = []) {
   // The current studio-selected Random base does not use this legacy Chaos draw.
   const garments = construction === 'canvas'
     ? ['tee', 'hoodie', 'sweatpants', 'crewneck', 'shorts']
-    : Object.keys(OFFERINGS[construction] || {});
+    : Object.keys(OFFERINGS[construction] || {}).filter(id => !NOT_IN_LAB.has(id));
   const garment = pick(rng, garments);
   const color = pick(rng, ['black', 'white', 'random']);
   const fit = pick(rng, FITS[construction] || [{ id: 'blank' }]).id;

@@ -15,7 +15,7 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
  const state={loaded:false,night:0,gain:1,enabled:true,world:'eden',beyondLoaded:false};
  const beyondA=grid(),beyondMin=shared(new T.Vector3()),beyondSize=shared(new T.Vector3(1,1,1)),beyondParams=shared(new T.Vector3()),beyondBounds=shared(new T.Vector4());
  // The two probe grids share one volume: where each sits in it (in texels), and the fine grid's box in the world (far away until loaded).
- // Showroom-only tuning of the night (neutral by default, so the expedition page keeps its exact look): x = a moonlit sky
+ // Tuning of the night (neutral by default, so the Free World keeps its own look; edenGraphics.nightLight in Nu Apple and Beyond Eden): x = a moonlit sky
  // floor added to the baked light (beyondFloor is its colour), y = a soft shoulder on bright baked light (lamp hot spots on
  // walls a metre from a lamp), z = the live point lights' near softening radius squared (m^2), w = how far live lamp
  // shadows also dim the baked light.
@@ -94,6 +94,9 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
  if(beyondBake.x>0.){
   mat3 invV=transpose(mat3(viewMatrix));vec3 w=cameraPosition+invV*(-vViewPosition),n=invV*geometryNormal;
   vec3 uvw=(w-beyondMin)/beyondSize;vec2 edge=smoothstep(vec2(0.),vec2(.035),uvw.xz)*smoothstep(vec2(0.),vec2(.035),1.-uvw.xz);
+  // Past the garden wall (z max, where the bake stops) stand Eden's first trees, seen from Nu Apple: they keep the night of
+  // the bake's last row instead of falling back to the day's sky. Only where the night look is on (not the Free World).
+  if(beyondTune.x>0.&&uvw.z>.5)edge.y=1.;
   vec3 light;float vis,local,contact=1.,amount=beyondBake.x*edge.x*edge.y;
   // The lightmap is the ground itself; steps, plinths and porches stand above the plane it was baked on, so they read the probes.
   if(n.y>.65&&w.y<.12){
@@ -109,9 +112,10 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
    if(fine>0.){du=(beyondGridO+clamp(du*beyondGridD,vec3(.5),beyondGridD-.5))/beyondAtlas;a=mix(a,texture(beyondProbeA,du),fine);b=mix(b,texture(beyondProbeA,du+vec3(0.,.5,0.)),fine);}
    light=a.rgb*a.rgb*a.rgb*beyondBake.y*max(1.+dot(b.xyz*2.-1.,n),.05);vis=b.w;local=a.a;
   }
-  // The camera's view of the night (beyondTune, 0 on the expedition page): bright baked light rolls off softly (lamp hot
-  // spots), and a little moonlit sky comes down everywhere, more on what faces up, less where things meet the ground.
-  light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*(.6+.4*n.y)*contact;
+  // The camera's view of the night (beyondTune, 0 in the Free World): bright baked light rolls off softly (lamp hot
+  // spots), and a little moonlit sky comes down everywhere, less where things meet the ground. The sky is brighter on
+  // the moon's side (towards -x -z), so a wall between two lamps still shows its face and a corner has two sides.
+  light/=1.+dot(light,vec3(.333))*beyondTune.y;light+=beyondFloor*beyondTune.x*((n.y<0.?3.2+2.7*n.y:3.2-1.6*n.y)-.85*dot(n.xz,vec2(.51,.86)))*contact;
   #ifdef BEYOND_LAMP_SHADE
   if(beyondLitW>1e-4)light*=1.-beyondTune.w*beyondShadeW/beyondLitW;
   #endif
@@ -165,6 +169,7 @@ window.createEdenBakedLight=function(T,{url='/assets/eden-bake/',beyondUrl='/ass
    const [meta,bin]=await Promise.all([fetch(url+'bake.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json();}),fetch(url+'probes.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();})]);
    const [nx,ny,nz]=meta.dims,bytes=new Uint8Array(bin),n=nx*ny*nz,a=new Uint8Array(n*4),b=new Uint8Array(n*4);
    for(let i=0;i<n;i++){a.set(bytes.subarray(i*8,i*8+4),i*4);b.set(bytes.subarray(i*8+4,i*8+8),i*4);}
+   probeA.dispose(); // drawn before it arrived, it already has a 1x1x1 texture that this would not fit into
    probeA.image={data:stack(a,b,nx,ny,nz),width:nx,height:ny*2,depth:nz};probeA.needsUpdate=true;edenDims.set(nx,ny,nz);
    // voxel centres: texel 0 sits half a texel inside the texture
    const size=[nx,ny,nz].map((k,i)=>k*meta.step[i]);boxMin.set(meta.min[0]-meta.step[0]/2,meta.min[1]-meta.step[1]/2,meta.min[2]-meta.step[2]/2);boxSize.set(...size);

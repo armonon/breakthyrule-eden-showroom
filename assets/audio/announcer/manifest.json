@@ -592,6 +592,73 @@
    "hype/hype.sermon-17.mp3",
    "hype/hype.sermon-18.mp3",
    "hype/hype.sermon-19.mp3"
+  ],
+  "hoops.broken": [
+   "hype/hoops.broken-0.mp3",
+   "hype/hoops.broken-1.mp3",
+   "hype/hoops.broken-2.mp3",
+   "hype/hoops.broken-3.mp3"
+  ],
+  "hoops.breaker": [
+   "hype/hoops.breaker-0.mp3",
+   "hype/hoops.breaker-1.mp3",
+   "hype/hoops.breaker-2.mp3",
+   "hype/hoops.breaker-3.mp3"
+  ],
+  "hoops.dunkedOn": [
+   "hype/hoops.dunkedOn-0.mp3",
+   "hype/hoops.dunkedOn-1.mp3",
+   "hype/hoops.dunkedOn-2.mp3",
+   "hype/hoops.dunkedOn-3.mp3"
+  ],
+  "hoops.poster": [
+   "hype/hoops.poster-0.mp3",
+   "hype/hoops.poster-1.mp3",
+   "hype/hoops.poster-2.mp3",
+   "hype/hoops.poster-3.mp3"
+  ],
+  "hoops.dunk": [
+   "hype/hoops.dunk-0.mp3",
+   "hype/hoops.dunk-1.mp3",
+   "hype/hoops.dunk-2.mp3",
+   "hype/hoops.dunk-3.mp3"
+  ],
+  "hoops.swish": [
+   "hype/hoops.swish-0.mp3",
+   "hype/hoops.swish-1.mp3",
+   "hype/hoops.swish-2.mp3",
+   "hype/hoops.swish-3.mp3"
+  ],
+  "hoops.block": [
+   "hype/hoops.block-0.mp3",
+   "hype/hoops.block-1.mp3",
+   "hype/hoops.block-2.mp3"
+  ],
+  "hoops.steal": [
+   "hype/hoops.steal-0.mp3",
+   "hype/hoops.steal-1.mp3",
+   "hype/hoops.steal-2.mp3"
+  ],
+  "hoops.fire": [
+   "hype/hoops.fire-0.mp3",
+   "hype/hoops.fire-1.mp3"
+  ],
+  "hoops.gamepoint": [
+   "hype/hoops.gamepoint-0.mp3",
+   "hype/hoops.gamepoint-1.mp3"
+  ],
+  "hoops.win": [
+   "hype/hoops.win-0.mp3",
+   "hype/hoops.win-1.mp3",
+   "hype/hoops.win-2.mp3"
+  ],
+  "hoops.lose": [
+   "hype/hoops.lose-0.mp3",
+   "hype/hoops.lose-1.mp3"
+  ],
+  "hoops.start": [
+   "hype/hoops.start-0.mp3",
+   "hype/hoops.start-1.mp3"
   ]
  },
  "hashes": {
@@ -984,6 +1051,47 @@
   "hype/hype.sermon-18.mp3": "a19f5595a38fa52c",
   "hype/hype.sermon-19.mp3": "8d0cbf528fd002c2",
   "hype/hype.death-6.mp3": "2a6cbeb7cadc62da",
-  "hype/hype.death-7.mp3": "b07a669bf23be3f8"
+  "hype/hype.death-7.mp3": "b07a669bf23be3f8",
+  "hype/hoops.broken-0.mp3": "b64d908c8c34da4d",
+  "hype/hoops.broken-1.mp3": "38360a820e91ce0a",
+  "hype/hoops.broken-2.mp3": "f8c309cf7cc8eec4",
+  "hype/hoops.broken-3.mp3": "0c178acca265fd20",
+  "hype/hoops.breaker-0.mp3": "126c5f98931cce79",
+  "hype/hoops.breaker-1.mp3": "d26183f16be12353",
+  "hype/hoops.breaker-2.mp3": "ae6c6e4be7cd5f9d",
+  "hype/hoops.breaker-3.mp3": "55131b6f310f92c7",
+  "hype/hoops.dunkedOn-0.mp3": "32c96f36cc0316d1",
+  "hype/hoops.dunkedOn-1.mp3": "85fa7e74498aa95a",
+  "hype/hoops.dunkedOn-2.mp3": "6456a0e02836adb4",
+  "hype/hoops.dunkedOn-3.mp3": "eb8c3079baeff7de",
+  "hype/hoops.poster-0.mp3": "acbb3b9ca6bb6294",
+  "hype/hoops.poster-1.mp3": "085b8fa31915d32e",
+  "hype/hoops.poster-2.mp3": "662ad18a21bfc365",
+  "hype/hoops.poster-3.mp3": "28fb04b3cc0f6c8a",
+  "hype/hoops.dunk-0.mp3": "cf67f2f509e86239",
+  "hype/hoops.dunk-1.mp3": "4d0c374a2a527ce7",
+  "hype/hoops.dunk-2.mp3": "80f970b42d978f2d",
+  "hype/hoops.dunk-3.mp3": "94d9c2d2406de0ec",
+  "hype/hoops.swish-0.mp3": "712c73d6bde9463a",
+  "hype/hoops.swish-1.mp3": "81e8e21929e7dc76",
+  "hype/hoops.swish-2.mp3": "e6f54f2451542046",
+  "hype/hoops.swish-3.mp3": "dbafaf272adb462b",
+  "hype/hoops.block-0.mp3": "6f76430810dd9a77",
+  "hype/hoops.block-1.mp3": "8bb3093a77436336",
+  "hype/hoops.block-2.mp3": "dbf93cbd3c8cc262",
+  "hype/hoops.steal-0.mp3": "e9b3d3791fb904eb",
+  "hype/hoops.steal-1.mp3": "5e2c16c9dd9df48b",
+  "hype/hoops.steal-2.mp3": "ed06369e051f277b",
+  "hype/hoops.fire-0.mp3": "f8fd5e1996412a51",
+  "hype/hoops.fire-1.mp3": "4bbb0d17b9d27ff0",
+  "hype/hoops.gamepoint-0.mp3": "3e6ebaba2afd32e1",
+  "hype/hoops.gamepoint-1.mp3": "511ef0c6236dfab6",
+  "hype/hoops.win-0.mp3": "895faee6166af0a2",
+  "hype/hoops.win-1.mp3": "85ea73426e0110d6",
+  "hype/hoops.win-2.mp3": "1d7c294d6fe213b2",
+  "hype/hoops.lose-0.mp3": "cd153c6a92136ecc",
+  "hype/hoops.lose-1.mp3": "34f30654a29fbb9c",
+  "hype/hoops.start-0.mp3": "b9644a7f03f071df",
+  "hype/hoops.start-1.mp3": "a9dbb19b221869a0"
  }
 }

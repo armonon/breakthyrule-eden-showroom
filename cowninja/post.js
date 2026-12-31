@@ -18,19 +18,26 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
-export function createGrimPost({ renderer, scene, camera, level = 0, occlusion = true, style = 'photo' }) {
+export function createGrimPost({ renderer, scene, camera, level = 0, occlusion = true, style = 'photo', gloom = 0 }) {
   const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
   if (!occlusion) level = Math.max(level, 2);
   const pipeline = new THREE.RenderPipeline(renderer);
-  const wash = uniform(.12), grain = uniform(.05), vignette = uniform(.3), hurt = uniform(0), crush = uniform(1.0), fringe = uniform(.0035), warp = uniform(.02);
+  const wash = uniform(.12), grain = uniform(.05), vignette = uniform(.3), hurt = uniform(0), crush = uniform(1.0), fringe = uniform(.0035), warp = uniform(.02), gloomy = uniform(gloom);
   const scenePass = pass(scene, camera);
-  const outputs = { output, normal: packNormalToRGB(normalView), metalrough: vec2(metalness, roughness) };
+  // Only the pictures something reads: a phone's memory is what carries each extra one.
+  const outputs = { output };
+  if (level < 2 || toon) outputs.normal = packNormalToRGB(normalView);
+  if (level < 1) outputs.metalrough = vec2(metalness, roughness);
   if (level < 3) outputs.velocity = velocity;
   scenePass.setMRT(mrt(outputs));
+  // Each no larger than what it holds: these are the size of the screen, written and read every frame.
+  if (outputs.normal) scenePass.getTexture('normal').type = THREE.UnsignedByteType;
+  if (outputs.metalrough) { const t = scenePass.getTexture('metalrough'); t.type = THREE.UnsignedByteType; t.format = THREE.RGFormat; }
+  if (outputs.velocity) scenePass.getTexture('velocity').format = THREE.RGFormat;
   const color = scenePass.getTextureNode('output'), depth = scenePass.getTextureNode('depth');
-  const normalTex = scenePass.getTextureNode('normal'), metalRough = scenePass.getTextureNode('metalrough');
+  const normalTex = outputs.normal ? scenePass.getTextureNode('normal') : null, metalRough = outputs.metalrough ? scenePass.getTextureNode('metalrough') : null;
   // A sampleable view-normal node (the effects read it at their own coordinates).
-  const normal = sample(at => unpackRGBToNormal(normalTex.sample(at)));
+  const normal = normalTex && sample(at => unpackRGBToNormal(normalTex.sample(at)));
   const extras = [];
   let lit = color.rgb;
   // Contact shadow.
@@ -73,26 +80,34 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
     lit = new URLSearchParams(location.search).has('inkdebug') ? mix(lit, vec3(4, 0, 0), ink) : lit.mul(float(1).sub(ink)).add(vec3(.02, .015, .03).mul(ink));   // ink darkens what is under it
   }
   const glow = bloom(vec4(lit, 1), painted ? .55 : toon ? .45 : .32, painted ? .6 : toon ? .55 : .5, painted ? .8 : toon ? .82 : .95);
-  let out = lit.add(glow.rgb);
+  let out = lit.add(toon ? glow.rgb : glow.rgb.mul(gloomy.mul(.9).add(1)));
   // Grade: a little cooler in the shadows, warmer in the highlights, colour kept; optional monochrome wash.
   const luma = dot(out, vec3(.2126, .7152, .0722));
   out = mix(out, vec3(luma).mul(vec3(.9, .99, 1.04)), toon ? float(0) : wash);
   out = out.mul(mix(vec3(.94, .98, 1.04), vec3(1.04, 1.0, .95), smoothstep(.05, .6, luma)));
   out = pow(max(out, vec3(0)), vec3(crush));
+  // Gloom (owner's request, December 2026): exposed high, so lamps burn and glow, while everything they do not reach falls
+  // away into cold, nearly colourless shadow. A few sums on a colour already in hand: no pass, no picture, no light of its own.
+  if (!toon) {
+    const l = dot(out, vec3(.2126, .7152, .0722)), lamp = smoothstep(float(.012), float(.2), l), red = smoothstep(float(.3), float(.62), out.r.sub(max(out.g, out.b)).div(max(out.r, float(.001))));   // blood, the sash, the levers: the one colour the dark leaves alone
+    const sunk = mix(vec3(l).mul(vec3(.82, .97, 1.16)), out, max(lamp.mul(.65).add(.35), red));
+    out = mix(out, sunk.mul(mix(red.mul(.4).add(.54), float(1.7), lamp)), gloomy);
+  }
   let image = vec4(out, 1);
   // Temporal anti-aliasing works on the scene image; lens effects come after it.
   if (level < 3) {
     try { const aa = traa(image, depth, scenePass.getTextureNode('velocity'), camera); extras.push(aa); image = aa.getTextureNode(); } catch (error) { console.warn('[cowninja] TRAA off:', error?.message || error); }
   }
-  // Lens: barrel distortion and channel fringing towards the edges, sampled from the anti-aliased image.
+  // Lens: barrel distortion and channel fringing towards the edges, sampled from the anti-aliased image. Drawn in a little,
+  // so no corner reads past the picture's own edge (that left torn, coloured lines down both sides).
   const tex = image.isTextureNode ? image : null;
   let final;
   const centred = screenUV.sub(.5), r2 = dot(centred, centred);
   if (tex) {
-    const warped = centred.mul(float(1).add(r2.mul(warp))).add(.5), dir = centred.mul(fringe.mul(length(centred)).mul(2));   // at most ~0.25% of the screen at the corners
+    const warped = centred.mul(float(1).add(r2.mul(warp))).div(float(1).add(warp.mul(.5)).add(fringe.mul(2))).add(.5), dir = centred.mul(fringe.mul(length(centred)).mul(2));   // at most ~0.25% of the screen at the corners
     final = vec3(tex.sample(warped.add(dir)).r, tex.sample(warped).g, tex.sample(warped.sub(dir)).b);
   } else final = image.rgb;
-  final = final.mul(float(1).sub(r2.mul(2).mul(vignette)));
+  final = final.mul(float(1).sub(r2.mul(2).mul(vignette.add(toon ? 0 : gloomy.mul(.28)))));
   final = mix(final, vec3(.55, .02, .01), smoothstep(.08, .5, r2).mul(hurt));
   pipeline.outputNode = film(vec4(final, 1), grain);
   return {
@@ -101,7 +116,7 @@ export function createGrimPost({ renderer, scene, camera, level = 0, occlusion =
     // Build every pipeline the scene pass needs without drawing (renderer.compileAsync through the pass, so the
     // attachments and outputs match the real frames): used behind the loading bar.
     compile: () => scenePass.compileAsync(renderer),
-    set(next = {}) { for (const [k, u] of Object.entries({ wash, grain, vignette, hurt, crush, fringe, warp })) if (k in next) u.value = next[k]; },
+    set(next = {}) { for (const [k, u] of Object.entries({ wash, grain, vignette, hurt, crush, fringe, warp, gloomy })) if (k in next) u.value = next[k]; },
     dispose() { pipeline.dispose(); scenePass.dispose?.(); for (const e of extras) e.dispose?.(); },
   };
 }

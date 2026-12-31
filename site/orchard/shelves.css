@@ -1,0 +1,40 @@
+/* Bound books use a real front, page block and spine. Common grain with the Archive. */
+body.ko-library #ko-catalog .ll-more{padding-top:12px;border:0;--height:clamp(161px,13vw,194px)}
+body.ko-library #ko-catalog .ll-arrange{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px}
+body.ko-library #ko-catalog .ll-arrange label{display:flex;align-items:center;gap:10px;min-width:0;color:#2a463c;font:600 14px/1.4 system-ui;white-space:nowrap}
+body.ko-library #ko-catalog .ll-arrange select{padding:10px 12px;max-width:100%;min-width:0;font-size:16px;cursor:pointer}
+body.ko-library #ko-catalog .ll-lane{margin:0 0 38px;padding:0;border:0;min-width:0}
+body.ko-library #ko-catalog .ll-lane h3{display:flex;gap:12px;align-items:center;color:#173a2c;font:400 clamp(23px,2vw,30px)/1.16 Georgia,serif;margin:0 0 14px;scroll-margin-top:95px}
+.ll-lane h3:before{content:"";flex:none;width:12px;height:24px;align-self:flex-start;margin-top:.16em;background:hsl(var(--tone) 44% 37%);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+body.ko-library #ko-catalog .ll-lane h3 span{display:inline-grid;place-items:center;border:1px solid hsl(var(--tone) 43% 43%/.4);background:hsl(var(--tone) 57% 87%);color:hsl(var(--tone) 37% 21%);font:600 14px system-ui;border-radius:18px;min-width:30px;height:28px;padding:0 7px}
+.ll-frame{--grain:var(--walnut,linear-gradient(87deg,#452414,#6b4027,#3a1a0e));--rim:clamp(9px,1.4vw,19px);position:relative;padding:var(--rim) var(--rim) 6px;background:linear-gradient(#ffe2a925,transparent 7px,transparent calc(100% - 5px),#1f0f0a99),var(--grain);border:1px solid #30180b;border-radius:7px;box-shadow:inset 0 2px 2px #ffdb9845,inset 0 -3px 2px #13090098,0 3px 1px #1e1209,0 11px 16px -10px #281908b0}
+.ll-frame:before,.ll-frame:after{position:absolute;content:"";inset:0 auto 0 0;width:var(--rim);pointer-events:none;box-shadow:inset 2px 0 1px #edbe805c,inset -2px 0 1px #20100480;background:linear-gradient(90deg,#2c160b44,#af775732,#2c160b55),repeating-linear-gradient(90deg,#30110535 0 1px,transparent 1px 4px);border-radius:5px 0 0 5px}
+.ll-frame:after{right:0;left:auto;transform:scaleX(-1)}
+body.ko-library #ko-catalog .ll-frame .ll-row{display:flex;flex-flow:row nowrap;justify-content:center;align-items:stretch;gap:0;isolation:isolate;position:relative;padding:0 3px 18px;margin:0;background:linear-gradient(to bottom,#100903dc,#24100875 28%,#33170555 67%,#160901d9),var(--grain);box-shadow:inset 0 7px 14px #000d,inset 12px 0 14px #160702b3,inset -12px 0 14px #160702b3;border-radius:0}
+.ll-row:before,.ll-row:after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:var(--height) 0 auto;height:42px}
+.ll-row:before{background:linear-gradient(#1d0c0490,#deac7669 90%,#ffdfa44d),var(--grain);clip-path:polygon(2.3% 0,97.7% 0,100% 100%,0 100%)}
+.ll-row:after{top:calc(var(--height) + 40px);bottom:0;height:auto;background:linear-gradient(#ffe9ad77,#8b522f27 5px,#2d160ac9 11px,#211008aa calc(100% - 9px),#e3b56738 calc(100% - 7px),#0008),var(--grain);box-shadow:inset 0 2px #f7c1844d,inset 0 -2px #251006}
+body.ko-library #ko-catalog .ll-frame .ll-row :is(button,a)[data-volume]{display:flex;flex:none;flex-flow:column;align-items:center;width:min(208px,calc(100% / var(--across)));position:relative;gap:3px;margin:0;padding:0 5px;border:0;cursor:pointer;background:none;border-radius:4px;touch-action:manipulation;outline-offset:-4px}
+.ll-stage{display:flex;position:relative;width:100%;height:calc(var(--height) + 52px);align-items:flex-end;justify-content:center;padding-bottom:22px;box-sizing:border-box;perspective:650px}
+.ll-bound{height:calc(var(--height) * var(--size));aspect-ratio:2/3;position:relative;display:block;transform-style:preserve-3d;transform:rotateY(21deg) rotateX(-3deg);transition:transform .28s cubic-bezier(.24,.77,.24,1);box-shadow:6px 4px 5px #140700a6,15px 5px 15px #0b0400a0;background:var(--cloth);border-radius:1px 3px 3px 1px}
+.ll-bound:before,.ll-bound:after{content:"";display:block;position:absolute;inset:0 auto 0 0;width:var(--depth);transform-origin:left;transform:rotateY(90deg);background:linear-gradient(90deg,#0006,#fff2 54%,#0005),linear-gradient(transparent 7%,#d2a851 7% 8%,transparent 8% 10%,#d2a851 10% 11%,transparent 11% 89%,#d2a851 89% 90%,transparent 90% 92%,#d2a851 92% 93%,transparent 93%),var(--cloth)}
+.ll-bound:after{inset:2% 0 2% auto;transform-origin:right;transform:rotateY(-90deg);background:repeating-linear-gradient(90deg,#ab9065 0 1px,#f9edce 1px 3px);border-right:2px solid var(--cloth)}
+.ll-board{display:flex;align-items:center;justify-content:center;inset:0;position:absolute;border-radius:inherit;background:var(--cloth);color:#ffe5a6;font:13px Georgia;overflow:hidden;transform:translateZ(.5px)}
+body.ko-library #ko-catalog .ll-frame .ll-row .ll-board :is(img,canvas){position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;border-radius:inherit;object-fit:fill;box-shadow:none}
+.ll-board:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0006,transparent 3%,#0005 5%,#ffffff14 7%,transparent 10%),linear-gradient(122deg,#ffe7bb16,transparent 70%,#0003);box-shadow:inset -2px 0 3px #190c0759,inset 0 0 1px #fbe5ad}
+body.ko-library #ko-catalog .ll-frame .ll-row [data-volume] b{color:#fff4d6;font:500 17px/1.18 Georgia;letter-spacing:0;text-shadow:0 1px 2px #000;overflow-wrap:anywhere}
+body.ko-library #ko-catalog .ll-frame .ll-row [data-volume] small{color:#efdab3;font:13px/1.34 system-ui;overflow-wrap:anywhere}
+body.ko-library #ko-catalog .ll-frame [data-volume]:focus-visible{outline:3px solid #a3ffcf;z-index:2}
+body.ko-library #ko-catalog .ll-frame [data-volume]:is(:hover,:focus-visible) b{color:#caffde;text-decoration:underline;text-underline-offset:3px}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .ll-row [data-volume]:is(:hover,:focus-visible) .ll-bound{transform:translateZ(43px) translateY(-7px) rotateY(-8deg);box-shadow:0 0 25px #e6bf7388,0 15px 22px #0009}
+}
+@media(max-width:620px){
+ body.ko-library #ko-catalog .ll-more{--height:clamp(125px,38vw,166px)}
+ body.ko-library #ko-catalog .ll-arrange label{flex-direction:column;align-items:start;gap:4px}
+ body.ko-library #ko-catalog .ll-arrange label:first-child{flex:1}
+ body.ko-library #ko-catalog .ll-arrange label:last-child{flex:none}
+ body.ko-library #ko-catalog .ll-arrange select{width:100%;padding-inline:6px}
+ body.ko-library #ko-catalog .ll-lane{margin-bottom:28px}
+ body.ko-library #ko-catalog .ll-frame .ll-row [data-volume] b{font-size:16px}
+}

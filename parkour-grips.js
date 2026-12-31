@@ -105,8 +105,9 @@
   const brass=new T.MeshStandardMaterial({color:0x948455,metalness:.72,roughness:.38});
   const copper=new T.MeshStandardMaterial({color:0x6a9c93,emissive:0x1e3432,emissiveIntensity:.3,metalness:.3,roughness:.49});
   const glow=new T.MeshStandardMaterial({color:0xe6cd9e,emissive:0xffb34f,emissiveIntensity:.9,roughness:.45});
+  const steel=new T.MeshStandardMaterial({color:0x8e979b,metalness:.7,roughness:.42});
   const hemp=new T.MeshStandardMaterial({color:0x7d6a48,roughness:.97});
-  const mats=[plaster,marble,charcoal,brass,copper,glow,hemp];
+  const mats=[plaster,marble,charcoal,brass,copper,glow,hemp,steel];
   const cube=new T.BoxGeometry(1,1,1),fluted=new T.CylinderGeometry(1,1,1,16),round=new T.CylinderGeometry(1,1,1,10),ball=new T.SphereGeometry(1,14,10),ring=new T.TorusGeometry(1,.18,8,18);
   const geos=[cube,fluted,round,ball,ring];
   const add=(geo,mat,x,y,z,sx,sy,sz,parent=group)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
@@ -127,13 +128,35 @@
   for(const [x1,y1,z1,x2,y2,z2] of beams){const alongX=Math.abs(x2-x1)>Math.abs(z2-z1),len=Math.hypot(x2-x1,z2-z1)+.3,x=(x1+x2)/2,z=(z1+z2)/2,y=(y1+y2)/2;
    add(cube,marble,x,y+.04,z,alongX?len:.22,.18,alongX?.22:len);add(cube,charcoal,x,y-.06,z,alongX?len-.2:.1,.03,alongX?.1:len-.2);}
  // Timber walkways: a plank on joists, with iron brackets where it rests on the roofs.
-  const timber=new T.MeshStandardMaterial({color:0x6b4b2e,roughness:.88});mats.push(timber);
-  for(const w of walks){const l=walkLine(w),A=new T.Vector3(...l.a),B=new T.Vector3(...l.b),m=add(cube,timber,0,0,0,.42,.07,A.distanceTo(B));m.position.copy(A).add(B).multiplyScalar(.5);m.position.y-=.035;m.lookAt(B.x,B.y-.035,B.z);
-   for(const s of [-1,1]){const r=add(cube,timber,0,0,0,.06,.12,A.distanceTo(B));r.position.copy(m.position);r.quaternion.copy(m.quaternion);r.translateX(s*.19);r.translateY(-.08);}
+  const oak=document.createElement('canvas');oak.width=512;oak.height=128;{const c=oak.getContext('2d');let seed=23;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;c.fillStyle='#7b5a3a';c.fillRect(0,0,512,128);
+   for(let i=0;i<170;i++){const y=rnd()*128,x=rnd()*400-60,l=60+rnd()*420,w=rnd()*5-2.5;c.strokeStyle=rnd()<.62?`rgba(36,22,12,${.08+rnd()*.26})`:`rgba(196,158,112,${.06+rnd()*.16})`;c.lineWidth=.6+rnd()*1.5;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+l*.3,y+w,x+l*.7,y-w,x+l,y+w);c.stroke();}
+   for(let i=0;i<4;i++){const x=40+rnd()*430,y=14+rnd()*100;for(let k=5;k>0;k--){c.strokeStyle=`rgba(34,19,9,${.5-k*.07})`;c.lineWidth=1.2;c.beginPath();c.ellipse(x,y,k*3.4,k*1.5,0,0,7);c.stroke();}}}
+  const boards=new T.CanvasTexture(oak);boards.wrapS=boards.wrapT=T.RepeatWrapping;boards.colorSpace=T.SRGBColorSpace;boards.anisotropy=4;
+  const timber=new T.MeshStandardMaterial({map:boards,roughness:.88});mats.push(timber);
+  for(const m of [timber,hemp,steel,charcoal]){m.userData.mxKind='form';m.userData.mxWash=false;}// matrix-world.js: no scanned stone over wood, rope and iron
+  let cut=0;// a board's own geometry: the grain runs along it in metres, a different stretch of the picture for each
+  for(const w of walks){const l=walkLine(w),A=new T.Vector3(...l.a),B=new T.Vector3(...l.b),long=A.distanceTo(B),m=new T.Object3D();m.position.copy(A).add(B).multiplyScalar(.5);m.position.y-=.035;m.lookAt(B.x,B.y-.035,B.z);
+   const part=(mat,x,y,z,sx,sy,sz)=>{let g=cube;if(mat===timber){g=cube.clone();geos.push(g);cut++;const across=sx>sz,p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const X=p.getX(i)*sx,Y=p.getY(i)*sy,Z=p.getZ(i)*sz,along=across?X:Z,side=Math.abs(n.getY(i))>.5?(across?Z:X):Y;uv.setXY(i,along/1.7+cut*.37,side/.42+cut*.23);}}
+    const o=add(g,mat,0,0,0,sx,sy,sz);o.position.copy(m.position);o.quaternion.copy(m.quaternion);o.translateX(x);o.translateY(y);o.translateZ(z);return o;};
+   // two boards laid side by side in lengths, their joints staggered, on battens and joists; an iron strap over each end
+   for(const s of [-1,1]){const cuts=[-long/2];for(let at=-long/2+(s>0?2.6:1.5);at<long/2-.8;at+=2.6)cuts.push(at);cuts.push(long/2);for(let i=1;i<cuts.length;i++)part(timber,s*.107,(i%2?0:-.006),(cuts[i-1]+cuts[i])/2,.2,.07,cuts[i]-cuts[i-1]-.012);}
+   for(let at=-long/2+.45;at<long/2-.2;at+=1.3)part(timber,0,-.055,at,.5,.045,.1);
+   for(const e of [-1,1]){part(charcoal,0,.04,e*(long/2-.22),.44,.012,.07);for(const s of [-1,1])part(brass,s*.12,.05,e*(long/2-.22),.026,.014,.026);}
+   for(const s of [-1,1]){part(timber,s*.19,-.135,0,.06,.12,long);}
    for(const P of [A,B])add(cube,charcoal,P.x,P.y-.12,P.z,.5,.1,.5);}
-  // Zip lines: a steel cable between two iron posts, a pulley wheel at the top end.
-  for(const g of grips)if(g.type==='zip'){rod(g.a,g.b,.028,brass);for(const [e,lift] of [[g.a,2.3],[g.b,1.9]]){rod([e[0],e[1]-lift,e[2]],[e[0],e[1]+.35,e[2]],.06,charcoal);add(ball,brass,e[0],e[1]+.38,e[2],.07,.07,.07);}
-   const wheel=add(ring,brass,g.a[0],g.a[1],g.a[2],.12,.12,.12);wheel.lookAt(g.b[0],g.a[1],g.b[2]);wheel.rotateY(Math.PI/2);}
+  // Zip lines: a steel cable between two iron posts. A post stands on a bolted plate, two stays lean against the pull of
+  // the cable from behind, and at its head the cable runs over a grooved wheel held between two cheeks.
+  for(const g of grips)if(g.type==='zip'){rod(g.a,g.b,.022,steel);
+   for(const [e,o,lift] of [[g.a,g.b,2.3],[g.b,g.a,1.9]]){
+    const n=Math.hypot(o[0]-e[0],o[2]-e[2])||1,dx=(o[0]-e[0])/n,dz=(o[2]-e[2])/n,foot=e[1]-lift,at=(f,u,v)=>[e[0]+dx*f-dz*u,e[1]+v,e[2]+dz*f+dx*u];
+    rod([e[0],foot,e[2]],[e[0],e[1]+.35,e[2]],.055,charcoal);add(ball,brass,e[0],e[1]+.38,e[2],.07,.07,.07);
+    add(fluted,charcoal,e[0],foot+.025,e[2],.24,.05,.24);add(fluted,charcoal,e[0],foot+.12,e[2],.085,.16,.085);
+    for(let k=0;k<6;k++){const a=k*Math.PI/3;add(round,brass,e[0]+Math.cos(a)*.18,foot+.06,e[2]+Math.sin(a)*.18,.02,.03,.02);}
+    for(const v of [-.32,.2])add(fluted,brass,e[0],e[1]+v,e[2],.072,.05,.072);
+    for(const u of [-1,1]){rod(at(-.03,u*.03,-.32),at(-.75,u*.42,.03-lift),.024,charcoal);const q=at(-.75,u*.42,.02-lift);add(fluted,charcoal,q[0],q[1],q[2],.09,.04,.09);
+     rod(at(0,u*.06,0),at(.3,u*.06,0),.022,charcoal);}
+    const c=at(.22,0,-.075);rod(at(.22,-.09,-.075),at(.22,.09,-.075),.016,brass);
+    const wheel=add(ring,brass,c[0],c[1],c[2],.075,.075,.13);wheel.rotation.y=Math.atan2(-dz,dx);rod(at(.22,-.012,-.075),at(.22,.012,-.075),.07,charcoal);}}
   const ropes=[];
   for(const g of grips){
    if(g.type==='bar'){rod(g.a,g.b,.034,brass);for(const e of [g.a,g.b])add(ball,brass,e[0],e[1],e[2],.055,.055,.055);}
@@ -154,7 +177,7 @@
   group.add(buildCarts(T));
   const tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
   return {group,update(){const pose=getPose?.();for(const {g,m} of ropes){if(pose&&pose.id===g.id){tmp.set(pose.dx,-1,pose.dz).normalize();m.quaternion.setFromUnitVectors(down,tmp);}else if(m.quaternion.w<1)m.quaternion.identity();}},
-   dispose(){scene.remove(group);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());grain.dispose();}};
+   dispose(){scene.remove(group);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());grain.dispose();boards.dispose();}};
  }
  root.parkourGrips=Object.freeze({version:1,grips,boxes,hay,onCart,walks,mount});
 })(typeof window==='object'?window:globalThis);

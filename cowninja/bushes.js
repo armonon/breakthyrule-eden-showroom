@@ -1,6 +1,6 @@
-// Bushes to hide in: thick, rounded shrubs you cannot see into. Each is a dark leafy core (a lumpy ball, so nothing
-// shows through) wrapped in dozens of leaf cards painted with clusters of leaves, their normals pointing out from
-// the middle so the bush shades as one soft mass. All bushes share two instanced meshes; one you push through is
+// Bushes to hide in: thick shrubs you cannot see into, each several clumps grown together. A clump is a dark lumpy
+// core (so nothing shows through) under small cards painted with clusters of leaves, their normals pointing out from
+// its middle so it shades as one soft mass. All bushes share two instanced meshes; one you push through is
 // shaken (its instance matrix wobbles) and the leaves sway a little in the wind.
 import * as THREE from 'three/webgpu';
 import { texture, uv, positionLocal, vec3, vec4, sin, time, instanceIndex, hash, mix } from 'three/tsl';
@@ -18,22 +18,26 @@ function leafTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+// A shrub is several clumps growing into each other, each [x, height, z, size] in bush radii: a broad skirt and a few
+// uneven crowns, so the outline is never a ball.
+const CLUMPS = [[0, .5, 0, .74], [.56, .34, .12, .5], [-.5, .36, .34, .52], [.1, .34, -.58, .5], [-.46, .4, -.36, .44], [-.18, .98, .1, .42], [.34, .86, -.16, .36], [.3, .5, .56, .4]];
 function template(r) {
-  // The core: an icosphere, squashed and made lumpy.
-  const core = new THREE.IcosahedronGeometry(1, 2), p = core.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + .12 * Math.sin(x * 5 + z * 3) + .08 * Math.sin(y * 7 + x * 2);
-    p.setXYZ(i, x * r * .82 * n, Math.max(-.05, y * r * .85 * n + r * .6), z * r * .82 * n); }
-  core.computeVertexNormals();
-  // The cards: leaf clusters over the core's surface, facing out at a slant.
-  const pos = [], nor = [], uvs = [], idx = []; let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 95; i++) {
-    const th = rnd() * Math.PI * 2, ph = i < 20 ? rnd() * .6 : Math.acos(1 - rnd() * 1.6) /* the first twenty crown it */, cx = Math.sin(ph) * Math.cos(th) * r * .85, cy = Math.cos(ph) * r * .82 + r * .62, cz = Math.sin(ph) * Math.sin(th) * r * .85;
-    const out = new THREE.Vector3(cx, cy - r * .3, cz).normalize(), size = r * (.55 + rnd() * .4);
-    const t1 = new THREE.Vector3().crossVectors(out, new THREE.Vector3(rnd() - .5, 1, rnd() - .5)).normalize(), t2 = new THREE.Vector3().crossVectors(out, t1).normalize();
-    const b = pos.length / 3;
-    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(cx + (t1.x * u + t2.x * v) * size * .5, Math.max(.02, cy + (t1.y * u + t2.y * v) * size * .5), cz + (t1.z * u + t2.z * v) * size * .5); nor.push(out.x, out.y, out.z); uvs.push((u + 1) / 2, (v + 1) / 2); }
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-  }
+  const pos = [], nor = [], uvs = [], idx = [], cp = [], ci = []; let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const ball = new THREE.IcosahedronGeometry(1, 1).attributes.position, t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), out = new THREE.Vector3(), v = new THREE.Vector3();
+  CLUMPS.forEach(([ox, oy, oz, size], k) => {
+    // The dark inside of the clump: a small lumpy ball.
+    for (let i = 0; i < ball.count; i++) { v.fromBufferAttribute(ball, i); const n = size * r * .8 * (1 + .16 * Math.sin(v.x * 5 + v.z * 3 + k) + .1 * Math.sin(v.y * 7 + k * 2)); ci.push(cp.length / 3); cp.push(ox * r + v.x * n, Math.max(-.05, oy * r + v.y * n * .9), oz * r + v.z * n); }
+    // Its leaves: small cards laid over it, facing out at a slant, none on the side that is inside the bush.
+    for (let i = 0, want = Math.round(12 + size * 22), tries = 0; i < want && tries < 200; tries++) {
+      const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, w = Math.sqrt(1 - u * u); out.set(w * Math.cos(th), u, w * Math.sin(th)); const e = size * r * (.8 + rnd() * .22), cx = ox * r + out.x * e, cy = oy * r + out.y * e * .92, cz = oz * r + out.z * e;
+      if (cy < .04 || CLUMPS.some((o, j) => j !== k && Math.hypot(cx - o[0] * r, cy - o[1] * r, cz - o[2] * r) < o[3] * r * .72)) continue; i++;
+      const S = r * (.3 + rnd() * .26); t1.set(rnd() - .5, 1, rnd() - .5).cross(out).normalize(); t2.crossVectors(out, t1).normalize().addScaledVector(out, .35 + rnd() * .3).normalize();
+      out.y += .25; out.normalize(); const b = pos.length / 3;
+      for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(cx + (t1.x * a + t2.x * c) * S * .5, Math.max(.02, cy + (t1.y * a + t2.y * c) * S * .5), cz + (t1.z * a + t2.z * c) * S * .5); nor.push(out.x, out.y, out.z); uvs.push((a + 1) / 2, (c + 1) / 2); }
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+  });
+  const core = new THREE.BufferGeometry(); core.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); core.setIndex(ci); core.computeVertexNormals();
   const cards = new THREE.BufferGeometry(); cards.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cards.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); cards.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); cards.setIndex(idx);
   return { core, cards };
 }

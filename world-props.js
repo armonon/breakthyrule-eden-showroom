@@ -39,7 +39,8 @@ window.createWorldProps=function(T,parent,{props,onChange=()=>{},warmup=null}={}
   }catch{if(live.get(p)===entry){live.delete(p);p.retry=performance.now()+20000;}}
   finally{loading--;pump();}
  }
- function pump(){while(!disposed&&loading<LOADS&&wanted.length&&live.size<CAP+LOADS){const p=wanted.shift();if(!live.has(p))load(p);}}
+ // Behind a loading screen (worlds.js) many at once: nobody sees the frames they take.
+ function pump(){while(!disposed&&loading<(!phone&&window.edenLoadingHidden?.()?10:LOADS)&&wanted.length&&live.size<CAP+LOADS){const p=wanted.shift();if(!live.has(p))load(p);}}
  function update(viewer){
   const now=performance.now();if(disposed||!enabled||now<nextCheck)return;nextCheck=now+300;
   const {x,y,z}=viewer.position,near=[];

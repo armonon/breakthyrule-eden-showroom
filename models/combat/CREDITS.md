@@ -61,5 +61,6 @@ released under CC0. Converted from TGA to WebP (cloud and wisp sheets resized to
 | `smg.glb` | Kriss Vector (without suppressor), 3D Model Haven gun pack ([archive](https://archive.org/details/gun_models.7z)) | Rajil Jose Macatangay | CC0 |
 | `rifle_ak.glb` | [AKM](https://opengameart.org/content/akm) | LonesomeDucky | CC0 |
 | `sniper.glb` | [Bolt Action Rifle 7.62](https://polyhaven.com/a/bolt_action_rifle_7_62) | Mateusz Sadek, Poly Haven | CC0 |
+| `variants/haven-pistol.glb`, `variants/haven-pocket.glb`, `variants/haven-pump.glb` | Glock, Walther PPK with suppressor, Mossberg 500, 3D Model Haven gun pack ([archive](https://archive.org/details/gun_models.7z)); low-poly meshes, 8-bit textures at 1K and below (`tools/breakline/guns/convert.py`) | Rajil Jose Macatangay | CC0 |
 
 First-person conversions from [vvanghelue/mini-cry](https://github.com/vvanghelue/mini-cry) (`public/models/fp`), with their grip data.

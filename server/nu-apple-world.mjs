@@ -6,8 +6,8 @@
 //            caller's copy (N) is older than ours
 //     me     a random id the page keeps (localStorage), only so the city can remember what that player did; `you` is what
 //            the city thinks of them: wanted (0..5), each block's opinion, the residents who have one
-//   POST /api/nu-apple/report  {me, kind, x, z, victim?}  a player did something in the street the city should know:
-//     carjack, gunfire, hurt, kill, runover, blast, kindness. -> {ok, witnesses, wanted}
+//   POST /api/nu-apple/report  {me, kind, x, z, victim?, work?, what?}  a player did something in the street the city should know:
+//     carjack, gunfire, hurt, kill, runover, blast, wreck, kindness, chip (cash for a building: what is work, grow or mend). -> {ok, witnesses, wanted}
 //     The city's news names people, so the name is the signed-in account's (the server passes it in), else 'a stranger';
 //     a name in the request is ignored.
 // Nothing else about a visitor is kept. Kept in DATA/nu-apple/city.json, saved every minute and on shutdown.
@@ -17,7 +17,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import {Worker} from 'node:worker_threads';
 
-const KINDS=new Set(['carjack','gunfire','hurt','kill','runover','blast','kindness']);
+const KINDS=new Set(['carjack','gunfire','hurt','kill','runover','blast','wreck','kindness','chip']);
 // Reports a minute: for one player, for one visitor (several players at one address), and for the whole city.
 const EACH=24,EACH_ADDRESS=60,CITY=240;
 const cleanId=v=>{const id=String(v||'').slice(0,24).replace(/[^a-z0-9]/gi,'');return id in {}?'':id;};// (and never the name of something every object has)
@@ -74,7 +74,7 @@ export function createNuAppleWorld({dir,root=path.resolve(path.dirname(new URL(i
       if(recent.some(r=>r.times.length>=r.most)){send(429,{error:'Too many reports.'});return true;}
       for(const r of recent){r.times.push(now);rate.delete(r.key);rate.set(r.key,r.times);}if(rate.size>4000)rate.delete(rate.keys().next().value);
       if(!worker){send(503,{error:'Nu Apple is waking up.'});return true;}
-      const id=++reportNo,data={pid:me,name:cleanName(name),kind:b.kind,x:Math.max(-120,Math.min(140,+b.x)),z:Math.max(-140,Math.min(0,+b.z)),victim:b.victim!=null&&Number.isInteger(+b.victim)?+b.victim:null};
+      const id=++reportNo,data={pid:me,name:cleanName(name),kind:b.kind,x:Math.max(-120,Math.min(140,+b.x)),z:Math.max(-140,Math.min(0,+b.z)),victim:b.victim!=null&&Number.isInteger(+b.victim)?+b.victim:null,work:b.work!=null&&Number.isInteger(+b.work)?+b.work:null,what:['work','grow','mend'].includes(b.what)?b.what:null};
       const result=await new Promise(r=>{waiting.set(id,r);worker.postMessage({report:{id,data}});setTimeout(()=>{if(waiting.delete(id))r({ok:false,error:'timeout'});},4000);});
       send(result.ok?200:400,result);return true;
     }

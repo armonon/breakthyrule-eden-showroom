@@ -6,9 +6,12 @@ window.createSpinViewer=function createSpinViewer({element,textures,onAngle,onIn
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   renderer.domElement.setAttribute('aria-hidden','true');element.appendChild(renderer.domElement);
   const camera=new T.PerspectiveCamera(35,1,.05,40);
+  // Eden's baked light reads every material by its place in the world (eden-baked-light.js), so at the garden's own spot the piece came out
+  // nearly black. The stage stands far to the side, outside the light of Eden and of Nu Apple.
+  const AWAY=2048;scene.position.x=AWAY;
   scene.add(new T.HemisphereLight(0xffffff,0x8d8583,2));
-  const key=new T.DirectionalLight(0xffffff,2.8);key.position.set(-3,5,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.018;Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2});scene.add(key);
-  const fill=new T.DirectionalLight(0xe6e9ff,1.3);fill.position.set(4,1,-4);scene.add(fill);
+  const key=new T.DirectionalLight(0xffffff,2.8);key.position.set(-3,5,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.018;Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2});scene.add(key,key.target);
+  const fill=new T.DirectionalLight(0xe6e9ff,1.3);fill.position.set(4,1,-4);scene.add(fill,fill.target);
   const garment=new T.Group();scene.add(garment);
   const floor=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:.10}));floor.rotation.x=-Math.PI/2;floor.position.y=-.96;floor.receiveShadow=true;scene.add(floor);
   let visible=false,auto=false,frame=0,last=0,yaw=.38,pitch=0,zoom=100,drag=null,angleReported=-1;
@@ -17,7 +20,7 @@ window.createSpinViewer=function createSpinViewer({element,textures,onAngle,onIn
   function request(){if(visible&&!frame&&!document.hidden)frame=requestAnimationFrame(draw);}
   function draw(time){frame=0;if(!visible)return;const dt=Math.min((time-(last||time))/1000,.05);last=time;if(auto)yaw+=dt*.36;
     garment.rotation.set(pitch,yaw,0);const distance=Math.max(3.7,2.18/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect)) / (zoom/100);
-    camera.position.set(0,.2,distance);camera.lookAt(0,.035,0);renderer.render(scene,camera);
+    camera.position.set(AWAY,.2,distance);camera.lookAt(AWAY,.035,0);renderer.render(scene,camera);
     const degrees=(Math.round(yaw*180/Math.PI)%360+360)%360;if(degrees!==angleReported){angleReported=degrees;onAngle(degrees);}
     if(auto)request();else last=0;
   }
@@ -37,6 +40,9 @@ window.createSpinViewer=function createSpinViewer({element,textures,onAngle,onIn
   document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0;}else request();});
   return {
     setModel(model){
+      // Pictures wait for Eden's own renderer (edenUploadPacer); this one has to let them go, or the piece shows without its print.
+      const free=t=>window.edenUploadPacer?.free(t);model.userData.maps?.forEach(free);
+      model.traverse(o=>[].concat(o.material||[]).forEach(m=>Object.values(m).forEach(v=>v?.isTexture&&free(v))));
       garment.clear();const copy=model.clone(true),size=new T.Vector3(...model.userData.size);
       const scale=1.8/Math.max(size.x,size.y,size.z);copy.scale.setScalar(scale);garment.add(copy);
       floor.position.y=-size.y*scale/2-.025;request();

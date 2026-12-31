@@ -15,7 +15,7 @@
 const GLOWS = 48, CLOUDS = 3, PUFFS = 30, SOLIDS = 10, GLINT_RANGE = 60, GLINT_COS = Math.cos(12 * Math.PI / 180);
 const PARK = -500;
 
-import { HAIR_GLSL } from './bake.js?v=eb600e37faeb';
+import { HAIR_GLSL } from './bake.js?v=b728249dd55d';
 
 export function install(ctx) {
   const { THREE, hooks, game, P, settings, camera, renderer, scene, WEAPONS } = ctx;
@@ -218,7 +218,8 @@ export function install(ctx) {
         float g = sqrt(clamp(dot(world, vec3(.2126, .7152, .0722)), 0., 1.)) * (1. - .6 * smoothstep(8., 60., z));
         float edge = clamp((abs(depthAt(vUv + vec2(px.x, 0.)) - z) + abs(depthAt(vUv + vec2(0., px.y)) - z)) / z * 8. - .1, 0., 1.);
         g += edge * .14 * (1. - smoothstep(20., 70., z));
-        vec3 c = mix(mix(vec3(.012, .016, .07), vec3(.3, .11, .5), g), vec3(.02 + g * .26), uWhite);
+        float gc = pow(g, .6);   // the cold world is still a picture: walls, floor and cover can be read
+        vec3 c = mix(mix(vec3(.03, .035, .12), vec3(.5, .22, .72), gc), vec3(.04 + gc * .42), uWhite);
         float h = texture2D(tHeat, vUv).r;
         if (h > .02) {
           // The middle of a body is hotter than its rim: how much of the neighbourhood is warm too.

@@ -3,15 +3,17 @@
   'use strict';
   // Opening the site lands on the splash (see site/landing.js). A page here opened fresh (not from another of our
   // pages, not Back/Forward) goes to the home splash with ?then=<this page>; the splash offers to continue to it, so
-  // shared links still work. Bots and automated test browsers (headless, webdriver) are not sent. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
+  // shared links still work. Only a typed address or a bookmark: somebody who follows a link here from a search or another
+  // site gets the page they asked for (sending them elsewhere while a search engine sees the page is a "sneaky redirect",
+  // which Google removes sites for), and the guide pages (tools/seo/) never send anybody away. Bots and automated test browsers (headless, webdriver) are not sent. Games, tools, order and checkout pages are left alone, and so is ?nosplash.
   try {
     const page = location.pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '') || 'index';
     const exempt = /^(index|showroom|showroom-start|beyond-eden|open-world|valley|expedition|cowninja|combat-.*|ragdoll-lab|world-lab|fort-lab|studio|broadcast|shirt-study|lab-admin|lab-order|lab-testpay|lab-setup|passport|404)$/.test(page)
-      || location.pathname === '/' || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|nocover)(=|&|$)/.test(location.search.slice(1))
+      || location.pathname === '/' || /^\/(?:clothing|library|make|games|knowledge)\//.test(location.pathname) || document.body?.dataset.page === 'home' || /(^|&)(nosplash|order|token|session_id|checkout|cover|nocover)(=|&|$)/.test(location.search.slice(1))
       || document.documentElement.classList.contains('eden-embed');
     const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
-    let fromSite = false; try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
-    if (!exempt && nav !== 'back_forward' && !fromSite && window.top === window && !navigator.webdriver && !/bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent || '')) {
+    const followed = !!document.referrer; // from any page, ours or not
+    if (!exempt && nav !== 'back_forward' && !followed && window.top === window && !navigator.webdriver && !/bot|crawl|spider|slurp|lighthouse|preview|headless/i.test(navigator.userAgent || '')) {
       location.replace('/?then=' + encodeURIComponent(location.pathname + location.search + location.hash));
       return;
     }
@@ -53,7 +55,7 @@
     brand.setAttribute('aria-label', 'Break Thy Rule — open Codex');
     brand.classList.add('btr-logo-brand', 'btr-logo-night');
     const logo = create('img', 'btr-brand-logo');
-    logo.src = '/assets/brand/logo-night.svg?v=1';
+    logo.src = '/assets/brand/logo-night-480.webp';
     logo.alt = 'BreakThyRule, anonymous archive';
     logo.width = 1400; logo.height = 381;
     logo.decoding = 'async'; logo.fetchPriority = 'high';
@@ -126,6 +128,10 @@
     };
     setHeight();
     if ('ResizeObserver' in window) new ResizeObserver(setHeight).observe(header);
+    // The bullseye cursor, on the public pages: not in the games, nor in the studio's own tools.
+    if (!/^(showroom|beyond-eden|combat-|ragdoll-|lab-admin|lab-testpay|studio|broadcast)/.test(page)) {
+      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/site/bullseye.css?v=2' }), Object.assign(document.createElement('script'), { src: '/site/bullseye.js?v=1' }));
+    }
     if (page === 'lab' && new URLSearchParams(location.search).get('cart') === '1') {
       document.dispatchEvent(new CustomEvent('lab:open-cart'));
     }
@@ -133,3 +139,18 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
   else mount();
 })();
+
+// The tree is regenerated independently. Keep its optional explorer outside knowledge/.
+if (document.getElementById('ktTree')) {
+  const explorer = document.createElement('script');
+  explorer.src = '/site/orchard/app.js';
+  document.head.append(explorer);
+}
+if (location.pathname.startsWith('/knowledge/books/') && document.querySelector('.ph.book,.ph.chapter')) {
+  const entry = document.createElement('a');
+  const [, slug, chapter] = location.pathname.split('/').slice(2);
+  entry.href = '/knowledge/?read=' + encodeURIComponent(slug + (chapter && /^\d+(\.html)?$/.test(chapter) ? '/' + parseInt(chapter, 10) + '.html' : ''));
+  entry.textContent = 'Open focus reader';
+  entry.className = 'btn primary';
+  (document.querySelector('.reader-tools') || document.querySelector('.ph.book')).append(entry);
+}

@@ -9,6 +9,7 @@
 // How added pieces sit on the body is the cloth engine's job (tools/lab/form-fabric/btr-topology.ts): pieces sewn to
 // the garment continue from the edge they are sewn to; pockets (`place: { type: 'patch' }`) lie on their host piece.
 // Pure: no DOM, so it is tested in Node (tools/lab/pattern-bank.test.mjs).
+import { draftBlock, isBlock } from './lab-blocks.mjs?v=1';
 
 export const CATEGORIES = [
   ['sleeves', 'Sleeves'], ['necks', 'Necklines'], ['collars', 'Collars & hoods'], ['bands', 'Cuffs & bands'],
@@ -21,7 +22,9 @@ const r1 = v => Math.round(v * 10) / 10;
 const LEGWEAR = new Set(['trousers', 'shorts']);
 
 // ------------------------------------------------------------------ reading a garment
-const region = p => p.stockPlacement?.region || p.bank?.region || '';
+// Drafted blocks (lab-blocks.mjs) name what each piece is (`part`): their cuffs and ribs are bands, not sleeves or bodies.
+const PART_BAND = { cuff: 'cuff', hemband: 'hemband', neckband: 'neckband', waistband: 'waistband' };
+const region = p => PART_BAND[p.part] ? 'band' : p.part === 'pocket' || p.part === 'flap' ? 'pocket' : p.stockPlacement?.region || p.bank?.region || '';
 // A garment drawn by hand (no block pieces) wears its drawn front and back as the torso, as the cloth does.
 const drawnTorso = pr => !pr.pieces.some(p => p.stockPlacement?.region === 'torso' || p.stockPlacement?.region === 'leg');
 export const torsos = pr => pr.pieces.filter(p => (region(p) === 'torso' || (!p.stockPlacement && !p.place && !p.bank?.item && drawnTorso(pr))) && (p.role === 'front' || p.role === 'back'));
@@ -30,7 +33,11 @@ export const bodices = pr => torsos(pr).filter(p => (region(p) === 'torso' || p.
 export const sleeves = pr => pr.pieces.filter(p => region(p) === 'sleeve');
 export const legs = pr => pr.pieces.filter(p => region(p) === 'leg');
 const skirtPanels = pr => torsos(pr).filter(p => !bodices(pr).includes(p) && p.edgeNames.some(n => n === 'waist' || n === 'waist-seam'));
-const banked = (pr, item) => pr.pieces.filter(p => p.bank && (typeof item === 'string' ? p.bank.item === item : item(p.bank)));
+/** What a piece is to the bank: its own `bank`, or for a drafted band or pocket the same item. */
+const bankOf = p => p.bank || (PART_BAND[p.part] ? { item: PART_BAND[p.part], drafted: true } : p.part === 'pocket' || p.part === 'flap' ? { item: 'pocket', style: 'drafted', drafted: true } : null);
+// A drafted rib neckband counts as the bank's rib neckband.
+const styleOf = p => bankOf(p)?.style || (p.part === 'neckband' ? 'neckband' : undefined);
+const banked = (pr, item) => pr.pieces.filter(p => { const b = bankOf(p); return b && (typeof item === 'string' ? b.item === item : item(b)); });
 const edge = (p, name, from = 0) => p.edgeNames.indexOf(name, from);
 const edgeLen = (p, i) => { const a = p.points[i], b = p.points[(i + 1) % p.points.length]; return Math.hypot(b.x - a.x, b.y - a.y); };
 const len = (F, p, i) => { try { return F.patternEdgeLength(p, i); } catch { return edgeLen(p, i); } };
@@ -76,7 +83,7 @@ function lay(pr, added) { for (const p of added) p.position = { x: 0, y: 0 }; }
 /** The pattern table laid out in rows like a cutting plan: bodices and legs, then sleeves, hoods and skirt panels, then
  *  bands, then pockets and the rest, each row as wide as the garment's widest row needs. */
 export function arrange(pr) {
-  const rank = p => { const r = region(p); return r === 'torso' || r === 'leg' ? 0 : r === 'sleeve' ? 1 : r === 'hood' ? 2 : p.bank?.item && p.bank.item !== 'pocket' ? 3 : p.place ? 4 : 5; };
+  const rank = p => { const r = region(p); return r === 'torso' || r === 'leg' ? 0 : r === 'sleeve' ? 1 : r === 'hood' ? 2 : r === 'band' || (p.bank?.item && p.bank.item !== 'pocket') ? 3 : r === 'pocket' || p.place ? 4 : 5; };
   const box = p => { const xs = p.points.map(q => q.x), ys = p.points.map(q => q.y); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
   const list = pr.pieces.map((p, i) => ({ p, i, b: box(p) })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i);
   const main = list.filter(x => rank(x.p) === 0).reduce((t, x) => t + x.b.x1 - x.b.x0 + 100, 0);
@@ -96,8 +103,23 @@ function removePieces(pr, ids) {
   return { ...pr, pieces: pr.pieces.filter(p => !gone.has(p.id)), seams: pr.seams.filter(s => !gone.has(s.a.pieceId) && !gone.has(s.b.pieceId)),
     graphics: pr.graphics?.filter(g => !gone.has(g.pieceId)) };
 }
-const finish = (F, pr) => ({ ...arrange(pr), seams: F.recalculateSeamEase ? F.recalculateSeamEase(arrange(pr)) : pr.seams, drapeValidation: undefined, updatedAt: new Date().toISOString() });
+const finish = (F, pr) => (pr = asDrafted(pr), { ...arrange(pr), seams: F.recalculateSeamEase ? F.recalculateSeamEase(arrange(pr)) : pr.seams, drapeValidation: undefined, updatedAt: new Date().toISOString() });
 
+const PART_OF = { cuff: 'cuff', hemband: 'hemband', neckband: 'neckband', waistband: 'waistband' };
+/** Bank pieces told apart the way drafted blocks are (`part`), so the Lab's own launcher (lab-launch.mjs) places them;
+ *  a pocket becomes a patch laid on the draped cloth (`applied`, lab-trims.mjs), cut but not simulated, at its spot. */
+export function asDrafted(pr) {
+  return { ...pr, pieces: pr.pieces.map(p => {
+    if (!p.bank) return p;
+    if (p.bank.item === 'pocket' && p.place?.type === 'patch') {
+      const host = pr.pieces.find(x => x.id === p.place.host); if (!host) return p;
+      const hb = bbox(host), pb = bbox(p), at = { x: hb.x0 + hb.w * p.place.u, y: hb.y0 + hb.h * p.place.v };
+      return { ...p, role: 'facing', part: 'pocket', applied: { lift: p.bank.style === 'cargo' ? 13 : 7, hosts: [{ pieceId: host.id, ox: r1(at.x - (pb.x0 + pb.w / 2)), oy: r1(at.y - (pb.y0 + pb.h / 2)), sx: 1, from: -9999, to: 9999 }] } };
+    }
+    const part = PART_OF[p.bank.item] || (p.stockPlacement?.region === 'sleeve' ? 'sleeve' : p.stockPlacement?.region === 'hood' ? 'hood' : p.part);
+    return part && part !== p.part ? { ...p, part } : p;
+  }) };
+}
 /** A band sewn along a chain of host edges: its bottom edges match them one for one, in order, so each band edge sews
  *  to one host edge. `ends`: sew the band's two short ends together (a ring: cuffs, collars, waistbands). */
 function bandAlong(F, pr, chain, { name, height, item, ends = true, topName = 'band-edge', ratio = 1, region: reg = 'band', extra = {} }) {
@@ -105,7 +127,7 @@ function bandAlong(F, pr, chain, { name, height, item, ends = true, topName = 'b
   const pts = [], names = [];
   let x = -total / 2;
   pts.push({ x, y: 0 });
-  lens.forEach((l, k) => { x += l; pts.push({ x, y: 0 }); names.push('band-seam-' + k); });
+  lens.forEach((l, k) => { x += l; pts.push({ x, y: 0 }); names.push('band-join-' + k); });
   // pts runs left to right along the bottom; the outline goes on up the right end, back along the top, down the left.
   names.push('band-end-b'); pts.push({ x: total / 2, y: height });
   names.push(topName); pts.push({ x: -total / 2, y: height });
@@ -219,7 +241,7 @@ const NECKS = [
   ['boat', 'Boat neck', 'Wide, shallow, shoulder to shoulder', 2.1, .022, .016, 'round'],
   ['square', 'Square neck', 'Straight across', 1.5, .085, .02, 'square'],
 ];
-const neckRun = b => run(b, n => /^neck-\d+$/.test(n) || /^attach-hood-/.test(n));
+const neckRun = b => run(b, n => /^neck(-\d+|-left|-right)?$/.test(n) || /^attach-hood-/.test(n)); // drafted blocks: neck-left, neck-right
 function neckPoints(w, top, depth, shape) {
   const ts = [.75, .5, .25, 0, -.25, -.5, -.75];
   if (shape === 'v') return ts.map(t => ({ x: w * t, y: top - depth * (1 - Math.abs(t)) }));
@@ -266,7 +288,10 @@ function neckItem(spec) {
     apply(pr, F) {
       const hood = hasHood(pr);
       if (hood) pr = removeHood(F, pr);
+      // A collar or rib keeps going round the new neckline: recut at its height.
+      const band = banked(pr, 'neckband')[0], style = band && styleOf(band), height = band?.bank?.height ?? (band ? Math.round(bbox(band).h / (band.edgeNames.includes('Fold') ? 2 : 1)) : 0);
       pr = setNeckline(F, pr, spec);
+      if (band && !band.bank) { pr = removePieces(pr, [band.id]); pr = addNeckband(F, pr, height, band.name, 'neckband', style); }
       pr = refreshBands(F, pr);
       return { project: finish(F, pr), message: `${name}${hood ? ' (the hood came off)' : ''}: front and back necklines redrawn; the shoulder seams still match.` };
     },
@@ -296,7 +321,7 @@ function addNeckband(F, pr, height, label, item = 'neckband', style) {
 function collarItem([id, name, note, height]) {
   return {
     id: 'collar-' + id, cat: 'collars', name, note, icon: collarIcon(height),
-    current: pr => banked(pr, 'neckband').some(p => p.bank.style === id),
+    current: pr => banked(pr, 'neckband').some(p => styleOf(p) === id),
     check: pr => bodices(pr).length < 2 ? 'Collars go on tops.' : null,
     apply(pr, F) {
       if (hasHood(pr)) pr = removeHood(F, pr);
@@ -320,7 +345,10 @@ const HOOD = {
   apply(pr, F) {
     pr = removePieces(pr, banked(pr, 'neckband').map(p => p.id));
     // Form's hoodie: its neckline, hood pieces and seams, drafted to this model, onto this garment's bodices.
-    const hoodie = F.createGarmentTemplate('hoodie', pr.size || 'M', { avatar: pr.avatar, avatarProfile: pr.avatarProfile, fitBody: pr.fitBody });
+    // A drafted block takes the drafted hoodie's hood (same size, body and options), which the Lab's launcher lays round
+    // the head; anything else takes Form's.
+    const hoodie = pr.draft && isBlock(pr.draft.block) ? draftBlock('hoodie', { size: pr.draft.size || pr.size || 'M', body: pr.draft.body || null, options: pr.draft.options || {} })
+      : F.createGarmentTemplate('hoodie', pr.size || 'M', { avatar: pr.avatar, avatarProfile: pr.avatarProfile, fitBody: pr.fitBody });
     const hoods = hoodie.pieces.filter(p => p.stockPlacement?.region === 'hood');
     for (const b of bodices(pr)) {
       const r = neckRun(b); const n = b.points.length, [first, last] = r, startPt = first, endPt = (last + 1) % n;
@@ -336,7 +364,7 @@ const HOOD = {
       pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? { ...p, bank: { ...(p.bank || {}), neck: undefined } } : p) };
     }
     const ids = new Map(hoods.map(p => [p.id, uid('piece')]));
-    const added = hoods.map(p => ({ ...structuredClone(p), id: ids.get(p.id) }));
+    const added = hoods.map(p => ({ ...structuredClone(p), id: ids.get(p.id), part: 'hood', bank: { item: 'hood' } }));
     const bodiceOf = role => bodices(pr).find(b => b.role === role);
     const seams = [];
     for (const s of hoodie.seams) {
@@ -368,20 +396,25 @@ const NO_COLLAR = {
 /** Bands from the bank kept to their edges: a band whose host edges changed length (a new neckline, sleeve, body or
  *  size) is recut in place (same piece, name, position and artwork); one whose edges are gone is taken off. */
 export function refresh(F, pr) {
+  // A drafted band (a rib on a block) left with no seam, as when the bank recut its sleeve or neckline, goes with it.
+  const sewn = id => pr.seams.some(s => (s.a.pieceId === id) !== (s.b.pieceId === id));
+  const loose = pr.pieces.filter(p => !p.bank && PART_BAND[p.part] && !sewn(p.id)).map(p => p.id);
+  if (loose.length) pr = removePieces(pr, loose);
   for (const b of pr.pieces.filter(p => p.bank && ['neckband', 'cuff', 'hemband', 'waistband'].includes(p.bank.item))) {
     const own = pr.seams.filter(s => (s.a.pieceId === b.id) !== (s.b.pieceId === b.id));
-    const chain = own.map(s => { const me = s.a.pieceId === b.id ? s.a : s.b, other = s.a.pieceId === b.id ? s.b : s.a, k = /^band-seam-(\d+)$/.exec(b.edgeNames[me.edgeIndex] || '');
+    const chain = own.map(s => { const me = s.a.pieceId === b.id ? s.a : s.b, other = s.a.pieceId === b.id ? s.b : s.a, k = /^band-(?:seam|join)-(\d+)$/.exec(b.edgeNames[me.edgeIndex] || '');
       return k ? { k: +k[1], piece: other.pieceId, edge: other.edgeIndex } : null; }).filter(Boolean).sort((x, y) => x.k - y.k);
     if (!chain.length) { pr = removePieces(pr, [b.id]); continue; }
-    const want = chain.map(c => len(F, pr.pieces.find(p => p.id === c.piece), c.edge)), have = chain.map(c => edgeLen(b, b.edgeNames.indexOf('band-seam-' + c.k)));
+    const want = chain.map(c => len(F, pr.pieces.find(p => p.id === c.piece), c.edge)), have = chain.map(c => edgeLen(b, Math.max(b.edgeNames.indexOf('band-join-' + c.k), b.edgeNames.indexOf('band-seam-' + c.k))));
     const height = b.bank.height ?? 40;
-    if (chain.length === b.edgeNames.filter(n => /^band-seam-/.test(n)).length && want.every((w, i) => Math.abs(w - have[i]) < 1.5)) continue;
+    if (chain.length === b.edgeNames.filter(n => /^band-(seam|join)-/.test(n)).length && want.every((w, i) => Math.abs(w - have[i]) < 1.5)) continue;
     const made = bandAlong(F, pr, chain, { name: b.name, height, item: b.bank.item, topName: b.bank.item === 'waistband' ? 'waist' : 'band-edge', extra: { ...b.bank } });
     const next = { ...made.piece, id: b.id, name: b.name, position: b.position, bank: b.bank };
     const seams = made.seams.map(s => ({ ...s, a: { ...s.a, pieceId: s.a.pieceId === made.piece.id ? b.id : s.a.pieceId }, b: { ...s.b, pieceId: s.b.pieceId === made.piece.id ? b.id : s.b.pieceId } }));
     pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? next : p), seams: [...pr.seams.filter(s => s.a.pieceId !== b.id && s.b.pieceId !== b.id), ...seams] };
   }
-  return pr;
+  // Moved pockets carry their patch on the cloth with them.
+  return asDrafted(pr);
 }
 const refreshBands = (F, pr) => refresh(F, pr);
 /** Styles remember the shape they started from (so boxy then fitted is fitted, not both); a hand reshape or a new fit

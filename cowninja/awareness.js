@@ -2,8 +2,9 @@
 // suspicious (? amber), turns to ! when he has you, and the line he calls out. Crouched on foot, the nearest
 // guards' sight is drawn on the ground as a faint cone, so you can read the gaps between them.
 import * as THREE from 'three/webgpu';
+import { TUNE } from '/cowninja/config.js';
 
-export function createAwareness({ root, scene, camera, farmers }) {
+export function createAwareness({ root, scene, camera, farmers, range = 24 * TUNE.staff.seen.low }) {
   const host = document.createElement('div'); host.className = 'cn-aware'; root.appendChild(host);
   const pool = [], v = new THREE.Vector3();
   function tag(i) {
@@ -18,7 +19,7 @@ export function createAwareness({ root, scene, camera, farmers }) {
   const coneGeometry = new THREE.CircleGeometry(1, 28, Math.PI / 2 - 1.05, 2.1), cones = [];
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(coneGeometry, new THREE.MeshBasicMaterial({ color: 0xffc04a, alphaMap: rim, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; m.visible = false; scene.add(m); cones.push(m); }
 
-  function update({ actor, crouched, width, height, time, live, sight = 24 }) {
+  function update({ actor, crouched, width, height, time, live }) {
     let n = 0;
     const list = farmers.farmers.filter(f => !f.ragdoll && !f.takedown && Math.hypot(f.p.x - actor.x, f.p.z - actor.z) < 48);
     for (const f of list) {
@@ -37,7 +38,7 @@ export function createAwareness({ root, scene, camera, farmers }) {
     // Cones while crouched.
     const near = crouched && live ? list.filter(f => f.state !== 'flee' && f.state !== 'cower').sort((a, b) => Math.hypot(a.p.x - actor.x, a.p.z - actor.z) - Math.hypot(b.p.x - actor.x, b.p.z - actor.z)).slice(0, 3) : [];
     cones.forEach((m, i) => { const f = near[i]; m.visible = !!f && Math.hypot(f.p.x - actor.x, f.p.z - actor.z) < 30; if (!m.visible) return;
-      const busy = f.act && f.atPost && f.alert < .3 ? .45 : 1; m.position.set(f.p.x, .08, f.p.z); m.rotation.z = -f.yaw; m.scale.setScalar(sight * .5 * busy);
+      const busy = f.act && f.atPost && f.alert < .3 ? .45 : 1; m.position.set(f.p.x, .08, f.p.z); m.rotation.z = -f.yaw; m.scale.setScalar(range * (farmers.hard?.sight ?? 1) * busy);
       m.material.color.set(f.state === 'chase' ? 0xff3020 : f.alert > .3 ? 0xffa030 : 0xffe08a); m.material.opacity = f.state === 'chase' ? .7 : .4 + f.alert * .3; });
   }
   return { update, cones };

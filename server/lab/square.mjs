@@ -25,6 +25,8 @@ export function squareConfiguration(env = {}) {
 
 export function createSquare({ env = {}, fetchImpl = globalThis.fetch } = {}) {
   if (!env.SQUARE_ACCESS_TOKEN || !['sandbox', 'production'].includes(env.SQUARE_ENVIRONMENT) || !validId(env.SQUARE_LOCATION_ID)) return null;
+  // A preview site never talks to the live account, whatever token it was given.
+  if (env.CONTEXT && env.CONTEXT !== 'production' && env.SQUARE_ENVIRONMENT === 'production') return null;
   const base = env.SQUARE_ENVIRONMENT === 'production' ? 'https://connect.squareup.com/v2/' : 'https://connect.squareupsandbox.com/v2/';
   async function call(method, route, body) {
     let response;

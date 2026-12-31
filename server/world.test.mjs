@@ -1,6 +1,6 @@
 // node --test server/world.test.mjs
 // Unit tests for the shared garden state, plus an end-to-end run against a real server process: two accounts,
-// a live socket each, a shared weather pull, a ladder result and saved progress.
+// a live socket each, a ladder result and saved progress.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -23,15 +23,6 @@ test('progress is cleaned and only ever grows', () => {
     {glitches: ['sun'], found: ['tree'], toll: true, roadMeters: 13});
   const merged = t.mergeProgress({glitches: ['sun'], toll: true, roadMeters: 50}, {glitches: ['bird'], found: ['road'], roadMeters: 10});
   assert.deepEqual(merged, {glitches: ['sun', 'bird'], found: ['road'], toll: true, roadMeters: 50});
-});
-
-test('weather needs a character, a valid stage and a change', () => {
-  const {store, world, emitted} = makeWorld();
-  world.weather(store.users.b, {stage: 1}); assert.equal(emitted.length, 0, 'ghosts cannot pull the lever');
-  world.weather(store.users.a, {stage: 0.3}); assert.equal(emitted.length, 0, 'only day, dusk or night');
-  world.weather(store.users.a, {stage: 0.5}); assert.equal(emitted.at(-1).weather.stage, 0.5);
-  assert.equal(emitted.at(-1).weather.by, 'Ada');
-  world.weather(store.users.a, {stage: 0.5}); assert.equal(emitted.length, 1, 'no event when nothing changes');
 });
 
 test('ladder validates results and ranks wins, then fastest knockout', () => {
@@ -77,7 +68,7 @@ function live(base, cookie) {
   return {ws, opened, waitFor, messages};
 }
 
-test('end to end: shared weather, ladder and progress', async t => {
+test('end to end: ladder and progress', async t => {
   const server = await startServer();
   t.after(async () => { server.child.kill(); await new Promise(resolve=>server.child.exitCode!==null?resolve():server.child.once('exit',resolve)); fs.rmSync(server.data, {recursive: true, force: true}); });
   const a = client(server.base), b = client(server.base);
@@ -87,12 +78,7 @@ test('end to end: shared weather, ladder and progress', async t => {
 
   const la = live(server.base, a.cookie), lb = live(server.base, b.cookie);
   await Promise.all([la.opened, lb.opened]);
-  const first = await lb.waitFor(m => m.t === 'world');
-  assert.equal(first.weather.stage, 0, 'new joiners get the current world at once');
-
-  la.ws.send(JSON.stringify({t: 'weather', stage: 1}));
-  const changed = await lb.waitFor(m => m.t === 'world' && m.weather.stage === 1);
-  assert.equal(changed.weather.by, 'Ada Lovelace', 'the other visitor sees who pulled the lever');
+  assert.deepEqual((await lb.waitFor(m => m.t === 'world')).ladder, [], 'new joiners get the current world at once');
 
   const bout = await a.call('ladder', {result: 'win', seconds: 31.24});
   assert.equal(bout.status, 200);
@@ -109,7 +95,7 @@ test('end to end: shared weather, ladder and progress', async t => {
   assert.deepEqual(me.data.user.progress.found, ['tree'], 'progress comes back with the account');
   assert.equal((await client(server.base).call('progress', {progress: {}})).status, 401, 'guests cannot save progress');
   const world = await b.call('world');
-  assert.equal(world.data.weather.stage, 1);
+  assert.equal(world.data.ladder.length, 1);
 
   la.ws.close(); lb.ws.close();
 });

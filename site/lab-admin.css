@@ -51,3 +51,8 @@
 
 #unmatched{grid-column:1/-1;border:1px solid currentColor;padding:12px 16px}
 #unmatched ul{margin:8px 0 0}
+
+/* The sign-in form and the desk are shown by the script: the page keeps a screen's height and the name line its row, so
+   nothing under them moves when they come. */
+main.lab-admin{min-height:100svh}
+.lab-admin #who:empty::before{content:"\00a0"}

@@ -92,10 +92,21 @@
   const G=new T.Group();G.name='Look lore';district.root.add(G);
   const M=o=>new T.MeshStandardMaterial({alphaTest:1e-4,...o});
   const iron=M({color:0x1e1b18,metalness:.6,roughness:.5}),brass=M({color:0xb18a45,metalness:.85,roughness:.35});
-  const gold=M({color:0xe2bd6a,metalness:.9,roughness:.25,emissive:0xffb44a,emissiveIntensity:.8}),glass=M({color:0xcfe6f0,metalness:.1,roughness:.05,emissive:0x7fb6d8,emissiveIntensity:.6}),ruby=M({color:0xb21d22,roughness:.2,emissive:0xff3020,emissiveIntensity:.7}),paper=M({color:0xe7dcc3,roughness:.8,emissive:0xffd9a0,emissiveIntensity:.35});
-  function plaqueTex(title,fair){const c=document.createElement('canvas');c.width=512;c.height=320;const g=c.getContext('2d');g.fillStyle='#2b2118';g.fillRect(0,0,512,320);g.strokeStyle='#b18a45';g.lineWidth=10;g.strokeRect(12,12,488,296);
-   g.fillStyle='#e9d4a0';g.textAlign='center';g.font='bold 36px Georgia';g.fillText(title.toUpperCase().slice(0,24),256,120);g.font='italic 26px Georgia';g.fillText(fair,256,175);g.font='20px Georgia';g.fillText('◆  read  ◆',256,240);
-   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
+  const gold=M({color:0xe2bd6a,metalness:.9,roughness:.25,emissive:0xffb44a,emissiveIntensity:.8}),glass=M({color:0xcfe6f0,metalness:.1,roughness:.05,emissive:0x7fb6d8,emissiveIntensity:.6}),ruby=M({color:0xb21d22,roughness:.2,emissive:0xff3020,emissiveIntensity:.7}),paper=M({color:0xe7dcc3,roughness:.8,emissive:0xffd9a0,emissiveIntensity:.12});
+  // the page on a stand: a printed sheet of the fair's paper, dark ink on cream so it reads by lamplight, with the
+  // card's own first lines on it
+  function plaqueTex(title,fair,text=''){const W=640,H=432,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+   const wash=g.createRadialGradient(W/2,H/2,60,W/2,H/2,390);wash.addColorStop(0,'#e9dcbb');wash.addColorStop(.75,'#dccaa0');wash.addColorStop(1,'#b2966a');g.fillStyle=wash;g.fillRect(0,0,W,H);
+   let q=title.length*97+7;const rnd=()=>(q=(q*16807)%2147483647)/2147483647;
+   for(let i=0;i<260;i++){g.fillStyle=`rgba(96,62,26,${.03+rnd()*.07})`;g.beginPath();g.arc(rnd()*W,rnd()*H,.6+rnd()*1.8,0,7);g.fill();}
+   const ink='#2a1a10';g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(20,20,W-40,H-40);g.lineWidth=1.5;g.strokeRect(29,29,W-58,H-58);
+   g.fillStyle=ink;for(const [x,y] of [[29,29],[W-29,29],[29,H-29],[W-29,H-29]]){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-8,-8,16,16);g.restore();}
+   g.textAlign='center';const fit=(t,size,max,style)=>{do g.font=style+' '+size+'px Georgia';while(g.measureText(t).width>max&&--size>16);return size;};
+   fit(title,54,W-110,'bold');g.fillText(title,W/2,94);g.fillStyle='#8a2418';fit(fair,27,W-160,'normal');g.fillText(fair,W/2,132);
+   g.fillStyle=ink;g.fillRect(W/2-120,152,100,2);g.fillRect(W/2+20,152,100,2);g.save();g.translate(W/2,153);g.rotate(Math.PI/4);g.fillRect(-6,-6,12,12);g.restore();
+   g.textAlign='left';g.font='normal 23px Georgia';const lines=[];let line='';for(const w of text.replace(/\s+/g,' ').split(' ')){if(g.measureText(line+w).width>W-120){lines.push(line.trim());line='';}line+=w+' ';}lines.push(line.trim());
+   lines.slice(0,7).forEach((l,i)=>g.fillText(i===6&&lines.length>7?l.replace(/[ ,.]*\S*$/,' …'):l,58,194+i*31));
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
   // free ground: outside every wall box (with margin) and a walkable floor no higher than a step
   const walls=()=>district.walls||[];
   function free(x,z,m=.75){for(const w of walls())if((w[4]??9)>.3&&Math.abs(x-w[0])<w[2]/2+m&&Math.abs(z-w[1])<w[3]/2+m)return false;return true;}
@@ -105,10 +116,21 @@
   // each lectern's printed face is its own texture, so its own draw: drawn only within 30 m (checked twice a second)
   const faces=[];setInterval(()=>{const p=S._player?.()?.targetPosition;if(!p)return;for(const f of faces)f.m.visible=Math.abs(p.x-f.x)<30&&Math.abs(p.z-f.z)<30;},500);
   const stands=new T.Group();stands.name='Look lore stands';G.add(stands);
-  function lectern(x,y,z,face,title,fair){const l=new T.Group();l.position.set(x,y,z);l.rotation.y=face;stands.add(l);
-   const post=new T.Mesh(new T.CylinderGeometry(.05,.07,1.0,8),iron);post.position.y=.5;l.add(post);const foot=new T.Mesh(new T.CylinderGeometry(.22,.26,.06,12),iron);foot.position.y=.03;l.add(foot);
-   const top=new T.Mesh(new T.BoxGeometry(.58,.04,.4),brass);top.position.set(0,1.04,0);top.rotation.x=.55;l.add(top);
-   const face_=new T.Mesh(new T.PlaneGeometry(.52,.34),M({map:plaqueTex(title,fair),roughness:.6,emissive:0xffffff,emissiveIntensity:.08}));face_.position.set(0,1.06+.022*Math.cos(.55),.022*Math.sin(.55));face_.rotation.x=-1.02;l.add(face_);faces.push({m:face_,x,z});
+  // A cast-iron column on a stepped foot, a walnut desk with a brass edge and a lip for the page, and a small brass
+  // picture lamp over it (it only looks lit: the page carries its own glow, no light is added).
+  const walnut=M({color:0x4b2d19,roughness:.5}),bulb=M({color:0xfff0cf,emissive:0xffc070,emissiveIntensity:2.2});
+  const column=new T.LatheGeometry([[0,0],[.25,0],[.25,.035],[.2,.05],[.19,.08],[.11,.12],[.06,.2],[.045,.3],[.07,.33],[.07,.35],[.042,.38],[.036,.78],[.06,.82],[.06,.84],[.036,.87],[.05,.95],[.09,.99],[0,1]].map(p=>new T.Vector2(...p)),14);
+  const box=(p,m,w,h,d,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
+  function lectern(x,y,z,face,title,fair,text){const l=new T.Group();l.position.set(x,y,z);l.rotation.y=face;stands.add(l);l.add(new T.Mesh(column,iron));
+   const ring=new T.Mesh(new T.TorusGeometry(.066,.012,6,16),brass);ring.rotation.x=Math.PI/2;ring.position.y=.34;l.add(ring);
+   const d=new T.Group();d.position.y=1.04;d.rotation.x=.55;l.add(d);
+   box(d,walnut,.68,.035,.48,0,0,0);box(d,walnut,.3,.05,.2,0,-.035,0);
+   for(const s of [-1,1])box(d,brass,.014,.022,.48,s*.34,.014,0);box(d,brass,.694,.022,.014,0,.014,-.24);box(d,brass,.694,.05,.018,0,.02,.244);
+   box(d,paper,.585,.01,.4,0,.022,-.008);
+   const face_=new T.Mesh(new T.PlaneGeometry(.58,.3915),M({map:plaqueTex(title,fair,text),color:0xb9b0a0,roughness:1,emissive:0xffd9a4}));face_.material.emissiveMap=face_.material.map;face_.material.emissiveIntensity=.2;face_.position.set(0,.0285,-.008);face_.rotation.x=-Math.PI/2;d.add(face_);faces.push({m:face_,x,z});
+   for(const s of [-1,1]){const arm=new T.Mesh(new T.CylinderGeometry(.007,.007,.13,6),brass);arm.position.set(s*.12,.075,-.24);d.add(arm);}
+   const hood=new T.Mesh(new T.CylinderGeometry(.024,.024,.36,10,1,false,0,Math.PI*2),brass);hood.rotation.z=Math.PI/2;hood.position.set(0,.142,-.232);d.add(hood);
+   box(d,bulb,.32,.008,.02,0,.119,-.224);
    return l;}
   const SHAPES={
    prism:()=>new T.Mesh(new T.ConeGeometry(.12,.3,3),glass),ticket:()=>new T.Mesh(new T.BoxGeometry(.3,.14,.01),paper),program:()=>new T.Mesh(new T.BoxGeometry(.22,.3,.02),paper),
@@ -124,11 +146,11 @@
   };
   for(const s of layout.landmarks){const P=PLACES[s.id];if(!P)continue;const hw=s.w/2,hd=s.d/2,out={};
    const door=pick(s,[[3.6,hd+2.4],[-3.6,hd+2.4],[5.6,hd+2.8],[-5.6,hd+2.8],[3.6,hd+4.2],[-3.6,hd+4.2],[0,hd+5],[hw+2,hd+1]]);
-   const room=pick(s,[[0,0],[2,1],[-2,1],[0,2.5],[2.5,-1],[-2.5,-1],[0,-2],[3.5,2.5],[-3.5,2.5]]);
+   const room=pick(s,[...(s.id==='gardens'?[[4.9,1],[-4.9,1],[4.6,6],[-4.6,6]]:[]),[0,0],[2,1],[-2,1],[0,2.5],[2.5,-1],[-2.5,-1],[0,-2],[3.5,2.5],[-3.5,2.5]]);
    const deep=pick(s,[[0,-hd+2.2],[2.5,-hd+2.2],[-2.5,-hd+2.2],[3.2,-hd+3.4],[-3.2,-hd+3.4],[0,-hd+3.6]]);
    const rel=pick(s,[[hw-1.6,-hd+1.6],[-hw+1.6,-hd+1.6],[hw-1.6,hd-2],[-hw+1.6,hd-2],[hw-2.4,0],[-hw+2.4,0],[0,-hd+1.4]]);
    [[door,0,Math.PI*0],[room,1,0],[deep,2,0]].forEach(([at,i])=>{if(!at){st.skipped.push(s.id+':'+i);return;}
-    const [title,text]=P.cards[i];lectern(at[0],at[1],at[2],0,title,P.fair);
+    const [title,text]=P.cards[i];lectern(at[0],at[1],at[2],0,title,P.fair,text);
     api.register({id:s.id+'-'+i,title:i===0?title+' · '+P.fair:title,text},[at[0],at[1]+1.2,at[2]]);out[i]=at.map(v=>+v.toFixed(1));});
    if(rel){const mesh=SHAPES[P.shape](P);mesh.position.set(rel[0],rel[1]+.75,rel[2]);G.add(mesh);
     const halo=new T.Mesh(new T.SphereGeometry(.3,12,8),new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.1,depthWrite:false}));halo.raycast=()=>{};mesh.add(halo);

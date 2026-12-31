@@ -3,12 +3,13 @@
 // residents and their days, the ways of life, the changing city, what the city remembers of players, saving.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-await import('../../npc-brain.js');await import('../../nu-apple-society.js');
+await import('../../npc-brain.js');await import('../../nu-apple-works.js');await import('../../nu-apple-society.js');
 const {NuAppleSociety:City}=globalThis;
 const walk=JSON.parse(fs.readFileSync('assets/city/nu-apple-walk.json','utf8')),layout=JSON.parse(fs.readFileSync('night-layout.json','utf8'));
 const make=(o={})=>City.create({seed:7,walk,layout,...o});
 const run=(c,seconds,step=.5,each=null)=>{for(let t=0;t<seconds;t+=step){c.tick(step);each?.(c);c.events.length=0;}};
-const ok=(name,fn)=>{const t=Date.now();fn();console.log('PASS',name,`(${((Date.now()-t)/1000).toFixed(1)} s)`);};
+const only=process.argv.find(a=>a.startsWith('--only='))?.slice(7);// --only=endless runs one check that stands on its own
+const ok=(name,fn)=>{if(only&&!name.startsWith(only))return;const t=Date.now();fn();console.log('PASS',name,`(${((Date.now()-t)/1000).toFixed(1)} s)`);};
 const H=City.HOUR,D=H*24;
 const grid=City.decodeWalk(walk),cell=(x,z)=>grid.cells[Math.floor(x-grid.x0)+Math.floor(z-grid.z0)*grid.w];
 
@@ -78,6 +79,15 @@ ok('the city remembers what a player does, block by block',()=>{const c=make({se
  const poor=S.residents.find(r=>r.life==='homeless')||S.residents.find(r=>r.money<30&&r!==w)||S.residents[1];/* all of them may have been taken in by now */poor.inside=false;const k=c.report({pid:'p2',name:'Wren',kind:'kindness',x:poor.x,z:poor.z,victim:poor.id});assert.ok(k.ok);assert.ok(poor.op.p2>30);assert.ok(poor.mem.some(m=>/five dollars/.test(m.text)));
  const hurtOne=S.residents.find(r=>!r.inside&&r.job!=='cop');c.report({pid:'p1',name:'Rook',kind:'hurt',x:hurtOne.x,z:hurtOne.z,victim:hurtOne.id});assert.ok(hurtOne.hosp>0,'to the clinic');
  run(c,H*20);assert.ok(!hurtOne.hosp,'back from the clinic');assert.ok(hurtOne.op.p1<=-60,'and does not forget');
+ // a building of theirs brought down: whoever built it never forgives it, wherever they were; a made-up one is refused
+ if(!S.works.some(w=>w.done))S.works.push({...globalThis.NuAppleWorks.plan(100)[0],id:900,done:true});const wk=S.works.find(w=>w.done),spot=globalThis.NuAppleWorks.site(wk.site),maker=S.residents.find(r=>r.job!=='cop');wk.by=maker.id;
+ assert.ok(c.report({pid:'p4',name:'Finch',kind:'wreck',x:spot.x,z:spot.z,work:wk.id}).ok);assert.equal(maker.op.p4,-100);assert.ok(maker.mem.some(m=>/^Finch blew up .+, which I built$/.test(m.text)));
+ assert.equal(c.report({pid:'p5',kind:'wreck',x:spot.x,z:spot.z,work:99999}).ok,false);assert.equal(c.report({pid:'p5',kind:'wreck',x:spot.x+60,z:spot.z,work:wk.id}).ok,false);
+ // cash in the box: a quarter of the work done, a name on the plate, and whoever builds it thinks well of the giver
+ {const W=globalThis.NuAppleWorks,now=()=>(S.t/W.HOUR+W.START_HOUR)/24;for(const w of S.works)w.done=true;const h=S.works.find(w=>w.id===wk.id);Object.assign(h,{kind:h.kind,level:1,done:false,t0:now(),t1:now()+2});const chip=(what,o={})=>c.report({pid:'p6',name:'Finch',kind:'chip',x:spot.x,z:spot.z,work:h.id,what,...o});
+  const first=chip('work');assert.ok(first.ok);assert.ok(Math.abs(W.progress(h,now())-.25)<.02);assert.equal(h.gift,'Finch');assert.ok(maker.op.p6>=30);assert.ok(maker.mem.some(m=>/^Finch chipped in for .+, which I am building$/.test(m.text)));
+  assert.equal(chip('grow').ok,false);assert.equal(chip('work',{x:spot.x+60}).ok,false);assert.equal(chip('nonsense').ok,false);for(let i=0;i<3;i++)assert.ok(chip('work').ok);assert.ok(h.done,'finished at once');assert.equal(chip('work').ok,false);assert.ok(chip('mend').ok);
+  const g=S.works.find(w=>w.done&&w.level<W.KINDS[w.kind].levels)||Object.assign(h,{kind:'townhouse'}),gs=W.site(g.site),lv=g.level,fund=S.fund;assert.ok(c.report({pid:'p7',name:'Wren',kind:'chip',x:gs.x,z:gs.z,work:g.id,what:'grow'}).ok);assert.equal(g.level,lv+1);assert.equal(g.done,false);assert.equal(S.fund,fund,'the fund pays nothing');assert.ok(c.full().works.find(w=>w.id===g.id).gift);}
  assert.equal(c.report({pid:'p3',kind:'nonsense',x:0,z:-40}).ok,false);});
 
 ok('saving and coming back',()=>{const json=city.save();const back=City.create({walk,layout,saved:JSON.parse(json)});assert.equal(back.state.residents.length,city.state.residents.length);assert.equal(back.state.mayor?.id,city.state.mayor?.id);
@@ -86,6 +96,6 @@ ok('saving and coming back',()=>{const json=city.save();const back=City.create({
 ok('endless: after the last discovery new ages keep coming, each needing more; hard times and booms come round',()=>{const c=make(),S=c.state;S.finds=City.FINDS.map(f=>f.id);S.era=City.ERAS.length-1;S.know=City.FINDS.at(-1).know+460;
  const seen=new Set();run(c,D*1.05,.5);assert.equal(S.later,1,'one later age');const n1=c.full().eraName;assert.ok(!City.ERAS.some(e=>e.name===n1),n1);
  S.know=1e6;run(c,D*3,.5);assert.ok(S.later>=3);assert.notEqual(c.full().eraName,n1);
- for(let i=0;i<40;i++){S.times.until=0;run(c,D,1);seen.add(S.times.kind);}assert.ok(seen.has('bust')&&seen.has('boom'),[...seen].join());
+ /* they come by chance (7 and 8 days in a hundred), so watch until both have been, not a fixed few weeks */for(let i=0;i<160&&!(seen.has('bust')&&seen.has('boom'));i++){S.times.until=0;run(c,D,1);seen.add(S.times.kind);}assert.ok(seen.has('bust')&&seen.has('boom'),[...seen].join());
  const b=City.create({seed:7,walk,layout,saved:JSON.parse(c.save())});assert.equal(b.full().eraName,c.full().eraName);assert.equal(b.state.later,S.later);});
 console.log('all society checks passed');

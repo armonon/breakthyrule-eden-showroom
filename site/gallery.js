@@ -33,7 +33,7 @@
  function render(){
   shown=filter==='all'?items:items.filter(i=>i.category===filter);
   layout(shown.map((item,i)=>{
-   const picture=el('img',{src:item.thumb||item.src,alt:item.alt,loading:'lazy',decoding:'async'});
+   const picture=el('img',{alt:item.alt,loading:'lazy',decoding:'async',src:item.thumb||item.src});
    if(item.ratio){picture.width=600;picture.height=Math.round(600*item.ratio);}
    const fig=el('figure',{tabIndex:0,className:'cat-'+item.category},
     el('span',{className:'plate-tag',textContent:'Pl. '+window.siteRoman(i+1)}),
@@ -49,7 +49,7 @@
  if(wanted&&present.includes(wanted)){filter=wanted;for(const x of $('filters').children)x.setAttribute('aria-pressed',String(x.textContent.startsWith(labels[wanted])));}
  if(!items.length)$('masonry').replaceChildren(el('div',{className:'empty-state',textContent:'The gallery is being hung. Check back soon.'}));else render();
 
- function show(){const item=shown[current];$('lb-img').src=item.src;$('lb-img').alt=item.alt;$('lb-caption').textContent=item.caption||'';
+ function show(){const item=shown[current];$('lb-img').src=item.src;window.btrApple?.image($('lb-img'));$('lb-img').alt=item.alt;$('lb-caption').textContent=item.caption||'';
   $('lb-count').textContent='Plate '+window.siteRoman(current+1)+' of '+shown.length+(item.source?' — '+item.source:'');$('lightbox').classList.toggle('is-graphic',item.category==='graphics');
   $('lb-product').hidden=!item.product;if(item.product){$('lb-product').href='/product?item='+encodeURIComponent(item.product);$('lb-product').textContent='View in 3D ↗';}}
  function open(i){current=i;show();$('lightbox').showModal();}

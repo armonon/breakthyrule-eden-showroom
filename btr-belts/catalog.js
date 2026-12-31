@@ -30,36 +30,6 @@ window.BTR_BELTS = [
     ]
   },
   {
-    "id": "belt-blackout",
-    "designSlug": "blackout",
-    "name": "Blackout Belt",
-    "model": "models/blackout.glb",
-    "poster": "posters/blackout.webp",
-    "viewer": "Garment Lab / createGarmentViewer",
-    "presentation": "belt",
-    "cameraElevationDegrees": 18,
-    "spinRadiansPerSecond": 0.6283185307179586,
-    "ovalRadiiMm": [
-      155,
-      112
-    ],
-    "strapWidthMm": 40,
-    "strapThicknessMm": 3.5,
-    "strapMaterial": "Strap color",
-    "strapMesh": "BTR_Strap",
-    "strapUV": "StrapUV",
-    "defaultStrapColor": "#111111",
-    "customizationEnabled": false,
-    "modelBytes": 2982380,
-    "modelSha256": "71a5444e5649b47ee0e850ddc8c6024817b5f82e5ea9c549a2de6eec70484d20",
-    "price": 400,
-    "currency": "USD",
-    "priceIncludes": [
-      "buckle",
-      "strap"
-    ]
-  },
-  {
     "id": "belt-circle-of-anarchy",
     "designSlug": "circle-of-anarchy",
     "name": "Circle of Anarchy Belt",
@@ -592,36 +562,6 @@ window.BTR_BELTS = [
     "customizationEnabled": false,
     "modelBytes": 5156860,
     "modelSha256": "8f13e285402cb02fba732d7a5a2bbc436f9f7bfa83febded29e722106c6c6f81",
-    "price": 400,
-    "currency": "USD",
-    "priceIncludes": [
-      "buckle",
-      "strap"
-    ]
-  },
-  {
-    "id": "belt-stickman",
-    "designSlug": "stickman",
-    "name": "Stickman Belt",
-    "model": "models/stickman.glb",
-    "poster": "posters/stickman.webp",
-    "viewer": "Garment Lab / createGarmentViewer",
-    "presentation": "belt",
-    "cameraElevationDegrees": 18,
-    "spinRadiansPerSecond": 0.6283185307179586,
-    "ovalRadiiMm": [
-      155,
-      112
-    ],
-    "strapWidthMm": 40,
-    "strapThicknessMm": 3.5,
-    "strapMaterial": "Strap color",
-    "strapMesh": "BTR_Strap",
-    "strapUV": "StrapUV",
-    "defaultStrapColor": "#111111",
-    "customizationEnabled": false,
-    "modelBytes": 5288564,
-    "modelSha256": "5bc8ae3a6a97dcbe1bdd9ae33460d48d9e856c3592c4d845a7fcd743a51c4165",
     "price": 400,
     "currency": "USD",
     "priceIncludes": [

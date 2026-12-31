@@ -1,12 +1,15 @@
-// BREAKLINE part: which arena is played. Two maps, the same fields for both (boxes, barriers, spawns, landings, pickups,
+// BREAKLINE part: which arena is played. Three maps, the same fields for both (boxes, barriers, spawns, landings, pickups,
 // bounds shared from arena.js), so nothing else cares which one it is:
 //   nuapple  a fairground street of Nu Apple: an open main street, a covered arcade down one side and a raised walkway
 //            down the other, turned about the centre for the other half; rooftop launch decks at both ends (default)
 //   hall     the Proving Hall (arena.js)
+//   shake    SHAKE IT UP: a four-storey building where everything breaks (shake-*.js, docs/breakline/11-shake-it-up.md)
 // audit(L) measures symmetry, sightlines from the bays, what can be reached, and gaps too narrow for a body; the Node
 // test tools/breakline/map.test.mjs runs it. Nothing here needs a browser until buildMap is called.
-import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=eb600e37faeb';
-import { buildNuApple, loadNuApple } from './map-nuapple.js?v=eb600e37faeb';
+import { layout as hallLayout, buildArena, rayBoxes, BOUNDS, BAY_X } from './arena.js?v=b728249dd55d';
+import { shakeLayout } from './shake-layout.js?v=b728249dd55d';
+import { buildShake, loadShake } from './shake-view.js?v=b728249dd55d';
+import { buildNuApple, loadNuApple } from './map-nuapple.js?v=b728249dd55d';
 
 export const DECK_Y = 1.8;            // the rooftop each team launches from
 
@@ -104,12 +107,16 @@ export function nuAppleLayout() {
     { kind: 'lancer', x: -8, z: 11, y: 3 }, { kind: 'lancer', x: 8, z: -11, y: 3 },
     { kind: 'frag', x: -9, z: 1, y: 0 }, { kind: 'frag', x: 9, z: -1, y: 0 },
   ];
-  return { id: 'nuapple', boxes, barriers, spawns, landings, pickups };
+  const shields = [{ x: .5, y: 0, z: 12 }, { x: -.5, y: 0, z: -12 }];   // the shield pickups, a mirrored pair by the centre line
+  // breakable: blasts cut these boxes and the cuts stay for the match (breach.js).
+  return { id: 'nuapple', boxes, barriers, spawns, landings, pickups, shields, breakable: true };
 }
 
 export const MAPS = {
   nuapple: { name: 'Nu Apple', layout: nuAppleLayout, build: (scene, L) => buildNuApple(scene, L), load: loadNuApple },
   hall: { name: 'Proving Hall', layout: () => ({ id: 'hall', ...hallLayout() }), build: (scene, L) => buildArena(scene, L), load: () => Promise.resolve() },
+  // The breakable tower, with rules of its own (no shields). solo: its building is not sent over the wire, so rooms never pick it.
+  shake: { name: 'Shake It Up', solo: true, layout: shakeLayout, build: (scene, L) => buildShake(scene, L), load: loadShake },
 };
 export const mapId = id => MAPS[id] ? id : 'nuapple';
 export const mapLayout = id => MAPS[mapId(id)].layout();

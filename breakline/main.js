@@ -5,22 +5,30 @@
 // The player moves with the game's own movement (player-movement.js + parkour.js through expedition-controller.js:
 // sprint, slide, vault and clamber), with this mode's kit on top: thrust, ground pound, a hover while aiming in the
 // air and a sprinting shoulder charge. Bots press the same buttons through the same weapon code.
-import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=eb600e37faeb';
-import { WEAPONS, LOADOUT, PRESET, applyDamage, damageAt, makeFighter, arm, MEDALS } from './rules.js?v=eb600e37faeb';
-import { createFigure, gunMesh } from './fighters.js?v=eb600e37faeb';
-import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=eb600e37faeb';
-import { createSim, findHolds } from './sim.js?v=eb600e37faeb';
-import { installMovement, makeMover } from './sim-move.js?v=eb600e37faeb';
+import { movementWorld, navGrid, rayBoxes, setBarrier, floorAt, TEAM, PAD_X, BOUNDS } from './arena.js?v=b728249dd55d';
+import { WEAPONS, LOADOUT, PRESET, SIM, applyDamage, damageAt, makeFighter, arm, MEDALS, mods, attOf, ATT_NAME } from './rules.js?v=b728249dd55d';
+import { createFigure, gunMesh } from './fighters.js?v=b728249dd55d';
+import { createBrain, moveBot, DIFFICULTY } from './bots.js?v=b728249dd55d';
+import { createSim, findHolds } from './sim.js?v=b728249dd55d';
+import { installMovement, makeMover } from './sim-move.js?v=b728249dd55d';
 
-import { createHooks } from './hooks.js?v=eb600e37faeb';
-import { install as installBodies } from './bodies.js?v=eb600e37faeb';
-import { install as installViewGuns } from './viewguns.js?v=eb600e37faeb';
-import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=eb600e37faeb';
-import { install as installThermal } from './thermal.js?v=eb600e37faeb';
-import { install as installFeel } from './feel.js?v=eb600e37faeb';
-import { install as installImpacts } from './impacts.js?v=eb600e37faeb';
-import { install as installStyles } from './styles.js?v=eb600e37faeb';
-import { install as installReverb } from './reverb.js?v=eb600e37faeb';
+import { createHooks } from './hooks.js?v=b728249dd55d';
+import { install as installBodies } from './bodies.js?v=b728249dd55d';
+import { install as installViewGuns } from './viewguns.js?v=b728249dd55d';
+import { install as installMaps, mapId, mapLayout, buildMap, loadMap } from './maps.js?v=b728249dd55d';
+import { install as installThermal } from './thermal.js?v=b728249dd55d';
+import { install as installFeel } from './feel.js?v=b728249dd55d';
+import { install as installImpacts } from './impacts.js?v=b728249dd55d';
+import { install as installStyles } from './styles.js?v=b728249dd55d';
+import { install as installPost, tierAtLoad, patchChunks } from './post.js?v=b728249dd55d';
+import { install as installReverb } from './reverb.js?v=b728249dd55d';
+import { install as installFx } from './fx.js?v=b728249dd55d';
+import { install as installShake } from './shake-feel.js?v=b728249dd55d';
+import { install as installCues } from './cues.js?v=b728249dd55d';
+import { install as installReport } from './report.js?v=b728249dd55d';
+import { install as installCoach } from './coach.js?v=b728249dd55d';
+import { install as installOptions, applyPalette } from './options.js?v=b728249dd55d';
+import { install as installBreach } from './breach-view.js?v=b728249dd55d';
 
 const THREE = window.THREE;
 // The parts' shared context: filled in before anything is played (see docs/breakline/README.md).
@@ -30,8 +38,9 @@ const $ = id => document.getElementById(id);
 const DT = 1 / 60;
 const NAMES = ['ASH', 'VEGA', 'ORRIN', 'KESTREL', 'MARLO', 'JUNO', 'REYES', 'SABLE', 'NOVAK', 'IDRIS', 'PIKE', 'WREN'];
 const SETTINGS_KEY = 'breakline-settings-v1';
-const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } })());   // storage can be blocked, or hold something unreadable
+const settings = Object.assign({ map: 'nuapple', difficulty: 'normal', size: 4, recharge: false, flag: true, sens: 1, fov: 78, volume: .8, thermal: true, thermalColor: 'iron', look: 'form', style: 'none', move: 'real' }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } })());   // storage can be blocked, or hold something unreadable
 const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* blocked or full: kept for this visit */ } };
+applyPalette(settings, TEAM);   // the player's team colours (options.js), before anything is built in them
 // Nu Apple's look (menu LOOK): 'form' (modelled in Form Studio, the default), 'splat' (the Gaussian splat over it, desktop only)
 // or 'boxes' (the plain box look). ?splat= and ?form=0 in the address win over the setting. It is read while the map loads,
 // so changing it reloads the page (see the LOOK select below).
@@ -39,7 +48,8 @@ const lookQuery = new URLSearchParams(location.search);
 window.breaklineLook = lookQuery.get('form') === '0' ? 'boxes' : lookQuery.has('splat') ? (lookQuery.get('splat') === '0' ? 'form' : 'splat') : (['form', 'splat', 'boxes'].includes(settings.look) ? settings.look : 'form');
 
 // ---------------------------------------------------------------- scene
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0', powerPreference: 'high-performance' });
+patchChunks(THREE);   // post.js: before any shader is compiled
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: new URLSearchParams(location.search).get('aa') !== '0' && tierAtLoad(settings) === 'low', powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // r18x: PCFSoftShadowMap is gone (it warned and fell back to this); PCF is filtered softly now
 renderer.info.autoReset = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35; renderer.autoClear = false;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.Fog(0x0b0c10, 55, 120);
@@ -58,6 +68,10 @@ let holds = findHolds(L, nav);
 // The first-person weapon is drawn in its own little scene over the world.
 const viewScene = new THREE.Scene(), viewCam = new THREE.PerspectiveCamera(60, 1, .01, 10);
 viewScene.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1.4)); const vl = new THREE.DirectionalLight(0xffffff, 1); vl.position.set(1, 2, 1); viewScene.add(vl);
+// A cool edge on the receiver opposite the warm key. The world shadow pass is unchanged.
+vl.color.setHex(0xffdfbe); vl.intensity = 1.35;
+const edge = new THREE.DirectionalLight(0x95cdff, 2.35);
+edge.position.set(-3, 2, -2); viewScene.add(edge);
 const viewRig = new THREE.Group(); viewScene.add(viewRig);
 // The gun and arms in it are drawn by viewguns.js.
 function setViewGun(kind) { ctx.viewGun?.(kind); }
@@ -65,8 +79,15 @@ function setViewGun(kind) { ctx.viewGun?.(kind); }
 // ---------------------------------------------------------------- the player's movement
 installMovement(window);
 let controller = null;
+// Movement (menu MOVEMENT, setting `move`): 'real' is the grounded body of sim-walk.js with the realistic gun rules
+// (rules.sim), 'arcade' the earlier kit (thrust, slide, clamber, pads that throw you). Online is always 'real', as the
+// server plays it. ?move=arcade|real for one visit.
+{ const m = new URLSearchParams(location.search).get('move'); if (m === 'arcade' || m === 'real') settings.move = m; }
+let arcadeBody = false, playingOnline = false;
+let rehearsal = null, warmedFor = '';   // the match set up behind the menu (rehearse), and what it was set up for
 function makeController() {
-  try { return makeMover(window, L, onEffect); }
+  arcadeBody = settings.move === 'arcade' && !playingOnline;
+  try { return makeMover(window, L, onEffect, { arcade: arcadeBody }); }
   catch (e) { console.error('[breakline] movement unavailable', e); return null; }
 }
 controller = makeController();
@@ -76,7 +97,7 @@ let actx = null, master = null, bank = null, steps = null, noiseBuf = null;
 function startAudio() {
   if (actx) { actx.resume?.(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  actx = new A(); master = actx.createGain(); master.gain.value = settings.volume; master.connect(actx.destination);
+  actx = new A(); ctx.audioContext = actx; master = actx.createGain(); master.gain.value = settings.volume; master.connect(actx.destination);
   // Game sounds go through the room's reverb (reverb.js); the interface's tones stay dry on the master.
   let bus = master; try { bus = ctx.reverb?.attach(actx, master) || master; } catch { bus = master; }
   try { bank = window.createCombatAudio?.({ camera, T: THREE }); bank?.load(actx, bus); } catch { bank = null; }
@@ -95,8 +116,9 @@ function crackle(gain = .25, hp = 2400, dur = .35) {
   s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur);
 }
+const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function onEffect(e) {
-  if (!steps) return;
+  if (ctx.footfall?.(e) || !steps) return;   // a map whose floors sound of what they are made of does its own (shake-feel.js)
   try { if (e.kind === 'footstep:step') steps.step('stone', e.args[1] ?? 4); else if (e.kind === 'footstep:land') steps.land('stone', e.args[1] ?? .6); else if (e.kind === 'footstep:slide') steps.slide('stone', .6); } catch { }
 }
 
@@ -198,8 +220,8 @@ function setMap(id, chosen = false) {
 // PLAY waits until the map has what it loads.
 function waitForMap(id) {
   const play = $('play'); if (!controller) return;
-  play.disabled = true; game.mapReady = false;
-  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); return settle(); }).then(() => { if (L.id !== id) return; play.disabled = false; game.mapReady = true; maybeSplat(); });
+  play.disabled = true; game.mapReady = false; rehearsal = null; warmedFor = '';
+  loadMap(id).catch(e => console.warn('[breakline] map scenery did not load', e)).then(() => { if (L.id !== id) return; arena.ready?.(renderer); return settle(); }).then(() => { if (L.id !== id) return; play.disabled = false; game.mapReady = true; maybeSplat(); rehearse(); });
 }
 // Shaders compile in the background (KHR_parallel_shader_compile) before anything new is drawn: while settle() runs,
 // frames skip the draw and the canvas keeps its last picture, so the page never stalls on a first draw (the menu's
@@ -209,21 +231,56 @@ let settling = 0;
 function settle() {
   settling++;
   const warm = s => { const out = []; s.traverse(o => { const m = o.material; if (!m) return; for (const x of Array.isArray(m) ? m : [m]) for (const k of ['map', 'lightMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (x[k]?.isTexture && !out.includes(x[k])) out.push(x[k]); }); return out; };
-  const both = () => Promise.all([renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera), renderer.compileAsync ? renderer.compileAsync(viewScene, viewCam) : renderer.compile(viewScene, viewCam)]);
+  // Programs differ by where they draw (the post chain's linear picture, or the screen): compile for the one in use.
+  const bind = () => renderer.setRenderTarget(ctx.post?.target() || null);
+  const both = () => (bind(), Promise.all([renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera), renderer.compileAsync ? renderer.compileAsync(viewScene, viewCam) : renderer.compile(viewScene, viewCam)]));
   return both().catch(() => { }).then(() => {
     try { for (const t of warm(scene)) renderer.initTexture(t); } catch { }
+    bind();
     const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } catch { }
     for (const o of culled) o.frustumCulled = true;
-  }).finally(() => { settling--; });
+  }).finally(() => { renderer.setRenderTarget(null); settling--; });
+}
+// The body that matches the rules about to be played (a change of MOVEMENT on the menu, or going online and back).
+function fitMover() {
+  playingOnline = game.online = !!(net && (net.active || net.building));
+  if ((settings.move === 'arcade' && !playingOnline) !== arcadeBody) controller = makeController();
 }
 function newMatch() {
-  setMap(visitMap || settings.map);
+  // The map is set again only when it changes: setting the one that stands would settle it, and rehearse, all over.
+  if (mapId(visitMap || settings.map) === L.id) ctx.feel?.unswap?.(); else setMap(visitMap || settings.map);
   const botSeat = game.botSeat;
-  sim.newMatch({ size: settings.size, humans: [0] });
+  fitMover();
+  sim.newMatch({ size: settings.size, humans: [0], practice: ctx.practice || null });   // ctx.practice: the range (coach.js)
   if (controller) controller = game.me.ctl || controller;
   if (botSeat) { game.me.bot = true; game.me.brain = createBrain(game.me, game); }
-  prewarm();
+  if (warmedFor !== warmKey()) prewarm(); else setViewGun(game.me.weapons[game.me.slot].kind);
+}
+// The dress rehearsal: once the map, the people and the crowd are in, a full match is set up behind the menu, its shaders
+// compile in the background, everything is drawn once, and it is cleared away again. Done on the PLAY tap instead, this
+// froze a phone for a third of a second, and people still arriving made the launch stutter.
+const warmKey = () => L.id + '|' + (ctx.post?.target() ? 'post' : 'screen');
+const nap = ms => new Promise(r => setTimeout(r, ms));
+function rehearse() {
+  return rehearsal ||= (async () => {
+    const id = L.id, still = () => L.id === id && game.phase === 'menu' && !net?.active;
+    await Promise.race([Promise.allSettled([window.breaklineBodies?.loading, ctx.crowdReady]), nap(9000)]);
+    if (!still()) return;
+    settling++; ctx.rehearsing = true; const undo = [];
+    try {
+      startAudio();   // opening the sound takes 0.1 s: opened here, silent, and let sound by the tap (startAudio again resumes it)
+      sim.newMatch({ size: 4, humans: [0], practice: null }); game.phase = 'menu';
+      for (const f of game.fighters) { f.fig.setGun(f.weapons[0].kind); f.fig.root.traverse(o => { if (!o.visible) { o.visible = true; undo.push(o); } }); }
+      renderer.setRenderTarget(ctx.post?.target() || null);
+      const jobs = renderer.compileAsync ? [renderer.compileAsync(scene, camera), renderer.compileAsync(viewScene, viewCam)] : [];
+      renderer.setRenderTarget(null);
+      await Promise.race([Promise.allSettled(jobs), nap(6000)]);
+      for (const o of undo) o.visible = false;
+      if (still()) { prewarm(); warmedFor = warmKey(); }
+    } catch (e) { console.warn('[breakline] rehearsal skipped', e); }
+    finally { settling--; ctx.rehearsing = false; if (still()) { clearAll(); game.phase = 'menu'; } }
+  })();
 }
 
 // Compile every shader the match can use before it starts: all guns in hand and on the floor, the flag, grenades,
@@ -237,22 +294,26 @@ function prewarm() {
   for (const k of [...Object.keys(WEAPONS), 'flag']) setViewGun(k);
   hooks.emit('prewarm', show);
   viewRig.traverse(show);
+  renderer.setRenderTarget(ctx.post?.target() || null);   // the post chain's picture, when it is on: programs are compiled for where they draw
   try { renderer.compile(scene, camera); renderer.compile(viewScene, viewCam); } catch { }
   // One real draw too, so shadow programs and buffer uploads happen now rather than on the first frame of play.
   // Drawn once with culling off, so every mesh and shadow caster has its buffers on the GPU, not just what the camera sees.
   const culled = []; scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); renderer.render(viewScene, viewCam); } catch { }
+  renderer.setRenderTarget(null);
   for (const o of culled) o.frustumCulled = true; warmed = true;
   for (const o of undo) o.visible = false;
-  setViewGun(game.me.weapons[0].kind);
+  setViewGun(game.me.weapons[game.me.slot].kind);
 }
 
 // ---------------------------------------------------------------- pickups, the flag, grenades: the pictures of sim.js's data
 const fragGeo = new THREE.SphereGeometry(.1, 12, 10), fragMat = new THREE.MeshStandardMaterial({ color: 0x3a4030, roughness: .5, emissive: 0xff8a2a, emissiveIntensity: .15 });
 const padGeo = new THREE.RingGeometry(.35, .45, 24), padMats = [0xfff1d6, 0xffd27a].map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .7 }));
 const canGeo = new THREE.CylinderGeometry(.09, .09, .28, 12), canMat = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: .4, metalness: .5, emissive: 0xdfe4ea, emissiveIntensity: .2 });
+const shieldGeo = new THREE.IcosahedronGeometry(.26, 1), shieldMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.9, 2.6), wireframe: true, transparent: true, opacity: .9, toneMapped: false }), shieldCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(.25, 1.1, 1.6), transparent: true, opacity: .35, depthWrite: false, toneMapped: false });
 function makePickup(p) {
   const kind = p.kind, g = new THREE.Group();
+  if (kind === 'shield') { g.add(new THREE.Mesh(shieldGeo, shieldMat)); const c = new THREE.Mesh(shieldGeo, shieldCore); c.scale.setScalar(.8); g.add(c); } else
   if (kind === 'frag') { for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(fragGeo, fragMat); s.position.x = i * .24 - .12; g.add(s); } }
   else if (kind === 'smoke') g.add(new THREE.Mesh(canGeo, canMat));
   else { const m = ctx.pickupGun?.(THREE, kind) || ctx.gunMesh(THREE, kind, 1.2); m.rotation.y = Math.PI / 2; g.add(m); }
@@ -276,7 +337,14 @@ function drawNades() {
   for (let i = 0; i < nadePool.length; i++) {
     const m = nadePool[i], n = nades[i];
     if (!n) { if (m.position.y !== PARK) m.position.y = PARK; continue; }
-    const p = n.m.position; m.position.set(p.x, p.y, p.z); m.material.emissive.setHex(n.smoke ? 0xdfe4ea : TEAM[n.f.team].color); m.material.emissiveIntensity = (n.t * 6 % 1) < .5 ? 1.5 : .3;
+    const p = n.m.position;
+    if (n.rocket) {   // a rocket: stretched along its way, burning, a trail of smoke and a light that travels with it
+      m.position.set(p.x, p.y, p.z); m.scale.set(.8, .8, 4.2); m.lookAt(p.x + (n.vx || 0), p.y + (n.vy || 0), p.z + (n.vz || 0)); m.material.emissive.setHex(0xffa040); m.material.emissiveIntensity = 4;
+      if (n.vx !== undefined && ctx.fx) { const s = rules.rocket.speed; for (let j = 0; j < 2; j++) { const u = j * .5 / 60; ctx.fx.smoke(p.x - n.vx * u, p.y - n.vy * u, p.z - n.vz * u, -n.vx / s, .4, -n.vz / s, .28, 1.5, .75, .5); }
+        ctx.fx.glow?.(p.x - n.vx / s * .4, p.y - n.vy / s * .4, p.z - n.vz / s * .4, n.vx / s, n.vy / s, n.vz / s, .34, 0xffb060, 3, .05); ctx.fx.light?.(p.x, p.y, p.z, 7, 0xffa050, 1.6, .06); }
+      continue; }
+    if (m.scale.z !== 1) { m.scale.set(1, 1, 1); m.rotation.set(0, 0, 0); }
+    m.position.set(p.x, p.y, p.z); m.material.emissive.setHex(n.smoke ? 0xdfe4ea : TEAM[n.f.team].color); m.material.emissiveIntensity = (n.t * 6 % 1) < .5 ? 1.5 : .3;
   }
 }
 
@@ -290,25 +358,32 @@ hooks.on('figure', (kind, f, a, b) => {
   else if (kind === 'revive') { f.fig.revive(); f.fig.root.visible = true; }
   else if (kind === 'hit') f.fig.hit(a, b);
   else if (kind === 'kill') { f.fig.kill(a, b); f.fig.root.visible = true; }
+  else if (kind === 'blast' && isMe(f) && b?.down > 0 && !(f.down > 0)) f.down = b.down;   // online: the server's word that you are floored
 });
 hooks.on('pickupAdd', p => makePickup(p));
 hooks.on('pickupGone', p => { if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
 hooks.on('pickups', () => { for (const p of game.pickups) if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
-hooks.on('pickup', (f, p) => { snd('loot-pickup', p.x, p.y + .5, p.z, .6); if (isMe(f)) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : WEAPONS[p.kind].name); });
+hooks.on('pickup', (f, p) => { snd('loot-pickup', p.x, p.y + .5, p.z, .6); if (isMe(f)) toast(p.kind === 'frag' ? 'GRENADES' : p.kind === 'smoke' ? 'SMOKE' : p.kind === 'shield' ? 'SHIELD ON' : WEAPONS[p.kind].name); if (p.kind === 'shield') snd('power-up', p.x, p.y + 1, p.z, .7); });
 hooks.on('snd', (key, x, y, z, g, pitch) => snd(key, x, y, z, g, pitch));
 hooks.on('hurt', (o, by, hadShield, popped) => {
   if (popped) { burst(o.x, o.y + 1.2, o.z, TEAM[o.team].color, 26, 4, .07, .5); if (isMe(o) || isMe(by)) crackle(.2); }
   if (isMe(o)) {
     P.lastHurt = performance.now(); P.shake = Math.max(P.shake, .25);
     if (by && by !== o) P.hurtDirs.push({ a: Math.atan2(by.x - o.x, by.z - o.z), t: 1, shield: hadShield });
+    // The head is knocked: tipped away from the side it came from, back from the front, and the knees give a little.
+    { const rel = by && by !== o ? Math.atan2(by.x - o.x, by.z - o.z) - P.look.yaw : 0, k = (hadShield ? .55 : 1) * (popped ? 1.5 : 1) * (settings.shake ?? 1);
+      P.hr = Math.max(-.11, Math.min(.11, (P.hr || 0) + Math.sin(rel) * .055 * k)); P.hp = Math.max(-.08, Math.min(.08, (P.hp || 0) + Math.cos(rel) * .03 * k)); P.dipV = (P.dipV || 0) - .28 * k; }
     if (popped) { tone(880, .12, 'square', .06); setTimeout(() => tone(660, .14, 'square', .06), 140); }
     else snd(hadShield ? 'electric-zap' : 'bullet-hit-flesh', undefined, 0, 0, .35);
   }
 });
 hooks.on('died', (o, by) => {
   snd(Math.random() < .5 ? 'death-m' : 'body-fall', o.x, o.y + 1, o.z, .8);
-  if (isMe(o)) { P.dead = true; P.deathAt = performance.now(); P.killer = by; banner('YOU ARE OUT', by ? `${by.name} · ${by.shield > 0 ? 'SHIELDS ' + Math.ceil(by.shield) : 'NO SHIELDS'} · ${Math.ceil(by.health)} HEALTH` : '', 2.2, 'dim'); }
+  if (isMe(o)) { P.dead = true; P.deathAt = performance.now(); P.killer = by; banner(rules.ffa ? 'YOU ARE DOWN' : 'YOU ARE OUT', by ? `${by.name} · ${rules.shield ? (by.shield > 0 ? 'SHIELDS ' + Math.ceil(by.shield) : 'NO SHIELDS') + ' · ' : ''}${Math.ceil(by.health)} HEALTH` : '', 2.2, 'dim'); }
 });
+// Free for all: back in after a fall (sim.js comeBack).
+hooks.on('back', f => { if (!isMe(f)) return; P.look.yaw = f.yaw; P.look.pitch = 0; P.dead = false; P.killer = null; P.prevEye = null; P.hurtDirs.length = 0; P.aim = false; P.shake = 0; snd('power-up', undefined, 0, 0, .35); });
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
 hooks.on('medal', (f, key) => { if (isMe(f)) medal(f, key); });
 hooks.on('feed', (by, o, how, head) => feed(by, o, how, head));
 hooks.on('announce', (text, who) => { if (!who || isMe(who)) announce(text); });
@@ -318,7 +393,9 @@ hooks.on('flag', (kind, f) => { if (kind === 'grab') snd('power-up', f.x, f.y + 
 hooks.on('launch', f => snd('rocket-launch', f.x, 1, f.z, .5));
 hooks.on('recharge', f => { if (isMe(f)) tone(520, .5, 'sine', .05, 1.8); });
 hooks.on('reload', (f, w) => snd(WEAPONS[w.kind].perShell ? 'shell-drop' : 'reload-mag', f.x, f.y + 1, f.z, .6));
-hooks.on('nade', f => { const [x, y, z] = eyeOf(f); snd('grenade-pin', x, y, z, .6); });
+hooks.on('nade', (f, kind) => { const [x, y, z] = eyeOf(f);
+  if (kind === 'rocket') { snd('whoosh-punch', x, y, z, 1.2); if (isMe(f)) crackle(.3, 900, .5); const [dx, dy, dz] = dirOf(f); ctx.fx?.smoke(x - dx * .6, y, z - dz * .6, -dx * 3, .5, -dz * 3, .5, 1.2, .8, .6); ctx.fx?.light?.(x, y, z, 6, 0xffb060, 2, .09); if (isMe(f)) { P.shake = Math.max(P.shake || 0, .45); P.hp = (P.hp || 0) + .05; } return; }
+  snd('grenade-pin', x, y, z, .6); });
 hooks.on('bounce', (x, y, z) => snd('grenade-bounce', x, y, z, .5));
 hooks.on('melee', (f, best) => {
   snd('whoosh-punch', f.x, f.y + 1.3, f.z, .7);
@@ -335,19 +412,24 @@ hooks.on('kit', (f, kind, x, y, z) => {
   else if (kind === 'dry') { if (me) { const w = f.weapons[f.slot]; if (ctx.dryClick) ctx.dryClick(w.kind); else tone(180, .06, 'square', .05); } }
 });
 hooks.on('explode', (x, y, z, info) => {
-  blast(x, y, z, info.radius * .7); snd('explosion', x, y, z, 1.2);
+  if (ctx.fx) ctx.fx.blast(x, y, z, info.radius * .7); else blast(x, y, z, info.radius * .7);   // fx.js draws blasts
+  snd('explosion', x, y, z, 1.2);
   const me = game.me, md = Math.hypot(me.x - x, me.z - z); P.shake = Math.max(P.shake, Math.max(0, 1 - md / 18) * .9);
+  // The blast shoves the head away from it: a stumble at a distance, harder the closer it was.
+  { const k = Math.max(0, 1 - md / (info.radius * 1.6)) * (settings.shake ?? 1); if (k > 0 && me.alive) { const rel = Math.atan2(x - me.x, z - me.z) - P.look.yaw; P.hr = Math.max(-.2, Math.min(.2, (P.hr || 0) + Math.sin(rel) * .16 * k)); P.hp = Math.max(-.14, Math.min(.14, (P.hp || 0) + Math.cos(rel) * .1 * k)); P.dipV = (P.dipV || 0) - .5 * k; } }
 });
 hooks.on('shot', (f, ex, ey, ez, wall) => {
   const me = isMe(f), [ox, oy, oz] = eyeOf(f), [bx, , bz] = dirOf(f), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
   const m = me ? [ox + bx * .6 - rx * .14, oy - .12, oz + bz * .6 - rz * .14] : f.fig.muzzle().toArray();
-  tracer(m[0], m[1], m[2], ex, ey, ez, TEAM[f.team].color === 0xff8a2a ? 0xffd2a0 : 0xbdf3ff);
+  if (mods(f.weapons[f.slot]?.att).trace) (ctx.fx?.tracer || tracer)(m[0], m[1], m[2], ex, ey, ez, f.team === 0 ? 0xffb070 : 0x8fe4ff);   // a suppressed shot leaves no streak
   if (wall && !ctx.hitFx) { burst(ex, ey, ez, 0xffe0b0, 5, 2.5, .05, .25); if (Math.random() < .2) snd('ricochet', ex, ey, ez, .35); }   // impacts.js draws hits by material
 });
 hooks.on('fire', (f, w, W) => {
   const me = isMe(f), [mx, my, mz] = eyeOf(f);
-  if (!me && !ctx.feel.replaying()) muzzle(...f.fig.muzzle().toArray());
-  snd(W.sound, mx, my, mz, me ? .8 : 1, W.pitch || 1);
+  if (!me && !ctx.feel.replaying() && !ctx.fx) muzzle(...f.fig.muzzle().toArray());   // fx.js draws flashes
+  const M = mods(w.att);   // a suppressor takes most of the report and the flash, a brake adds to both
+  snd(W.sound, mx, my, mz, (me ? .8 : 1) * M.loud, (W.pitch || 1) * (M.loud < 1 ? 1.22 : 1));
+  if (W.hammer) return;
   if (me) P.kick += W.recoil;   // the gun jumps; feel.js moves the aim
   if (W.pump && w.mag) setTimeout(() => snd(W.pump, f.x, f.y + 1, f.z, .7), (W.pumpAt || .38) * 1000);
 });
@@ -355,20 +437,23 @@ hooks.on('round', n => {
   if (net?.building) return;
   const me = game.me; P.look.yaw = me.yaw; P.look.pitch = 0; P.dead = false; P.spectate = 0; P.prevEye = null;
   const kit = me.weapons.map(w => WEAPONS[w.kind]?.name).filter(Boolean).join(' + ');
-  banner(`ROUND ${n}`, (rules.recharge ? 'ONE LIFE · SHIELDS RECHARGE' : 'ONE LIFE · NO SHIELD RECHARGE') + (kit ? ` · ${kit}` : ''), 2.6);
+  if (rules.ffa) banner('FREE FOR ALL', `FIRST TO ${rules.toWin} · EVERYTHING BREAKS · SHIELDS ARE ON THE MAP`, 2.6);
+  else banner(`ROUND ${n}`, (!rules.shield ? 'EVERYTHING BREAKS · SHIELDS ARE ON THE MAP' : 'ONE LIFE · HEALTH COMES BACK · A SHIELD IS ON THE MAP') + (kit ? ` · ${kit}` : ''), 2.6);
   hud.feed.innerHTML = '';
 });
 hooks.on('roundEnd', (winner, why) => {
   const mine = winner === game.me.team;
-  banner(winner < 0 ? 'ROUND DRAWN' : mine ? 'ROUND WON' : 'ROUND LOST', why, rules.endTime - .3, winner < 0 ? 'dim' : mine ? 'win' : 'lose');
+  if (rules.ffa) banner(mine ? 'YOU WIN' : `YOU CAME ${ordinal(game.ranking().indexOf(game.me) + 1)}`, why, rules.endTime - .3, mine ? 'win' : 'lose');
+  else banner(winner < 0 ? 'ROUND DRAWN' : mine ? 'ROUND WON' : 'ROUND LOST', why, rules.endTime - .3, winner < 0 ? 'dim' : mine ? 'win' : 'lose');
   snd(winner < 0 ? 'ui-error' : mine ? 'quest-complete' : 'vice-stinger-fail', undefined, 0, 0, .8);
 });
 hooks.on('matchEnd', won => {
   document.exitPointerLock?.();
   snd(won ? 'victory' : 'defeat', undefined, 0, 0, .9);
-  $('over-title').textContent = won ? 'VICTORY' : 'DEFEAT';
+  const at = rules.ffa ? game.ranking().indexOf(game.me) + 1 : 0;
+  $('over-title').textContent = won ? 'VICTORY' : at ? `${ordinal(at)} OF ${game.fighters.length}` : 'DEFEAT';
   $('over-title').className = won ? 'win' : 'lose';
-  $('over-score').textContent = `${game.score[0]} – ${game.score[1]}`;
+  $('over-score').textContent = at ? `${game.me.kills} KILLS · ${game.me.deaths} DEATHS` : `${game.score[0]} – ${game.score[1]}`;
   $('over-board').innerHTML = boardHTML();
   show('over');
 });
@@ -381,6 +466,11 @@ function feedInput(f) {
   const I = f.in, k = P.keys; if (!I) return;
   let held = 0;
   if (k.has('w')) held |= 1; if (k.has('s')) held |= 2; if (k.has('a')) held |= 4; if (k.has('d')) held |= 8; if (k.has('shift')) held |= 16; if (k.has(' ')) held |= 32; if (k.has('c')) held |= 64;
+  const real = rules.sim;
+  if (real) {   // lean and the slow walk; what the gun did to the aim since the last tick (sim.js kick, settle, flinch)
+    if (k.has('q')) held |= 128; if (k.has('e')) held |= 256; if (k.has('z')) held |= 512;
+    const K = f.k; if (K && (K.rcP || K.rcY)) { P.look.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch + K.rcP)); P.look.yaw += K.rcY; K.rcP = K.rcY = 0; }
+  }
   I.held = held; I.edges |= P.edges; P.edges = 0;
   let yaw = P.look.yaw % (Math.PI * 2); if (yaw > Math.PI) yaw -= Math.PI * 2; if (yaw < -Math.PI) yaw += Math.PI * 2; P.look.yaw = yaw;
   I.yaw = yaw; I.pitch = Math.max(-1.3, Math.min(1.3, P.look.pitch));
@@ -390,7 +480,8 @@ function feedInput(f) {
   if (P.meleePressed) { P.meleePressed = false; I.melee = true; }
   if (P.fragPressed) { P.fragPressed = false; I.frag = true; }
   if (P.smokePressed) { P.smokePressed = false; I.smoke = true; }
-  if (P.thrustPressed) { P.thrustPressed = false; I.thrust = true; }
+  if (P.rocketPressed) { P.rocketPressed = false; I.rocket = true; }
+  if (P.thrustPressed) { P.thrustPressed = false; I.thrust = !real; }
   if (P.reloadPressed) { P.reloadPressed = false; I.reload = true; }
   if (P.interactHeld === 1) I.interact = true;
   if (P.interactHeld) P.interactHeld++;
@@ -399,7 +490,7 @@ function tick() {
   if (game.phase === 'over' || game.phase === 'menu') return;   // a finished match never ticks on
   const f = game.me;
   if (controller) { const c = controller.position; P.prevEye = P.prevEye || [0, 0, 0]; P.prevEye[0] = c.x; P.prevEye[1] = c.y; P.prevEye[2] = c.z; }
-  if (net?.active) { net.tick(); stepFx(DT); return; }
+  if (net?.active) { net.tick(); hooks.emit('tick', DT); stepFx(DT); return; }   // the parts' per-tick work (hit cues, recoil recovery, replay, sound cues) runs online too
   if (f && !f.bot && f.alive && f.ctl) feedInput(f);
   sim.tick(); stepFx(DT);
 }
@@ -407,7 +498,8 @@ const me = () => game.me;
 
 
 // ---------------------------------------------------------------- HUD
-const hud = { feed: $('feed'), medals: $('medals'), banner: $('banner'), toast: $('toast'), ret: $('reticle'), hit: $('hitmark'), shield: $('shield-fill'), health: $('health-fill'), wname: $('w-name'), wammo: $('w-ammo'), wres: $('w-res'), w2: $('w-second'), frags: $('frags'), timer: $('timer'), round: $('round'), sc0: $('score0'), sc1: $('score1'), alive0: $('alive0'), alive1: $('alive1'), flagMark: $('flagmark'), padMark: $('padmark'), dirs: $('dirs'), thrust: $('thrust'), scope: $('scope'), spec: $('spectate'), board: $('board'), prompt: $('prompt'), flash: $('flash'), reload: $('reload') };
+const hud = { rocket: $('rocket'), feed: $('feed'), medals: $('medals'), banner: $('banner'), toast: $('toast'), ret: $('reticle'), hit: $('hitmark'), shield: $('shield-fill'), health: $('health-fill'), wname: $('w-name'), wammo: $('w-ammo'), wres: $('w-res'), w2: $('w-second'), frags: $('frags'), timer: $('timer'), round: $('round'), sc0: $('score0'), sc1: $('score1'), alive0: $('alive0'), alive1: $('alive1'), flagMark: $('flagmark'), padMark: $('padmark'), dirs: $('dirs'), thrust: $('thrust'), scope: $('scope'), spec: $('spectate'), board: $('board'), prompt: $('prompt'), flash: $('flash'), reload: $('reload') };
+hud.watt = Object.assign(document.createElement('div'), { id: 'watt' }); hud.watt.style.cssText = 'font-size:11px;opacity:.72;letter-spacing:.04em;white-space:nowrap'; hud.wname?.after(hud.watt);   // what is fitted to the gun in hand
 function banner(title, sub = '', secs = 2.5, tone_ = '') {
   hud.banner.innerHTML = `<b>${title}</b>${sub ? `<span>${sub}</span>` : ''}`; hud.banner.className = 'show ' + tone_;
   clearTimeout(banner.t); banner.t = setTimeout(() => hud.banner.className = '', secs * 1000);
@@ -422,12 +514,13 @@ function medal(f, key) {
   tone(key === 'head' ? 1320 : 880, .18, 'triangle', .07, 1.3);
 }
 function feed(by, o, how, head) {
-  const icon = { warden: 'WARDEN', stinger: 'STINGER', lancer: 'LANCER', breach: 'BREACH', halflight: 'HALFLIGHT', melee: 'MELEE', back: 'BACKSTAB', pound: 'SLAM', charge: 'CHARGE', frag: 'FRAG' }[how] || how.toUpperCase();
+  const icon = { warden: 'WARDEN', stinger: 'STINGER', lancer: 'LANCER', breach: 'BREACH', halflight: 'HALFLIGHT', melee: 'MELEE', back: 'BACKSTAB', pound: 'SLAM', charge: 'CHARGE', frag: 'FRAG' }[how] || WEAPONS[how]?.name || how.toUpperCase();
   const d = document.createElement('div');
   d.innerHTML = (by && by !== o ? `<b style="color:${TEAM[by.team].css}">${by.name}</b> ` : '') + `<em>${icon}${head ? ' ◉' : ''}</em> <b style="color:${TEAM[o.team].css}">${o.name}</b>`;
   hud.feed.prepend(d); while (hud.feed.children.length > 5) hud.feed.lastChild.remove(); setTimeout(() => d.remove(), 6000);
 }
 function boardHTML() {
+  if (ctx.boardHTML) return ctx.boardHTML();   // report.js draws the full board
   return [0, 1].map(t => `<div class="team t${t}"><h3 style="color:${TEAM[t].css}">${TEAM[t].name} <span>${game.score[t]}</span></h3>${game.fighters.filter(f => f.team === t).sort((a, b) => b.kills - a.kills).map(f => `<div class="row${f === game.me ? ' me' : ''}${f.alive ? '' : ' dead'}"><span>${f.name}</span><span>${f.kills}</span><span>${f.deaths}</span><span>${Math.round(f.damage)}</span><span>${f.caps}</span></div>`).join('')}</div>`).join('') + '<p class="keys">KILLS · DEATHS · DAMAGE · FLAGS</p>';
 }
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; };
@@ -447,15 +540,25 @@ function put(el, key, value) {
   else if (key[0] === '-') el.style.setProperty(key, value); else el.style[key] = value;
 }
 let hurtWas = false;
+// Free for all: your place and kills on the left, whoever you have to beat on the right (the leader, or the one behind you).
+let ranked = [], rankKey = null;
+function ffaScore(f) {
+  let key = game.timeIn < 1 ? -1 : 0; for (const o of game.fighters) key = key * 31 + o.kills * 7 + o.deaths | 0; if (key !== rankKey) { rankKey = key; ranked = game.ranking(); }
+  const at = ranked.indexOf(f), rival = ranked[at === 0 ? 1 : 0];
+  put(hud.round, 'text', `FIRST TO ${rules.toWin}`);
+  put(hud.sc0, 'html', `<b class="n">${f.kills}</b>`); put(hud.alive0, 'html', `<span class="who">YOU · ${ordinal(at + 1)}</span>`);
+  if (rival) { put(hud.sc1, 'html', `<b class="n">${rival.kills}</b>`); put(hud.alive1, 'html', `<span class="who">${at === 0 ? 'NEXT' : 'LEADER'} · ${rival.name.split(' ')[0]}</span>`); }
+}
 function drawHud(dt) {
   const f = game.me, w = f.weapons[f.slot];
-  const sh = f.shield / rules.shield, hp = f.health / rules.health;
+  const cap = rules.shield || rules.pickShield, sh = cap ? f.shield / cap : 0, hp = f.health / rules.health;
   put(hud.shield, 'transform', `scaleX(${sh.toFixed(3)})`); put(hud.health, 'transform', `scaleX(${hp.toFixed(3)})`);
-  const out = f.alive && f.shield <= 0; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
+  put(hud.shield.parentElement, 'opacity', sh > 0 ? '1' : '.22');
+  const out = false; if (document.body.classList.contains('shield-out') !== out) document.body.classList.toggle('shield-out', out);
   put(hud.health.parentElement, 'class', hp < .5 ? 'bar health low' : 'bar health');
   if (w) {
     const W = WEAPONS[w.kind];
-    put(hud.wname, 'text', f.flag ? 'FLAG' : W.name); put(hud.wammo, 'text', f.flag ? '—' : String(w.mag)); put(hud.wres, 'text', f.flag ? '' : String(w.reserve));
+    put(hud.wname, 'text', f.flag ? 'FLAG' : W.name); put(hud.watt, 'text', f.flag || !w.att ? '' : Object.values(attOf(w.att)).filter(Boolean).map(n => ATT_NAME[n]).join(' · ')); put(hud.wammo, 'text', f.flag ? '—' : String(w.mag)); put(hud.wres, 'text', f.flag ? '' : String(w.reserve));
     put(hud.wammo, 'class', !f.flag && w.mag <= W.mag * .25 ? 'low' : '');
     const o = f.weapons[1 - f.slot]; put(hud.w2, 'text', o ? `${WEAPONS[o.kind].name}  ${o.mag}/${o.reserve}` : '');
     // The gap is the weapon's real cone on screen right now (hip or sights, plus bloom), as the main game draws it.
@@ -464,18 +567,23 @@ function drawHud(dt) {
     put(hud.ret, 'class', [shape, P.aim && !f.flag ? 'ads' : '', aimOnEnemy() ? 'on' : '', P.aim && !f.flag ? 'hide' : ''].filter(Boolean).join(' '));
     put(hud.ret, '--gap', Math.max(shape === 'ring' ? 10 : 3, Math.min(90, px + (P.aim ? 1 : 3))).toFixed(0) + 'px');
     put(hud.reload, 'opacity', w.reloading > 0 ? '1' : '0');
-    put(hud.scope, 'class', P.aim && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
+    put(hud.scope, 'class', scoped(f) && W.zoom >= 4 && !f.flag && f.alive ? 'on' : '');
   }
   put(hud.frags, 'text', '◆'.repeat(f.frags) + '◇'.repeat(Math.max(0, rules.frag.max - f.frags)));
-  put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - (game.me.k ? game.me.k.thrust.cool : 0) / 2.4)).toFixed(2));
+  if (hud.rocket) { const left = Math.ceil(f.rocket || 0); put(hud.rocket, 'text', left > 0 ? 'ROCKET ' + left : 'ROCKET ▲'); put(hud.rocket, 'class', left > 0 ? 'wait' : ''); const tb = document.querySelector('#bl-touch .rocket'); if (tb) tb.classList.toggle('wait', left > 0); }
+  if (rules.sim !== hud.real) { hud.real = rules.sim; document.body.classList.toggle('rules-real', hud.real); if (hud.real || hud.thrust.textContent === 'STAMINA') { hud.thrust.textContent = hud.real ? 'STAMINA' : 'THRUST'; hud.thrust.title = hud.real ? 'Stamina: sprinting, jumping, climbing and a held breath spend it' : 'Thrust (Q)'; } }
+  if (rules.sim) { put(hud.thrust, '--k', ((f.stam ?? 100) / 100).toFixed(2)); put(hud.thrust, 'class', f.stam < 25 ? 'low' : ''); }
+  else put(hud.thrust, '--k', Math.max(0, Math.min(1, 1 - (game.me.k ? game.me.k.thrust.cool : 0) / (rules.grounded ? 1.3 : 2.4))).toFixed(2));
   put(hud.timer, 'text', game.phase === 'intro' ? String(Math.max(1, Math.ceil(game.phaseT))) : game.overtime ? 'OT' : fmt(game.timer));
   put(hud.timer, 'class', game.phase === 'live' && (game.timer < 20 || game.overtime) ? 'urgent' : '');
+  if (rules.ffa) ffaScore(f); else {
   put(hud.round, 'text', `ROUND ${game.round}`);
   const pips = n => Array.from({ length: rules.toWin }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
   put(hud.sc0, 'html', pips(game.score[0])); put(hud.sc1, 'html', pips(game.score[1]));
   let a0 = '', a1 = '';
   for (const x of game.fighters) { const c = `<i class="${x.alive ? 'on' : ''}${x === f ? ' me' : ''}${x.flag ? ' flag' : ''}"></i>`; if (x.team === 0) a0 += c; else a1 += c; }
   put(hud.alive0, 'html', a0); put(hud.alive1, 'html', a1);
+  }
   // Flag and pad waypoints.
   const F = game.flag, showFlag = F.live && game.phase === 'live' && F.carrier !== f;
   put(hud.flagMark, 'display', showFlag ? 'block' : 'none');
@@ -492,10 +600,11 @@ function drawHud(dt) {
   // What E would do here.
   let prompt = '';
   if (f.alive && game.phase === 'live') {
-    const use = `<kbd>${ctx.feel.keyLabel('use')}</kbd>`;
+    // Realistic: E takes what is at your feet and leans anywhere else; dropping the flag stays on F, so a lean never loses it.
+    const by = ctx.feel.input, use = `<kbd>${by === 'pad' ? 'X' : by === 'touch' ? 'USE' : ctx.feel.keyLabel(rules.sim && f.flag ? 'melee' : 'use')}</kbd>`, near = gunAt(f);
     if (f.flag) prompt = `${use} DROP FLAG`;
-    else if (F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6) prompt = `${use} TAKE THE FLAG`;
-    else { const near = game.pickups.find(p => p.ready && WEAPONS[p.kind] && Math.hypot(p.x - f.x, p.z - f.z) < 1.6 && Math.abs(p.y - f.y) < 1.4); if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`; }
+    else if (flagAt(f)) prompt = `${use} TAKE THE FLAG`;
+    else if (near) prompt = `${use} ${f.weapons.some(w2 => w2.kind === near.kind) ? 'AMMO · ' : 'SWAP FOR '}${WEAPONS[near.kind].name}`;
   }
   put(hud.prompt, 'html', prompt); put(hud.prompt, 'opacity', prompt ? '1' : '0');
   const board = P.keys.has('tab') && game.phase !== 'menu';
@@ -520,17 +629,25 @@ function frame(now) {
 // Adaptive resolution: holds the display's frame rate. The display's interval is learnt from the quickest steady
 // frames; when frames run 12% over it for 1.5 s the picture drops a step (never below 1 pixel per CSS pixel, or 0.8
 // on a plain screen), and it climbs back after 6 s of headroom. Changes are at least 3 s apart.
-const Q = { base: Math.min(devicePixelRatio, 1.75), ratio: Math.min(devicePixelRatio, 1.75), refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
+// Phones start near where they would settle and do not climb back in play: every change of size stops the picture for a
+// moment while the graphics chip catches up.
+const handheld = matchMedia('(pointer: coarse)').matches, topRatio = Math.min(devicePixelRatio, handheld ? 1.25 : 1.75);
+const Q = { base: topRatio, ratio: topRatio, refresh: 16.7, gaps: [], good: 0, bad: 0, at: 0 };
 Q.floor = Math.min(Q.base, Math.max(.8, devicePixelRatio >= 2 ? 1 : .8));
+const adaptOff = new URLSearchParams(location.search).get('adapt') === '0';   // ?adapt=0 holds the resolution and the post chain as they are (measuring)
 function adapt(now, gap) {
+  if (adaptOff) return;
   if (paused || document.hidden || gap > 120 || game.phase === 'menu') { Q.gaps.length = 0; return; }
   Q.gaps.push(gap); if (Q.gaps.length < 90) return;
   const sorted = [...Q.gaps].sort((a, b) => a - b); Q.gaps.length = 0;
   Q.refresh = Math.min(Q.refresh * 1.02, Math.max(6, sorted[Math.floor(sorted.length * .2)]));   // drifts up only slowly
   const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
   if (now - Q.at < 3000) return;
-  if (avg > Q.refresh * 1.12 && Q.ratio > Q.floor) { if (++Q.bad >= 2) { Q.ratio = Math.max(Q.floor, Q.ratio * .85); Q.good = Q.bad = 0; Q.at = now; resize(); perfLog.spikes.push({ resize: Q.ratio }); } }
-  else if (avg < Q.refresh * 1.03 && Q.ratio < Q.base) { Q.bad = 0; if (++Q.good >= 4) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); Q.good = 0; Q.at = now; resize(); } }
+  // The post chain (post.js) is part of the cost: its ambient occlusion goes before the first resolution step, and at the
+  // resolution's floor it gives up its sharpen and a bloom level; they come back last.
+  const post = ctx.post, floor = Q.ratio <= Q.floor;
+  if (avg > Q.refresh * 1.12 && (!floor || post?.shed(1, true))) { if (floor) { Q.good = Q.bad = 0; Q.at = now; perfLog.spikes.push({ shed: post.shedLevel() }); } else if (++Q.bad >= 2) { Q.good = Q.bad = 0; Q.at = now; if (post?.shed(1)) perfLog.spikes.push({ shed: post.shedLevel() }); else { Q.ratio = Math.max(Q.floor, Q.ratio * .85); resize(); perfLog.spikes.push({ resize: Q.ratio }); } } }
+  else if (!handheld && avg < Q.refresh * 1.03 && (Q.ratio < Q.base || post?.shedLevel())) { Q.bad = 0; if (++Q.good >= 4) { Q.good = 0; Q.at = now; if (Q.ratio < Q.base) { Q.ratio = Math.min(Q.base, Q.ratio * 1.1); resize(); } else post.shed(-1); } }
   else Q.good = Q.bad = 0;
 }
 function frameBody(now) {
@@ -543,32 +660,39 @@ function frameBody(now) {
   const t1 = performance.now();
   if (paused || game.phase === 'menu' || game.phase === 'over') stepFx(dt);
   // Bodies.
-  const alpha = paused ? 1 : Math.min(1, acc / DT);
+  const alpha = paused ? 1 : Math.min(1, acc / DT), sees = ctx.arena.shake?.sees;   // in a building of storeys, whoever is behind a wall or a floor is not drawn
   for (const f of game.fighters) {
     const jump = f.px === undefined || Math.abs(f.x - f.px) + Math.abs(f.z - f.pz) > 2.5, k = jump ? 1 : alpha;
     let dy = f.yaw - (f.pyaw ?? f.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     f.fig.root.position.set(f.px + (f.x - f.px) * k || f.x, f.py + (f.y - f.py) * k || f.y, f.pz + (f.z - f.pz) * k || f.z); f.fig.root.rotation.y = f.yaw - dy * (1 - k);
     const sp = Math.hypot(f.vx, f.vz), side = -(f.vx * Math.cos(f.yaw) - f.vz * Math.sin(f.yaw)) / 6;
+    f.fig.hidden = !!sees && f !== game.me && f.alive && !sees(f, f.x, f.y, f.z, camera, dt);
+    if (f === game.me) { f.ownLegs = (!!ctx.ownLegs?.() || (!!f.slide && rules.sim)) && f.alive && !f.launch && !game.freeCam; if (f.ownLegs) { f.fig.root.position.x -= Math.sin(f.yaw) * .4; f.fig.root.position.z -= Math.cos(f.yaw) * .4; } }
     f.fig.setGun(f.flag ? 'flag' : f.weapons[f.slot]?.kind);
     if (f.alive) f.fig.update(dt, { speed: f.launch ? 0 : sp, crouch: f.crouch, pitch: f.pitch, swing: f.swing, air: f.launch || f.air ? 1 : 0, strafe: side });
     else f.fig.update(dt);
-    f.fig.root.visible = f !== game.me || !f.alive || !!f.launch;
+    f.fig.root.visible = !f.fig.hidden && (f !== game.me || !f.alive || !!f.launch || f.ownLegs);
   }
   // The flag on the floor waves; carried, it rides on the carrier's figure.
   const F = game.flag; if (F.mesh) { F.mesh.visible = F.live && !F.carrier; F.mesh.position.set(F.x, F.y, F.z); const cl = F.mesh.userData.cloth; cl.rotation.y = Math.sin(now / 300) * .3; }
   drawNades();
-  for (const p of game.pickups) if (p.ready && p.mesh) { p.mesh.rotation.y += dt * 1.2; p.mesh.position.y = p.y + .45 + Math.sin(now / 500 + p.x) * .05; }
+  for (const p of game.pickups) if (p.ready && p.mesh && (!sees || (p.mesh.visible = sees(p, p.x, p.y - .6, p.z, camera, dt)))) { p.mesh.rotation.y += dt * 1.2; p.mesh.position.y = p.y + .45 + Math.sin(now / 500 + p.x) * .05; }
   for (const [i, pd] of arena.pads.entries()) pd.disc.material.opacity = .1 + (game.flag.carrier && game.flag.carrier.team !== i ? .2 + Math.sin(now / 150) * .1 : 0);
   placeCamera(dt, now, alpha);
   hooks.emit('frame', dt, now, alpha);
   const t2 = performance.now(); const draw = !settling;   // also in a match begun before the look had settled (the launch bay waits a moment)
-  const styled = draw && ctx.styleBegin?.(); if (draw) { renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera); }
-  if (draw && showViewModel()) { renderer.clearDepth(); renderer.render(viewScene, viewCam); }
-  if (styled) ctx.styleEnd(now);   // a visual style (styles.js) draws the picture to the screen
+  // The picture: a visual style (styles.js) binds its own picture first; the post chain (post.js) draws the world and the
+  // gun into its HDR picture and finishes the frame into whatever was bound (the screen, or the style's picture).
+  const styled = draw && ctx.styleBegin?.(); if (draw) ctx.post?.begin();
+  if (draw) { renderer.clear(); if (ctx.drawWorld) ctx.drawWorld(); else renderer.render(scene, camera); }
+  if (draw && showViewModel()) { if (ctx.post) ctx.post.drawView(viewScene, viewCam); else { renderer.clearDepth(); renderer.render(viewScene, viewCam); } }
+  if (draw) ctx.post?.end(now);
+  if (styled) ctx.styleEnd(now);   // the style draws the finished picture to the screen
   const t3 = performance.now(); if (game.phase !== 'menu') drawHud(dt);
   const t4 = performance.now(); if (t4 - t0 > 12) { perfLog.spikes.push({ at: game.timeIn | 0, phase: game.phase, sim: +(t1 - t0).toFixed(1), pose: +(t2 - t1).toFixed(1), draw: +(t3 - t2).toFixed(1), hud: +(t4 - t3).toFixed(1), programs: renderer.info.programs?.length }); if (perfLog.spikes.length > 20) perfLog.spikes.shift(); }
 }
-function showViewModel() { const f = game.me; return f.alive && !f.launch && game.phase !== 'menu' && !ctx.lensOpen && !(P.aim && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
+const scoped = f => P.aim && (!rules.sim || f.ads > .9);   // the realistic rules: the scope is there once the rifle is up
+function showViewModel() { const f = game.me; return f.alive && !f.launch && !game.freeCam && game.phase !== 'menu' && !ctx.lensOpen && !(scoped(f) && WEAPONS[f.weapons[f.slot]?.kind]?.zoom >= 4 && !f.flag); }
 
 function placeCamera(dt, now, alpha = 1) {
   const f = game.me;
@@ -577,20 +701,62 @@ function placeCamera(dt, now, alpha = 1) {
   let fov = settings.fov;
   // Debug: breakline.freeCam = [x, y, z, lookX, lookY, lookZ, fov?] holds the view there (screenshots from above).
   const fc = game.freeCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); camera.fov = fc[6] || 60; camera.updateProjectionMatrix(); return; }
-  if (game.phase === 'menu') { const a = now / 9000; camera.position.set(Math.sin(a) * 20, 9, Math.cos(a) * 13); camera.lookAt(0, 1, 0); camera.fov = 60; camera.updateProjectionMatrix(); return; }
+  if (game.phase === 'menu') { const a = now / 9000; const M = L.menuView || [20, 9, 13, 1, 60]; camera.position.set(Math.sin(a) * M[0], M[1], Math.cos(a) * M[2]); camera.lookAt(0, M[3], 0); camera.fov = M[4]; camera.updateProjectionMatrix(); return; }
   if (f.alive) {
     let ex, ey, ez;
     if (f.launch) { ex = f.x; ey = f.y + 1.62; ez = f.z; }
     else { const c = controller.position, e = P.prevEye, far = !e || Math.abs(c.x - e[0]) + Math.abs(c.z - e[2]) > 2.5, k = far ? 1 : alpha; ex = far ? c.x : e[0] + (c.x - e[0]) * k; ey = far ? c.y : e[1] + (c.y - e[1]) * k; ez = far ? c.z : e[2] + (c.z - e[2]) * k; }
     if (P.corr) { ex += P.corr[0]; ey += P.corr[1]; ez += P.corr[2]; }
+    // The body under the view: a landing sinks the eyes for a moment by how fast you came down, and a strafe tips the
+    // head a little into it (not while aiming). Small on purpose, and none of it with reduced motion.
+    const real = rules.sim, y = P.look.yaw + (real ? f.sy || 0 : 0), p = P.look.pitch + jy + (real ? f.sp || 0 : 0);   // the sights' own wander (sim.js sway): the shot goes where the picture looks
+    if (!STILL && dt > 0) {
+      const vy = P.eyeY === undefined || f.launch ? 0 : Math.max(-25, Math.min(25, (ey - P.eyeY) / dt)); P.eyeY = ey;
+      P.vyS = (P.vyS || 0) + (vy - (P.vyS || 0)) * Math.min(1, dt * 14);
+      if (f.air) P.fallV = Math.min(P.fallV || 0, P.vyS); else { if (P.wasAir) P.dipV = (P.dipV || 0) - Math.max(0, Math.min(11, -(P.fallV || 0) - 3)) * .12; P.fallV = 0; }
+      P.wasAir = !!f.air;
+      { let v = P.dipV || 0, x = P.dip || 0; const n = Math.max(1, Math.ceil(Math.min(dt, .25) * 240)), h = Math.min(dt, .25) / n; for (let i = 0; i < n; i++) { v += (-150 * x - 16 * v) * h; x += v * h; } P.dipV = v; P.dip = Math.max(-.09, Math.min(.03, x)); }
+      const side = (-f.vx * Math.cos(y) + f.vz * Math.sin(y)) / 8;
+      P.roll = (P.roll || 0) + (Math.max(-1, Math.min(1, side)) * .011 * (P.aim ? .25 : 1) - (P.roll || 0)) * Math.min(1, dt * 7);
+      ey += P.dip;
+    }
+    // A vault or a climb moves the head as the body goes: down to the hands and over, tipped towards the hand that is planted.
+    // The gun is down for all of it, so no shot is moved by this.
+    { let ap = 0, ar = 0, ad = 0;
+      if (real && f.mk && !STILL) {
+        const k = f.mp || 0, s = Math.sin(k * Math.PI), how = f.mv || 1, vr = f.mr | 0, mir = vr & 1 ? -1 : 1, amp = .8 + .16 * (vr >> 1);   // six ways of doing each: the head goes with them
+        if (f.mk === 1) { ap = (how === 3 ? -.36 * s : how === 2 ? -.12 * s : -.24 * Math.sin(Math.min(1, k * 1.5) * Math.PI)) * amp; ar = (how === 3 ? .05 * mir : (how === 2 ? .2 : .08) * mir) * s; ad = (how === 1 ? -.3 : -.55) * s * amp; }
+        else { const over = Math.max(0, (k - .5) / .5); ap = .2 * Math.sin(Math.min(1, k / .35) * Math.PI / 2) * (1 - Math.min(1, over * 2.5)) - .34 * Math.sin(over * Math.PI); ar = Math.sin(k * 15) * .035 * (1 - over); ad = -.22 * Math.sin(over * Math.PI); }
+      }
+      // A landing rolled out of: the head goes down and over and comes up running. A wall run tips it off the wall.
+      if (real && f.roll > 0 && !STILL) { const k = 1 - f.roll / .5, s = Math.sin(k * Math.PI); ap -= .5 * s * (settings.shake ?? 1); ad -= .55 * s; ar += .1 * s; }
+      P.wl = (P.wl || 0) + ((real && !STILL ? (f.wall | 0) + (f.air ? 0 : (f.brush | 0) * .22) : 0) - (P.wl || 0)) * Math.min(1, dt * 9);
+      const e = Math.min(1, dt * 13); P.ap = (P.ap || 0) + (ap - (P.ap || 0)) * e; P.ar = (P.ar || 0) + (ar - (P.ar || 0)) * e; P.ad = (P.ad || 0) + (ad - (P.ad || 0)) * e;
+      // The push of a jump: the knees give before the feet leave.
+      if (real && !STILL && f.air && !P.airWas && !f.mk && (f.vy || 0) > 2) P.dipV = (P.dipV || 0) - .5;
+      P.airWas = !!f.air; }
+    ey += P.ad || 0;
+    // Floored by a blast: the head goes down to the floor and over, and comes back up as you get to your feet.
+    { const want = real && f.alive && f.down > 0 ? Math.min(1, f.down / .5) : 0; P.dn = (P.dn || 0) + (want - (P.dn || 0)) * Math.min(1, dt * (want > (P.dn || 0) ? 14 : 6)); ey -= .8 * P.dn; }
+    // A slide: lower still, the head tipped over the hip on the floor, shaking with it.
+    { P.sl = (P.sl || 0) + ((real && f.slide && f.alive ? 1 : 0) - (P.sl || 0)) * Math.min(1, dt * 10); ey -= .13 * P.sl; }
     camera.position.set(ex, ey, ez);
-    const y = P.look.yaw, p = P.look.pitch + jy;
-    camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p), ey + Math.sin(p), ez + Math.cos(y + jx) * Math.cos(p));
+    // Knocked by a hit (springs back), and hurt: under half health the view sways and heaves with the breath.
+    { P.hr = (P.hr || 0) * Math.exp(-dt * 7); P.hp = (P.hp || 0) * Math.exp(-dt * 8);
+      const hw = real && f.alive && !STILL ? Math.max(0, Math.min(1, (.5 - f.health / rules.health) / .4)) * (settings.shake ?? 1) : 0; P.wound = (P.wound || 0) + (hw - (P.wound || 0)) * Math.min(1, dt * 3);
+      const tt = performance.now() / 1000; P.wr = Math.sin(tt * 1.25) * .012 * P.wound; P.wp = Math.sin(tt * 4.6) * .006 * P.wound; }
+    { const p2 = p + (P.ap || 0) + (P.hp || 0) + (P.wp || 0); camera.lookAt(ex + Math.sin(y + jx) * Math.cos(p2), ey + Math.sin(p2), ez + Math.cos(y + jx) * Math.cos(p2)); }
+    if (P.ar || P.hr || P.wr || P.sl) camera.rotateZ((P.ar || 0) + (P.hr || 0) + (P.wr || 0) + (P.dn || 0) * .5 + (P.sl || 0) * (.055 + Math.sin(performance.now() / 23) * .004) * (settings.shake ?? 1));
+    if (P.roll && !(settings.wobble > 0)) camera.rotateZ(-P.roll);
+    if (P.wl) camera.rotateZ(P.wl * .15);
+    if (real && f.lean) camera.rotateZ(-f.lean * SIM.lean.roll);   // leaning round a corner tips the head with the body   // with the wobble on (shake-feel.js) that leans the head instead
     const W = WEAPONS[f.weapons[f.slot]?.kind];
     const sprint = f.sprinting ? 1 : 0;
     // Sprint ends aiming: a fresh press of the sprint key (a push past the stick's ring, L3) lowers the gun.
-    const sKey = P.keys.has('shift'); if (sKey && !P.sKey && P.aim) P.aim = false; P.sKey = sKey;
-    P.zoom += ((P.aim && W && !f.flag ? W.zoom : 1) - P.zoom) * Math.min(1, dt * 16);
+    // (On a rifle made for it, under the realistic rules, the same key holds your breath while aimed.)
+    const sKey = P.keys.has('shift'); if (sKey && !P.sKey && P.aim && !(real && W?.breath)) P.aim = false; P.sKey = sKey;
+    if (real) P.zoom += (1 + ((W && !f.flag ? W.zoom * mods(f.weapons[f.slot].att).zoom : 1) - 1) * (f.ads || 0) - P.zoom) * Math.min(1, dt * 40);   // the sights come up in the gun's own time (f.ads)
+    else P.zoom += ((P.aim && W && !f.flag ? W.zoom * mods(f.weapons[f.slot].att).zoom : 1) - P.zoom) * Math.min(1, dt * 16);
     fov = 2 * Math.atan(Math.tan(settings.fov * Math.PI / 360) / P.zoom) * 180 / Math.PI + sprint * 6;
     // The stride, for the gun in hand (viewguns.js).
     const sp = Math.hypot(f.vx, f.vz); P.bob += dt * sp * 1.9;
@@ -598,22 +764,28 @@ function placeCamera(dt, now, alpha = 1) {
     // Out: watch the killer for a moment, then a team mate.
     const mates = game.fighters.filter(o => o.team === f.team && o.alive);
     const since = (performance.now() - (P.deathAt || 0)) / 1000;
-    const subject = since < 2 && P.killer?.alive ? P.killer : mates[P.spectate % Math.max(1, mates.length)] || game.fighters.find(o => o.alive) || f;
+    const subject = since < (rules.ffa ? 9 : 2) && P.killer?.alive ? P.killer : mates[P.spectate % Math.max(1, mates.length)] || game.fighters.find(o => o.alive) || f;
     const back = 3.6, tx = subject.x - Math.sin(subject.yaw) * back, tz = subject.z - Math.cos(subject.yaw) * back;
     const [cx, cz] = pushOut(tx, tz, 1.2, .2);
     camera.position.lerp(tmpV.set(cx, subject.y + 2.3, cz), Math.min(1, dt * 6)); camera.lookAt(subject.x, subject.y + 1.4, subject.z);
-    put(hud.spec, 'text', game.phase === 'live' ? `WATCHING ${subject.name}${subject === P.killer ? ' · YOUR KILLER' : ''}${mates.length > 1 ? ' · CLICK FOR NEXT' : ''}` : ''); put(hud.spec, 'opacity', game.phase === 'live' ? '1' : '0');
+    put(hud.spec, 'text', game.phase === 'live' ? rules.ffa ? `BACK IN ${Math.max(1, Math.ceil(rules.respawn - (f.downFor || 0)))}${subject === P.killer ? ` · ${subject.name} GOT YOU` : ''}` : `WATCHING ${subject.name}${subject === P.killer ? ' · YOUR KILLER' : ''}${mates.length > 1 ? ' · CLICK FOR NEXT' : ''}` : ''); put(hud.spec, 'opacity', game.phase === 'live' ? '1' : '0');
     fov = settings.fov;
   }
   if (f.alive) put(hud.spec, 'opacity', '0');
+  // Momentum is felt: the view opens a little as it builds (not down the sights).
+  if (f.alive && rules.sim) { P.moS = (P.moS || 0) + ((f.mo || 0) - (P.moS || 0)) * Math.min(1, dt * 4); fov += (5 * P.moS + 4 * (P.sl || 0)) * (1 - (f.ads || 0)); }
   if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
-function resize() { renderer.setPixelRatio(Q.ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
+let sizedW = 0, sizedH = 0;   // setPixelRatio already resizes the canvas: do it once, not twice
+function resize() { if (renderer.getPixelRatio() !== Q.ratio) renderer.setPixelRatio(Q.ratio); if (sizedW !== innerWidth || sizedH !== innerHeight) { sizedW = innerWidth; sizedH = innerHeight; renderer.setSize(innerWidth, innerHeight, false); } camera.aspect = viewCam.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); viewCam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- input
 const canvas = $('view');
+// What is within reach: the nearest gun on the ground (sim.js takes the same one), and the flag when nobody has it.
+function gunAt(f) { let best = null, d = 1.6; for (const p of game.pickups) { if (!p.ready || !WEAPONS[p.kind] || Math.abs(p.y - f.y) >= 1.4) continue; const r = Math.hypot(p.x - f.x, p.z - f.z); if (r < d) { d = r; best = p; } } return best; }
+function flagAt(f) { const F = game.flag; return F.live && !F.carrier && Math.hypot(F.x - f.x, F.z - f.z) < 1.6; }
 const keyName = e => e.key === ' ' ? ' ' : e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
 addEventListener('keydown', e => {
   if (game.phase === 'menu' || game.phase === 'over') return;
@@ -623,13 +795,15 @@ addEventListener('keydown', e => {
   if (k === 'control') { if (!P.keys.has('c')) P.edges |= 2; P.keys.add('c'); return; }
   if (e.repeat) return;
   if (k === ' ') P.edges |= 1; if (k === 'c') P.edges |= 2;
-  if (k === 'q') P.thrustPressed = true; if (k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
-  if (k === 'e') P.interactHeld = 1;
+  const real = rules.sim;   // realistic: Q and E lean, F is use, V is melee, Z walks; E is use too with something at your feet
+  if (real && k === 'e' && game.me?.alive && !game.me.flag && (flagAt(game.me) || gunAt(game.me))) { P.interactHeld = 1; return; }
+  if (k === 'q' && !real) P.thrustPressed = true; if (real ? k === 'v' : k === 'f' || k === 'v') P.meleePressed = true; if (k === 'g') P.fragPressed = true; if (k === '3' || k === 'b') P.rocketPressed = true; if (k === 'r') P.reloadPressed = true; if (k === 'x') P.smokePressed = true;
+  if (k === (real ? 'f' : 'e')) P.interactHeld = 1;
   if ((k === '1' || k === '2' || k === 'y') && !game.me.flag) swap(k === '1' ? 0 : k === '2' ? 1 : 1 - game.me.slot);
   if (k === 'shift' && P.keys.has('shift')) return;
   P.keys.add(k);
 });
-addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e') P.interactHeld = 0; });
+addEventListener('keyup', e => { const k = ctx.feel.mapKey(keyName(e)); if (!k) return; if (k === 'control') { P.keys.delete('c'); return; } P.keys.delete(k); if (k === 'e' || (rules.sim && k === 'f')) P.interactHeld = 0; });
 function swap(i) { const f = game.me; if (!f?.alive) return; if (net?.active) { P.swapWant = i; return; } sim.swap(f, i); }   // online, the server swaps (the key goes in the next input)
 // The wheel swaps guns. A trackpad pinch arrives as a wheel event with ctrlKey set (Chrome, Firefox, Edge) or as gesture
 // events (Safari): pinch out aims down the sights, pinch in lets go, and the page itself never zooms while the game is up.
@@ -671,13 +845,29 @@ function readSettings() {
     el.onchange = el.oninput = () => { settings[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' || k === 'size' ? +el.value : el.value; if (k === 'volume' && master) master.gain.value = settings.volume; saveSettings(); for (const o of document.querySelectorAll(`[data-set="${k}"]`)) if (o !== el) { if (o.type === 'checkbox') o.checked = el.checked; else o.value = el.value; } };
   }
 }
-readSettings();
+readSettings(); if ($('map')) $('map').value = L.id;
+{ const show = () => document.body.classList.toggle('move-arcade', settings.move === 'arcade'); show(); for (const el of document.querySelectorAll('select[data-set="move"]')) el.addEventListener('change', show); }   // the controls card of the movement chosen
+   // ?map= in the address: the menu names the map that is really there
 // LOOK is read while the map loads: a change reloads the page without the address's own ?splat= / ?form= (the setting wins then).
 for (const el of document.querySelectorAll('select[data-set="look"]')) el.addEventListener('change', () => setTimeout(() => {
   const q = new URLSearchParams(location.search); q.delete('splat'); q.delete('form'); const s = q.toString();
   location.replace(location.pathname + (s ? '?' + s : '') + location.hash);
 }, 0));
-$('play').onclick = () => { startAudio(); newMatch(); show(null); paused = false; last = performance.now(); lock(); };
+// PLAY answers at once (sound and the mouse are taken in the tap itself, as browsers ask), then waits for the rehearsal if
+// it is still going: the loading apple (#bl-loading) instead of a match that stutters in.
+let starting = false;
+$('play').onclick = async () => {
+  if (starting) return; starting = true; const practice = ctx.practice; startAudio(); lock();
+  try {
+    const slow = setTimeout(() => { $('bl-loading').classList.add('on'); }, 120);
+    await Promise.race([rehearse(), nap(12000)]); clearTimeout(slow);
+    await new Promise(done => { requestAnimationFrame(() => done()); setTimeout(done, 100); });
+    if (game.phase !== 'menu' || net?.active) return;
+    ctx.practice = practice; try { newMatch(); } finally { ctx.practice = null; }   // the range (coach.js) asks only during its own tap
+    show(null); paused = false; last = performance.now();
+    if (document.pointerLockElement !== canvas) lock();
+  } finally { starting = false; $('bl-loading').classList.remove('on'); }
+};
 $('resume').onclick = () => pause(false);
 $('quit').onclick = () => { if (net?.active) { net.leave(); return; } game.phase = 'menu'; paused = true; show('menu'); clearAll(); };
 $('again').onclick = () => { if (net?.active) return; newMatch(); show(null); paused = false; last = performance.now(); lock(); };
@@ -686,9 +876,9 @@ canvas.addEventListener('click', () => { if (!paused && document.pointerLockElem
 function clearAll() { for (const f of game.fighters) scene.remove(f.fig.root); game.fighters = []; hooks.emit('pickups'); game.pickups.length = 0; game.grenades.length = 0; Object.assign(game.flag, { live: false, carrier: null }); for (const c of game.clouds) c.on = false; }
 if (!controller) { $('play').disabled = true; $('menu-note').textContent = 'The movement code did not load; reload the page.'; }
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) $('menu-note').textContent = 'BREAKLINE needs a keyboard and mouse or a controller.';
-Object.assign(ctx, { setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
+Object.assign(ctx, { fitMover, setMap, renderer, scene, camera, viewScene, viewCam, viewRig, sun, settings, saveSettings, game, P, L, arena, nav, los, sight, hud, $, put, rules: () => rules, controller: () => controller,
   snd, tone, announce, banner, swap, pause, paused: () => paused, audio: () => ({ actx, master }), medal, toast, burst, tracer, blast, eyeOf, dirOf, hitFighter, trace, damage, explode, throwFrag, nades, crackle, setViewGun, floorAt, WEAPONS, TEAM, showViewModel });
-for (const install of [installMaps, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installStyles, installReverb]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
+for (const install of [installMaps, installFx, installBodies, installViewGuns, installThermal, installFeel, installImpacts, installShake, installStyles, installPost, installReverb, installCues, installReport, installCoach, installOptions, installBreach]) try { install(ctx); } catch (e) { console.error('[breakline] part failed to start', e); }
 ensureFlagMesh();
 // The splat (docs/breakline/10-splat-bake.md): Nu Apple drawn as a Gaussian splat over the Form look, on desktop only.
 // Opt-in (?splat=1, menu LOOK): it holds 60 fps, but walls within 2 m smear where the Form look is crisp and phase 4's
@@ -704,7 +894,7 @@ function maybeSplat() {
   if (splatStarted || splatQuery === '0' || (!splatQuery && !SPLAT_BY_DEFAULT)) return;
   if ((!splatQuery || splatQuery === '1') && (L.id !== 'nuapple' || phoneLike())) return;
   splatStarted = true;
-  import('./splat.js?v=eb600e37faeb').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
+  import('./splat.js?v=b728249dd55d').then(m => m.install(ctx)).catch(e => console.warn('[breakline] the splat did not start; the Form look stays', e));
 }
 maybeSplat();
 // ---------------------------------------------------------------- online: net.js is fetched only when ONLINE is pressed
@@ -719,7 +909,7 @@ async function goOnline(code) {
   startAudio(); onlineNote('Connecting…');
   for (const b of ['online', 'room-join']) $(b).disabled = true;
   try {
-    if (!net) { const { createNet } = await import('./net.js?v=eb600e37faeb'); net = createNet(ctx); window.breaklineNet = net; }
+    if (!net) { const { createNet } = await import('./net.js?v=b728249dd55d'); net = createNet(ctx); window.breaklineNet = net; }
   } catch (e) { console.error(e); onlineNote('Online play did not load.', true); for (const b of ['online', 'room-join']) $(b).disabled = false; return; }
   net.join(code, { status: onlineNote, failed: () => { for (const b of ['online', 'room-join']) $(b).disabled = false; } });
 }
@@ -759,6 +949,6 @@ Object.assign(game, {
   look: (yaw, pitch = 0) => { P.look.yaw = yaw; P.look.pitch = pitch; },
   pause: on => on ? pause(true) : (paused = false, show(null)),
   perf: (reset = false) => { if (reset) { perfLog.work.length = 0; perfLog.gap.length = 0; perfLog.spikes.length = 0; return; } const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return +(b[Math.min(b.length - 1, Math.floor(b.length * p))] || 0).toFixed(2); };
-    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work50: q(perfLog.work, .5), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), spikes: perfLog.spikes }; },
+    return { frames: perfLog.work.length, workAvg: +(perfLog.work.reduce((a, b) => a + b, 0) / Math.max(1, perfLog.work.length)).toFixed(2), work50: q(perfLog.work, .5), work95: q(perfLog.work, .95), workMax: q(perfLog.work, 1), gap50: q(perfLog.gap, .5), gap99: q(perfLog.gap, .99), gapMax: q(perfLog.gap, 1), over20: perfLog.gap.filter(g => g > 20).length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs?.length, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), post: ctx.post?.stats(), spikes: perfLog.spikes }; },
   sim: (secs, input = {}) => { Object.assign(P, input); for (let i = 0; i < secs * 60; i++) tick(); return game.state(); },
 });

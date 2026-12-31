@@ -56,7 +56,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   // Dart into the front hem, sewn and draped.
   const dart = await page.evaluate(id => {
     // A bust dart in the side seam: the back's side edge is split to match and both parts are sewn again.
-    const P = btrMake.project, p = P.pieces.find(x => x.id === id), side = p.edgeNames.findIndex(n => /right-side-chest/.test(n)), a = p.points[side], b = p.points[(side + 1) % p.points.length];
+    const P = btrMake.project, p = P.pieces.find(x => x.id === id), side = p.edgeNames.findIndex(n => /^right-side/.test(n)), a = p.points[side], b = p.points[(side + 1) % p.points.length];
     const n0 = p.points.length, s0 = P.seams.length; btrMake.dartClick(id, side, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     const q = btrMake.project.pieces.find(x => x.id === id), dartSeam = btrMake.project.seams.find(s => s.a.pieceId === id && s.b.pieceId === id);
     return { added: q.points.length - n0, seams: btrMake.project.seams.length - s0, dartSeam: !!dartSeam, status: document.getElementById('make-status').textContent };
@@ -68,7 +68,7 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   await page.evaluate(() => btrMake.undo());
 
   // Notch tool.
-  const notch = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id), a = p.points[1], b = p.points[2]; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); const n = btrMake.project.pieces.find(x => x.id === id).notches?.length || 0; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); return [n, btrMake.project.pieces.find(x => x.id === id).notches?.length || 0]; }, front);
+  const notch = await page.evaluate(id => { const p = btrMake.project.pieces.find(x => x.id === id), had = p.notches?.length || 0, a = p.points[1], b = p.points[2]; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); const n = (btrMake.project.pieces.find(x => x.id === id).notches?.length || 0) - had; btrMake.notchClick(id, 1, { x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }); return [n, (btrMake.project.pieces.find(x => x.id === id).notches?.length || 0) - had]; }, front);
   ok(notch[0] === 1 && notch[1] === 0, 'the Notch tool adds and removes a notch', JSON.stringify(notch));
 
   // Artwork on the 3D garment: with the Artwork tool and a graphic chosen, a tap on the draped cloth prints it there.
@@ -178,7 +178,9 @@ let failed = 0; const ok = (cond, label, extra = '') => { console.log(`${cond ? 
   // Design your garment → Make: garment, colour and a print carried over.
   const handed = await page.evaluate(async () => {
     const { ARTWORK_POOL } = await import('/labkit/artwork-pool.mjs'), id = ARTWORK_POOL.find(a => !a.explicit).id;
-    const { designAsProject } = await import('/site/lab-onmodel.mjs?v=101'), make = await import('/site/lab-make.mjs?v=102');
+    // The same module addresses the page uses (read from lab.js), or this would hand over to a second copy of Make.
+    const src = await (await fetch(document.querySelector('script[src*="/site/lab.js"]').src)).text(), at = name => '/site/' + src.match(new RegExp(name + '\\.mjs\\?v=[\\w-]+'))[0];
+    const { designAsProject } = await import(at('lab-onmodel')), make = await import(at('lab-make'));
     make.handOff(await designAsProject({ garment: 'tee', size: 'M', color: 'black', artwork: 'pick', picks: { front: [id], back: [] }, print: { x: 0, y: 0, scale: 1 } }));
     const P = btrMake.project; return { kind: P.kind, color: P.fabric.color, graphics: (P.graphics || []).length };
   });

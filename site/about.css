@@ -90,7 +90,7 @@ html:has(#about-paper){min-height:100%;background:#d8d8d8}
 @media(max-width:760px){#about-paper .garment-print .print-swap{aspect-ratio:1}#about-paper .graphic-print .print-swap{height:auto;aspect-ratio:1;max-height:150px}#about-paper #print-hint{display:none}}
 @media print{#about-paper .print-swap canvas{display:none!important}#about-paper .print-swap>img{opacity:1!important}#about-paper .garment-print .print-swap{aspect-ratio:3/4}#about-paper .graphic-print .print-swap{height:15cqw}}
 /* The title in BTR Ballet, as on the Products page's about section (owner's choice). */
-@font-face{font-family:'BTR Ballet';src:url('/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'BTR Ballet';src:url('/site/netlify-snippets/fonts/ballet-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
 #about-paper .paper-heading h1{font:400 clamp(38px,7.4cqw,70px)/1.3 'BTR Ballet','Cormorant Garamond',Georgia,cursive;letter-spacing:0;text-transform:none;margin:.1em 0 .2em;padding:.12em 0 .1em .4em;overflow:visible}
 @media(max-width:760px){#about-paper .paper-heading h1{font-size:44px}}
 /* Printed light on black paper, as on the Products page's about section (owner's choice: the two match). */
@@ -102,3 +102,20 @@ html:root body#about-paper :is(.document-line,.paper-footer,.typed-note){color:#
 html:root body#about-paper .printed-images img,html:root body#about-paper .print-swap canvas{background:#fff;filter:grayscale(1) url(#bitmap-print) invert(1)!important;mix-blend-mode:screen!important}
 html:root body#about-paper .garment-print img{border-color:#4d5148!important}
 @media print{html:root body#about-paper .paper-sheet{background:#fff!important;color:#000!important}html #about-paper .printed-images img{filter:grayscale(1) url(#bitmap-print)!important;mix-blend-mode:multiply!important}}
+
+/* The donation: a coin over its slot, in the page's one-bit ink; pointed at, it drops in. The 3 in "Donate $3" can be typed over. */
+#about-paper .donate{margin:1cqw 0 0;width:max-content;max-width:100%;display:flex;flex-direction:column;align-items:center}
+#about-paper .donate button{border:0;border-radius:0;background:none;box-shadow:none;color:inherit;margin:0;text-transform:none;letter-spacing:0}
+#about-paper .donate-box{padding:8px 8px 4px}
+#about-paper .donate svg{display:block;width:132px;height:132px;overflow:visible}
+#about-paper .donate-line{display:flex;align-items:center;justify-content:center;font:bold 16px/1.2 'Courier Prime','Courier New',monospace}
+#about-paper .donate-line button{font:inherit;padding:12px 1ch 12px 8px;text-decoration:underline;text-underline-offset:4px}
+#about-paper .donate-line label{display:flex;align-items:center;padding:12px 8px 12px 0;cursor:text}
+#about-paper .donate-line input{width:1ch;min-width:0;min-height:0;height:auto;padding:0 0 1px;margin:0;border:0;border-bottom:1px dotted currentColor;border-radius:0;background:none;box-shadow:none;outline:0;color:inherit;font:inherit;letter-spacing:0;text-align:left}
+#about-paper .donate-line input:focus{border-bottom-style:solid}
+#about-paper .donate button:disabled{opacity:.6;cursor:default}
+#about-paper .donate p{font-size:12px;line-height:1.4;text-align:center}
+#about-paper .donate p:empty{display:none}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#about-paper .paper-sheet .donate .donate-coin{transition:transform .45s steps(6)!important}#about-paper .donate:has(button:hover) .donate-coin{transform:translate(7px,18px)}}
+@media(max-width:760px){#about-paper .donate{margin:4px auto 0}}
+@media print{#about-paper .donate{display:none}}

@@ -1,7 +1,7 @@
 'use strict';
 // One owner per finger; every held action has a matching release, including interruption.
 (function(root){
- root.createTouchControls=function({host=null,look,combat,third,visible,armed,expedition=()=>false,arena=()=>false,leave=null,settings=null,actions=()=>({}),move,jump,jumpUp=null,crouch,onReset}){
+ root.createTouchControls=function({host=null,look,combat,third,visible,armed,expedition=()=>false,arena=()=>false,rack=()=>null,leave=null,settings=null,actions=()=>({}),move,jump,jumpUp=null,crouch,onReset}){
   const media=matchMedia('(pointer:coarse), (any-pointer:coarse)');
   if(!media.matches&&!('ontouchstart'in root))return null;
   const abort=new AbortController(),listen=(node,type,fn,options={})=>node.addEventListener(type,fn,{...options,signal:abort.signal});
@@ -11,11 +11,11 @@
   const uncap=(node,id)=>{try{if(id!==null&&node.hasPointerCapture(id))node.releasePointerCapture(id);}catch{}};
   const el=document.createElement('div');el.id='touch-controls';el.hidden=true;el.setAttribute('aria-label','Touch game controls');
   el.innerHTML=`<div class="tc-look" aria-hidden="true"></div><div class="tc-stick-zone" aria-hidden="true"></div><div class="tc-stick" role="group" aria-label="Movement joystick; drag inside the circle to walk, outside it to sprint"><i></i><span class="tc-stick-label">MOVE</span></div>
-   <button type="button" class="tc-fire" aria-label="Fire">FIRE</button><button type="button" class="tc-aim" aria-label="Aim">AIM</button>
-   <button type="button" class="tc-jump" aria-label="Jump">JUMP</button><button type="button" class="tc-slide" aria-label="Hold to crouch or slide while running">CROUCH</button>
-   <button type="button" class="tc-use" aria-label="Interact">USE</button><button type="button" class="tc-reload" aria-label="Reload">RELOAD</button><button type="button" class="tc-nade" aria-label="Throw a grenade">NADE</button>
-   <button type="button" class="tc-swap" aria-label="Next weapon">SWAP</button><button type="button" class="tc-melee" aria-label="Melee (hold for a slam)">HIT</button><button type="button" class="tc-guard" aria-label="Block (tap just before a hit to parry)">BLOCK</button>
-   <button type="button" class="tc-third" aria-label="Switch camera view">VIEW</button><button type="button" class="tc-leave" aria-label="Leave arena and return to Eden" hidden>EDEN</button><button type="button" class="tc-settings" aria-label="Settings: look sensitivity, aim assist, graphics" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>`;
+   <button type="button" class="tc-fire" data-xb="RT" aria-label="Fire">FIRE</button><button type="button" class="tc-aim" data-xb="LT" aria-label="Aim">AIM</button>
+   <button type="button" class="tc-jump" data-xb="A" aria-label="Jump">JUMP</button><button type="button" class="tc-slide" data-xb="B" aria-label="Hold to crouch or slide while running">CROUCH</button>
+   <button type="button" class="tc-use" data-xb="X" aria-label="Interact">USE</button><button type="button" class="tc-reload" data-xb="Y" aria-label="Reload">RELOAD</button><button type="button" class="tc-nade" data-xb="LB" aria-label="Throw a grenade">NADE</button>
+   <button type="button" class="tc-swap" data-xb="pad" aria-label="Next weapon">SWAP</button><button type="button" class="tc-melee" data-xb="grey" aria-label="Melee (hold for a slam)">HIT</button><button type="button" class="tc-guard" data-xb="grey" aria-label="Block (tap just before a hit to parry)">BLOCK</button>
+   <button type="button" class="tc-third" data-xb="back" aria-label="Switch camera view">VIEW</button><button type="button" class="tc-leave" data-xb="grey" aria-label="Leave arena and return to Eden" hidden>EDEN</button><button type="button" class="tc-settings" data-xb="start" aria-label="Settings: look sensitivity, aim assist, graphics" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>`;
   (host||document.body).append(el);const q=s=>el.querySelector(s),stick=q('.tc-stick'),nub=stick.querySelector('i'),pad=q('.tc-look'),zone=q('.tc-stick-zone');
   // How far and which way the stick is pushed, for player-movement.js analog(): a light push walks slowly, the rim jogs.
   let vec=null;
@@ -79,7 +79,7 @@
   hold('.tc-third',()=>{third();});
   hold('.tc-leave',()=>{reset();leave?.();});
   hold('.tc-settings',()=>{reset();settings?.();});
-  hold('.tc-swap',()=>{const c=combat();if(c?.cycle&&c.arsenal?.inspect?.()){c.cycle();return;}const ids=c?.arsenal?.inspect?.()?.owned||['axe','pistol'],guns=ids.length?ids:['pistol'];slot=(slot+1)%(guns.length+1);if(slot===guns.length){if(c?.armed())heldKey('x')();}else heldKey(String(slot+1))();});
+  hold('.tc-swap',()=>{const c=combat();if(c?.cycle&&c.arsenal?.inspect?.()){c.cycle();return;}const all=rack();if(all){heldKey(String(all[(all.indexOf(c?.slot?.())+1)%all.length]))();return;}/* the range: every gun in turn, never empty hands */const ids=c?.arsenal?.inspect?.()?.owned||['axe','pistol'],guns=ids.length?ids:['pistol'];slot=(slot+1)%(guns.length+1);if(slot===guns.length){if(c?.armed())heldKey('x')();}else heldKey(String(slot+1))();});
   function sync(){if(disposed)return;const on=!!canInput(),isExpedition=!!expedition(),mode=isExpedition?'expedition':armed()?'armed':'unarmed';
    // Holstering or drawing changes the buttons, not the fingers: release button holds only,
    // so the move thumb and the look thumb keep working through SWAP.
@@ -90,7 +90,7 @@
    hide('.tc-leave',!arena()||!leave);hide('.tc-settings',!settings);
    for(const selector of ['.tc-aim','.tc-melee'])hide(selector,mode!=='armed');hide('.tc-swap',isExpedition);
    const available=actions();hide('.tc-fire',isExpedition&&available.fire===false);hide('.tc-reload',mode==='unarmed'||isExpedition&&available.reload===false);{const n=combat()?.arsenal?.grenades?.();hide('.tc-nade',isExpedition||n==null||!combat()?.arsenal?.inspect?.());const b=q('.tc-nade');if(b&&n!=null){const t='NADE '+n;if(b.textContent!==t)b.textContent=t;b.classList.toggle('empty',n===0);}}
-   q('.tc-fire').textContent=isExpedition?'FLARE':mode==='armed'?'FIRE':'PUNCH';q('.tc-fire').setAttribute('aria-label',isExpedition?'Fire nonlethal flare':mode==='armed'?'Fire':'Punch');
+   {const f=q('.tc-fire'),t=isExpedition?'FLARE':mode==='armed'?'FIRE':'PUNCH';if(f.textContent!==t)f.textContent=t;}q('.tc-fire').setAttribute('aria-label',isExpedition?'Fire nonlethal flare':mode==='armed'?'Fire':'Punch');
    combat()?.setTouch?.(on&&!isExpedition);
   }
   const timer=setInterval(sync,180),observer=new MutationObserver(()=>{if(blocked()&&shown){reset();sync();}});

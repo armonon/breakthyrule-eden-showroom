@@ -161,7 +161,7 @@ test('a full room of eight, a whole round of fighting: under 25 kB/s a person an
   // Everyone runs about, aims at the nearest foe and fires, throws grenades now and then.
   w.run(70, i => {
     for (const [k, c] of cs.entries()) { const f = room.game.fighters[w.bl.seat(c.cid).idx], t = i / 60; const foe = room.game.fighters.filter(o => o.team !== f.team && o.alive).sort((p, q) => Math.hypot(p.x - f.x, p.z - f.z) - Math.hypot(q.x - f.x, q.z - f.z))[0];
-      const yaw = foe ? Math.atan2(foe.x - f.x, foe.z - f.z) : t; c.input({ held: (1 | (Math.sin(t + k) > 0 ? 4 : 8)) | (i % 240 < 60 ? 16 : 0), yaw: Math.max(-6, Math.min(6, yaw)), pitch: 0, fire: !!foe && i % 100 < 50, click: i % 100 === 0, frag: i % 700 === k * 10, aim: i % 300 < 60 }); }
+      const yaw = foe ? Math.atan2(foe.x - f.x, foe.z - f.z) : t; c.input({ held: (1 | (Math.sin(t + k) > 0 ? 4 : 8)) | (i % 240 < 60 ? 16 : 0), yaw: Math.max(-6, Math.min(6, yaw)), pitch: 0, fire: !!foe && i % 100 < 50, click: i % 100 === 0, frag: i % 700 === k * 10, aim: i % 300 < 60, swap: f.weapons[f.slot].mag + f.weapons[f.slot].reserve === 0 ? 1 - f.slot : -1 }); }   // a dry gun is put away, as a person would
     for (const c of cs) for (const m of c.take()) { const n = typeof m === 'string' ? m.length : JSON.stringify(m).length; bytes.set(c.cid, bytes.get(c.cid) + n); }
   });
   const used = process.cpuUsage(c0), ms = (used.user + used.system) / 1000;
@@ -190,7 +190,7 @@ test('a page that runs its own movement ahead (predictTick) lands where the serv
   w.run(2, () => a.input({}));   // past the launch, onto the floor
   // The page's own copy: a sim of its own, its controller put where the server holds this one.
   const L = room.L, hooks = createHooks(), cs = createSim({ L, nav: room.nav, hooks, settings: { difficulty: 'normal', flag: true, recharge: false, size: 4 }, seed: 1, makeController: () => R.make(L) });
-  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
+  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.weapons = structuredClone(f.weapons); me.slot = f.slot; me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
   let worst = 0;
   for (let n = 0; n < 60 * 12; n++) {
     const t = n / 60, I = { held: (n % 300 < 220 ? 1 : 0) | (n % 400 < 120 ? 16 : 0) | (n % 250 < 60 ? 4 : n % 250 < 120 ? 8 : 0) | (n % 170 === 0 ? 32 : 0), yaw: Math.sin(t * .4) * 3, pitch: Math.sin(t) * .2, edges: n % 170 === 0 ? 1 : 0, thrust: n % 200 === 100 };
@@ -209,7 +209,7 @@ test('uneven inputs and late server ticks (a busy machine): the server runs each
   const w = world(), a = w.client('a'); a.join(); const f = live(w, a), room = w.bl.room('a'), s = w.bl.seat('a'), idx = s.idx;
   w.run(2, () => a.input({}));
   const L = room.L, cs = createSim({ L, nav: room.nav, hooks: createHooks(), settings: { difficulty: 'normal', flag: true, recharge: false, size: 4 }, seed: 1, makeController: () => R.make(L) });
-  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
+  cs.newMatch({ size: 4, humans: [idx], seed: 1 }); const me = cs.game.fighters[idx]; me.ctl.restoreState(f.ctl.captureState()); me.weapons = structuredClone(f.weapons); me.slot = f.slot; me.k = cs.blankKit(); cs.game.phase = 'live'; me.alive = true;
   let rnd = 12345; const rand = () => ((rnd = (rnd * 1103515245 + 12345) >>> 0) / 4294967296);
   const where = new Map(), outbox = []; let seq = a.seq, worst = 0, checked = 0, page = 0, corrections = 0;
   let fix = 0; for (const m of a.take().map(parse)) if (m.k === 's' && m.y?.c) fix = m.y.k;   // the page echoes the last correction it took

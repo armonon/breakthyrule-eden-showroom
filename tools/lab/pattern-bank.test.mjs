@@ -119,3 +119,21 @@ test('a garment drawn by hand takes pockets and whatever else fits it', () => {
   assert.ok(B.item('pocket-patch').check(drawn) === null, 'a patch pocket fits a drawn front');
   assert.ok(tried >= 3, `${tried} items fit a drawn garment`);
 });
+
+test('every bank item on every drafted block is placed by the Lab launcher, pockets laid on the cloth', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1'), L = await import('../../site/lab-launch.mjs');
+  for (const id of Bl.BLOCKS.map(b => b.id || b)) {
+    const pr0 = Bl.draftBlock(id, { size: 'M' });
+    for (const it of B.ITEMS) {
+      if (it.check(pr0)) continue;
+      const pr = it.apply(structuredClone(pr0), F).project, what = `${id} + ${it.id}`;
+      valid(pr, what);
+      assert.ok(L.canLaunch(pr), `${what}: every worn piece is one the launcher knows (${pr.pieces.filter(p => p.role !== 'facing' && !p.part).map(p => p.name)})`);
+      for (const p of pr.pieces.filter(p => p.bank?.item === 'pocket')) assert.ok(p.role === 'facing' && p.applied?.hosts?.length, `${what}: ${p.name} is laid on its host`);
+      const worn = { ...pr, pieces: pr.pieces.filter(p => p.role !== 'facing') }, ids = new Set(worn.pieces.map(p => p.id));
+      worn.seams = pr.seams.filter(s => ids.has(s.a.pieceId) && ids.has(s.b.pieceId));
+      const t = L.launchGarment(F, worn);
+      assert.ok(t.positions.length && t.positions.every(Number.isFinite), `${what}: launched`);
+    }
+  }
+});

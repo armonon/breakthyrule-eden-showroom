@@ -25,7 +25,7 @@
 
  // Catalogue plates with chapter filter.
  const cards=garments.map(g=>{
-  const canvas=el('canvas',{ariaHidden:'true'}),img=el('img',{src:g.photo,alt:g.imageAlt||g.name,loading:'lazy'});
+  const canvas=el('canvas',{ariaHidden:'true'}),img=el('img',{alt:g.imageAlt||g.name,loading:'lazy',src:g.photo});
   const media=el('div',{className:'card-media'},el('div',{className:'halo lit'}),el('span',{className:'card-badge',textContent:'Plate '+g.id}),el('span',{className:'card-numeral',textContent:g.chapter,title:'Chapter '+g.chapter}),canvas,img);
   const card=el('a',{className:'product-card',href:productURL(g)},media,
    el('div',{className:'card-body'},el('h3',{textContent:g.name}),el('span',{className:'price',textContent:g.price}),g.tagline?el('span',{className:'plate-line',textContent:g.tagline}):null));

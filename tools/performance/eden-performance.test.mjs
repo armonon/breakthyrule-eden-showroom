@@ -82,3 +82,34 @@ test('a 120 Hz display is not chased past 60 frames a second',()=>{
 test('slowness that pixels cannot fix gives the sharpness back',()=>{
  const r=adaptive({work:()=>24,seconds:60});assert.equal(r.state.cpuBound,true);assert.equal(r.ratio,1.5,JSON.stringify(r));
 });
+
+// What a device settled on is kept by place, so the freeze of finding it is met once and not at every visit.
+function phoneVisits(){
+ const kept=new Map(),scope={devicePixelRatio:3,matchMedia:()=>({matches:true}),localStorage:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)}};scope.window=scope;vm.runInNewContext(source('eden-quality.js'),scope);
+ return {kept,visit(work,{place='eden',seconds=40}={}){const log=[];let ratio=0;const q=scope.createAdaptiveResolution({setPixelRatio:r=>{ratio=r;}},{max:1,min:.5,targetFps:60,warmupFrames:90,pressureFrames:24,remember:'k',place,onChange:r=>log.push(r)});
+  const vs=1000/60;let t=0;const run=s=>{const end=t+s*1000;while(t<end){t+=Math.max(1,Math.ceil(work(ratio)/vs-1e-9))*vs;q.frame(t,true);}};run(seconds);return {q,log,run,ratio:()=>ratio};}};
+}
+test('a phone starts its next visit at the sharpness it settled on',()=>{
+ const p=phoneVisits(),pixels=r=>24*r*r,first=p.visit(pixels);assert.equal(first.ratio(),.75);assert.equal(first.log[0],.75);assert.ok(first.log.length<=3);
+ first.run(600);assert.ok(first.log.length<=3,'one failed climb is enough: '+first.log);
+ const next=p.visit(pixels);assert.equal(next.ratio(),.75);assert.deepEqual(next.log,[],'no change of canvas in play');
+});
+test('a phone with a slow processor is not made to try lower sharpness again',()=>{
+ const p=phoneVisits(),first=p.visit(()=>30);assert.equal(first.q.inspect().cpuBound,true);assert.ok(first.log.length>=3);
+ const next=p.visit(()=>30);assert.equal(next.ratio(),1);assert.deepEqual(next.log,[]);
+});
+test('a frame the game itself fills is not cut in sharpness, and one the picture fills still is',()=>{
+ const run=(js,gpu)=>{const vs=1000/60,log=[];let ratio=0;const scope={devicePixelRatio:3,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}}};scope.window=scope;vm.runInNewContext(source('eden-quality.js'),scope);
+  let floors=0;const q=scope.createAdaptiveResolution({setPixelRatio:r=>{ratio=r;}},{max:1,min:.5,targetFps:60,warmupFrames:90,pressureFrames:24,onChange:r=>log.push(r),onFloor:()=>floors++});
+  for(let t=0;t<30000;){t+=Math.max(1,Math.ceil(Math.max(js,gpu*ratio*ratio)/vs-1e-9))*vs;q.frame(t,true);q.worked(js);}return {log,ratio,floors};};
+ const cpu=run(24,10);assert.deepEqual(cpu.log,[]);assert.ok(cpu.floors>0,'cheaper drawing is asked for instead');
+ assert.equal(run(6,24).ratio,.75);assert.ok(run(20,45).log[0]<1,'three refreshes a frame, of which the game needs two: pixels do matter');
+});
+test('sharpness is kept for each world on its own, and a phone that keeps up writes nothing down',()=>{
+ const p=phoneVisits();p.visit(()=>8);assert.deepEqual(JSON.parse(p.kept.get('k')||'{}'),{});
+ let heavy=false;const v=p.visit(r=>heavy?24*r*r:8);v.q.place('beyond');heavy=true;v.run(30);assert.equal(v.ratio(),.75);
+ heavy=false;v.q.place('eden');assert.equal(v.ratio(),1);heavy=true;v.q.place('beyond');assert.equal(v.ratio(),.75);
+});
+test('a phone that once fell to half sharpness still starts its next visit at three quarters',()=>{
+ const p=phoneVisits(),v=p.visit(r=>50*r*r);assert.equal(v.ratio(),.5);assert.equal(p.visit(()=>8,{seconds:3}).ratio(),.75);
+});

@@ -5,38 +5,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Broadcast Room — Video Index · Break Thy Rule</title>
 <meta name="description" content="Every video looping on the Broadcast Room's televisions in the Break Thy Rule museum: My Lunch Break, CONSPIRACY-R-US and Mind Unveiled.">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1"><style>
- :root{--paper:#f4f3ef;--ink:#2b2c29;--muted:#74756f;--line:#d9d8d2;--card:#fff;--accent:#1f3a2e}
- *{box-sizing:border-box}
- body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Georgia,'Times New Roman',serif}
- header{padding:40px 16px 18px;max-width:1180px;margin:0 auto}
- header a.back{font:600 12px/1 system-ui,sans-serif;letter-spacing:.14em;color:var(--ink);text-decoration:none}
- h1{font-weight:600;letter-spacing:.16em;font-size:clamp(26px,5vw,44px);margin:18px 0 6px;text-transform:uppercase}
- header p{margin:0;color:var(--muted);max-width:720px}
- .controls{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
- .controls .in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
- input[type=search]{flex:1 1 240px;font:inherit;padding:10px 12px;border:1px solid var(--ink);background:#fff;min-width:0}
- .chips{display:flex;flex-wrap:wrap;gap:6px}
- .chips button,select{font:600 12px/1 system-ui,sans-serif;letter-spacing:.1em;padding:10px 12px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
- .chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
- .count{font:12px/1 system-ui,sans-serif;color:var(--muted);letter-spacing:.06em}
- main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
- .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
- .card{background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}
- .thumb{position:relative;aspect-ratio:16/9;background:#111;cursor:pointer;border:0;padding:0;display:block;width:100%}
- .thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.9)}
- .thumb .len{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font:600 11px/1 system-ui,sans-serif;padding:4px 6px}
- .thumb iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
- .meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
- .meta h2{font-size:15px;font-weight:600;margin:0}
- .meta .row{margin-top:auto;display:flex;justify-content:space-between;gap:8px;font:12px/1.2 system-ui,sans-serif;color:var(--muted)}
- .meta a{color:var(--accent)}
- .more{display:block;margin:26px auto 0;font:600 12px/1 system-ui,sans-serif;letter-spacing:.14em;padding:12px 18px;border:1px solid var(--ink);background:transparent;cursor:pointer}
- footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/centaur-icon-32.png?v=1"><link rel="apple-touch-icon" href="/assets/centaur-icon-180.png?v=1"><style>
+@font-face{font-family:'Jersey 15';src:url(/fonts/jersey-15-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Sora;src:url(/fonts/sora.woff2) format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#201f1c;--muted:#58574e;--orange:#ff5928;--line:#c6c4ba;--paper:#efeee7;--mono:bold 12px/1.25 'Courier New',monospace}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Sora,Arial,sans-serif}
+header,.in,main,footer{width:min(1340px,92%);margin:auto}
+header{padding:30px 0 22px}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+.back,.count,.row,.more,.chips button,select,.panel,.len{font:var(--mono);letter-spacing:.035em}
+body>header:not(#btr-site-header) h1{font-family:"Jersey 15",monospace;display:flex;align-items:center;justify-content:space-between;font-size:min(7.5vw,109px);line-height:.95;letter-spacing:.015em;word-spacing:.04em;margin:26px 0 8px;font-weight:400;text-transform:uppercase}
+h1:after{content:'';width:13%;height:.58em;background:linear-gradient(90deg,#cccbbf 14%,#edba36 14% 28%,#65b5bd 28% 42%,#559065 42% 56%,#b36586 56% 70%,var(--orange) 70% 84%,var(--ink) 84%)}
+header p,footer{margin-top:0;color:var(--muted);font-size:14px}
+header p{margin-bottom:0}
+.in{border-block:1px solid var(--ink);padding:12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button,select,input{cursor:pointer;color:inherit;border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1484ad;outline-offset:2px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;order:-1}
+.chips button,select,.more,input{border:1px solid var(--line);border-radius:4px;padding:11px 12px}
+.chips button[aria-pressed=true],.more:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chips button:hover,select:hover{border-color:var(--ink)}
+input{cursor:text;flex:1;min-width:140px;font:14px/1 Sora,sans-serif;background:var(--paper)}
+.count{color:var(--muted)}
+main{padding:40px 0 72px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 3.2%}
+.card{min-width:0}
+.tv{
+ --depth:clamp(92px,10vw,145px);
+ position:relative;transform-style:preserve-3d;
+ transform:perspective(1700px) rotateX(-12deg) rotateY(17deg);
+ transition:transform .4s cubic-bezier(.2,.75,.3,1);
+ margin:22px 0 0 6%;padding:4.6% 4.6% 1.2%;border-radius:14px;
+ background:linear-gradient(152deg,#696b69,#383a39 37%,#232523 84%,#323331);
+ box-shadow:inset 2px 3px 2px #ffffff55,inset -2px -4px 4px #080907,0 4px #10110f,-10px 18px 18px -9px #000c;
+}
+.tv:before,.tv:after,.rear{content:'';position:absolute;pointer-events:none}
+.tv:before{
+ left:4px;right:4px;top:2px;height:var(--depth);transform-origin:top;transform:rotateX(-90deg);
+ background:repeating-linear-gradient(90deg,#171819 0 3px,#777876 3px 4px,transparent 4px 7px) center 68% / 70% 40% no-repeat,
+ linear-gradient(#535557,#848684 6%,#575958 7% 10%,#161817 11%,#585a58 13%,#343635);
+ border-radius:5px;box-shadow:inset 0 -2px 2px #acaca977;
+}
+.tv:after{
+ top:4px;bottom:4px;width:var(--depth);left:2px;transform-origin:left;transform:rotateY(90deg);
+ background:repeating-linear-gradient(#080909 0 3px,#595b5a 3px 4px,transparent 4px 7px) 70% 18% / 43% 39% no-repeat,
+ linear-gradient(90deg,#454745,#2a2b2b 9%,#070707 11%,#444644 14%,#292b2a 16%,#171818);
+ border-radius:5px;box-shadow:inset -3px 1px 3px #75777699;
+}
+.rear{inset:3px;transform:translateZ(calc(-1 * var(--depth)));background:#323432;border-radius:6px}
+.tv:hover{transform:perspective(1700px) rotateX(-5deg) rotateY(8deg)}
+.tv:focus-within,.tv:has(.stop:not([hidden])){transform:none}
+.tv:has(.stop:not([hidden])):before,.tv:has(.stop:not([hidden])):after,.tv:has(.stop:not([hidden])) .rear{display:none}
+.screen{position:relative;aspect-ratio:16/9;background:#121311;border-radius:7% / 11%;overflow:hidden;
+ box-shadow:0 0 0 3px #0a0b0a,0 -4px 2px 6px #161715,0 3px 2px 6px #7c7e7a,0 0 0 8px #242524}
+.screen:has(.play[hidden]){border-radius:3px}
+.screen iframe[aria-hidden]{pointer-events:none}
+.screen .play{z-index:1}
+.screen.previewing .play{background:transparent}
+.previewing .play img,.previewing .play:before,.previewing .len{display:none}
+.previewing .play:after{background:none;box-shadow:inset 0 0 16px #0007}
+.tv:has(.previewing) .speaker{background:none;text-align:center}
+.tv:has(.previewing) .speaker:before{content:'MUTED';color:#ffb586;line-height:17px}
+.play,.play img,.screen iframe,.play:after{position:absolute;inset:0;width:100%;height:100%;border:0}
+.play{background:repeating-linear-gradient(0deg,#282927 0 2px,#252522 2px 4px)}
+.play.no-poster{background:linear-gradient(0deg,#18191b 20%,transparent 20%),linear-gradient(90deg,#cccbbf 14%,#edba36 14% 28%,#65b5bd 28% 42%,#559065 42% 56%,#b36586 56% 70%,#d44424 70% 84%,#39498a 84%)}
+.no-poster .len{left:4%;right:auto}
+.no-poster .len:before{content:'NO PREVIEW  /  '}
+#q::placeholder{color:var(--muted);opacity:1}
+.play img{object-fit:cover}
+.play img:first-child{z-index:1}
+.play:after{content:'';z-index:2;box-shadow:inset 0 0 24px 5px #000b;background:linear-gradient(155deg,#ffffff40,transparent 38%),repeating-linear-gradient(transparent 0 2px,#0002 2px 3px)}
+.play:before{content:'';position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;box-shadow:0 2px 10px #0006;background:var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Cpath fill='white' d='M20 15L37 26L20 37Z'/%3E%3C/svg%3E")}
+.play:hover:before{opacity:.75}
+.len{position:absolute;z-index:3;right:3%;bottom:5%;color:white;background:#111d;padding:3px 6px;border-radius:3px}
+.len:empty{display:none}
+.panel{display:flex;align-items:center;gap:10px;padding:13px 0 2px;color:#e4e2d6}
+.number{white-space:nowrap;font-size:11px}
+.number:before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 6px #ff5928}
+.tv:has(.stop:not([hidden])) .number:before{background:#8eff82;box-shadow:0 0 7px #8eff82}
+.speaker{flex:1;height:17px;background:radial-gradient(#090a08 1.2px,transparent 1.5px) 0 0/4px 4px}
+.dial{width:23px;height:23px;border:2px solid #151613;border-radius:50%;background:conic-gradient(#999,#eee,#60615f,#aaa,#555,#ddd,#999);box-shadow:-1px 1px #797977,-2px 2px #484947,-3px 3px #171716,-4px 5px 4px #000}
+.dial:after{content:'';display:block;width:2px;height:8px;background:#21231d;margin:0 auto;transform-origin:bottom;transform:rotate(40deg)}
+.panel button,.close{height:36px;min-width:40px;background:linear-gradient(#464743,#30312e);border-radius:5px;box-shadow:inset 0 1px #ffffff44,0 2px 3px #000;color:white}
+.panel button:hover,.close:hover{background:#ab3712}
+.full svg{display:block;margin:auto}
+.close{display:none}
+.screen.expanded{position:fixed;inset:0;z-index:30;aspect-ratio:auto}
+.card:has(.expanded){position:relative;z-index:30}
+.expanded .close{display:block;position:absolute;right:12px;top:12px}
+body:has(.expanded){overflow:hidden}
+.meta{margin:26px 3px 0 6%}
+h2{font-family:Sora,sans-serif;font-weight:650;font-size:clamp(17px,1.45vw,22px);letter-spacing:-.04em;line-height:1.2;margin:0 0 9px;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;text-transform:uppercase;color:var(--muted)}
+.more{display:block;margin:40px auto 0}
+footer{padding:20px 0 40px;border-top:1px solid var(--line)}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chips{width:100%}}
+@media(max-width:700px){.grid{grid-template-columns:100%;gap:34px}.chips{display:grid;grid-template-columns:1fr 1fr}.chips button{font-size:10px;padding:10px 2px}.count,h1:after{display:none}body>header:not(#btr-site-header) h1{font-size:8.9vw}header{padding:17px 0}main{padding-top:30px}.panel{gap:6px}.meta{margin-top:20px}}
+@media(hover:none),(prefers-reduced-motion:reduce){.hint{display:none}}
+@media(prefers-reduced-motion:reduce){.tv{transition:none}}
 </style>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
- <script defer src="/site/shared-header.js?v=small-apple-1"></script>
+ <script defer src="/site/shared-header.js?v=bullseye-2"></script>
 <script data-btr-apple-cover="auto-retry-20261114">(function(){
 'use strict';
 const assetScriptURL = "https://apple-cover-assets--breakthyrule-eden-showroom.netlify.app/apple-cover-performance.js?v=1";
@@ -1200,11 +1273,11 @@ Object.defineProperty(window, 'createCoverTitle', {configurable:true, get:()=>cr
 <script data-btr-copy-cleanup="20261112" src="/site/enhancements/snippet-2-d306d3a90a23504a.js"></script><link data-btr-editorial-style="20261112" rel="stylesheet" href="/site/enhancements/snippet-3-1774398171d36599.css">
 <script data-btr-editorial-cleanup="20261112" src="/site/enhancements/snippet-3-8adfa19e2328f9a1.js"></script><script data-btr-cave-default="20261112">if(!/^\/showroom(?:\.html)?\/?$/.test(location.pathname))document.documentElement.setAttribute("data-btr-theme","cave");</script><link id="btr-cave-theme" rel="stylesheet" href="/site/enhancements/snippet-9-32f3b992642f1bef.css"><link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 </head>
-<body>
+<body data-header-reserve>
 <header>
  <a class="back" href="/showroom">← BREAKTHYRULE / THE MUSEUM</a>
  <h1>The Broadcast Room</h1>
- <p>Every video looping on the analog televisions past the museum's main gallery. The index updates from each channel's public upload list; videos play through YouTube, so the creators keep every view.</p>
+ <p>Play on any TV or use ⛶ for fullscreen. <span class="hint">Hover over a screen for a muted preview.</span></p>
 </header>
 <div class="controls"><div class="in">
  <input type="search" id="q" placeholder="Search titles" aria-label="Search video titles">
@@ -1212,7 +1285,25 @@ Object.defineProperty(window, 'createCoverTitle', {configurable:true, get:()=>cr
  <select id="sort" aria-label="Sort"><option value="new">NEWEST</option><option value="long">LONGEST</option><option value="short">SHORTEST</option><option value="az">A–Z</option></select>
  <span class="count" id="count"></span>
 </div></div>
-<main><div class="grid" id="grid"></div><button class="more" id="more" type="button" hidden>SHOW MORE</button></main>
+<template id="receiver">
+ <article class="card">
+  <div class="tv"><span class="rear"></span>
+   <div class="screen">
+    <button class="play" type="button"><img alt="" loading="lazy"><span class="len"></span></button>
+    <button class="close" type="button" aria-label="Exit fullscreen">✕</button>
+   </div>
+   <div class="panel">
+    <span class="number"></span><span class="speaker"></span><span class="dial"></span>
+    <button class="stop" type="button" aria-label="Stop playback" title="Stop playback" hidden>■</button>
+    <button class="full" type="button" title="Watch fullscreen">
+     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8V3H8M12 3H18V8M18 12V17H12M8 17H2V12"/></svg>
+    </button>
+   </div>
+  </div>
+  <div class="meta"><h2></h2><div class="row"><a class="channel" target="_blank" rel="noopener"></a><a class="yt" target="_blank" rel="noopener">YouTube ↗</a></div></div>
+ </article>
+</template>
+<main><p id="empty" hidden>No matching videos. Try another title or channel.</p><div class="grid" id="grid"></div><button class="more" id="more" type="button" hidden>SHOW MORE</button></main>
 <footer id="foot"></footer>
 <script>
 'use strict';
@@ -1232,25 +1323,132 @@ Object.defineProperty(window, 'createCoverTitle', {configurable:true, get:()=>cr
   else if(sort==='short')v.sort((a,b)=>(a.dur||1e9)-(b.dur||1e9));else v.sort((a,b)=>a.title.localeCompare(b.title));
   return v;
  }
- function render(){
-  const v=list(),grid=$('grid');grid.textContent='';
-  $('count').textContent=v.length+' VIDEOS';
-  for(const x of v.slice(0,shown)){
-   const card=document.createElement('article');card.className='card';
-   const thumb=document.createElement('button');thumb.className='thumb';thumb.type='button';thumb.setAttribute('aria-label','Play '+x.title);
-   const img=document.createElement('img');img.loading='lazy';img.alt='';img.onerror=()=>card.remove();/* a video removed from YouTube has no thumbnail: drop its card */img.src=`https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`;thumb.appendChild(img);
-   if(x.dur){const len=document.createElement('span');len.className='len';len.textContent=time(x.dur);thumb.appendChild(len);}
-   thumb.onclick=()=>{thumb.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${x.id}?autoplay=1&rel=0" title="${x.title.replace(/"/g,'&quot;')}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;};
-   const meta=document.createElement('div');meta.className='meta';
-   const h=document.createElement('h2');h.textContent=x.title;
-   const row=document.createElement('div');row.className='row';
-   const ch=document.createElement('a');ch.href=x.channel.url;ch.target='_blank';ch.rel='noopener';ch.textContent=x.channel.title;
-   const yt=document.createElement('a');yt.href='https://www.youtube.com/watch?v='+x.id;yt.target='_blank';yt.rel='noopener';yt.textContent='YouTube ↗';
-   row.append(ch,yt);meta.append(h,row);card.append(thumb,meta);grid.appendChild(card);
+ const grid=$('grid'), template=$('receiver');
+ let stopPlayer, cancelPreview;
+ function receiver(x){
+  const card=template.content.firstElementChild.cloneNode(true);
+  const find=s=>card.querySelector(s);
+  const screen=find('.screen'), play=find('.play'), poster=find('img'), full=find('.full'), stop=find('.stop');
+  const source='https://i.ytimg.com/vi/'+x.id+'/';
+  function noPoster(){
+   poster.hidden=true;
+   play.classList.add('no-poster');
   }
+  poster.onerror=noPoster;
+  poster.onload=()=>{if(poster.naturalWidth<=120)noPoster();};
+  poster.src=source+'mqdefault.jpg';
+  find('.len').textContent=time(x.dur);
+  find('.number').textContent='CH 0'+(x.ci+1);
+  find('h2').textContent=x.title;
+  find('.channel').textContent=x.channel.title;
+  find('.channel').href=x.channel.url;
+  find('.yt').href='https://www.youtube.com/watch?v='+x.id;
+  play.setAttribute('aria-label','Play '+x.title);
+  full.setAttribute('aria-label','Fullscreen '+x.title);
+  let timer,frame,preview;
+  const host='https://www.youtube-nocookie.com';
+  function player(muted){
+   const el=document.createElement('iframe');
+   el.title=x.title;
+   el.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+   el.allowFullscreen=true;
+   const params=new URLSearchParams({autoplay:1,playsinline:1,rel:0,mute:+muted,enablejsapi:1,origin:location.origin});
+   el.src=host+'/embed/'+x.id+'?'+params;
+   return el;
+  }
+  function resetHover(){
+   clearTimeout(timer);
+   window.removeEventListener('message',status);
+   screen.classList.remove('previewing');
+   if(cancelPreview===endPreview)cancelPreview=null;
+  }
+  function endPreview(){
+   resetHover();
+   preview?.remove();
+   preview=null;
+  }
+  function status(event){
+   if(!preview||event.origin!==host||event.source!==preview.contentWindow)return;
+   let data;
+   try{data=JSON.parse(event.data);}catch{return;}
+   if(data.event==='onError'||data.info?.playerState===0)return endPreview();
+   if(data.info?.playerState===1){
+    clearTimeout(timer);
+    screen.classList.add('previewing');
+   }
+  }
+  play.onpointerenter=e=>{
+   if(poster.hidden||frame||e.pointerType!=='mouse'||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   cancelPreview?.();
+   cancelPreview=endPreview;
+   timer=setTimeout(()=>{
+    preview=player(true);
+    preview.tabIndex=-1;
+    preview.setAttribute('aria-hidden','true');
+    preview.onload=()=>preview?.contentWindow.postMessage(JSON.stringify({event:'listening',id:x.id}),host);
+    window.addEventListener('message',status);
+    screen.prepend(preview);
+    timer=setTimeout(endPreview,15000);
+   },400);
+  };
+  find('.tv').onpointerleave=endPreview;
+  function watch(){
+   if(frame)return;
+   stopPlayer?.();
+   if(screen.classList.contains('previewing')){
+    frame=preview;
+    preview=null;
+    resetHover();
+    frame.removeAttribute('aria-hidden');
+    frame.removeAttribute('tabindex');
+    for(const func of ['unMute','playVideo']){
+     frame.contentWindow.postMessage(JSON.stringify({event:'command',func,args:[]}),host);
+    }
+   }else{
+    endPreview();
+    frame=player(false);
+    screen.prepend(frame);
+   }
+   play.hidden=true;
+   stop.hidden=false;
+   stopPlayer=()=>{
+    frame.remove();
+    frame=null;
+    play.hidden=false;
+    stop.hidden=true;
+    stopPlayer=null;
+   };
+  }
+  play.onclick=()=>{watch();frame.focus();};
+  stop.onclick=()=>{stopPlayer();play.focus();};
+  full.onclick=async()=>{
+   watch();
+   try{await screen.requestFullscreen();frame.focus();}
+   catch{screen.classList.add('expanded');find('.close').focus();}
+  };
+  find('.close').onclick=()=>{
+   screen.classList.remove('expanded');
+   full.focus();
+  };
+  return card;
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')grid.querySelector('.expanded .close')?.click();
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPreview?.();});
+ function render(append=false){
+  const v=list();
+  if(!append){
+   cancelPreview?.();
+   stopPlayer?.();
+   grid.replaceChildren();
+  }
+  $('count').textContent=v.length+' VIDEOS';
+  $('empty').hidden=!!v.length;
+  for(const x of v.slice(grid.childElementCount,shown))grid.append(receiver(x));
   $('more').hidden=v.length<=shown;
  }
- $('q').oninput=()=>{shown=60;render();};$('sort').onchange=()=>{shown=60;render();};$('more').onclick=()=>{shown+=60;render();};
+ $('q').oninput=()=>{shown=60;render();};$('sort').onchange=()=>{shown=60;render();};$('more').onclick=()=>{shown+=60;render(true);};
  $('foot').textContent=`Index refreshed ${data.generated}. Channels: ${data.channels.map(c=>c.title).join(', ')}. Videos and thumbnails belong to their creators and are served by YouTube.`;
  render();
 })();

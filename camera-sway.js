@@ -23,7 +23,7 @@
    bump(strength=1,side=0){landingVelocity-=.55*strength;rollKickV+=side*1.4*strength;shake=Math.min(1,shake+.55*strength);},
    // perspective: 0 first person, 1 shoulder camera. Controls isolate each effect.
    // bodyBob: the visible body's own stride and landing bob (metres); when given, the view rides it instead of its own.
-   apply(camera,aim,dt,{velocity,airborne=false,walkSpeed=3.4,crouch=0,lean=0,slide=0,sprint=0,weight=0,ads=0,effects=null,perspective=0,bodyBob=null,bodyRide=null,move=null,flip=0,chest=0,chestDrop=.25,turnLag=1}={}){
+   apply(camera,aim,dt,{velocity,airborne=false,walkSpeed=3.4,crouch=0,lean=0,slide=0,sprint=0,weight=0,ads=0,effects=null,perspective=0,bodyBob=null,bodyRide=null,stride=null,move=null,flip=0,chest=0,chestDrop=.25,turnLag=1}={}){
     dt=Math.min(.1,Math.max(0,Number.isFinite(dt)?dt:0));
     const speed=velocity?Math.hypot(velocity.x,velocity.z):0,before=Math.floor(phase/Math.PI);
     phase+=speed*dt*Math.PI*2/2.6;
@@ -78,6 +78,13 @@
       .addScaledVector(forward,effects?.shake===false?0:-punchBack*(1-.5*ads))
       .addScaledVector(up,(effects?.bob===false?0:bob+breath+landing*vertical*(1-bodyK*.7))-crouch-chestDrop*cw-moveDrop*(1-perspectiveK)+(effects?.shake===false?0:judder+Math.sin(clock*89)*jitter*.5));
     // The body's own head carries the eyes a little (player-body.js ride): less down the sights, none in third person.
+    // Follow the runner's centre of mass through takeoff, braking and landing.
+    // Apply the same translation to eyes and look target. Keep the horizon level.
+    if(stride&&!reduced&&!ads&&!move&&!flip&&!chest){
+     const amount=1-T.MathUtils.clamp(perspective,0,1);
+     if(effects?.bob!==false)offset.y+=amount*(.018*stride.rise-.015*stride.brace-.041*stride.compress);
+     if(effects?.sway!==false)offset.addScaledVector(forward,amount*(.026*stride.drive+.038*stride.brake-.018*stride.rise));
+    }
     if(bodyRide&&effects?.sway!==false)offset.addScaledVector(bodyRide,(1-perspectiveK)*(1-.75*T.MathUtils.clamp(ads,0,1)));
     camera.position.add(offset);applied.copy(camera.position);look.copy(aim).add(offset);
     if(cw>0){

@@ -44,7 +44,9 @@ export function cutLine(F, p) {
     // Corner with the previous edge: where the two offset lines meet.
     const pa = prev[prev.length - 2] || prev[0], pb = prev[prev.length - 1], ca = pts[0], cb = pts[1] || pts[0];
     const x = lineX(pb, sub(pb, pa), ca, sub(cb, ca)), corner = E[i][0];
-    if (x && Math.hypot(x.x - corner.x, x.y - corner.y) <= d * 4) out.push(x); else out.push(pb, ca);
+    // Where two edges run on almost in line with different allowances their offset lines meet far off: a plain step instead.
+    const u = unit(sub(pb, pa)), w = unit(sub(cb, ca)), step = allowanceOf(p, i) !== allowanceOf(p, (i - 1 + off.length) % off.length) && u.x * w.x + u.y * w.y > .8;
+    if (!step && x && Math.hypot(x.x - corner.x, x.y - corner.y) <= d * 4) out.push(x); else out.push(pb, ca);
     for (let k = 1; k < pts.length - 1; k++) out.push(pts[k]);
   });
   return out;
@@ -126,7 +128,27 @@ export function grainline(F, p) {
   return { a: add(c, mul(d, -half)), b: add(c, mul(d, half)), centre: c, dir: d };
 }
 export function labelLines(project, p, size) {
-  return [p.name, `Cut ${p.cutQuantity || 1}${p.mirror ? ' + 1 mirrored' : ''}${p.cutOnFold ? ' on the fold' : ''}`, [size && `Size ${size}`, project.fabric?.name].filter(Boolean).join(' · '), `Allowance ${p.seamAllowance ?? 10} mm · hems ${HEM_ALLOWANCE} mm`, p.role === 'facing' ? 'Facing: cut again in fusible interfacing' : null].filter(Boolean);
+  return [p.name, `Cut ${p.cutQuantity || 1}${p.mirror ? ' + 1 mirrored' : ''}${p.cutOnFold ? ' on the fold' : ''}`, [size && `Size ${size}`, project.fabric?.name].filter(Boolean).join(' · '), `Allowance ${p.seamAllowance ?? 10} mm · hems ${HEM_ALLOWANCE} mm`, p.applied ? 'Sewn on top of the panel' : p.role === 'facing' ? 'Facing: cut again in fusible interfacing' : null, p.fold ? 'Fold along the middle line' : null].filter(Boolean);
+}
+/**
+ * Bands drawn to a fold (`foldEdge`: ribs, cuffs, waistbands), opened out to the whole shape the cutter needs, with the
+ * fold as `fold` [from, to]. Seams and notches follow: both layers are caught in the seam, so each half keeps its marks.
+ */
+export function unfolded(project) {
+  const at = new Map(), pieces = project.pieces.map(p => {
+    const n = p.points.length, f = p.foldEdge == null ? -1 : p.edgeNames?.[p.foldEdge] === 'Fold' ? p.foldEdge : (p.edgeNames || []).indexOf('Fold'); if (f < 0 || f >= n) return p;
+    const A = p.points[f], B = p.points[(f + 1) % n], d = unit(sub(B, A)), flip = q => { const v = sub(q, A), k = v.x * d.x + v.y * d.y; return { x: r1(2 * (A.x + d.x * k) - q.x), y: r1(2 * (A.y + d.y * k) - q.y) }; };
+    // The ring from the fold's end round to its start (n - 1 edges), then the same mirrored, walked back.
+    const m = n - 1, old = k => (f + 1 + k) % n, points = [...Array.from({ length: n }, (_, k) => p.points[old(k)]), ...Array.from({ length: n - 2 }, (_, k) => flip(p.points[old(m - 1 - k)]))];
+    const same = e => (e - f - 1 + n) % n, twin = e => 2 * m - 1 - same(e), from = k => old(k < m ? k : 2 * m - 1 - k), each = Array.from({ length: 2 * m }, (_, k) => from(k));
+    at.set(p.id, { same, twin });
+    return { ...p, foldEdge: undefined, gradeRules: undefined, points, fold: [A, B], edgeNames: each.map(e => p.edgeNames?.[e]), edgeAllowance: p.edgeAllowance && each.map(e => p.edgeAllowance[e] ?? null),
+      curves: (p.curves || []).filter(c => c.edgeIndex !== f).flatMap(c => [{ ...c, edgeIndex: same(c.edgeIndex) }, { ...c, edgeIndex: twin(c.edgeIndex), c1: flip(c.c2), c2: flip(c.c1) }]),
+      notches: (p.notches || []).filter(x => x.edgeIndex !== f).flatMap(x => [{ ...x, edgeIndex: same(x.edgeIndex) }, { ...x, edgeIndex: twin(x.edgeIndex), fraction: 1 - x.fraction }]) };
+  });
+  if (!at.size) return project;
+  const ref = (x, k) => at.has(x.pieceId) ? { ...x, edgeIndex: at.get(x.pieceId)[k](x.edgeIndex) } : x;
+  return { ...project, pieces, seams: (project.seams || []).flatMap(sm => at.has(sm.a.pieceId) || at.has(sm.b.pieceId) ? [{ ...sm, a: ref(sm.a, 'same'), b: ref(sm.b, 'same') }, { ...sm, a: ref(sm.a, 'twin'), b: ref(sm.b, 'twin') }] : [sm]) };
 }
 /** Everything for one piece, in its own coordinates. */
 export function pieceMarks(F, project, p, size) {
@@ -141,7 +163,8 @@ export function seamReport(F, project) {
     let la = 0, lb = 0; try { la = F.patternEdgeLength(pa, sm.a.edgeIndex); lb = F.patternEdgeLength(pb, sm.b.edgeIndex); } catch {}
     // A sleeve cap from the pattern bank is cut longer than its armhole on purpose (eased in, or gathered for a puff).
     const capped = [[pa, sm.a], [pb, sm.b]].some(([p, x]) => p?.bank?.style && /^attach-/.test(p.edgeNames?.[x.edgeIndex] || ''));
-    const diff = Math.abs(la - lb); return { index: i, seam: sm, a: pa, b: pb, la, lb, diff, dart: isDartSeam(sm), state: diff <= 5 ? 'match' : capped || diff <= Math.max(15, Math.max(la, lb) * .1) ? 'ease' : 'mismatch' };
+    const stated = sm.stated > 0 && Math.abs(lb - la * sm.stated) <= Math.max(5, lb * .02); // a rib is cut shorter than the edge it is stretched on to
+    const diff = Math.abs(la - lb); return { index: i, seam: sm, a: pa, b: pb, la, lb, diff, stated, dart: isDartSeam(sm), state: stated ? 'match' : diff <= 5 ? 'match' : capped || diff <= Math.max(15, Math.max(la, lb) * .1) ? 'ease' : 'mismatch' };
   });
 }
 /** What still stands between this pattern and the cutting table. */
@@ -149,7 +172,7 @@ export function productionCheck(F, project) {
   const issues = [], sewn = new Set();
   for (const sm of project.seams || []) { sewn.add(sm.a.pieceId); sewn.add(sm.b.pieceId); }
   if (!project.pieces.length) issues.push({ level: 'error', text: 'There are no pattern pieces yet.' });
-  for (const p of project.pieces) if (project.pieces.length > 1 && !sewn.has(p.id)) issues.push({ level: 'error', text: `${p.name} is not sewn to anything.`, pieceId: p.id });
+  for (const p of project.pieces) if (project.pieces.length > 1 && !sewn.has(p.id) && !p.applied) issues.push({ level: 'error', text: `${p.name} is not sewn to anything.`, pieceId: p.id });
   for (const r of seamReport(F, project)) if (r.state === 'mismatch' && !r.dart) issues.push({ level: 'warn', text: `Seam ${r.index + 1} (${r.a?.name} ↔ ${r.b?.name}) differs by ${r1(r.diff / 10)} cm: true it up or keep it as gathers.`, pieceId: r.a?.id, seam: r.index });
   for (const p of project.pieces) {
     const xs = p.points.map(q => q.x), ys = p.points.map(q => q.y), w = Math.max(...xs) - Math.min(...xs), hgt = Math.max(...ys) - Math.min(...ys);
@@ -169,7 +192,7 @@ export function productionCheck(F, project) {
  */
 export function marker(F, project, { width = 1500, cell = 5, gap = 4 } = {}) {
   const cols = Math.floor(width / cell), sky = new Float64Array(cols), placed = []; let area = 0;
-  const shapes = [];
+  const shapes = []; project = unfolded(project);
   for (const p of project.pieces) {
     const a = (p.grainAngle || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     // Turn the piece so its grain (sin g, cos g) runs straight along the fabric's length (+y).
@@ -219,14 +242,15 @@ const polyArea = pts => pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.le
 
 // ---------------------------------------------------------------- sheet layout
 function placed(F, project, size) {
+  project = unfolded(project);
   return project.pieces.map(p => {
     const m = pieceMarks(F, project, p, size), o = p.position || { x: 0, y: 0 }, mv = q => ({ x: q.x + o.x, y: q.y + o.y });
-    return { p, sew: m.sew.map(mv), cut: m.cut.map(mv), notches: m.notches.map(s => s.map(mv)), darts: m.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), pleats: m.pleats.map(q => ({ ...q, place: q.place.map(mv), fold: q.fold.map(mv) })), grain: { a: mv(m.grain.a), b: mv(m.grain.b), centre: mv(m.grain.centre), dir: m.grain.dir }, label: m.label, offset: o };
+    return { p, sew: m.sew.map(mv), cut: m.cut.map(mv), notches: m.notches.map(s => s.map(mv)), darts: m.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), pleats: m.pleats.map(q => ({ ...q, place: q.place.map(mv), fold: q.fold.map(mv) })), grain: { a: mv(m.grain.a), b: mv(m.grain.b), centre: mv(m.grain.centre), dir: m.grain.dir }, label: m.label, offset: o, crease: p.fold?.map(mv) };
   });
 }
 function bounds(list) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const it of list) for (const q of it.cut) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  for (const it of list) for (const q of it.nest ? it.nest.flatMap(z => z.cut) : it.cut) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
   return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
 }
 /** A piece that is the same on both sides of its centre line is printed as its right half, placed on the fold. */
@@ -262,7 +286,7 @@ function packed(list, maxWidth) {
   for (const { it, b } of items) {
     if (x > 0 && x + b.w > maxWidth) { x = 0; y -= shelf + gap; shelf = 0; }
     const dx = x - b.x0, dy = y - b.y1, mv = q => ({ x: q.x + dx, y: q.y + dy });
-    out.push({ ...it, sew: it.sew.map(mv), cut: it.cut.map(mv), notches: it.notches.map(s => s.map(mv)), darts: it.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), pleats: it.pleats.map(q => ({ ...q, place: q.place.map(mv), fold: q.fold.map(mv) })), grain: { ...it.grain, a: mv(it.grain.a), b: mv(it.grain.b), centre: mv(it.grain.centre) }, offset: { x: it.offset.x + dx, y: it.offset.y + dy } });
+    out.push({ ...it, sew: it.sew.map(mv), cut: it.cut.map(mv), notches: it.notches.map(s => s.map(mv)), darts: it.darts.map(d => ({ ...d, apex: mv(d.apex), legs: d.legs.map(mv), drill: mv(d.drill) })), pleats: it.pleats.map(q => ({ ...q, place: q.place.map(mv), fold: q.fold.map(mv) })), grain: { ...it.grain, a: mv(it.grain.a), b: mv(it.grain.b), centre: mv(it.grain.centre) }, crease: it.crease?.map(mv), nest: it.nest?.map(z => ({ ...z, cut: z.cut.map(mv), sew: z.sew.map(mv) })), offset: { x: it.offset.x + dx, y: it.offset.y + dy } });
     x += b.w + gap; shelf = Math.max(shelf, b.h);
   }
   return out;
@@ -283,6 +307,7 @@ export function patternSvg(F, project, { size = project.size || '', art = true }
     L.cut.push(`<path d="${path(it.cut)}" data-piece="${esc(it.p.name)}"/>`);
     L.sew.push(`<path d="${path(it.sew)}"/>`);
     for (const [a, c] of it.notches) L.notch.push(`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(c)}" y2="${Y(c)}"/>`);
+    if (it.crease) L.pleat.push(`<line x1="${X(it.crease[0])}" y1="${Y(it.crease[0])}" x2="${X(it.crease[1])}" y2="${Y(it.crease[1])}" stroke-dasharray="8 3"/>`);
     for (const d of it.darts) L.drill.push(`<circle cx="${X(d.drill)}" cy="${Y(d.drill)}" r="1.5"/>`);
     // Pleats: the fold line dashed, the line it is brought to solid, an arrow from one to the other.
     for (const q of it.pleats) {
@@ -327,33 +352,85 @@ const pair = (c, v) => `${c}\n${v}\n`;
  */
 export function patternDxf(F, project, { size = project.size || '' } = {}) {
   const list = placed(F, project, size);
-  const poly = (pts, layer) => pair(0, 'POLYLINE') + pair(8, layer) + pair(66, 1) + pair(70, 1) + pts.map(q => pair(0, 'VERTEX') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3))).join('') + pair(0, 'SEQEND') + pair(8, layer);
-  const line = (a, b, layer) => pair(0, 'LINE') + pair(8, layer) + pair(10, a.x.toFixed(3)) + pair(20, a.y.toFixed(3)) + pair(11, b.x.toFixed(3)) + pair(21, b.y.toFixed(3));
-  const text = (q, h, t, layer = '15') => pair(0, 'TEXT') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3)) + pair(40, h) + pair(1, dxfTxt(t));
+  return dxfFile(list.map((it, k) => ({ it, size, name: dxfName(it.p, k) })), project, bounds(list), project.name || 'Garment');
+}
+const dxfName = (p, k) => `P${k + 1}_` + dxfTxt(p.name).replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24);
+/** `rows`: [{ it (a placed piece), name (its block), size, colour (of its lines; by layer without one) }]. */
+function dxfFile(rows, project, b, title) {
+  let hue = '';
+  const poly = (pts, layer) => pair(0, 'POLYLINE') + pair(8, layer) + hue + pair(66, 1) + pair(70, 1) + pts.map(q => pair(0, 'VERTEX') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3))).join('') + pair(0, 'SEQEND') + pair(8, layer);
+  const line = (a, b, layer) => pair(0, 'LINE') + pair(8, layer) + hue + pair(10, a.x.toFixed(3)) + pair(20, a.y.toFixed(3)) + pair(11, b.x.toFixed(3)) + pair(21, b.y.toFixed(3));
+  const text = (q, h, t, layer = '15') => pair(0, 'TEXT') + pair(8, layer) + hue + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3)) + pair(40, h) + pair(1, dxfTxt(t));
   const point = (q, layer) => pair(0, 'POINT') + pair(8, layer) + pair(10, q.x.toFixed(3)) + pair(20, q.y.toFixed(3));
   const layers = [['1', 7, 'Cutting line'], ['14', 5, 'Sewing line'], ['4', 1, 'Notches'], ['7', 3, 'Grain line'], ['13', 6, 'Drill holes'], ['8', 4, 'Internal lines'], ['15', 2, 'Annotation']];
   let blocks = '', inserts = '';
-  list.forEach((it, k) => {
-    const name = `P${k + 1}_` + dxfTxt(it.p.name).replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24), o = it.offset, loc = q => ({ x: q.x - o.x, y: q.y - o.y });
+  for (const { it, name, size, colour } of rows) {
+    const o = it.offset, loc = q => ({ x: q.x - o.x, y: q.y - o.y }); hue = colour ? pair(62, colour) : '';
     let e = poly(it.cut.map(loc), '1') + poly(it.sew.map(loc), '14');
     for (const [a, c] of it.notches) e += line(loc(a), loc(c), '4');
     e += line(loc(it.grain.a), loc(it.grain.b), '7');
+    if (it.crease) e += line(loc(it.crease[0]), loc(it.crease[1]), '8');
     for (const d of it.darts) e += point(loc(d.drill), '13');
     for (const q of it.pleats) e += line(loc(q.fold[0]), loc(q.fold[1]), '8') + line(loc(q.place[0]), loc(q.place[1]), '8');
     const c = loc(it.grain.centre);
     [`Piece Name: ${it.p.name}`, `Size: ${size || 'base'}`, `Quantity: ${it.p.cutQuantity || 1}${it.p.mirror ? ' + 1 mirrored' : ''}`, `Material: ${project.fabric?.name || 'Self'}`, `Category: ${project.kind || 'garment'}`].forEach((t, i) => { e += text({ x: c.x + 5, y: c.y - 6 - i * 7 }, 5, t); });
     blocks += pair(0, 'BLOCK') + pair(8, '0') + pair(2, name) + pair(70, 0) + pair(10, 0) + pair(20, 0) + pair(3, name) + e + pair(0, 'ENDBLK') + pair(8, '0');
     inserts += pair(0, 'INSERT') + pair(8, '0') + pair(2, name) + pair(10, o.x.toFixed(3)) + pair(20, o.y.toFixed(3));
-  });
-  const b = bounds(list);
+  }
+  hue = '';
   return pair(0, 'SECTION') + pair(2, 'HEADER') + pair(9, '$ACADVER') + pair(1, 'AC1009') + pair(9, '$INSUNITS') + pair(70, 4) + pair(9, '$MEASUREMENT') + pair(70, 1)
     + pair(9, '$EXTMIN') + pair(10, b.x0.toFixed(1)) + pair(20, b.y0.toFixed(1)) + pair(9, '$EXTMAX') + pair(10, b.x1.toFixed(1)) + pair(20, b.y1.toFixed(1)) + pair(0, 'ENDSEC')
     + pair(0, 'SECTION') + pair(2, 'TABLES') + pair(0, 'TABLE') + pair(2, 'LAYER') + pair(70, layers.length + 1)
     + pair(0, 'LAYER') + pair(2, '0') + pair(70, 0) + pair(62, 7) + pair(6, 'CONTINUOUS')
     + layers.map(([n, c]) => pair(0, 'LAYER') + pair(2, n) + pair(70, 0) + pair(62, c) + pair(6, 'CONTINUOUS')).join('') + pair(0, 'ENDTAB') + pair(0, 'ENDSEC')
     + pair(0, 'SECTION') + pair(2, 'BLOCKS') + blocks + pair(0, 'ENDSEC')
-    + pair(0, 'SECTION') + pair(2, 'ENTITIES') + inserts + text({ x: b.x0, y: b.y1 + 20 }, 8, `${project.name || 'Garment'} - Break Thy Rule - millimetres - AAMA layers 1 cut, 14 sew, 4 notch, 7 grain, 8 internal, 13 drill, 15 text`, '15') + pair(0, 'ENDSEC') + pair(0, 'EOF');
+    + pair(0, 'SECTION') + pair(2, 'ENTITIES') + inserts + text({ x: b.x0, y: b.y1 + 20 }, 8, `${title} - Break Thy Rule - millimetres - AAMA layers 1 cut, 14 sew, 4 notch, 7 grain, 8 internal, 13 drill, 15 text`, '15') + pair(0, 'ENDSEC') + pair(0, 'EOF');
 }
+
+// ---------------------------------------------------------------- graded nest: every size of each piece on one sheet
+const NEST_COLOURS = [[0, 0, 0], [200, 30, 30], [20, 90, 200], [10, 130, 60], [170, 90, 0], [130, 30, 150], [0, 130, 140], [90, 90, 90]];
+const NEST_DASH = ['', '6 2', '2 2', '8 2 2 2', '10 3', '4 1'], NEST_ACI = [7, 1, 5, 3, 30, 6, 4, 8];
+/** Where a size's name is written on its own cutting line: a little further along the outline for each size. */
+const nestTag = (cut, k, n) => { const q = cut[Math.floor(cut.length * (.06 + .5 * k / Math.max(1, n)))]; return { x: q.x + 1.5, y: q.y + 1.5 }; };
+/** `sets`: [{ size, project }] of one garment. One item per piece, drawn from the middle size, with every size as `nest`. */
+function nested(F, sets, fold = false) {
+  const each = sets.map(s => ({ size: s.size, items: placed(F, s.project, s.size) })), mid = each[Math.floor((each.length - 1) / 2)];
+  return mid.items.map(it => {
+    const sizes = each.flatMap(({ size, items }) => {
+      const x = items.find(y => y.p.id === it.p.id); if (!x) return [];
+      const mv = q => ({ x: q.x - x.offset.x + it.offset.x, y: q.y - x.offset.y + it.offset.y });
+      return [{ size, cut: x.cut.map(mv), sew: x.sew.map(mv), notches: x.notches.map(n => n.map(mv)), grain: { a: mv(x.grain.a), b: mv(x.grain.b), centre: mv(x.grain.centre) }, crease: x.crease?.map(mv), p: x.p }];
+    });
+    return { ...it, nest: sizes, notches: sizes.flatMap(z => z.notches), label: [it.p.name, it.label[1], `Sizes ${sizes[0].size} to ${sizes.at(-1).size}`, ...it.label.slice(3)] };
+  });
+}
+const nestName = sets => (sets[0].project.name || 'Garment').replace(/\s(XS|S|M|L|XL|XXL)$/, '');
+/** Every size of every piece, one inside another, 1:1 in millimetres; a layer for each size, so sizes can be shown alone. */
+export function nestSvg(F, sets) {
+  const list = packed(nested(F, sets), 2400), b = bounds(list), pad = 30, top = 50, W = Math.ceil(b.w + pad * 2), H = Math.ceil(b.h + pad * 2 + top), X = q => r1(q.x - b.x0 + pad), Y = q => r1(b.y1 - q.y + pad + top);
+  const path = pts => pts.map((q, i) => (i ? 'L' : 'M') + X(q) + ' ' + Y(q)).join(' ') + ' Z', hex = k => '#' + NEST_COLOURS[k % NEST_COLOURS.length].map(v => v.toString(16).padStart(2, '0')).join('');
+  const layers = sets.map((s, k) => `<g id="size-${esc(s.size)}" stroke="${hex(k)}" fill="none" stroke-width=".5">${list.map(it => { const z = it.nest.find(x => x.size === s.size); if (!z) return ''; const q = nestTag(z.cut, k, sets.length); return `<path d="${path(z.cut)}"${NEST_DASH[k % NEST_DASH.length] ? ` stroke-dasharray="${NEST_DASH[k % NEST_DASH.length]}"` : ''} data-piece="${esc(it.p.name)}"/><path d="${path(z.sew)}" stroke-width=".2" stroke-dasharray="3 2"/><text x="${X(q)}" y="${Y(q)}" font-size="5" fill="${hex(k)}" stroke="none">${esc(s.size)}</text>`; }).join('')}</g>`).join('\n');
+  const marks = list.map(it => `<line x1="${X(it.grain.a)}" y1="${Y(it.grain.a)}" x2="${X(it.grain.b)}" y2="${Y(it.grain.b)}" marker-start="url(#arrow)" marker-end="url(#arrow)"/>` + it.notches.map(([a, c]) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(c)}" y2="${Y(c)}"/>`).join('') + (it.crease ? `<line x1="${X(it.crease[0])}" y1="${Y(it.crease[0])}" x2="${X(it.crease[1])}" y2="${Y(it.crease[1])}" stroke-dasharray="8 3"/>` : '')).join('');
+  const labels = list.map(it => it.label.map((t, k) => `<text x="${X(it.grain.centre) + 6}" y="${Y(it.grain.centre) - 10 + k * 7}" font-size="${k ? 5 : 7}">${esc(t)}</text>`).join('')).join('');
+  const key = sets.map((s, k) => `<g transform="translate(${pad + 130 + k * 45} 18)"><line x2="20" stroke="${hex(k)}" stroke-width=".8"${NEST_DASH[k % NEST_DASH.length] ? ` stroke-dasharray="${NEST_DASH[k % NEST_DASH.length]}"` : ''}/><text x="23" y="2" font-size="6">${esc(s.size)}</text></g>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">
+<title>${esc(nestName(sets))} · graded nest ${esc(sets[0].size)} to ${esc(sets.at(-1).size)}, 1:1 in millimetres</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g id="key" font-family="Arial"><rect x="${pad}" y="8" width="100" height="20" fill="none" stroke="#000" stroke-width=".4"/><text x="${pad + 2}" y="35" font-size="4">10 cm × 2 cm: measure this to check the print scale</text>${key}<text x="${pad + 130}" y="35" font-size="5">${esc(nestName(sets))} · Break Thy Rule · every size of each piece on one origin</text></g>
+${layers}
+<g id="marks" stroke="#000" stroke-width=".4">${marks}</g>
+<g id="labels" font-family="Arial">${labels}</g>
+</svg>
+`;
+}
+/** DXF with a block for every piece in every size (named PIECE_SIZE, AAMA layers as in patternDxf), inserted on one origin per piece. */
+export function nestDxf(F, sets) {
+  const list = packed(nested(F, sets), 2400);
+  return dxfFile(list.flatMap((it, k) => it.nest.map((z, j) => ({ it: { ...it, ...z, darts: [], pleats: [], size: z.size, label: it.label }, size: z.size, colour: NEST_ACI[j % NEST_ACI.length], name: dxfName(it.p, k) + '_' + z.size }))), sets[0].project, bounds(list), `${nestName(sets)} graded nest ${sets.map(s => s.size).join(' ')}`);
+}
+/** The nest as a PDF at 100%: plotter sheets by default. */
+export const nestPdf = (F, sets, { paper = 'a0' } = {}) => patternPdf(F, { ...sets[0].project, name: nestName(sets) }, { size: `${sets[0].size} to ${sets.at(-1).size}`, paper, nest: nested(F, sets) });
 
 // ---------------------------------------------------------------- PDF
 const PT = 72 / 25.4;
@@ -380,12 +457,12 @@ function buildPdf(pages) {
  * with a 10 mm margin, a trim box, half-diamond match marks on every shared edge and a cover page (test square, page
  * map, cutting list, how to tape it up); on 'a0', one plotter sheet per 1189 × 841 mm.
  */
-export function patternPdf(F, project, { size = project.size || '', paper = 'a4' } = {}) {
+export function patternPdf(F, project, { size = project.size || '', paper = 'a4', nest = null } = {}) {
   const P = PAPERS[paper] || PAPERS.a4, margin = 10, pw = P.w - margin * 2, ph = P.h - margin * 2;
   const plotter = paper === 'a0';
   const sheetW = plotter ? P.h : P.w, sheetH = plotter ? P.w : P.h, tileW = sheetW - margin * 2, tileH = sheetH - margin * 2;
   // Symmetric pieces print as halves on the fold (as paper patterns do); the layout is packed for the fewest pages.
-  const pieces = placed(F, project, size).map(onFold);
+  const pieces = nest || placed(F, project, size).map(onFold);
   let list = null, b = null, cols = 1, rows = 1;
   for (const across of plotter ? [1] : [2, 3, 4, 5]) {
     const l = packed(pieces, across * tileW - 15), bb = bounds(l), c = Math.max(1, Math.ceil(bb.w / tileW)), r = Math.max(1, Math.ceil(bb.h / tileH));
@@ -398,12 +475,20 @@ export function patternPdf(F, project, { size = project.size || '', paper = 'a4'
     const path = pts => pts.map((q, i) => `${X(q.x)} ${Y(q.y)} ${i ? 'l' : 'm'}`).join(' ') + ' h';
     let c = '';
     for (const it of list) {
-      c += `0 0 0 RG 0.6 w [] 0 d ${path(it.cut)} S `;
-      c += `0.35 0.35 0.35 RG 0.35 w [3 2] 0 d ${path(it.sew)} S [] 0 d 0 0 0 RG 0.6 w `;
+      if (it.nest) it.nest.forEach((z, k) => {
+        const rgb = NEST_COLOURS[k % NEST_COLOURS.length].map(v => (v / 255).toFixed(3)).join(' '), q = nestTag(z.cut, k, it.nest.length);
+        c += `${rgb} RG ${rgb} rg 0.6 w [${NEST_DASH[k % NEST_DASH.length]}] 0 d ${path(z.cut)} S BT /F1 7 Tf 1 0 0 1 ${X(q.x)} ${Y(q.y)} Tm ${pdfStr(z.size)} Tj ET `;
+      });
+      else {
+        c += `0 0 0 RG 0.6 w [] 0 d ${path(it.cut)} S `;
+        c += `0.35 0.35 0.35 RG 0.35 w [3 2] 0 d ${path(it.sew)} S `;
+      }
+      c += '[] 0 d 0 0 0 RG 0 0 0 rg 0.6 w ';
       for (const [a, e] of it.notches) c += `${X(a.x)} ${Y(a.y)} m ${X(e.x)} ${Y(e.y)} l S `;
       const g = it.grain, ah = 5, perp = { x: -g.dir.y, y: g.dir.x };
       c += `0.45 w ${X(g.a.x)} ${Y(g.a.y)} m ${X(g.b.x)} ${Y(g.b.y)} l S `;
       for (const [tip, s] of [[g.b, -1], [g.a, 1]]) c += `${X(tip.x)} ${Y(tip.y)} m ${X(tip.x + (g.dir.x * s * ah) + perp.x * 2)} ${Y(tip.y + g.dir.y * s * ah + perp.y * 2)} l ${X(tip.x + g.dir.x * s * ah - perp.x * 2)} ${Y(tip.y + g.dir.y * s * ah - perp.y * 2)} l h f `;
+      if (it.crease) c += `0.4 w [8 3] 0 d ${X(it.crease[0].x)} ${Y(it.crease[0].y)} m ${X(it.crease[1].x)} ${Y(it.crease[1].y)} l S [] 0 d 0.6 w `;
       for (const d of it.darts) c += `${X(d.drill.x - 1.5)} ${Y(d.drill.y - 1.5)} ${f(3)} ${f(3)} re f `;
       for (const q of it.pleats) c += `0.4 w [3 1.5] 0 d ${X(q.fold[0].x)} ${Y(q.fold[0].y)} m ${X(q.fold[1].x)} ${Y(q.fold[1].y)} l S [] 0 d ${X(q.place[0].x)} ${Y(q.place[0].y)} m ${X(q.place[1].x)} ${Y(q.place[1].y)} l S 0.6 w `;
       if (it.fold) {

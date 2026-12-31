@@ -100,6 +100,8 @@ export function cleanGuestName(value) { return String(value ?? '').replace(/[\u0
 function readName(storage) { try { return cleanGuestName(storage?.getItem('btr-forum-name')); } catch { return ''; } }
 function saveName(storage, name) { try { if (name) storage?.setItem('btr-forum-name', name); else storage?.removeItem('btr-forum-name'); } catch {} }
 
+// A greeting nobody has answered yet: kept, but folded together under the conversations.
+const isHello = post => !post.comments && post.body.trim().length < 40 && /^(?:hi|hey|hello|yo|sup|test|good (?:morning|evening)|is any(?:one|body)|any(?:one|body))\b/i.test(post.body.trim());
 export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(globalThis), storage = draftStorage(), makeRequestId = () => globalThis.crypto.randomUUID() } = {}) {
   const client = createCommunityClient({ fetchImpl: fetchFeed });
   let posts = [], loaded = false, busy = false, nextCursor = null, hasMore = false, category = 'all', changesDuringLoad = null;
@@ -197,7 +199,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
       if (!draft.requestId || draft.signature !== signature) { draft.requestId = makeRequestId(); draft.signature = signature; }
       persist();
       sending = true; textarea.readOnly = true; select.disabled = true; submit.disabled = true; form.setAttribute('aria-busy', 'true');
-      status.textContent = 'Preparing your guest identity…'; submit.textContent = 'Publishing…';
+      status.textContent = 'Preparing your guest identity…'; globalThis.btrApple?.(status); submit.textContent = 'Publishing…';
       try {
         const session = await client.ensureSession();
         knownGuestName = session.guest.name;
@@ -240,14 +242,16 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
     const date = post.createdAt ? new Date(post.createdAt) : null;
     if (date && Number.isFinite(date.getTime())) author.append(node('time', { dateTime: date.toISOString(), textContent: date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) }));
     const count = Number.isSafeInteger(post.comments) && post.comments >= 0 ? post.comments : null;
-    const replyCount = node('div', { className: 'forum-topic-replies' }, node('strong', { textContent: count === null ? '—' : String(count) }), node('small', { textContent: count === 1 ? ' reply' : ' replies' }));
+    const replyCount = count === 0 ? node('div', { className: 'forum-topic-replies is-open' }, node('small', { textContent: 'Be the first to reply' })) : node('div', { className: 'forum-topic-replies' }, node('strong', { textContent: count === null ? '—' : String(count) }), node('small', { textContent: count === 1 ? ' reply' : ' replies' }));
     return node('article', { className: 'forum-topic-row' }, discussion, author, replyCount);
   }
   function renderFeed() {
     for (const [id, button] of categoryButtons) button.setAttribute('aria-pressed', String(id === category));
     heading.textContent = COMMUNITY_CATEGORIES.find(item => item.id === category).label;
     const shown = posts.filter(post => category === 'all' || categoryFor(post.category).id === category);
-    feedList.replaceChildren(...shown.map(post => node('li', {}, card(post))));
+    const hellos = shown.filter(isHello), talks = hellos.length > 1 ? shown.filter(post => !hellos.includes(post)) : shown;
+    feedList.replaceChildren(...talks.map(post => node('li', {}, card(post))));
+    if (hellos.length > 1) feedList.append(node('li', { className: 'forum-hellos' }, node('details', {}, node('summary', { textContent: `${hellos.length} people said hello` }), node('ol', {}, hellos.map(post => node('li', {}, card(post)))))));
     if (!shown.length && loaded) feedList.append(node('li', { className: 'forum-empty' }, node('span', { textContent: '↳', ariaHidden: 'true' }), node('h3', { textContent: posts.length ? 'A little room for your idea.' : 'The table is open.' }), node('p', { textContent: posts.length ? 'No conversations in this corner among the posts loaded so far. Start one' + (nextCursor ? ', or load more below.' : '.') : 'No public conversations to show yet. Start one above.' })));
     more.hidden = !nextCursor;
     if (!busy) feedStatus.textContent = loaded ? `${shown.length} of ${posts.length} loaded conversations` + (hasMore || nextCursor ? ' · more to explore' : '') + '.' : 'Choose a corner, or start with everything.';
@@ -255,7 +259,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
   async function load({ refresh: force = false, more: append = false } = {}) {
     if (busy || append && !nextCursor || loaded && !force && !append) return;
     busy = true; changesDuringLoad = new Map(); refresh.disabled = true; more.disabled = true; feedList.setAttribute('aria-busy', 'true');
-    feedStatus.textContent = append ? 'Loading more conversations…' : posts.length ? 'Refreshing conversations…' : 'Loading public conversations…';
+    feedStatus.textContent = append ? 'Loading more conversations…' : posts.length ? 'Refreshing conversations…' : 'Loading public conversations…'; globalThis.btrApple?.(feedStatus);
     try {
       const data = await client.request('/feed' + (append ? '?cursor=' + encodeURIComponent(nextCursor) : ''));
       if (!Array.isArray(data?.posts)) throw new Error('Invalid feed');
@@ -306,7 +310,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
   async function loadMoreReplies() {
     if (commentsBusy || !commentsCursor || !threadId) return;
     const id = threadId, generation = threadGeneration;
-    commentsBusy = true; commentsMore.disabled = true; commentsStatus.textContent = 'Loading more replies…';
+    commentsBusy = true; commentsMore.disabled = true; commentsStatus.textContent = 'Loading more replies…'; globalThis.btrApple?.(commentsStatus);
     try {
       const data = await client.request('/feed?post=' + encodeURIComponent(id) + '&commentCursor=' + encodeURIComponent(commentsCursor));
       if (generation !== threadGeneration) return;
@@ -322,7 +326,7 @@ export function mountCommunityFeed(mount, { fetchFeed = globalThis.fetch.bind(gl
     threadId = id; threadOpener = opener; threadPost = null; replyComposer = null;
     commentsCursor = null; commentsBusy = false; commentsMore.disabled = false; commentsStatus.textContent = '';
     feedView.hidden = true; threadView.hidden = false; threadRetry.hidden = true; threadContent.replaceChildren();
-    threadStatus.textContent = 'Loading this conversation…'; threadContent.setAttribute('aria-busy', 'true');
+    threadStatus.textContent = 'Loading this conversation…'; globalThis.btrApple?.(threadStatus); threadContent.setAttribute('aria-busy', 'true');
     threadTitle.focus({ preventScroll: true }); threadView.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     try {
       const data = await client.request('/feed?post=' + encodeURIComponent(id));

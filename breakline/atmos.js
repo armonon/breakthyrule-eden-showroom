@@ -6,6 +6,11 @@
 //   shafts  the light of each strong lamp falling through the mist: a soft cone under it, drawn additively, fading at
 //           its rim, towards the ground and close to the eye. All lamps in one draw.
 //   motes   dust drifting in those cones (desktop only). One draw.
+//   probes  the light in the air where a body stands (bl-ten wave 2): a small picture of baked light probes (Form's
+//           bakeProbes: a grid in plan at two heights) that every lit, fogged material adds to its ambient light, so
+//           fighters, guns on the floor and loose props take the warm pool of the lamp they stand under and the colour
+//           of the neon they pass, with no lights. One texture fetch pair; off (zero gain) unless a map sets it.
+//           A material that has its own baked light defines NO_PROBE.
 // The mist must be in the fog chunks before the first shader is compiled, so this file patches them when it is first
 // imported (map-nuapple.js imports it, and main.js imports the maps before it builds anything).
 // Node imports the maps for tests (no page, no three): then there is nothing to patch.
@@ -15,6 +20,17 @@ const MIST = new Float32Array(4);
 // x time, y z w its colour (output space: the fog is applied after tone mapping).
 const MIST2 = new Float32Array(4);
 
+// Probes: x z of the grid's corner and 1 / its size in metres; how much of the scene's own ambient stays, the probes'
+// gain, the lower layer's height and 1 / the step to the upper one.
+const PROBE_BOX = new Float32Array(4), PROBE_K = new Float32Array(4);
+let PROBE = null, probeData = null;
+function probeTexture() {
+  if (PROBE || !THREE) return PROBE;
+  PROBE = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255]), 1, 2); PROBE.colorSpace = THREE.SRGBColorSpace; PROBE.magFilter = PROBE.minFilter = THREE.LinearFilter; PROBE.needsUpdate = true;
+  PROBE.clone = () => PROBE;   // three clones a material's uniforms: every material must share this one picture
+  return PROBE;
+}
+
 function patchFog() {
   const C = THREE?.ShaderChunk;
   if (!C || C.fog_fragment.includes('fogMist')) return;
@@ -22,7 +38,18 @@ function patchFog() {
   // World position from the view-space one (the view matrix is a rotation and a move), so skinned, instanced and
   // morphed meshes all get it without each declaring a world position.
   C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogWorld = transpose( mat3( viewMatrix ) ) * ( mvPosition.xyz - viewMatrix[ 3 ].xyz );');
-  C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogWorld;\n\tuniform vec4 fogMist;\n\tuniform vec4 fogMist2;');
+  C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogWorld;\n\tuniform vec4 fogMist;\n\tuniform vec4 fogMist2;\n\tuniform sampler2D fogProbe;\n\tuniform vec4 fogProbeBox;\n\tuniform vec4 fogProbeK;');
+  // The probes join the ambient light where three gathers it (ambient + hemisphere), for every material that is fogged.
+  C.lights_fragment_begin += `
+#if defined( RE_IndirectDiffuse ) && defined( USE_FOG ) && ! defined( NO_PROBE )
+	if ( fogProbeK.y > 0.0 ) {
+		vec2 fogPuv = clamp( ( vFogWorld.xz - fogProbeBox.xy ) * fogProbeBox.zw, 0.02, 0.98 );
+		vec3 fogPa = texture2D( fogProbe, vec2( fogPuv.x, fogPuv.y * 0.5 ) ).rgb, fogPb = texture2D( fogProbe, vec2( fogPuv.x, 0.5 + fogPuv.y * 0.5 ) ).rgb;
+		vec3 fogP = mix( fogPa, fogPb, clamp( ( vFogWorld.y - fogProbeK.z ) * fogProbeK.w, 0.0, 1.0 ) ) * fogProbeK.y;
+		// right beside a lamp a probe is very bright: eased off, so a body there is lit, not bleached
+		irradiance = irradiance * fogProbeK.x + fogP / ( 1.0 + dot( fogP, vec3( 0.045 ) ) );
+	}
+#endif`;
   C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `if ( fogMist.x > 0.0 ) {
 		vec3 fogRay = vFogWorld - cameraPosition; float fogLen = length( fogRay );
 		float fogH = fogMist.z, fogC = max( cameraPosition.y - fogMist.y, 0.0 ), fogP = max( vFogWorld.y - fogMist.y, 0.0 ), fogDy = fogP - fogC;
@@ -35,7 +62,7 @@ function patchFog() {
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
   // The uniform in every built-in material: three copies UniformsLib.fog into each ShaderLib entry when it loads, so
   // it is added to each. A typed array is not cloned per material (UniformsUtils.cloneUniforms), so all share MIST.
-  const add = u => { if (u && 'fogColor' in u && !u.fogMist) { u.fogMist = { value: MIST }; u.fogMist2 = { value: MIST2 }; } };
+  const add = u => { if (u && 'fogColor' in u && !u.fogMist) { u.fogMist = { value: MIST }; u.fogMist2 = { value: MIST2 }; u.fogProbe = { value: probeTexture() }; u.fogProbeBox = { value: PROBE_BOX }; u.fogProbeK = { value: PROBE_K }; } };
   add(THREE.UniformsLib.fog);
   for (const k of Object.keys(THREE.ShaderLib)) add(THREE.ShaderLib[k].uniforms);
 }
@@ -47,6 +74,39 @@ export function setMist(o) {
   const hex = o.color ?? 0x3a2e34;   // the fog is mixed in after tone mapping, so the colour is taken as written (sRGB)
   MIST.set([o.density ?? .02, o.base ?? 0, o.falloff ?? 1.2, o.max ?? .3]); MIST2[1] = (hex >> 16 & 255) / 255; MIST2[2] = (hex >> 8 & 255) / 255; MIST2[3] = (hex & 255) / 255;
   return { MIST, MIST2 };
+}
+
+// Turns the probe light on: { pixels (RGBA bytes, sRGB, both layers stacked), width, height (of one layer), min: [x, z],
+// cell, heights: [low, high], scale (what a full byte is worth), gain, keep (how much of the scene's own ambient stays) }.
+// null turns it off. The picture's rows run along z, layer by layer.
+export function setProbes(o) {
+  const tex = probeTexture();
+  if (!o || !tex) { PROBE_K.fill(0); probeData = null; return null; }
+  const layers = o.heights.length > 1 ? 2 : 1, rows = o.height * 2, px = new Uint8Array(o.width * rows * 4);
+  px.set(o.pixels.subarray(0, o.width * o.height * layers * 4)); if (layers === 1) px.copyWithin(o.width * o.height * 4, 0, o.width * o.height * 4);
+  tex.image = { data: px, width: o.width, height: rows }; tex.needsUpdate = true;
+  PROBE_BOX.set([o.min[0], o.min[1], 1 / (o.width * o.cell), 1 / (o.height * o.cell)]);
+  PROBE_K.set([o.keep ?? .5, (o.gain ?? 1) * o.scale, o.heights[0], layers > 1 ? 1 / (o.heights[1] - o.heights[0]) : 0]);
+  probeData = { ...o, px, rows };
+  return probeData;
+}
+// Debug and tuning: the probes' gain and how much ambient stays.
+export function tuneProbes(o = {}) { if (probeData) { if (o.gain !== undefined) { probeData.gain = o.gain; PROBE_K[1] = o.gain * probeData.scale; } if (o.keep !== undefined) PROBE_K[0] = o.keep; } return { on: !!probeData, keep: PROBE_K[0], gain: probeData ? PROBE_K[1] / probeData.scale : 0 }; }
+// The probe light at a point, as the shader reads it (linear RGB, what is added to the ambient): for the gun in hand,
+// whose own small scene has no fog and no world position (ctx.lightAt).
+const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+export function sampleProbes(x, y, z, out = [0, 0, 0]) {
+  const d = probeData; if (!d) { out[0] = out[1] = out[2] = 0; return out; }
+  const u = Math.min(.98, Math.max(.02, (x - PROBE_BOX[0]) * PROBE_BOX[2])) * d.width - .5, v = Math.min(.98, Math.max(.02, (z - PROBE_BOX[1]) * PROBE_BOX[3])) * d.height - .5;
+  const i = Math.max(0, Math.min(d.width - 2, Math.floor(u))), j = Math.max(0, Math.min(d.height - 2, Math.floor(v))), a = Math.min(1, Math.max(0, u - i)), b = Math.min(1, Math.max(0, v - j));
+  const k = Math.min(1, Math.max(0, (y - PROBE_K[2]) * PROBE_K[3]));
+  for (let c = 0; c < 3; c++) {
+    const at = (layer, ii, jj) => lin(d.px[((layer * d.height + jj) * d.width + ii) * 4 + c]);
+    const row = layer => (at(layer, i, j) * (1 - a) + at(layer, i + 1, j) * a) * (1 - b) + (at(layer, i, j + 1) * (1 - a) + at(layer, i + 1, j + 1) * a) * b;
+    out[c] = (row(0) * (1 - k) + row(1) * k) * PROBE_K[1];
+  }
+  const ease = 1 / (1 + (out[0] + out[1] + out[2]) * .045); out[0] *= ease; out[1] *= ease; out[2] *= ease;
+  return out;
 }
 
 // Shafts and motes under the given lamps: [{ position: [x,y,z], color: [r,g,b] (linear), intensity }].

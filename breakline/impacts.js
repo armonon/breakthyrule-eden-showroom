@@ -15,9 +15,9 @@
 // instanced buffer (only the written range goes up) and moves and fades in its vertex shader on one time uniform, so
 // nothing is looped over per frame. Only flying cases are stepped on the CPU (a handful). All pools are fixed, all
 // shaders compile in prewarm. Phones get smaller pools and fewer bits per hit.
-import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=eb600e37faeb';
+import { rayBoxes, floorAt, TEAM, BOUNDS, BAY_X } from './arena.js?v=b728249dd55d';
 
-export const MATS = ['plaster', 'brass', 'wood', 'glass', 'cobble', 'stone', 'fabric', 'metal'];
+export const MATS = ['plaster', 'brass', 'wood', 'glass', 'cobble', 'stone', 'fabric', 'metal', 'paper'];
 
 // How each material takes a bullet. hole: atlas tile; dust/chip colours; n: bits; sparks: hot sparks; snd: [group,
 // gain, pitch]; heat: how hot the hit shows in the thermal lens.
@@ -30,7 +30,9 @@ const LOOK = {
   cobble:  { hole: 4, size: .1, dust: 0x77706a, dustN: 3, chip: 0x8a8680, chipN: 4, chipSize: .02, sparks: 2, snd: ['stone', .45, .9], heat: .4 },
   stone:   { hole: 4, size: .1, dust: 0xa09a8c, dustN: 3, chip: 0xb8b0a0, chipN: 4, chipSize: .02, sparks: 2, snd: ['stone', .45, 1], heat: .4 },
   fabric:  { hole: 5, size: .06, dust: 0xd8c8b0, dustN: 2, chip: 0xb03a30, chipN: 2, chipSize: .014, sparks: 0, snd: ['dirt', .3, 1.3], heat: .2 },
+  paper:   { hole: 8, size: .078, dust: 0xb8ac94, dustN: 2, chip: 0xcfc4a8, chipN: 3, chipSize: .016, sparks: 0, snd: ['dirt', .3, 1.45], heat: .2 },   // a poster on a wall
 };
+const LIT = .16;                                // probe light to how bright a hole is drawn
 const NAMED = Object.fromEntries(MATS.map((m, i) => [m, i]));
 
 // ---------------------------------------------------------------- the one lookup
@@ -78,21 +80,28 @@ export function install(ctx) {
   const { THREE, hooks, scene, game } = ctx;
   if (new URLSearchParams(location.search).get('hits') === '0') return;   // ?hits=0: the plain sparks, for A/B timing
   const lite = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 500;
-  const HOLES = lite ? 64 : 200, BITS = lite ? 240 : 720, CASES = lite ? 20 : 64, HOLE_LIFE = lite ? 14 : 28, CASE_LIFE = lite ? 8 : 16;
+  const HOLES = lite ? 64 : 320, BITS = lite ? 240 : 720, CASES = lite ? 20 : 64, HOLE_LIFE = lite ? 18 : 75, CASE_LIFE = lite ? 8 : 24;
   const PARK = -500;
   let T = 0;                                    // the effects' clock (seconds), advanced by drawn frames
   const uTime = { value: 0 };
 
-  // ---------------------------------------------------------------- the hole atlas, drawn once (4 x 2 tiles of 128 px)
+  // ---------------------------------------------------------------- the hole atlas, drawn once (4 x 3 tiles of 128 px)
   const atlas = (() => {
-    const S = 128, c = document.createElement('canvas'); c.width = S * 4; c.height = S * 2; const g = c.getContext('2d');
+    const S = 128, c = document.createElement('canvas'); c.width = S * 4; c.height = S * 3; const g = c.getContext('2d');
     let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const at = (i, fn) => { g.save(); g.translate((i % 4) * S + S / 2, ((i / 4) | 0) * S + S / 2); fn(); g.restore(); };
     const radial = (r, stops) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [k, col] of stops) gr.addColorStop(k, col); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 6.29); g.fill(); };
     const ragged = (r, jag, n = 18) => { g.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * 6.283, rr = r * (1 - jag + rand() * jag * 2); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); };
-    // 0 plaster: a crater of pale crumbled plaster round a dark core, hairline cracks
-    at(0, () => { g.fillStyle = 'rgba(238,226,200,.55)'; ragged(50, .3, 22); g.fill(); g.fillStyle = 'rgba(160,140,110,.6)'; ragged(30, .3); g.fill(); radial(18, [[0, 'rgba(10,8,6,1)'], [.7, 'rgba(25,20,15,.95)'], [1, 'rgba(40,30,20,0)']]);
-      g.strokeStyle = 'rgba(40,32,24,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const a = rand() * 6.28; g.beginPath(); g.moveTo(Math.cos(a) * 20, Math.sin(a) * 20); g.lineTo(Math.cos(a + .2) * (40 + rand() * 20), Math.sin(a + .2) * (40 + rand() * 20)); g.stroke(); } });
+    // A chipped crater, dark to the middle: a faint ring of soot, a broken edge, the floor of the chip, the deep core. The
+    // edge is only a little paler than the wall and never a whole ring, or a hole reads as a flower.
+    const crater = (rim, floor, core, edge, ground, jag, n) => {
+      radial(rim + 24, [[0, 'rgba(20,16,12,.5)'], [.5, 'rgba(24,19,14,.3)'], [1, 'rgba(24,19,14,0)']]);
+      for (let i = 0; i < 9; i++) { const a = rand() * 6.28, d = rim * (.72 + rand() * .3); g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d); g.rotate(rand() * 6); g.fillStyle = edge; ragged(rim * (.16 + rand() * .2), .45, 6); g.fill(); g.restore(); }
+      g.fillStyle = ground; ragged(rim, jag, n); g.fill(); g.fillStyle = 'rgba(38,30,23,.75)'; ragged(floor, jag, n - 4); g.fill(); g.fillStyle = 'rgba(7,5,4,.96)'; ragged(core, jag, 11); g.fill();
+    };
+    const crack = (from, to, n) => { g.strokeStyle = 'rgba(22,17,13,.6)'; g.lineWidth = 1.2; for (let i = 0; i < n; i++) { let a = rand() * 6.28; g.beginPath(); g.moveTo(Math.cos(a) * from, Math.sin(a) * from); for (let k = 1; k <= 3; k++) { a += (rand() - .5) * .35; const d = from + (to - from) * k / 3 * (.7 + rand() * .3); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.stroke(); } };
+    // 0 plaster: a chipped crater with hairline cracks
+    at(0, () => { crater(27, 18, 10, 'rgba(196,184,160,.75)', 'rgba(112,98,78,.95)', .26, 17); crack(18, 56, 4); });
     // 1 metal: a bright scuffed ring round a dark dent
     at(1, () => { radial(60, [[0, 'rgba(0,0,0,0)'], [.45, 'rgba(255,236,190,.85)'], [.62, 'rgba(200,170,110,.5)'], [1, 'rgba(60,50,30,0)']]); radial(26, [[0, 'rgba(15,12,10,1)'], [.8, 'rgba(60,48,30,.9)'], [1, 'rgba(90,70,40,0)']]); });
     // 2 wood: a dark hole with torn grain either side (the grain runs up the tile)
@@ -102,13 +111,16 @@ export function install(ctx) {
       g.lineWidth = 1; for (const r of [12, 22, 34]) { g.beginPath(); for (let i = 0; i <= 13; i++) { const a = i / 13 * 6.28, rr = r * (.8 + rand() * .4); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.stroke(); }
       radial(13, [[0, 'rgba(240,250,255,.9)'], [.5, 'rgba(20,24,28,.95)'], [1, 'rgba(200,230,250,.4)']]); });
     // 4 stone: a lighter chipped crater
-    at(4, () => { g.fillStyle = 'rgba(190,184,170,.6)'; ragged(46, .4, 12); g.fill(); g.fillStyle = 'rgba(120,114,104,.7)'; ragged(26, .4, 10); g.fill(); radial(12, [[0, 'rgba(20,18,16,.95)'], [1, 'rgba(40,36,32,0)']]); });
+    at(4, () => { crater(24, 15, 8, 'rgba(168,164,154,.7)', 'rgba(92,88,82,.95)', .32, 12); });
     // 5 fabric: a frayed tear
     at(5, () => { g.strokeStyle = 'rgba(20,12,10,.8)'; g.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = rand() * 6.28; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (22 + rand() * 16), Math.sin(a) * (22 + rand() * 16)); g.stroke(); } radial(20, [[0, 'rgba(0,0,0,1)'], [.8, 'rgba(10,6,4,.9)'], [1, 'rgba(10,6,4,0)']]); });
     // 6 scorch: soot that thins out in streaks
     at(6, () => { radial(62, [[0, 'rgba(8,6,5,.92)'], [.45, 'rgba(18,14,10,.75)'], [.8, 'rgba(30,24,18,.3)'], [1, 'rgba(30,24,18,0)']]); g.strokeStyle = 'rgba(12,10,8,.18)'; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const a = rand() * 6.28, l = 34 + rand() * 26; g.lineWidth = 3 + rand() * 7; g.beginPath(); g.moveTo(Math.cos(a) * 18, Math.sin(a) * 18); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke(); } });
     // 7 a second plaster hole, smaller crater
-    at(7, () => { g.fillStyle = 'rgba(228,214,186,.5)'; ragged(40, .35, 16); g.fill(); radial(16, [[0, 'rgba(8,6,4,1)'], [.75, 'rgba(30,24,18,.9)'], [1, 'rgba(40,30,20,0)']]); });
+    at(7, () => { crater(20, 14, 9, 'rgba(190,178,154,.7)', 'rgba(104,90,72,.95)', .3, 14); crack(14, 40, 2); });
+    // 8 paper: a small punched hole, the paper torn back in a few short pale tongues of different lengths
+    at(8, () => { radial(34, [[0, 'rgba(10,8,8,.45)'], [1, 'rgba(10,8,8,0)']]); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + rand() * .7, l = 17 + rand() * rand() * 22, w = .16 + rand() * .2; g.fillStyle = i % 3 ? 'rgba(186,176,152,.95)' : 'rgba(120,110,94,.95)'; g.beginPath(); g.moveTo(Math.cos(a - w) * 12, Math.sin(a - w) * 12); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.lineTo(Math.cos(a + w) * 12, Math.sin(a + w) * 12); g.fill(); }
+      g.fillStyle = 'rgba(6,5,5,.98)'; ragged(14, .28, 11); g.fill(); crack(14, 34, 2); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   })();
 
@@ -117,7 +129,7 @@ export function install(ctx) {
 
   // ---------------------------------------------------------------- holes and scorches: one instanced draw
   const holeGeo = new THREE.InstancedBufferGeometry(); holeGeo.copy(new THREE.PlaneGeometry(1, 1));
-  const hM = new Float32Array(HOLES * 12), hI = new Float32Array(HOLES * 4).fill(-1e9);   // matrix rows (3 x vec4: x axis+px, y axis+py, z axis+pz); tile, born, life, dim
+  const hM = new Float32Array(HOLES * 12), hI = new Float32Array(HOLES * 4).fill(-1e9);   // matrix rows (3 x vec4: x axis+px, y axis+py, z axis+pz); tile + how lit it is (0-.98), born, life, dim
   const hInfo = new THREE.InstancedBufferAttribute(hI, 4);
   // vec4 x3 as one attribute is not allowed: three of them, sharing the array.
   const hBuf = new THREE.InstancedInterleavedBuffer(hM, 12);
@@ -127,16 +139,16 @@ export function install(ctx) {
   const holeMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: atlas }, uTime, ...FOG }, transparent: true, depthWrite: false, fog: true,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-    vertexShader: `attribute vec4 aX, aY, aZ, aInfo; uniform float uTime; varying vec2 vUv; varying float vA; ${fogVS}
+    vertexShader: `attribute vec4 aX, aY, aZ, aInfo; uniform float uTime; varying vec2 vUv; varying float vA, vL; ${fogVS}
       void main() {
         float age = uTime - aInfo.y; vA = clamp((aInfo.z - age) / 4., 0., 1.) * step(0., age) * aInfo.w;
-        vUv = (uv + vec2(mod(aInfo.x, 4.), 1. - floor(aInfo.x / 4.))) / vec2(4., 2.);
+        float tile = floor(aInfo.x); vL = fract(aInfo.x); vUv = (uv + vec2(mod(tile, 4.), 2. - floor(tile / 4.))) / vec2(4., 3.);
         vec3 p = vec3(aX.w, aY.w, aZ.w) + aX.xyz * position.x + aY.xyz * position.y;
         vec4 mvPosition = viewMatrix * vec4(p, 1.); gl_Position = vA > 0. ? projectionMatrix * mvPosition : vec4(2., 2., 2., 1.);
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vA; ${fogFS}
-      void main() { vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * .8, c.a * vA); if (gl_FragColor.a < .01) discard;
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vA, vL; ${fogFS}
+      void main() { vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * vL, c.a * vA); if (gl_FragColor.a < .01) discard;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -145,14 +157,14 @@ export function install(ctx) {
   const holes = new THREE.Mesh(holeGeo, holeMat); holes.frustumCulled = false; holes.renderOrder = 1; holes.name = 'impact holes'; scene.add(holes);
   let holeAt = 0, hLo = 1e9, hHi = -1;
   const U = new THREE.Vector3(), V = new THREE.Vector3(), N = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
-  function hole(x, y, z, nx, ny, nz, size, tile, life = HOLE_LIFE, dim = 1, lift = .004) {
+  function hole(x, y, z, nx, ny, nz, size, tile, life = HOLE_LIFE, dim = 1, lift = .004, lit = .8) {
     const i = holeAt++ % HOLES, o = i * 12, a = Math.random() * 6.283, c = Math.cos(a) * size, s = Math.sin(a) * size;
     N.set(nx, ny, nz); U.crossVectors(Math.abs(ny) > .9 ? X : UP, N).normalize(); V.crossVectors(N, U);
     // x axis = (U c + V s), y axis = (-U s + V c): a random turn, so neighbouring holes differ.
     hM[o] = U.x * c + V.x * s; hM[o + 1] = U.y * c + V.y * s; hM[o + 2] = U.z * c + V.z * s; hM[o + 3] = x + nx * lift;
     hM[o + 4] = -U.x * s + V.x * c; hM[o + 5] = -U.y * s + V.y * c; hM[o + 6] = -U.z * s + V.z * c; hM[o + 7] = y + ny * lift;
     hM[o + 8] = nx; hM[o + 9] = ny; hM[o + 10] = nz; hM[o + 11] = z + nz * lift;
-    hI[i * 4] = tile; hI[i * 4 + 1] = T; hI[i * 4 + 2] = life; hI[i * 4 + 3] = dim;
+    hI[i * 4] = tile + lit; hI[i * 4 + 1] = T; hI[i * 4 + 2] = life; hI[i * 4 + 3] = dim;
     hLo = Math.min(hLo, i); hHi = Math.max(hHi, i);
   }
 
@@ -264,13 +276,28 @@ export function install(ctx) {
     if (T - lastSnd < .03 || !near(x, y, z, 40)) return; lastSnd = T;
     ctx.snd(key, x, y, z, gain, pitch * (.94 + Math.random() * .12));
   }
+  // How bright a hole is drawn: the map's own baked light just in front of it (the holes are not lit by the scene).
+  const lp = [0, 0, 0];
+  function litAt(x, y, z) { if (!ctx.lightAt) return .8; ctx.lightAt(x, y, z, lp); return Math.max(.08, Math.min(.9, (lp[0] + lp[1] + lp[2]) / 3 * LIT)); }
   function surfaceHit(mat, x, y, z, nx, ny, nz, { scale = 1, quiet = false, lift = .004 } = {}) {
     const S = LOOK[mat] || LOOK.plaster, far = !near(x, y, z, 30), cut = lite || far ? .5 : 1, floor = floorAt(ctx.L.boxes, x, z, y + .05);
     const tile = mat === 'plaster' && Math.random() < .5 ? 7 : S.hole;
-    hole(x, y, z, nx, ny, nz, S.size * 1.6 * scale * (.85 + Math.random() * .3), tile, HOLE_LIFE, 1, lift);
+    hole(x, y, z, nx, ny, nz, S.size * 1.6 * scale * (.85 + Math.random() * .3), tile, HOLE_LIFE, 1, lift, litAt(x + nx * .4, y + ny * .4, z + nz * .4));
     if (S.dustN) spray(0, Math.max(1, Math.round(S.dustN * cut)), x, y, z, nx, ny, nz, 1.6, .09 * scale, .9, S.dust, .55, floor);
     if (S.chipN) spray(S.splinter ? 2 : 1, Math.max(1, Math.round(S.chipN * cut)), x, y, z, nx, ny, nz, 3.4, S.chipSize, .9, S.chip, 1, floor);
-    if (S.sparks) ctx.burst(x + nx * .03, y + ny * .03, z + nz * .03, S.sparkColor || 0xffd27a, Math.max(2, Math.round(S.sparks * cut)), 4.5, .05, .22);
+    const fx = ctx.fx;
+    if (S.sparks) {
+      if (fx) {   // hot streaks that fall, and for an instant the light they throw on the surface
+        fx.sparks(x + nx * .03, y + ny * .03, z + nz * .03, nx, ny, nz, Math.max(2, Math.round(S.sparks * cut)), S.sparkColor || 0xffc878, S.sparks > 4 ? 6 : 3.5, S.sparks > 4 ? 3.2 : 1.6);
+        if (S.sparks > 4 && !far) { fx.glow(x, y, z, nx, ny, nz, .35, 0xffb060, 1.1, .09); fx.light(x + nx * .1, y + ny * .1, z + nz * .1, 1.6, 0xffb060, .7, .08); }
+      } else ctx.burst(x + nx * .03, y + ny * .03, z + nz * .03, S.sparkColor || 0xffd27a, Math.max(2, Math.round(S.sparks * cut)), 4.5, .05, .22);
+    }
+    if (fx && !far) {
+      // What hangs in the air after: a slow lit cloud of plaster or stone dust, glints of glass falling.
+      if (mat === 'plaster' || mat === 'stone' || mat === 'cobble') fx.smoke(x + nx * .08, y + ny * .08, z + nz * .08, nx * .9 + (Math.random() - .5) * .4, ny * .9 + .1, nz * .9 + (Math.random() - .5) * .4, .34 * scale, lite ? 1.2 : 2, .8, .3, S.dust);
+      else if (mat === 'wood') fx.smoke(x + nx * .06, y + ny * .06, z + nz * .06, nx * .6, ny * .6 + .1, nz * .6, .2 * scale, 1, .7, .2, S.dust);
+      else if (mat === 'glass') fx.shards(x + nx * .04, y + ny * .04, z + nz * .04, nx, ny, nz, lite ? 3 : 6);
+    }
     if (!quiet) { sound(S.snd[0], x, y, z, S.snd[1], S.snd[2]); if (S.ric && Math.random() < S.ric) ctx.snd('ricochet', x, y, z, .3); }
     hooks.emit('impact', x, y, z, S.heat, mat);
   }
@@ -308,11 +335,11 @@ export function install(ctx) {
     dx /= len; dy /= len; dz /= len;
     const r = rayBoxes(ctx.L.boxes, ox, oy, oz, dx, dy, dz, len + .2), b = r.box;
     let n; if (!b || b === 'floor') n = [0, 1, 0]; else n = faceOf(b, ox, oy, oz, dx, dy, dz);
-    hit.box = b; hit.x = ex; hit.y = ey; hit.z = ez; [hit.nx, hit.ny, hit.nz] = n; hit.matId = undefined;
+    hit.box = b; hit.x = ex; hit.y = ey; hit.z = ez; [hit.nx, hit.ny, hit.nz] = n; hit.matId = undefined; let proud = 0;
     // Where the Form look is drawn (map-nuapple.js), its own surface table names what the bullet meets; the shop fronts keep
     // the finer lookup by point below (glass, door, awning), as the table holds one surface per box side, unless the point is on
     // one of the Form look's props.
-    if (b && b !== 'floor') { const s = ctx.surfaceOf?.(b, hit); if (s?.form && (b.mat !== 'shopfront' || s.prop)) hit.matId = s.hit === 'cloth' ? 'fabric' : s.hit; }   // a prop on a shop front (a poster, a sign) counts too
+    if (b && b !== 'floor') { const s = ctx.surfaceOf?.(b, hit); proud = s?.proud || 0; if (s?.form && (b.mat !== 'shopfront' || s.prop)) hit.matId = s.id === 'paper' ? 'paper' : s.hit === 'cloth' ? 'fabric' : s.hit; }   // a prop on a shop front (a poster, a sign) counts too
     throughAwning(ox, oy, oz, dx, dy, dz, len);
     const mat = materialAt(hit);
     if (mat === 'energy') {   // the light barriers: a splash of the team's light, nothing left behind
@@ -322,7 +349,7 @@ export function install(ctx) {
     let x = ex, y = ey, z = ez;
     if (b && b !== 'floor') { const m = .05; if (!n[0]) x = Math.min(b.maxX - m, Math.max(b.minX + m, x)); if (!n[1]) y = Math.min(b.maxY - m, Math.max(b.minY + m, y)); if (!n[2]) z = Math.min(b.maxZ - m, Math.max(b.minZ + m, z)); }
     // The shop fronts stand proud of their wall box (map-street.js relief): the hole goes on the front, not behind it.
-    const lift = b && b.mat === 'shopfront' ? ({ glass: .045, wood: .07, brass: .21, fabric: .02 })[mat] || .016 : .004;
+    const lift = b && b.mat === 'shopfront' ? ({ glass: .045, wood: .07, brass: .21, fabric: .02 })[mat] || .016 : .004 + proud;
     surfaceHit(mat, x, y, z, n[0], n[1], n[2], { lift });
   }
   // A hit on a fighter: the shield shell flashes and crackles; on bare armour, a dark puff and a fleck of plate.
@@ -334,14 +361,18 @@ export function install(ctx) {
     const me = o === game.me, head = ey > o.y + (o.crouch > .5 ? 1.1 : 1.5);
     if (o.shield > 0) {
       const c = TEAM[o.team].color;
-      ctx.burst(ex, ey, ez, c, lite ? 5 : 11, 3.2, .07, .28); ctx.burst(ex, ey, ez, 0xffffff, lite ? 1 : 3, 5, .05, .12);
+      if (ctx.fx) { ctx.fx.sparks(ex, ey, ez, nx, .2, nz, lite ? 3 : 6, c, 3.5, 2.2); ctx.fx.glow(ex + nx * .05, ey, ez + nz * .05, nx, 0, nz, .28, c, 1.2, .1); }   // the shell itself ripples (fx.js)
+      else { ctx.burst(ex, ey, ez, c, lite ? 5 : 11, 3.2, .07, .28); ctx.burst(ex, ey, ez, 0xffffff, lite ? 1 : 3, 5, .05, .12); }
       if (!me) sound('electric-zap', ex, ey, ez, .18, 1.25);
       hooks.emit('impact', ex, ey, ez, .9, 'shield');
     } else {
       const floor = floorAt(ctx.L.boxes, ex, ez, ey);
       spray(0, lite ? 1 : 2, ex, ey, ez, nx, 0, nz, 1.2, .08, .6, 0x2a201c, .7, floor);
       spray(1, lite ? 1 : 3, ex, ey, ez, nx, 0, nz, 2.6, .014, .6, head ? 0x8a8f98 : 0x55504c, 1, floor);
-      ctx.burst(ex, ey, ez, 0xffb070, lite ? 1 : 3, 3, .05, .14);
+      if (ctx.fx) {   // stylised: a quick dark-red mist and a few sparks off the plate, nothing that stays
+        ctx.fx.smoke(ex + nx * .05, ey, ez + nz * .05, nx * 1.2, .2, nz * 1.2, .16, .45, .5, .5, 0x7a1c1c);
+        ctx.fx.sparks(ex, ey, ez, nx, .1, nz, lite ? 1 : 3, 0xffb070, 3, 1.6);
+      } else ctx.burst(ex, ey, ez, 0xffb070, lite ? 1 : 3, 3, .05, .14);
       if (!me) sound(head ? 'head' : 'body', ex, ey, ez, head ? .4 : .3, 1);
       hooks.emit('impact', ex, ey, ez, 1, 'body');
     }
@@ -350,8 +381,13 @@ export function install(ctx) {
   // ---------------------------------------------------------------- the hooks
   ctx.hitFx = true;   // main.js leaves its plain wall spark to this part
   // list(): the holes showing now, as [tile, x, y, z, age] (for tools)
-  const list = () => { const out = []; for (let i = 0; i < HOLES; i++) { const age = T - hI[i * 4 + 1]; if (age >= 0 && age < hI[i * 4 + 2]) out.push([hI[i * 4], +hM[i * 12 + 3].toFixed(2), +hM[i * 12 + 7].toFixed(2), +hM[i * 12 + 11].toFixed(2), +age.toFixed(1)]); } return out; };
-  ctx.impacts = { materialAt, surfaceHit, hole, eject, list, caseList: () => C.filter(c => c.on).map(c => [+c.x.toFixed(2), +c.y.toFixed(3), +c.z.toFixed(2), c.fly ? 'fly' : 'rest']), stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
+  const list = () => { const out = []; for (let i = 0; i < HOLES; i++) { const age = T - hI[i * 4 + 1]; if (age >= 0 && age < hI[i * 4 + 2]) out.push([Math.floor(hI[i * 4]), +hM[i * 12 + 3].toFixed(2), +hM[i * 12 + 7].toFixed(2), +hM[i * 12 + 11].toFixed(2), +age.toFixed(1)]); } return out; };
+  // The breakable building (shake-world.js): a hole goes with the wall it was in. heal(world): those with no cell behind them.
+  function heal(W) { let any = false; for (let i = 0; i < HOLES; i++) { if (T - hI[i * 4 + 1] > hI[i * 4 + 2]) continue; const o = i * 12, x = hM[o + 3] - hM[o + 8] * .1, y = hM[o + 7] - hM[o + 9] * .1, z = hM[o + 11] - hM[o + 10] * .1, a = Math.floor((x + 27) * 2), b = Math.floor((z + 17) * 2); if (y > 0 && a >= 0 && b >= 0 && a < W.NX && b < W.NZ && !W.solidAt(a, b, Math.floor(y * 4))) { hI[i * 4 + 2] = 0; hLo = Math.min(hLo, i); hHi = Math.max(hHi, i); any = true; } } return any; }
+  function clear() { for (let i = 0; i < HOLES; i++) hI[i * 4 + 2] = 0; hLo = 0; hHi = HOLES - 1; }
+  // A wall of boxes cut by a blast (breach-view.js): the marks on what went, go. h: [minX, minY, minZ, maxX, maxY, maxZ].
+  function wipe(h) { for (let i = 0; i < HOLES; i++) { if (T - hI[i * 4 + 1] > hI[i * 4 + 2]) continue; const o = i * 12, x = hM[o + 3], y = hM[o + 7], z = hM[o + 11]; if (x > h[0] - .05 && x < h[3] + .05 && y > h[1] - .05 && y < h[4] + .05 && z > h[2] - .05 && z < h[5] + .05) { hI[i * 4 + 2] = 0; hLo = Math.min(hLo, i); hHi = Math.max(hHi, i); } } }
+  ctx.impacts = { heal, clear, wipe, materialAt, surfaceHit, hole, eject, list, caseList: () => C.filter(c => c.on).map(c => [+c.x.toFixed(2), +c.y.toFixed(3), +c.z.toFixed(2), c.fly ? 'fly' : 'rest']), stats: () => ({ holes: Math.min(holeAt, HOLES), bits: Math.min(bitAt, BITS), cases: C.filter(c => c.on).length, flying: C.filter(c => c.fly).length, pools: { HOLES, BITS, CASES }, lite, pending: pending.length, clock: +T.toFixed(2) }) };
   hooks.on('shot', (f, ex, ey, ez, wall) => {
     if (wall) onWall(f, ex, ey, ez);
     else onFighter(f, ex, ey, ez);

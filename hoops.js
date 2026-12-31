@@ -26,7 +26,7 @@ window.edenCourt=(()=>{
 window.createCourtWay=function(T,garden,{stone,shape,stones,spots}){
  const C=window.edenCourt,hash=n=>{const t=Math.sin(n*127.1)*43758.5453;return t-Math.floor(t);};spots.court=[];
  const curve=new T.CatmullRomCurve3(C.path.map(([x,z])=>new T.Vector3(x,0,z))),n=Math.round(curve.getLength()/.9);
- for(let i=0;i<=n;i++)for(const s of [-1,1]){const k=i*2+(s+1)/2,p=curve.getPointAt(i/n),t=curve.getTangentAt(i/n),o=s*.46,slab=new T.Mesh(shape,stone);
+ for(let i=0;i<=n;i++)for(const s of [-1,1]){const k=i*2+(s+1)/2,p=curve.getPointAt(i/n),t=curve.getTangentAt(i/n),o=s*.46,slab=new T.Mesh(shape,stone);if(p.z+Math.abs(t.x*o)>C.rect.z0-.42)continue;// (none under the court's edge)
   slab.position.set(p.x-t.z*o+(hash(k)-.5)*.14,-.015,p.z+t.x*o+(hash(k+40)-.5)*.2);slab.scale.set(.45+hash(k+80)*.13,1,.38+hash(k+120)*.12);slab.rotation.y=hash(k+160)*6.28;slab.receiveShadow=true;stones.add(slab);spots.court.push(slab);}
  const grain=(g,w,h)=>{g.fillStyle='#a98559';g.fillRect(0,0,w,h);for(let i=0;i<h/2;i++){const y=hash(i)*h;g.strokeStyle=hash(i+9)>.5?'rgba(62,37,19,.16)':'rgba(239,211,162,.18)';g.lineWidth=.5+hash(i+5)*1.6;g.beginPath();for(let x=0;x<=w;x+=24){const q=y+Math.sin(x*.009+i)*3;x?g.lineTo(x,q):g.moveTo(x,q);}g.stroke();}};
  const wood=new T.MeshStandardMaterial({color:0x7c5a38,roughness:.92});
@@ -51,7 +51,7 @@ window.createHoops=function createHoops(host){
  function sayPrompt(on){if(on===!!prompt?.classList.contains('on'))return;if(on&&!prompt){prompt=document.createElement('button');prompt.type='button';prompt.id='hoops-prompt';prompt.innerHTML=host.mobile?'<b>PLAY BALL</b><span>The Orchard Court</span>':'<kbd>E</kbd><b>PLAY BALL</b><span>The Orchard Court</span>';prompt.addEventListener('click',()=>open());document.body.append(prompt);}prompt?.classList.toggle('on',on);}
  window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&prompt?.classList.contains('on')&&!game?.playing()&&!/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')){e.preventDefault();e.stopImmediatePropagation();open();}},true);
  async function open(options={}){
-  if(game?.playing()||wanted)return;wanted=options;sayPrompt(false);document.body.classList.add('hoops-loading');
+  if(game?.playing()||wanted)return;wanted=options;sayPrompt(false);document.body.classList.add('hoops-loading');if(!document.getElementById('hoops-loading')){const el=document.createElement('div');el.id='hoops-loading';el.setAttribute('role','status');el.innerHTML='<span class="btr-apple" aria-hidden="true"><i></i></span>The Orchard Court';document.body.append(el);}
   try{if(C.far(host.position().x,host.position().z)>14)host.stand(C.x-6,C.z-9.5,C.x,C.z-1.6);await play();game.open(options);}
   catch(e){console.warn('The court is unavailable:',e.message);host.note?.('The court could not load. Check the connection and try again.');}
   finally{wanted=null;document.body.classList.remove('hoops-loading');host.requestDraw();}

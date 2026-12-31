@@ -2,12 +2,12 @@
 // looks and sounds like, side swaps, the match's story for the end screen. The controller (pad.js), touch (touch.js),
 // death replay (replay.js), announcer (voice.js) and settings panels (settings-ui.js) sit beside it.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
-import { installPad } from './pad.js?v=eb600e37faeb';
-import { installTouch } from './touch.js?v=eb600e37faeb';
-import { installReplay } from './replay.js?v=eb600e37faeb';
-import { installVoice } from './voice.js?v=eb600e37faeb';
-import { installSettings } from './settings-ui.js?v=eb600e37faeb';
-import { installStory } from './story.js?v=eb600e37faeb';
+import { installPad } from './pad.js?v=b728249dd55d';
+import { installTouch } from './touch.js?v=b728249dd55d';
+import { installReplay } from './replay.js?v=b728249dd55d';
+import { installVoice } from './voice.js?v=b728249dd55d';
+import { installSettings } from './settings-ui.js?v=b728249dd55d';
+import { installStory } from './story.js?v=b728249dd55d';
 
 export const DEFAULTS = {
   adsSens: 1, invertY: false, aimToggle: false, keys: {}, replay: true, announcer: true,
@@ -15,9 +15,9 @@ export const DEFAULTS = {
 };
 export const ACTIONS = [
   ['forward', 'w', 'Forward'], ['back', 's', 'Back'], ['left', 'a', 'Left'], ['right', 'd', 'Right'], ['jump', ' ', 'Jump'],
-  ['crouch', 'c', 'Crouch · slide · slam'], ['sprint', 'shift', 'Sprint'], ['thrust', 'q', 'Thrust'], ['melee', 'f', 'Melee'],
-  ['grenade', 'g', 'Grenade'], ['smoke', 'x', 'Smoke grenade'], ['reload', 'r', 'Reload'], ['use', 'e', 'Use · take · drop'], ['weapon1', '1', 'First weapon'],
-  ['weapon2', '2', 'Second weapon'], ['swap', 'y', 'Switch weapon'], ['scores', 'tab', 'Scores'],
+  ['crouch', 'c', 'Crouch'], ['sprint', 'shift', 'Sprint · hold breath'], ['thrust', 'q', 'Lean left (arcade: thrust)'], ['melee', 'f', 'Use · take · drop (arcade: melee)'],
+  ['grenade', 'g', 'Grenade'], ['smoke', 'x', 'Smoke grenade'], ['reload', 'r', 'Reload'], ['use', 'e', 'Pick up · lean right (arcade: use · take · drop)'], ['weapon1', '1', 'First weapon'],
+  ['weapon2', '2', 'Second weapon'], ['swap', 'y', 'Switch weapon'], ['scores', 'tab', 'Scores'], ['walk', 'z', 'Walk slowly'],
 ];
 const CLICK_BUFFER = .14;
 
@@ -35,7 +35,7 @@ export function install(ctx) {
   // A pressed key becomes the key main.js knows for that action; a default key that has been moved away does nothing.
   feel.mapKey = k => {
     for (const [action, def] of ACTIONS) if (keyOf(action) === k) return def;
-    if (k === 'v') return 'f';                                    // second melee key, unless bound to something else
+    if (k === 'v') return ctx.rules().sim ? 'v' : 'f';            // second melee key, unless bound to something else (realistic: the melee key, as F is use there)
     return ACTIONS.some(a => a[1] === k) ? null : k;
   };
 
@@ -77,7 +77,7 @@ export function install(ctx) {
   };
   hooks.on('fire', (f, w, W) => {
     lastShot.set(w, f.clock);
-    if (f === game.me) feel.kickShot(w, W);
+    if (f === game.me && !ctx.rules().sim) feel.kickShot(w, W);   // the realistic rules kick the aim themselves (sim.js kick)
   });
   function recover(dt) {
     if (rec.x || rec.y) {
@@ -96,12 +96,12 @@ export function install(ctx) {
   // ---------------------------------------------------------------- hit feedback
   // One cue a tick, the most important: kill, head, shield, flesh. Nothing here moves the aim.
   const RANK = { flesh: 1, shield: 2, head: 3, kill: 4 };
-  const mark = $('hitmark'); let cue = '', cueAt = 0, shownRank = 0, hold = 0;
+  const mark = $('hitmark'); let cue = '', cueAt = 0, shownRank = 0;
   hooks.on('hit', (o, by, info) => {
     if (by !== game.me || o === by) return;
     const kind = info.killed ? 'kill' : info.head && info.precision ? 'head' : o.shield > 0 || info.popped ? 'shield' : 'flesh';
     if (!cue || RANK[kind] > RANK[cue]) cue = kind;
-    if (kind === 'kill' && info.weapon && WEAPONS[info.weapon]) hold = .08;
+    if (info.amount > 0 || info.killed) confirm(o, by, info);
   });
   function playCue() {
     if (!cue) return;
@@ -115,17 +115,46 @@ export function install(ctx) {
     else if (kind === 'shield') { tone(2500, .035, 'sine', .045, .8); tone(3400, .025, 'sine', .02); }
     else { snd('bullet-hit-flesh', undefined, 0, 0, .22); tone(170, .06, 'triangle', .09, .6); }
   }
-  // A tiny hold of the weapon on a kill: the view model stays where it was for a few frames.
-  const held = new ctx.THREE.Vector3(), heldRot = new ctx.THREE.Euler();
+  // World aim and the controller stay independent of the first-person rig.
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let pending = 0, age = 1, weight = 0, lastPulse = -Infinity;
+  function confirm(o, by, info) {
+    if (!by || by !== game.me || o === by || (!info.killed && !(info.amount > 0))) return;
+    pending = Math.max(pending, info.killed ? 4 : info.head && info.precision ? 3 : info.popped ? 2 : 1);
+  }
+  hooks.on('confirmedHit', confirm);
+  const rig = ctx.viewRig;
   hooks.on('frame', dt => {
-    const rig = ctx.viewRig;
-    if (hold > 0) { hold -= dt; rig.position.copy(held); rig.rotation.copy(heldRot); }
-    else { held.copy(rig.position); heldRot.copy(rig.rotation); }
+    const now = performance.now();
+    if (pending && (pending === 4 || now - lastPulse >= 48)) {
+      const kill = pending === 4;
+      weight = kill ? 1.8 : pending === 3 ? 1.28 : pending === 2 ? 1.14 : 1;
+      age = 0; lastPulse = now;
+      if (settings.rumble) {
+        if (feel.input === 'touch') {
+          try { navigator.vibrate?.(kill ? [22, 26, 16] : 11); } catch {}
+        } else feel.rumble?.(kill ? .67 : .16, kill ? .58 : .44, kill ? 105 : 36, true);
+      }
+    }
+    pending = 0;
+    // A short compression followed by a smaller return. Absolute offsets cannot accumulate.
+    const t = age / (weight > 1.5 ? .19 : .115);
+    const k = t < 1 && !reduced.matches ? Math.sin(t * 6.2831853) * (1-t) * (1-t) * weight *
+      Math.min(1, Math.max(0, settings.shake ?? 1)) * (P.aim ? .32 : 1) : 0;
+    rig.position.z = .013 * k;
+    rig.rotation.z = -.017 * k;
+    rig.rotation.x = .006 * k;
+    age += Math.max(0, dt);
   });
+  function clearImpact() {
+    age = 1; pending = weight = 0; lastPulse = -Infinity;
+    rig.position.z = rig.rotation.x = rig.rotation.z = 0;
+  }
+  hooks.on('back', f => { if (f === game.me) clearImpact(); });
 
   // ---------------------------------------------------------------- the round
   hooks.on('tick', dt => { recover(dt); playCue(); });
-  hooks.on('round', () => { reset(); P.aim = false; hold = 0; cue = ''; });
+  hooks.on('round', () => { reset(); P.aim = false; clearImpact(); cue = ''; });
 
   installStory(ctx);
   installPad(ctx);

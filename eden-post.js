@@ -367,17 +367,23 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  function updateAir(){const pos=composite.uniforms.airPos.value,col=composite.uniforms.airColor.value;airNear.length=0;
   for(const p of lights.lamps()||[])airNear.push({p,w:.020,c:LANTERN,d:p.distanceToSquared(camPos)});for(const a of lights.air?.()||[])airNear.push({p:a.position,w:a.power,c:a.color,d:a.position.distanceToSquared(camPos)*.2});
   airNear.sort((a,b)=>a.d-b.d);for(let i=0;i<6;i++){const a=airNear[i];if(!a||a.d>3600){pos[i].w=0;continue;}pos[i].set(a.p.x,a.p.y,a.p.z,a.w*(1-T.MathUtils.smoothstep(a.d,1600,3600)));col[i].copy(a.c);}}
+ // A model that has just arrived is left out of the picture until the driver has built its shader (a few frames): asking for
+ // it sooner stopped the page for 40-120 ms. `skipUnready` is read by the patched assets/three.min.js; materials that
+ // have been drawn before never skip, and a program in use is never asked (Chrome forgets old answers and waits for them).
+ // A shadow map that left something out is drawn again on the next frame.
+ function drawScene(){renderer.skipUnready=true;try{renderer.render(scene,camera);}finally{renderer.skipUnready=false;}
+  if(renderer.shadowSkipped){renderer.shadowSkipped=false;renderer.shadowMap.needsUpdate=true;}}
  function render(){
   if(disposed)return;overlayShown=false;
   if(!settings.enabled){renderer.info.autoReset=true;
    // Graphics on Low: no post-processing, but a chosen style still needs the picture and its depth in a target.
-   if(styled()){resize();const out=renderer.getRenderTarget();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);styles.draw(renderer,sceneRT.texture,depth,out,camera,settings.style,performance.now()/1000);return;}
-   renderer.render(scene,camera);return;}
+   if(styled()){resize();const out=renderer.getRenderTarget();renderer.setRenderTarget(sceneRT);drawScene();styles.draw(renderer,sceneRT.texture,depth,out,camera,settings.style,performance.now()/1000);return;}
+   drawScene();return;}
   resize();
   const previous=renderer.getRenderTarget();renderer.info.autoReset=false;renderer.info.reset(); // stats cover the whole processed frame
   const taa=settings.taa&&composite.uniforms.view.value===0,e=camera.projectionMatrix.elements,baseX=e[8],baseY=e[9];
   if(taa){const j=JITTER[taaIndex%8];e[8]=baseX+j[0]*1.1/size.x;e[9]=baseY+j[1]*1.1/size.y;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();aoMaterial.uniforms.frameTurn.value=(taaIndex%8)*2.399963;}
-  renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);
+  renderer.setRenderTarget(sceneRT);drawScene();
   if(settings.ao>0){
    const u=aoMaterial.uniforms;u.projInv.value.copy(camera.projectionMatrixInverse);u.projScale.value=camera.projectionMatrix.elements[5];u.radius.value=settings.aoRadius;u.intensity.value=settings.aoIntensity;
    pass(aoMaterial,aoA);
@@ -453,6 +459,16 @@ window.createEdenPost=function(T,renderer,scene,camera,{enabled=true}={}){
  }
  return {
   render,
+  // Build every pass's shader without waiting (worlds.js, behind the loading screen): the turn blur, the flare or the
+  // weapon's overlay otherwise compiled in the frame that first used them.
+  warm(){
+   if(disposed||!settings.enabled||!renderer.compileAsync)return Promise.resolve();
+   const target=renderer.getRenderTarget(),was=quad.material,jobs=[],materials=[aoMaterial,blurMaterial,brightMaterial,downMaterial,upMaterial,visibleMaterial,rayMaskMaterial,rayBlurMaterial,lumMaterial,wetMaterial,lensMaterial,composite,resolve,merge,finish];
+   try{for(const m of materials){quad.material=m;renderer.setRenderTarget(m===finish?target:lensRT/* a plain target, as the passes draw to: sceneRT's colour space makes another variant */);jobs.push(renderer.compileAsync(quad,quadCamera));}}
+   finally{quad.material=was;renderer.setRenderTarget(target);}
+   // The first look at a finished shader's inputs also waits for the graphics card: take it here, while nothing shows.
+   return Promise.all(jobs).then(()=>{for(const m of materials)for(const p of renderer.properties.get(m).programs?.values()||[])if(p.program){p.getUniforms();p.getAttributes();}});
+  },
   dispose(){
    if(disposed)return;disposed=true;
    for(const resource of [...(viewRT?[viewRT]:[]),mergeRT,merge,sceneRT,aoA,aoB,...down,...up,rayA,rayB,visible,...lum,wetRT,lensRT,noise,dirtTex,lumMaterial,wetMaterial,lensMaterial,taaCurrent,...taaHistory,lut,quad.geometry,aoMaterial,blurMaterial,brightMaterial,downMaterial,upMaterial,visibleMaterial,rayMaskMaterial,rayBlurMaterial,composite,resolve,finish])resource.dispose();

@@ -15,7 +15,6 @@ wired up and has been dropped.
 
 | What | How |
 | --- | --- |
-| **Weather lever** | Live message `{t:'weather', stage}` with `stage` 0 (day), 0.5 (dusk) or 1 (night). Needs a signed-in visitor with a character; 4 pulls per 30 s. Every live client receives `{t:'world', weather:{stage,by,at}, ladder}` (also sent on connect). |
 | **Fools' Ladder** | `POST /api/social/ladder {result:'win'\|'loss'\|'decision', seconds}` after a Fight Night bout. Needs a character; one bout per 20 s; seconds 3–130. Returns `{record, ladder}` and broadcasts the top 10 (wins, then fastest knockout). |
 | **Progress** | `POST /api/social/progress {progress}` merges glitches seen, garments found, `jesterBeaten`, `doorOpened`, `lever`, `toll`, `wraps` and `roadMeters` into the account. Progress only grows; it comes back on `me` as `user.progress`. |
 | **Current state** | `GET /api/social/world` |

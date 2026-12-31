@@ -1,23 +1,23 @@
 {
  "name": "Nu Apple",
- "triangles": 19156,
+ "triangles": 22932,
  "drawCalls": 15,
- "lights": 170,
- "charts": 6620,
- "density": 7.258,
+ "lights": 200,
+ "charts": 8508,
+ "density": 6,
  "lightmap": {
   "size": 1024,
-  "scale": 3.6236,
-  "pngBytes": 1311785
+  "scale": 4.7209,
+  "pngBytes": 1234948
  },
- "glbBytes": 3082488,
+ "glbBytes": 3343180,
  "surfaces": {
   "cobble": 52,
   "dark": 2404,
   "brass": 3804,
   "neon": 3816,
-  "stone": 1248,
-  "plaster": 2192,
+  "stone": 3752,
+  "plaster": 3464,
   "window": 120,
   "glass": 40,
   "roof": 528,
@@ -28,5 +28,5 @@
   "paper": 56,
   "grime": 348
  },
- "seconds": 436
+ "seconds": 1021
 }

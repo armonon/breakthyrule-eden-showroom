@@ -2,10 +2,12 @@
 // rumble, and getting round the menus without a mouse.
 // Layout: left stick move, right stick look, RT fire, LT aim, A jump, B crouch/slide/slam, X reload/use, Y switch,
 // LB thrust, RB grenade, R3 melee, L3 sprint, d-pad left/right weapon 1/2, d-pad up smoke, View scores, Menu pause.
+// Under the realistic rules: d-pad left/right lean while held, LB holds your breath while aimed, and a stick pushed
+// only part of the way walks quietly (Y still switches weapon).
 export const PAD_LAYOUT = [
   ['Left stick · L3', 'Move · sprint'], ['Right stick', 'Look'], ['RT · LT', 'Fire · aim'], ['A', 'Jump, clamber'],
   ['B', 'Crouch, slide; in the air, slam'], ['X', 'Reload; take or drop'], ['Y · d-pad ◂ ▸', 'Switch weapon'],
-  ['LB · RB', 'Thrust · grenade'], ['D-pad ▴', 'Smoke grenade'], ['R3', 'Melee'], ['View · Menu', 'Scores · pause'],
+  ['LB · RB', 'Thrust (arcade), hold breath aimed (realistic) · grenade'], ['D-pad ◂ ▸ (realistic)', 'Lean left · right, held'], ['D-pad ▴ · ▾', 'Smoke grenade · rocket (one every 30 s)'], ['R3', 'Melee'], ['View · Menu', 'Scores · pause'],
 ];
 // How much the assist helps with each weapon, and how far out it reaches.
 const HELP = { warden: [.8, 34], stinger: [1, 24], lancer: [.8, 40], breach: [.9, 14], halflight: [.35, 60], hornet: [1, 18], vesper: [.95, 30], quill: [.75, 40], maul: [.75, 32], sentry: [.6, 50], drifter: [.55, 48], cleaver: [.9, 11] };
@@ -22,7 +24,7 @@ export function installPad(ctx) {
     assist.target = null; assist.angle = 9;
     const me = game.me; if (feel.input === 'mouse' || !settings.aimAssist || !me.alive || game.phase !== 'live' || me.flag) return assist;
     const w = me.weapons[me.slot]; if (!w) return assist;
-    const [k, range] = HELP[w.kind] || [.8, 30], [ex, ey, ez] = ctx.eyeOf(me), [fx, fy, fz] = ctx.dirOf(me);
+    const [k, range] = HELP[WEAPONS[w.kind]?.like || w.kind] || [.8, 30], [ex, ey, ez] = ctx.eyeOf(me), [fx, fy, fz] = ctx.dirOf(me);
     for (const o of game.fighters) {
       if (!o.alive || o.team === me.team) continue;
       const tx = o.x - ex, ty = o.y + (o.crouch > .5 ? .85 : 1.2) - ey, tz = o.z - ez, d = Math.hypot(tx, ty, tz);
@@ -47,9 +49,9 @@ export function installPad(ctx) {
 
   // ---------------------------------------------------------------- rumble
   let pad = null, rumbleAt = 0, rumbleGain = 0;
-  function rumble(strong, weak, ms) {
+  function rumble(strong, weak, ms, confirmed = false) {
     if (!settings.rumble || feel.input !== 'pad' || !pad?.vibrationActuator) return;
-    const now = performance.now(); if (now < rumbleAt && strong + weak <= rumbleGain) return;
+    const now = performance.now(); if (!confirmed && now < rumbleAt && strong + weak <= rumbleGain) return;
     rumbleAt = now + ms; rumbleGain = strong + weak;
     pad.vibrationActuator.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => { });
   }
@@ -93,13 +95,15 @@ export function installPad(ctx) {
     else {
       if (down(9)) ctx.pause(true);
       hold('w', ly < -.3); hold('s', ly > .3); hold('a', lx < -.3); hold('d', lx > .3);
+      const real = !!ctx.rules().sim, push = Math.hypot(lx, ly), breath = real && aimed && b(4) && !!ctx.WEAPONS[game.me.weapons[game.me.slot]?.kind]?.breath;
+      hold('q', real && b(14)); hold('e', real && b(15)); hold('z', real && push > .3 && push < .62 && !breath);
       // Sprint latches from a click of the stick until the stick comes back.
-      if (down(10)) hold('shift', true); else if (ly > -.5) hold('shift', false);
+      if (breath) hold('shift', true); else if (down(10)) hold('shift', true); else if (ly > -.5 || (prev[4] && !b(4))) hold('shift', false);
       if (down(0)) { if (game.me.alive) P.edges |= 1; else P.spectate++; } hold(' ', b(0));
       if (down(1)) P.edges |= 2; hold('c', b(1));
       if (down(2)) { P.reloadPressed = true; P.interactHeld = 1; } if (!b(2) && prev[2]) P.interactHeld = 0;
-      if (!game.me.flag) { if (down(3)) ctx.swap(1 - game.me.slot); if (down(14)) ctx.swap(0); if (down(15)) ctx.swap(1); }
-      if (down(4)) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true; if (down(12)) P.smokePressed = true;
+      if (!game.me.flag) { if (down(3)) ctx.swap(1 - game.me.slot); if (!real) { if (down(14)) ctx.swap(0); if (down(15)) ctx.swap(1); } }
+      if (down(4) && !real) P.thrustPressed = true; if (down(5)) P.fragPressed = true; if (down(11)) P.meleePressed = true; if (down(12)) P.smokePressed = true; if (down(13)) P.rocketPressed = true;
       hold('tab', b(8));
       if (rt && !fire) { P.fireHeld = true; P.firePressed = true; } else if (!rt && fire) P.fireHeld = false;
       if (lt !== aimed) feel.aim(lt);

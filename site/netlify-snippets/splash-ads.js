@@ -385,15 +385,6 @@
   Sacred:['god-loves-you-tee','sacrificial-beanie','cross-tee','jesus-star-tee','sacred-masters-tee','adonai-tee','rosary-heart-tank','divine-mother-tee','gods-chariot-crop','oh-allah-tee','kiss-rosary-tee','jesus-health-insurance-hoodie','god-loves-you-v2-tee','jesus-companion-tee'],
   Strange:['all-seeing-tee','hermetic-hoodie','veil-crewneck','initiates-coach-jacket','illuminati-crewneck','green-eye-crewneck','project-star-gate-tee','cave-painting-tee','apple-gloves','atlantis-parlour-tank']
  };
- function shuffled(items,random=Math.random){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
- function dealDeck(items,previousId,random=Math.random){
-  const unique=[...new Map(items.map(x=>[x.id,x])).values()];
-  const kinds=shuffled([...new Set(unique.map(x=>x.kind))],random),lead=[];
-  for(const kind of kinds){const candidates=unique.filter(x=>x.kind===kind&&x.id!==previousId);const pool=candidates.length?candidates:unique.filter(x=>x.kind===kind);if(pool.length)lead.push(pool[Math.floor(random()*pool.length)]);}
-  const used=new Set(lead.map(x=>x.id));let result=[...lead,...shuffled(unique.filter(x=>!used.has(x.id)),random)];
-  if(result.length>1&&result[0].id===previousId){const other=result.findIndex(x=>x.id!==previousId);[result[0],result[other]]=[result[other],result[0]];}
-  return result;
- }
  function moodsFor(slug){return Object.keys(MOODS).filter(mood=>MOODS[mood].includes(slug));}
  // DISCOVERY_LOGIC_END
  const motion=matchMedia('(prefers-reduced-motion: reduce)'),active=new Set();
@@ -401,54 +392,6 @@
  function animate(el,frames,options){if(motion.matches||document.hidden||!el.animate)return;const a=el.animate(frames,options);active.add(a);const clean=()=>active.delete(a);a.addEventListener('finish',clean,{once:true});a.addEventListener('cancel',clean,{once:true});}
  function settle(){for(const a of active)a.cancel();active.clear();}
  motion.addEventListener('change',e=>{if(e.matches)settle();});document.addEventListener('visibilitychange',()=>{if(document.hidden)settle();});window.addEventListener('pagehide',settle);
- function photoURL(src){try{const u=new URL(src,location.href);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}}
- const fallbackGarments=[
-  {slug:'war-witnesses-tee',name:'WAR / Witnesses Tee',photo:'/products/war-tee-front.webp',tagline:'Front: the theatre. Back: the witnesses.'},
-  {slug:'god-loves-you-tee',name:'God Loves You Tee',photo:'/products/god-loves-you-tee.webp',tagline:'He has a great plan. Wear the proof.'},
-  {slug:'dance-to-your-vibration-tee',name:'Dance To Your Vibration Tee',photo:'/products/dance-to-your-vibration-tee.webp',tagline:'Tune in. The whole world is already listening.'},
-  {slug:'cross-tee',name:'Cross Tee',photo:'/products/000-6B49F5B5-3F27-4F32-B604-01645A7AE0CD.webp',tagline:'The mark that splits the world in two.'}
- ];
- const worlds=[
-  {id:'world-library',kind:'world',title:'A detour to the library',description:'Step into the garden and visit the library.',href:'/showroom?discover=library',label:'Visit the library ↗',place:'LIBRARY',symbol:'✳'},
-  {id:'world-gallery',kind:'world',title:'Meet the gallery wall',description:'See the photographs inside the 3D garden.',href:'/showroom?discover=gallery',label:'Visit the gallery wall ↗',place:'GALLERY',symbol:'✦'},
-  {id:'world-music',kind:'world',title:'Follow the music',description:'Take a seat at the garden’s amphitheater.',href:'/showroom?discover=music',label:'Visit the amphitheater ↗',place:'MUSIC',symbol:'♫'}
- ];
- let poolPromise,deck=[],lastId='',dialog,deal,explore,body,status,lastTrigger;
- function loadPool(){
-  if(poolPromise)return poolPromise;
-  const garments=window.siteGarments?.()||[];
-  const clothing=(garments.length?garments:fallbackGarments).filter(g=>g.slug&&(g.photo||g.images?.[0])).map(g=>({id:'garment-'+g.slug,kind:'garment',title:g.name,description:g.tagline||'A piece from the Break Thy Rule collection.',src:photoURL(g.photo||g.images[0]),alt:g.imageAlt||g.name,href:'/product?item='+encodeURIComponent(g.slug),label:'Explore this garment ↗'}));
-  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
-  poolPromise=fetch('/site/data/gallery.json',{signal:abort.signal}).then(r=>r.ok?r.json():null).then(data=>(data?.items||[]).filter(x=>x.src).map(x=>({id:'photo-'+(x.id||x.src),kind:'photo',title:'A postcard from the archive',description:x.alt||'A photograph from the Break Thy Rule gallery.',src:photoURL(x.src),alt:x.alt||'',href:'/gallery?filter='+encodeURIComponent(['worn','garments','inspiration'].includes(x.category)?x.category:'all'),label:'Explore the gallery ↗'}))).catch(()=>[]).then(photos=>[...clothing,...photos.filter(x=>x.src),...worlds]).finally(()=>clearTimeout(timer));
-  return poolPromise;
- }
- function createDialog(){
-  if(dialog)return;
-  dialog=make('dialog','btr-surprise-dialog');dialog.id='btr-surprise-dialog';dialog.setAttribute('aria-labelledby','btr-surprise-title');
-  const head=make('header','btr-surprise-head');const eyebrow=make('p','','Surprise me');eyebrow.id='btr-surprise-title';const close=make('button','btr-surprise-close','×');close.type='button';close.setAttribute('aria-label','Close Surprise Me');close.addEventListener('click',()=>dialog.close());head.append(eyebrow,close);
-  body=make('div','btr-surprise-body');const initialTitle=make('h2','','Dealing a little detour…');body.append(initialTitle);status=make('p','btr-surprise-status','Dealing your next discovery…');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  const foot=make('footer','btr-surprise-actions');deal=make('button','btr-discovery-button','Deal another ↻');deal.type='button';deal.addEventListener('click',showNext);explore=make('a','btr-discovery-button btr-discovery-primary','Explore ↗');explore.hidden=true;foot.append(deal,explore);dialog.append(head,body,status,foot);document.body.append(dialog);
-  dialog.addEventListener('close',()=>{settle();lastTrigger?.focus?.({preventScroll:true});});
-  dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
- }
- async function showNext(){
-  if(deal.disabled)return;deal.disabled=true;status.textContent='Dealing your next discovery…';
-  const pool=await loadPool();if(!dialog.open){deal.disabled=false;return;}
-  if(!deck.length)deck=dealDeck(pool,lastId);const item=deck.shift();lastId=item.id;
-  const media=make('div','btr-surprise-media');
-  if(item.src){const image=make('img');image.alt=item.alt||'';image.decoding='async';image.src=item.src;image.addEventListener('error',()=>{media.replaceChildren(make('span','btr-surprise-image-fallback',item.kind==='photo'?'ARCHIVE':'THE COLLECTION'));},{once:true});media.append(image);}
-  else{media.classList.add('btr-surprise-world');const symbol=make('span','btr-surprise-symbol',item.symbol);symbol.setAttribute('aria-hidden','true');media.append(symbol,make('span','btr-surprise-place',item.place));}
-  const copy=make('div','btr-surprise-copy');const kind=make('p','btr-surprise-kind',item.kind==='garment'?'From the collection':item.kind==='photo'?'From the gallery':'Inside the 3D world');const title=make('h2','',item.title);title.id='btr-discovery-result-title';copy.append(kind,title,make('p','btr-surprise-description',item.description));
-  body.replaceChildren(media,copy);dialog.dataset.kind=item.kind;dialog.dataset.discoveryId=item.id;explore.href=item.href;explore.textContent=item.label;explore.hidden=false;deal.disabled=false;status.textContent='Found: '+item.title+'.';
-  animate(body,[{opacity:0,transform:'translateY(18px) rotate(-3deg) scale(.97)'},{opacity:1,transform:'translateY(-3px) rotate(1deg) scale(1.01)',offset:.7},{opacity:1,transform:'none'}],{duration:430,easing:'cubic-bezier(.2,.8,.3,1)'});
- }
- function surpriseButton(){const b=make('button','btr-discovery-button btr-surprise-trigger','Surprise me ✦');b.type='button';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','btr-surprise-dialog');b.addEventListener('click',()=>{createDialog();lastTrigger=b;if(!dialog.open)dialog.showModal();showNext();});return b;}
- function setupSurprise(){
-  const hero=document.querySelector('.hero-actions');if(hero&&!hero.querySelector('.btr-surprise-trigger'))hero.append(surpriseButton());
-  const main=document.querySelector('main'),head=document.querySelector('.page-head');
-  if(!hero&&head&&!head.querySelector('.btr-surprise-trigger')){const invite=make('div','btr-discovery-invite');invite.append(make('p','','Let chance choose your next stop.'),surpriseButton());head.append(invite);}
-  const footer=document.querySelector('.site-foot');if(footer&&!footer.querySelector('.btr-surprise-trigger')){const invite=make('div','btr-discovery-footer');invite.append(make('span','','One more discovery?'),surpriseButton());footer.append(invite);}
- }
  function setupMoods(){
   const grid=document.querySelector('#product-grid');if(!grid)return;
   function mount(){
@@ -485,7 +428,7 @@
   observer=new MutationObserver(arrive);observer.observe(document.querySelector('#world').parentElement,{attributes:true,subtree:true,attributeFilter:['disabled']});
   timer=setTimeout(finish,20000);window.addEventListener('load',arrive,{once:true});window.addEventListener('pagehide',finish,{once:true});arrive();
  }
- function start(){worldDetour();if(!document.querySelector('.site-top'))return;setupSurprise();setupMoods();}
+ function start(){worldDetour();if(!document.querySelector('.site-top'))return;setupMoods();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 
@@ -595,7 +538,7 @@
   photoWrap.append(markers);
   const toolbar=make('div','btr-look-toolbar'),overview=make('button','','Full photo'),zoomStatus=make('span','btr-look-zoom-label','Full photo');overview.type='button';overview.setAttribute('aria-pressed','true');zoomStatus.setAttribute('role','status');toolbar.append(overview,zoomStatus);
   const film=make('div','btr-look-film');film.setAttribute('aria-label','Choose a garment photograph');visual.append(photoWrap,toolbar,film);
-  const story=make('aside','btr-look-story'),storyHeading=make('h3','','Behind the print'),tagline=make('p','btr-look-tagline'),description=make('p','btr-look-description'),note=make('p','btr-look-note','Tap the numbered points to inspect the photograph.');story.append(storyHeading,tagline,description,note);body.append(visual,story);dialog.append(header,body);document.body.append(dialog);
+  const story=make('aside','btr-look-story'),storyHeading=make('h3','','Details'),tagline=make('p','btr-look-tagline'),description=make('p','btr-look-description'),note=make('p','btr-look-note','Tap the numbered points to inspect the photograph.');story.append(storyHeading,tagline,description,note);body.append(visual,story);dialog.append(header,body);document.body.append(dialog);
   let photos=[],index=0,lastTrigger=null;
   function zoom(detail){
    const target=detail==null?null:details[detail];

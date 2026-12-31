@@ -1,0 +1,1330 @@
+{
+ "note": "The archive Gallery, chosen and captioned by eye. leaf: the leaf of the scan, from 0. join: the facing leaf holding the other half of the picture. turn: degrees to turn a picture printed on its side. ink: darken a faint engraving. crop: the part of the leaf kept, as fractions [left, top, right, bottom], or head (the engraving above a page of verse), card, photo (found by the build). A caption in quotation marks is printed on the plate. plates: the theme of each of our own books whose plates (plates.json) join the wall.",
+ "themes": [
+  [
+   "pattern",
+   "Pattern & colour"
+  ],
+  [
+   "nature",
+   "Nature"
+  ],
+  [
+   "sky",
+   "Stars & cosmos"
+  ],
+  [
+   "magic",
+   "Magic & alchemy"
+  ],
+  [
+   "visions",
+   "Emblems & visions"
+  ],
+  [
+   "ancient",
+   "Ancient worlds"
+  ],
+  [
+   "places",
+   "Buildings & places"
+  ],
+  [
+   "fair",
+   "World’s Fair"
+  ],
+  [
+   "life",
+   "People & everyday life"
+  ]
+ ],
+ "plates": {
+  "earle-home-life-in-colonial-days": "life",
+  "ditchfield-vanishing-england": "places",
+  "bulfinch-age-of-fable": "visions",
+  "brewster-letters-on-natural-magic": "magic",
+  "hulme-cryptography": "magic",
+  "hulme-symbolism-in-christian-art": "visions",
+  "layard-discoveries-at-nineveh": "ancient",
+  "lockyer-dawn-of-astronomy": "sky",
+  "lethaby-architecture-mysticism-and-myth": "places",
+  "mackay-extraordinary-popular-delusions": "life",
+  "matthews-mazes-and-labyrinths": "pattern",
+  "olcott-sun-lore-of-all-ages": "sky",
+  "stein-sand-buried-ruins-of-khotan": "ancient",
+  "vitruvius-ten-books-on-architecture": "places",
+  "wilson-agriculture-of-the-hidatsa": "life"
+ },
+ "books": {
+  "jones": {
+   "scan": "grammarornament00Jone",
+   "title": "The Grammar of Ornament",
+   "author": "Owen Jones",
+   "year": 1856,
+   "theme": "pattern",
+   "crop": [
+    0.05,
+    0.035,
+    0.95,
+    0.955
+   ],
+   "items": [
+    {
+     "leaf": 34,
+     "cap": "Egyptian No. 1: lotus, papyrus and feathers"
+    },
+    {
+     "leaf": 36,
+     "cap": "Egyptian No. 2: fans and lotus flowers"
+    },
+    {
+     "leaf": 38,
+     "cap": "Egyptian capitals: the tops of painted columns"
+    },
+    {
+     "leaf": 40,
+     "cap": "Egyptian No. 4: painted borders"
+    },
+    {
+     "leaf": 44,
+     "cap": "Egyptian No. 6: painted ceilings and grids"
+    },
+    {
+     "leaf": 54,
+     "cap": "Nineveh and Persia No. 1: painted ornament"
+    },
+    {
+     "leaf": 56,
+     "cap": "Nineveh and Persia No. 2"
+    },
+    {
+     "leaf": 74,
+     "cap": "Greek No. 6: dark flowers on red"
+    },
+    {
+     "leaf": 76,
+     "cap": "Greek No. 7: vase borders"
+    },
+    {
+     "leaf": 84,
+     "cap": "Pompeian No. 2: painted wall panels"
+    },
+    {
+     "leaf": 86,
+     "cap": "Pompeian No. 3: a mosaic floor"
+    },
+    {
+     "leaf": 104,
+     "cap": "Byzantine No. 3: mosaics and enamels"
+    },
+    {
+     "leaf": 116,
+     "cap": "Arabian No. 4"
+    },
+    {
+     "leaf": 118,
+     "cap": "Arabian No. 5: mosaics"
+    },
+    {
+     "leaf": 122,
+     "cap": "Turkish No. 1"
+    },
+    {
+     "leaf": 124,
+     "cap": "Turkish No. 2: a painted roundel"
+    },
+    {
+     "leaf": 126,
+     "cap": "Turkish No. 3: part of a painted dome",
+     "crop": "photo"
+    },
+    {
+     "leaf": 136,
+     "cap": "Moresque No. 1: interlaced bands"
+    },
+    {
+     "leaf": 144,
+     "cap": "Moresque No. 5: tile mosaics"
+    },
+    {
+     "leaf": 148,
+     "cap": "Persian No. 1, from manuscripts of the 16th and 17th centuries"
+    },
+    {
+     "leaf": 150,
+     "cap": "Persian No. 2, from manuscripts of the 16th and 17th centuries"
+    },
+    {
+     "leaf": 154,
+     "cap": "Persian No. 4: small flowers and borders"
+    },
+    {
+     "leaf": 156,
+     "cap": "Persian No. 5: garden borders"
+    },
+    {
+     "leaf": 170,
+     "cap": "Indian No. 5: a carpet of leaves"
+    },
+    {
+     "leaf": 172,
+     "cap": "Indian No. 6: a vase of flowers"
+    },
+    {
+     "leaf": 190,
+     "cap": "Chinese No. 3"
+    },
+    {
+     "leaf": 192,
+     "cap": "Chinese No. 4: fruit and flowers"
+    },
+    {
+     "leaf": 202,
+     "cap": "Celtic No. 1: knotwork carved on stone crosses"
+    },
+    {
+     "leaf": 206,
+     "cap": "Celtic No. 3: knots and beasts from manuscripts"
+    },
+    {
+     "leaf": 214,
+     "cap": "Middle Ages No. 1: a field of vines"
+    },
+    {
+     "leaf": 218,
+     "cap": "Middle Ages No. 3: backgrounds from manuscripts"
+    },
+    {
+     "leaf": 222,
+     "cap": "Middle Ages No. 5: floor tiles"
+    },
+    {
+     "leaf": 226,
+     "cap": "Illuminated manuscripts No. 2: borders"
+    },
+    {
+     "leaf": 228,
+     "cap": "Illuminated manuscripts No. 3: flowers and leaves"
+    },
+    {
+     "leaf": 254,
+     "cap": "Renaissance No. 5: painted pottery"
+    },
+    {
+     "leaf": 256,
+     "cap": "Renaissance No. 6"
+    },
+    {
+     "leaf": 288,
+     "cap": "Italian No. 1: painted grotesques"
+    },
+    {
+     "leaf": 294,
+     "cap": "Italian No. 4"
+    },
+    {
+     "leaf": 302,
+     "cap": "Leaves from nature No. 1"
+    },
+    {
+     "leaf": 316,
+     "cap": "Leaves and flowers from nature No. 8"
+    }
+   ]
+  },
+  "haeckel": {
+   "scan": "kunstformenderna00haec",
+   "title": "Kunstformen der Natur (Art Forms in Nature)",
+   "author": "Ernst Haeckel",
+   "year": 1904,
+   "theme": "nature",
+   "crop": [
+    0.0,
+    0.03,
+    1,
+    0.99
+   ],
+   "items": [
+    {
+     "leaf": 34,
+     "cap": "Calcareous sponges"
+    },
+    {
+     "leaf": 46,
+     "cap": "Jellyfish trailing their threads"
+    },
+    {
+     "leaf": 52,
+     "cap": "Stony corals"
+    },
+    {
+     "leaf": 112,
+     "cap": "Moss animals"
+    },
+    {
+     "leaf": 124,
+     "cap": "Jellyfish seen from above and the side"
+    },
+    {
+     "leaf": 160,
+     "cap": "Moss animals, magnified"
+    },
+    {
+     "leaf": 190,
+     "cap": "Starfish"
+    },
+    {
+     "leaf": 202,
+     "cap": "Boxfish"
+    },
+    {
+     "leaf": 226,
+     "cap": "Horseshoe crabs and trilobites"
+    },
+    {
+     "leaf": 262,
+     "cap": "Sea snails"
+    },
+    {
+     "leaf": 310,
+     "cap": "Pitcher plants"
+    },
+    {
+     "leaf": 322,
+     "cap": "Red seaweeds"
+    },
+    {
+     "leaf": 334,
+     "cap": "Frogs"
+    },
+    {
+     "leaf": 340,
+     "cap": "Corals"
+    },
+    {
+     "leaf": 376,
+     "cap": "Crustaceans"
+    },
+    {
+     "leaf": 388,
+     "cap": "Lizards"
+    },
+    {
+     "leaf": 394,
+     "cap": "Blastoids, extinct cousins of the sea star"
+    },
+    {
+     "leaf": 406,
+     "cap": "Liverworts"
+    },
+    {
+     "leaf": 412,
+     "cap": "Lichens"
+    },
+    {
+     "leaf": 418,
+     "cap": "Diatoms: glass-shelled algae"
+    },
+    {
+     "leaf": 436,
+     "cap": "Jellyfish on green"
+    },
+    {
+     "leaf": 472,
+     "cap": "Amphoridea: fossil sea creatures"
+    },
+    {
+     "leaf": 490,
+     "cap": "Hummingbirds"
+    }
+   ]
+  },
+  "blackwell": {
+   "scan": "mobot31753002620844",
+   "title": "A Curious Herbal, volume 2",
+   "author": "Elizabeth Blackwell",
+   "year": 1737,
+   "theme": "nature",
+   "crop": [
+    0.02,
+    0.04,
+    0.84,
+    0.93
+   ],
+   "items": [
+    {
+     "leaf": 53,
+     "cap": "Wild valerian",
+     "crop": [
+      0.02,
+      0.04,
+      0.925,
+      0.93
+     ]
+    },
+    {
+     "leaf": 71,
+     "cap": "Loosestrife",
+     "crop": [
+      0.02,
+      0.04,
+      0.925,
+      0.93
+     ]
+    },
+    {
+     "leaf": 89,
+     "cap": "Red currants",
+     "crop": [
+      0.02,
+      0.04,
+      0.925,
+      0.93
+     ]
+    },
+    {
+     "leaf": 161,
+     "cap": "Oak of Jerusalem",
+     "crop": [
+      0.02,
+      0.04,
+      0.925,
+      0.93
+     ]
+    },
+    {
+     "leaf": 215,
+     "cap": "Ash-coloured liverwort",
+     "crop": [
+      0.02,
+      0.04,
+      0.9,
+      0.93
+     ]
+    },
+    {
+     "leaf": 233,
+     "cap": "White coral",
+     "crop": [
+      0.02,
+      0.04,
+      0.9,
+      0.93
+     ]
+    },
+    {
+     "leaf": 269,
+     "cap": "Cotton"
+    },
+    {
+     "leaf": 323,
+     "cap": "Parsnip"
+    },
+    {
+     "leaf": 341,
+     "cap": "The ben nut, or oily acorn"
+    },
+    {
+     "leaf": 359,
+     "cap": "Sarsaparilla of America"
+    },
+    {
+     "leaf": 395,
+     "cap": "Alexanders"
+    },
+    {
+     "leaf": 413,
+     "cap": "Horseradish"
+    },
+    {
+     "leaf": 431,
+     "cap": "Oats"
+    },
+    {
+     "leaf": 449,
+     "cap": "The vetch"
+    },
+    {
+     "leaf": 521,
+     "cap": "Artichoke"
+    },
+    {
+     "leaf": 593,
+     "cap": "The oak"
+    },
+    {
+     "leaf": 611,
+     "cap": "The sloe tree"
+    }
+   ]
+  },
+  "flamsteed": {
+   "scan": "atlascoelestis00flam",
+   "title": "Atlas Coelestis",
+   "author": "John Flamsteed",
+   "year": 1729,
+   "theme": "sky",
+   "crop": [
+    0.01,
+    0.01,
+    0.99,
+    0.985
+   ],
+   "ink": 1,
+   "items": [
+    {
+     "leaf": 28,
+     "cap": "Taurus, the bull"
+    },
+    {
+     "leaf": 32,
+     "cap": "Gemini, the twins"
+    },
+    {
+     "leaf": 36,
+     "cap": "Cancer, the crab"
+    },
+    {
+     "leaf": 40,
+     "cap": "Leo, the lion"
+    },
+    {
+     "leaf": 44,
+     "cap": "Virgo"
+    },
+    {
+     "leaf": 56,
+     "cap": "Aquarius"
+    },
+    {
+     "leaf": 60,
+     "cap": "Pisces, the fishes"
+    },
+    {
+     "leaf": 64,
+     "cap": "Cetus, the sea monster"
+    },
+    {
+     "leaf": 72,
+     "cap": "Monoceros the unicorn and the great dog"
+    },
+    {
+     "leaf": 84,
+     "cap": "Perseus and Andromeda"
+    },
+    {
+     "leaf": 96,
+     "cap": "Ursa Major, the great bear"
+    },
+    {
+     "leaf": 100,
+     "cap": "Boötes and the hunting dogs"
+    },
+    {
+     "leaf": 108,
+     "cap": "Ophiuchus, the serpent bearer"
+    },
+    {
+     "leaf": 116,
+     "cap": "Cygnus the swan and Lyra the harp"
+    },
+    {
+     "leaf": 124,
+     "cap": "Half the sky on one chart"
+    },
+    {
+     "leaf": 128,
+     "cap": "The constellations as figures, on one chart"
+    }
+   ]
+  },
+  "fludd": {
+   "scan": "utriusquecosmima01flud",
+   "title": "Utriusque Cosmi Historia (History of the Two Worlds), volume 1",
+   "author": "Robert Fludd",
+   "year": 1617,
+   "theme": "sky",
+   "items": [
+    {
+     "leaf": 4,
+     "cap": "Title page: man inside the universe"
+    },
+    {
+     "leaf": 12,
+     "cap": "Nature, chained to God above and leading an ape below"
+    },
+    {
+     "leaf": 16,
+     "cap": "The spheres of the universe"
+    },
+    {
+     "leaf": 26,
+     "cap": "The sun"
+    },
+    {
+     "leaf": 36,
+     "cap": "Light opening in the darkness"
+    },
+    {
+     "leaf": 44,
+     "cap": "The dark clearing at the centre"
+    },
+    {
+     "leaf": 48,
+     "cap": "The elements in confusion",
+     "theme": "magic"
+    },
+    {
+     "leaf": 50,
+     "cap": "Rings of the elements"
+    },
+    {
+     "leaf": 56,
+     "cap": "The sun wheeling in the dark"
+    },
+    {
+     "leaf": 62,
+     "cap": "Rings around a dark centre"
+    },
+    {
+     "leaf": 191,
+     "cap": "Day and night on the globe"
+    },
+    {
+     "leaf": 400,
+     "cap": "The temple of music",
+     "theme": "magic"
+    },
+    {
+     "leaf": 688,
+     "cap": "A water-raising machine",
+     "theme": "life"
+    }
+   ]
+  },
+  "fludd2": {
+   "scan": "utriusquecosmima02flud",
+   "title": "Utriusque Cosmi Historia (History of the Two Worlds), volume 2",
+   "author": "Robert Fludd",
+   "year": 1619,
+   "theme": "magic",
+   "items": [
+    {
+     "leaf": 4,
+     "cap": "Title page: man as a little world"
+    },
+    {
+     "leaf": 284,
+     "cap": "On prophecy: light falling on a kneeling man"
+    },
+    {
+     "leaf": 328,
+     "cap": "The art of memory: the eye of the imagination"
+    },
+    {
+     "leaf": 336,
+     "cap": "A memory theatre"
+    },
+    {
+     "leaf": 352,
+     "cap": "Casting a horoscope"
+    },
+    {
+     "leaf": 460,
+     "cap": "The pyramids of light and matter"
+    }
+   ]
+  },
+  "hermeticum": {
+   "scan": "musaeumhermeticu00meri",
+   "title": "Musaeum Hermeticum",
+   "author": "Engravings by Matthäus Merian",
+   "year": 1678,
+   "theme": "magic",
+   "items": [
+    {
+     "leaf": 8,
+     "cap": "Title page"
+    },
+    {
+     "leaf": 24,
+     "cap": "The wonders of nature, inside the zodiac"
+    },
+    {
+     "leaf": 354,
+     "cap": "Lambspring and his furnace"
+    },
+    {
+     "leaf": 360,
+     "cap": "Lambspring, figure 1: two fish in our sea"
+    },
+    {
+     "leaf": 362,
+     "cap": "Lambspring, figure 2: a knight and a dragon"
+    },
+    {
+     "leaf": 364,
+     "cap": "Lambspring, figure 3: the stag and the unicorn"
+    },
+    {
+     "leaf": 366,
+     "cap": "Lambspring, figure 4: two lions"
+    },
+    {
+     "leaf": 368,
+     "cap": "Lambspring, figure 5: the wolf and the dog"
+    },
+    {
+     "leaf": 370,
+     "cap": "Lambspring, figure 6: the dragon that eats its tail"
+    },
+    {
+     "leaf": 372,
+     "cap": "Lambspring, figure 7: two birds in the forest"
+    },
+    {
+     "leaf": 374,
+     "cap": "Lambspring, figure 8: two birds fighting"
+    },
+    {
+     "leaf": 376,
+     "cap": "Lambspring, figure 9: the lord of the forests"
+    },
+    {
+     "leaf": 378,
+     "cap": "Lambspring, figure 10: the salamander in the fire"
+    },
+    {
+     "leaf": 380,
+     "cap": "Lambspring, figure 11: father, son and guide"
+    },
+    {
+     "leaf": 382,
+     "cap": "Lambspring, figure 12: the mountain"
+    },
+    {
+     "leaf": 384,
+     "cap": "Lambspring, figure 13: the father devours the son"
+    },
+    {
+     "leaf": 388,
+     "cap": "Lambspring, figure 15: joined for ever"
+    },
+    {
+     "leaf": 415,
+     "cap": "Basil Valentine, third key: the dragon"
+    },
+    {
+     "leaf": 435,
+     "cap": "Basil Valentine, tenth key"
+    },
+    {
+     "leaf": 439,
+     "cap": "Basil Valentine, twelfth key: the workshop"
+    },
+    {
+     "leaf": 449,
+     "cap": "The furnace and its beasts"
+    },
+    {
+     "leaf": 459,
+     "cap": "The archetype of the world"
+    }
+   ]
+  },
+  "tarot": {
+   "scan": "illustratedkeyto00dela",
+   "title": "The Illustrated Key to the Tarot",
+   "author": "L. W. de Laurence; cards drawn by Pamela Colman Smith",
+   "year": 1918,
+   "theme": "magic",
+   "crop": "card",
+   "items": [
+    {
+     "leaf": 44,
+     "cap": "The Magician"
+    },
+    {
+     "leaf": 46,
+     "cap": "The High Priestess"
+    },
+    {
+     "leaf": 48,
+     "cap": "The Empress"
+    },
+    {
+     "leaf": 54,
+     "cap": "The Lovers"
+    },
+    {
+     "leaf": 56,
+     "cap": "The Chariot"
+    },
+    {
+     "leaf": 58,
+     "cap": "Strength"
+    },
+    {
+     "leaf": 64,
+     "cap": "Justice"
+    },
+    {
+     "leaf": 68,
+     "cap": "Death"
+    },
+    {
+     "leaf": 70,
+     "cap": "Temperance"
+    },
+    {
+     "leaf": 72,
+     "cap": "The Devil"
+    },
+    {
+     "leaf": 74,
+     "cap": "The Tower"
+    },
+    {
+     "leaf": 80,
+     "cap": "The Sun"
+    },
+    {
+     "leaf": 82,
+     "cap": "Judgement"
+    },
+    {
+     "leaf": 84,
+     "cap": "The Fool"
+    },
+    {
+     "leaf": 86,
+     "cap": "The World"
+    },
+    {
+     "leaf": 114,
+     "cap": "Seven of Cups",
+     "crop": "photo"
+    },
+    {
+     "leaf": 123,
+     "cap": "Knight of Swords",
+     "crop": "photo"
+    },
+    {
+     "leaf": 125,
+     "cap": "Ten of Swords",
+     "crop": "photo"
+    },
+    {
+     "leaf": 132,
+     "cap": "Three of Swords",
+     "crop": "photo"
+    },
+    {
+     "leaf": 126,
+     "cap": "Nine of Swords",
+     "crop": "photo"
+    }
+   ]
+  },
+  "job": {
+   "scan": "illustrationsofb00blakuoft",
+   "title": "Illustrations of the Book of Job",
+   "author": "William Blake",
+   "year": 1903,
+   "theme": "visions",
+   "crop": [
+    0.03,
+    0.1,
+    0.97,
+    0.88
+   ],
+   "items": [
+    {
+     "leaf": 8,
+     "cap": "“Thus did Job continually”"
+    },
+    {
+     "leaf": 28,
+     "cap": "“Then went Satan forth from the presence of the Lord”"
+    },
+    {
+     "leaf": 24,
+     "cap": "“The Fire of God is fallen from Heaven”"
+    },
+    {
+     "leaf": 34,
+     "cap": "“And smote Job with sore Boils”"
+    },
+    {
+     "leaf": 12,
+     "cap": "“Let the Day perish wherein I was Born”"
+    },
+    {
+     "leaf": 14,
+     "cap": "“Then a Spirit passed before my face”"
+    },
+    {
+     "leaf": 18,
+     "cap": "“With Dreams upon my bed thou scarest me”"
+    },
+    {
+     "leaf": 20,
+     "cap": "“I am Young and ye are very Old”"
+    },
+    {
+     "leaf": 30,
+     "cap": "“Then the Lord answered Job out of the Whirlwind”"
+    },
+    {
+     "leaf": 32,
+     "cap": "“When the morning Stars sang together”"
+    },
+    {
+     "leaf": 36,
+     "cap": "“Behold now Behemoth which I made with thee”"
+    },
+    {
+     "leaf": 38,
+     "cap": "“Thou hast fulfilled the Judgment of the Wicked”"
+    },
+    {
+     "leaf": 42,
+     "cap": "“And my Servant Job shall pray for you”"
+    },
+    {
+     "leaf": 48,
+     "cap": "“So the Lord blessed the latter end of Job”"
+    }
+   ]
+  },
+  "jerusalem": {
+   "scan": "jerusalememanati00blak",
+   "title": "Jerusalem: The Emanation of the Giant Albion",
+   "author": "William Blake",
+   "year": 1877,
+   "theme": "visions",
+   "crop": [
+    0.08,
+    0.05,
+    0.95,
+    0.94
+   ],
+   "items": [
+    {
+     "leaf": 8,
+     "cap": "Title page"
+    },
+    {
+     "leaf": 20,
+     "cap": "A figure hauling the dark moon by a chain"
+    },
+    {
+     "leaf": 32,
+     "cap": "A winged figure over a sleeper, under an arch of stars"
+    },
+    {
+     "leaf": 54,
+     "cap": "Three figures bent over a giant marked with the sun, moon and stars"
+    },
+    {
+     "leaf": 60,
+     "cap": "Lovers in a flower of flames"
+    },
+    {
+     "leaf": 68,
+     "cap": "Three women and the vine"
+    },
+    {
+     "leaf": 86,
+     "cap": "Bowed in grief"
+    },
+    {
+     "leaf": 144,
+     "cap": "Under the great stones"
+    },
+    {
+     "leaf": 156,
+     "cap": "Before the crucified"
+    },
+    {
+     "leaf": 198,
+     "cap": "A man with a globe of light"
+    },
+    {
+     "leaf": 202,
+     "cap": "An embrace in the flames"
+    },
+    {
+     "leaf": 204,
+     "cap": "Three figures with the sun, the serpent temple and the moon",
+     "turn": 270
+    }
+   ]
+  },
+  "wither": {
+   "scan": "collectionofembl00withe",
+   "title": "A Collection of Emblemes, Ancient and Moderne",
+   "author": "George Wither",
+   "year": 1635,
+   "theme": "visions",
+   "items": [
+    {
+     "leaf": 10,
+     "cap": "Frontispiece: the mountain"
+    },
+    {
+     "leaf": 75,
+     "cap": "“In Death, no Difference is made, Between the Scepter, and the Spade”",
+     "crop": "head"
+    },
+    {
+     "leaf": 123,
+     "cap": "“The Bees, will in an Helmet breed”",
+     "crop": "head"
+    },
+    {
+     "leaf": 131,
+     "cap": "“Even as the Smoke doth passe away; So, shall all Worldly-pompe decay”",
+     "crop": "head"
+    },
+    {
+     "leaf": 135,
+     "cap": "“Time, is a Fading-flowre, that’s found Within Eternities wide round”",
+     "crop": "head"
+    },
+    {
+     "leaf": 138,
+     "cap": "“No passage can divert the Course, Of Pegasus, the Muses Horse”",
+     "crop": "head"
+    },
+    {
+     "leaf": 168,
+     "cap": "The gryphon and the winged ball",
+     "crop": "head"
+    },
+    {
+     "leaf": 171,
+     "cap": "A tree growing through three crowns",
+     "crop": "head"
+    },
+    {
+     "leaf": 186,
+     "cap": "The snake that makes a ring",
+     "crop": "head"
+    },
+    {
+     "leaf": 234,
+     "cap": "The fool in his cap and bells",
+     "crop": "head"
+    },
+    {
+     "leaf": 235,
+     "cap": "A burning heart upon an hourglass",
+     "crop": "head"
+    },
+    {
+     "leaf": 262,
+     "cap": "The winged spade",
+     "crop": "head"
+    },
+    {
+     "leaf": 276,
+     "cap": "The owl who cannot see by candlelight",
+     "crop": "head"
+    }
+   ]
+  },
+  "carceri": {
+   "scan": "gri_33125010859573",
+   "title": "Carceri d’Invenzione (Imaginary Prisons)",
+   "author": "Giovanni Battista Piranesi",
+   "year": 1761,
+   "theme": "places",
+   "items": [
+    {
+     "leaf": 9,
+     "cap": "Imaginary prison: the arches",
+     "join": 10,
+     "turn": 270
+    },
+    {
+     "leaf": 13,
+     "cap": "Imaginary prison: the drawbridges",
+     "join": 14,
+     "turn": 270
+    },
+    {
+     "leaf": 17,
+     "cap": "Imaginary prison: the great ring",
+     "join": 18,
+     "turn": 270
+    },
+    {
+     "leaf": 21,
+     "cap": "Imaginary prison: the crowded floor",
+     "join": 22,
+     "turn": 270
+    },
+    {
+     "leaf": 29,
+     "cap": "Imaginary prison: ropes and beams",
+     "join": 30,
+     "turn": 270
+    },
+    {
+     "leaf": 33,
+     "cap": "Imaginary prison: stairs and stone",
+     "join": 34,
+     "turn": 270
+    },
+    {
+     "leaf": 41,
+     "cap": "Imaginary prison: under the vault",
+     "join": 42
+    },
+    {
+     "leaf": 45,
+     "cap": "Imaginary prison: the galleries",
+     "join": 46
+    },
+    {
+     "leaf": 49,
+     "cap": "Imaginary prison: the wide stair",
+     "join": 50
+    },
+    {
+     "leaf": 53,
+     "cap": "Imaginary prison: the lamps",
+     "join": 54
+    },
+    {
+     "leaf": 57,
+     "cap": "Imaginary prison: the piers",
+     "join": 58
+    },
+    {
+     "leaf": 61,
+     "cap": "Imaginary prison: the dark arch",
+     "join": 62
+    }
+   ]
+  },
+  "roma": {
+   "scan": "gri_33125010859979",
+   "title": "Le Antichità Romane, volume 4",
+   "author": "Giovanni Battista Piranesi",
+   "year": 1784,
+   "theme": "places",
+   "items": [
+    {
+     "leaf": 7,
+     "cap": "A pillared hall above the water",
+     "join": 8
+    },
+    {
+     "leaf": 11,
+     "cap": "The castle and bridge of Sant’Angelo",
+     "join": 12
+    },
+    {
+     "leaf": 27,
+     "cap": "A wall of patterned stone",
+     "join": 28
+    },
+    {
+     "leaf": 51,
+     "cap": "Under the bridge",
+     "join": 52
+    },
+    {
+     "leaf": 71,
+     "cap": "Boats below a bridge",
+     "join": 72
+    }
+   ]
+  },
+  "stukeley": {
+   "scan": "b30448554",
+   "title": "Stonehenge: A Temple Restor’d to the British Druids",
+   "author": "William Stukeley",
+   "year": 1740,
+   "theme": "ancient",
+   "crop": [
+    0.015,
+    0.015,
+    0.985,
+    0.985
+   ],
+   "items": [
+    {
+     "leaf": 19,
+     "cap": "“A British Druid”"
+    },
+    {
+     "leaf": 34,
+     "cap": "“The Front view of Stonehenge”"
+    },
+    {
+     "leaf": 42,
+     "cap": "“A peep into the Sanctum sanctorum”"
+    },
+    {
+     "leaf": 66,
+     "cap": "Stonehenge from the south-west"
+    },
+    {
+     "leaf": 86,
+     "cap": "The remains of the inner circle"
+    },
+    {
+     "leaf": 90,
+     "cap": "The inward view from the high altar"
+    },
+    {
+     "leaf": 94,
+     "cap": "Leaning stones, looking towards the entrance"
+    },
+    {
+     "leaf": 98,
+     "cap": "“An inward View of Stonehenge”",
+     "turn": 90
+    },
+    {
+     "leaf": 102,
+     "cap": "Visitors among the fallen stones"
+    },
+    {
+     "leaf": 106,
+     "cap": "“The Area of Stonehenge”: a plan"
+    },
+    {
+     "leaf": 142,
+     "cap": "Beads, a cup and bones dug from a barrow"
+    },
+    {
+     "leaf": 152,
+     "cap": "A burial mound planted with trees",
+     "turn": 90
+    }
+   ]
+  },
+  "mexico": {
+   "scan": "AntiquitiesMexi1King",
+   "title": "Antiquities of Mexico, volume 1",
+   "author": "Lord Kingsborough; copied by Agostino Aglio",
+   "year": 1831,
+   "theme": "ancient",
+   "crop": [
+    0.02,
+    0.2,
+    0.985,
+    0.86
+   ],
+   "items": [
+    {
+     "leaf": 160,
+     "cap": "Figures in feathers"
+    },
+    {
+     "leaf": 322,
+     "cap": "A painted Mexican book: couples and their years"
+    },
+    {
+     "leaf": 344,
+     "cap": "A painted Mexican book: rows read from side to side"
+    },
+    {
+     "leaf": 364,
+     "cap": "A painted Mexican book: temples"
+    },
+    {
+     "leaf": 384,
+     "cap": "A painted Mexican book: a procession"
+    },
+    {
+     "leaf": 406,
+     "cap": "A painted Mexican book: green hills"
+    },
+    {
+     "leaf": 408,
+     "cap": "A painted Mexican book: a birth from the tree"
+    },
+    {
+     "leaf": 410,
+     "cap": "A painted Mexican book: offerings and temples"
+    },
+    {
+     "leaf": 412,
+     "cap": "A painted Mexican book: hills and rulers"
+    },
+    {
+     "leaf": 438,
+     "cap": "A painted Mexican book: warriors with shields"
+    }
+   ]
+  },
+  "fair": {
+   "scan": "dreamcityportfol00worl",
+   "title": "The Dream City: Photographic Views of the World’s Columbian Exposition",
+   "author": "World’s Columbian Exposition",
+   "year": 1893,
+   "theme": "fair",
+   "crop": "photo",
+   "items": [
+    {
+     "leaf": 17,
+     "cap": "Martiny’s “Ceres”"
+    },
+    {
+     "leaf": 28,
+     "cap": "The wonderful grain-picture"
+    },
+    {
+     "leaf": 39,
+     "cap": "Michigan’s section in the Mines Building"
+    },
+    {
+     "leaf": 88,
+     "cap": "The Columbian illuminations"
+    },
+    {
+     "leaf": 97,
+     "cap": "The silver column of Atlas"
+    },
+    {
+     "leaf": 98,
+     "cap": "The Manufactures Building on Chicago Day"
+    },
+    {
+     "leaf": 99,
+     "cap": "Pennsylvania’s pavilion in Agricultural Hall"
+    },
+    {
+     "leaf": 118,
+     "cap": "Statuary in cement"
+    },
+    {
+     "leaf": 127,
+     "cap": "The Grand Basin by moonlight"
+    },
+    {
+     "leaf": 158,
+     "cap": "South end of the California Building"
+    },
+    {
+     "leaf": 190,
+     "cap": "Ceylon tea room, Woman’s Building"
+    },
+    {
+     "leaf": 248,
+     "cap": "The Columbus Quadriga"
+    },
+    {
+     "leaf": 257,
+     "cap": "The porcelain porch"
+    }
+   ]
+  }
+ }
+}

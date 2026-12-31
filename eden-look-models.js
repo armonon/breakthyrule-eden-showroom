@@ -233,13 +233,16 @@
  const lamps=(()=>{let U=null;const done=new WeakSet();
   const uniforms=T=>U||(U={lookLampPos:{value:[new T.Vector4(),new T.Vector4()]},lookLampRange:{value:[new T.Vector2(16,1.6),new T.Vector2(15,1.8)]},lookLampColor:{value:new T.Color(0xffc68a)}});
   const HEAD='uniform vec4 lookLampPos[2];uniform vec2 lookLampRange[2];uniform vec3 lookLampColor;\n';
-  const BODY=`#if defined( RE_Direct )
+  // Placed after the district's baked light (lights_fragment_maps), which shades whatever direct light it finds by how
+  // open the spot is to the moon: indoors that is hardly at all, and it used to take the lamp away with it.
+  const BODY=`#include <lights_fragment_maps>
+  #if defined( RE_Direct )
    for(int li=0;li<2;li++){vec4 lp=lookLampPos[li];if(lp.w<=0.)continue;vec3 lv=(viewMatrix*vec4(lp.xyz,1.)).xyz-geometryPosition;float ld=max(length(lv),1e-4);
     IncidentLight lookL;lookL.direction=lv/ld;lookL.color=lookLampColor*lp.w*getDistanceAttenuation(ld,lookLampRange[li].x,lookLampRange[li].y);lookL.visible=true;
     RE_Direct(lookL,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
-  #endif
-  #include <lights_fragment_maps>`;
-  function one(T,m){if(!m||done.has(m)||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return;done.add(m);
+  #endif`;
+  // A view of a material (static-freeze.js splitKinds, Object.create) already carries its base's lamp: twice does not compile.
+  function one(T,m){if(!m||done.has(m)||m.btrLookLamp||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial))return;done.add(m);m.btrLookLamp=true;
    const before=m.onBeforeCompile,key=m.customProgramCacheKey,base=key!==T.Material.prototype.customProgramCacheKey?()=>key.call(m):()=>before.toString();
    m.onBeforeCompile=function(shader,r){before.call(this,shader,r);Object.assign(shader.uniforms,uniforms(T));
     if(shader.fragmentShader.includes('#include <lights_fragment_maps>'))shader.fragmentShader=HEAD+shader.fragmentShader.replace('#include <lights_fragment_maps>',BODY);};

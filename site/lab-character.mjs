@@ -323,10 +323,11 @@ export function shoulderTop(object) {
   return band[k];
 }
 /** Moves the fitted character (live model, collision meshes and box) up or down by dz metres. */
+// Everything that is measured against the cloth moves: the skin, the collision surface, and what the cloth hides (worn pieces, hair).
 export function shiftFit(fit, dz) {
   if (!dz) return;
   const seen = new Set();
-  for (const mesh of [fit.skin, ...fit.withBottoms.children]) { if (seen.has(mesh.geometry)) continue; seen.add(mesh.geometry); mesh.geometry.translate(0, 0, dz); mesh.geometry.computeBoundingBox(); }
+  for (const mesh of [fit.skin, ...fit.withBottoms.children, ...(fit.pairs || []).map(p => p.baked)]) { if (seen.has(mesh.geometry)) continue; seen.add(mesh.geometry); mesh.geometry.translate(0, 0, dz); mesh.geometry.computeBoundingBox(); }
   fit.stage.matrix.premultiply(new (window.THREE.Matrix4)().makeTranslation(0, 0, dz)); fit.stage.matrixWorldNeedsUpdate = true;
 }
 
@@ -338,13 +339,13 @@ function stylesheet(href) {
   if (document.querySelector(`link[data-lab-character="${href}"]`)) return;
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.labCharacter = href; document.head.append(l);
 }
-export async function openCreator({ onSaved } = {}) {
+export async function openCreator({ onSaved, wearLabel = '' } = {}) {
   await loadCharacterSystem();
-  stylesheet('/character-creator.css');
+  stylesheet('/character-creator.css?v=maker-1');
   if (!window.lucide) await script('/assets/lucide.min.js');
-  if (!window.createCharacterEditor) await script('/character-creator.js');
+  if (!window.createCharacterEditor) await script('/character-creator.js?v=maker-1');
   if (!editor) {
-    editor = window.createCharacterEditor({ T: window.THREE, stopMoving() {}, draftOwner: () => 'guest', preview: false, save: async () => {} });
+    editor = window.createCharacterEditor({ T: window.THREE, stopMoving() {}, draftOwner: () => 'guest', preview: false, wearLabel, save: async () => {} });
     document.getElementById('character-dialog')?.addEventListener('close', () => {
       const c = savedCharacter(), key = c && JSON.stringify(c);
       if (c && key !== editor.lastKey) { editor.lastKey = key; editor.onSaved?.(c); }

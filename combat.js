@@ -489,7 +489,7 @@
   function updateWallPull(dt){if(lastTime-wallAt>.06){wallAt=lastTime;lensPosition(wallEye);camera.getWorldDirection(wallDir);raycaster.set(wallEye,wallDir);raycaster.near=.02;raycaster.far=.85;const hit=sceneryQuery.hit(raycaster,groundMeshes());wallTarget=hit?clamp((.85-hit.distance)/.65,0,1):0;}wallPull+=(wallTarget-wallPull)*(1-Math.exp(-dt*20));}
   function targetOf(object){let v=object;while(v){if(v.userData.target)return v.userData.target;v=v.parent;}return null;}
 
-  let rangeOn=false,rangeRoot=null;
+  let rangeOn=false,rangeRoot=null,drill=null;// drill: STEEL RUN (range-drill.js)
   // The range lives in its own group, shown only while the player is at the range (never in a battle). It stands on the
   // brick road beyond the sky box's hidden door (z -21.5), so everything sits 12 m further out than it first did.
   function buildRange(){
@@ -517,7 +517,8 @@
     cyl(.135,.135,.012,M.putty,pivot,[0,1.552,0],null,22);
     const t=add({kind:'post',root:r,pivot,face:log,swing:new Spring(60,6),twist:new Spring(60,6),down:0,downT:0,radius:.35});r.userData.target=t;return t;
    };
-   plate(roadX-.75,-22,'plate');plate(roadX+.75,-22,'plate');plate(roadX,-30,'plate');plate(roadX-1,-40,'plate');plate(roadX+1,-40,'gong');plate(roadX,-55,'gong');
+   // Fanned out so that no plate hides another from the firing line.
+   plate(roadX-2.1,-22,'plate');plate(roadX+2.1,-22,'plate');plate(roadX-.75,-30,'plate');plate(roadX-2.5,-40,'plate');plate(roadX+2.6,-40,'gong');plate(roadX+1.2,-55,'gong');
    post(roadX-2.4,-14.5);post(roadX+2.4,-14.5);post(roadX-1.6,-17.6);
    renderer.shadowMap.needsUpdate=true;
   }
@@ -646,7 +647,7 @@
     sfx.dirt(hit.point,hard);
    }
    if(t){
-    stats.hits++;if(isTrue)stats.trueShots++;
+    stats.hits++;if(isTrue)stats.trueShots++;drill?.hit(t,isTrue);
     const local=t.pivot.worldToLocal(hit.point.clone());
     t.swing.kick(-dir.z*power*(t.kind==='post'?1.2:5)*Math.sign(local.y||1)*-1);t.twist.kick(clamp(local.x,-.3,.3)*power*(t.kind==='post'?2:12));
     hud.hitmarker(isTrue);
@@ -813,7 +814,7 @@
    if(s.action)return;
    if(models.rocket.pending){hud.toast('LOADING '+w.name+'…');return;}
    if(s.ammo<=0){sfx.dry();s.lastFire=lastTime;hud.toast(reserveOf(w)>0?'EMPTY · '+controlHint('reload','R'):'NO ROCKETS');return;}
-   s.ammo--;s.lastFire=lastTime;stats.shots++;o.onAction?.('shoot',w.id,.25);window.edenNoise?.(camera.position,'shot');
+   s.ammo--;s.lastFire=lastTime;stats.shots++,drill?.shot();o.onAction?.('shoot',w.id,.25);window.edenNoise?.(camera.position,'shot');
    const m=models.rocket;m.holder.updateMatrixWorld(true);
    const muzzle=viewToWorld(m.parts.muzzle.getWorldPosition(new T.Vector3())),eye=lensPosition(new T.Vector3()),fwd=aimForward();
    // Toward the point under the crosshair; when the muzzle is blocked or the target is too close to aim from it, straight
@@ -1066,7 +1067,8 @@
   const pickKey=keys=>{const have=keys.filter(k=>recorded?.has(k));return have.length?have[Math.random()*have.length|0]:null;};
   window.btrSfx=(key,opts={})=>{const c=sfx.init();if(!c||!recorded?.has(key))return false;if(c.state==='suspended'){c.resume().catch(()=>{});return true;}return recorded.play(key,opts);};
   const playerVoice=()=>window.btrPlayerVoice?.()||'m';
-  window.btrSfx.warm=keys=>recorded?.warm(keys);
+  // Building the sound rig takes a tenth of a second on a phone: done here, as a game opens, not at the first cheer.
+   window.btrSfx.warm=keys=>{if(navigator.userActivation?.hasBeenActive!==false)sfx.init();return recorded?.warm(keys);};
 
   /* ------------------------------------------------------------ HUD */
   function buildHUD(){
@@ -1093,7 +1095,7 @@
 
    q('.ch-lock').onclick=e=>{e.stopPropagation();requestLock();};
    q('.ch-putaway').onclick=e=>{e.stopPropagation();holster();};
-   let toastTimer=0,hitTimer=0,trueTimer=0;const cache=new Map();
+   let toastTimer=0,hitTimer=0,trueTimer=0,beat=false,hints=null;const cache=new Map();
    const set=(node,key,val,fn)=>{if(cache.get(key)===val)return;cache.set(key,val);fn(node,val);};
    const text=(sel,val)=>set(q(sel),sel,val,(n,v)=>{n.textContent=v;});
    const cls=(name,on)=>set(el,'c:'+name,on,(n,v)=>n.classList.toggle(name,v));
@@ -1106,13 +1108,17 @@
     hurt(a,angle){const f=q('.ch-hurt');f.style.setProperty('--a',angle.toFixed(2)+'rad');f.style.transition='none';f.style.opacity=Math.min(1,a);requestAnimationFrame(()=>{f.style.transition='opacity .7s ease-out';f.style.opacity=0;});},
     flash(a){const f=q('.ch-flash');f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>{f.style.transition='opacity .9s ease-out';f.style.opacity=0;});},
     update(){
+     if(touchMode&&(beat=!beat))return;// a phone redraws the weapon's numbers and crosshair every other frame
      cls('locked',locked||touchMode);
      {const n=q('.ch-nade');if(n){const c=arsenal?arsenal.reserve.frag||0:-1;n.hidden=c<0;if(c>=0)n.textContent=(touchMode?'':'G · ')+'GRENADE ×'+c;n.classList.toggle('none',c===0);}}
      if(!current)return;
      const w=current,s=state[w.id];
      text('.ch-name',w.name+' / '+w.kind);
-     const ids=slotIds(),slotHints=ids.map((id,i)=>controlHint('weapon'+(i+1),String(i+1))),holsterHint=controlHint('holster','X / 0');
-     text('.ch-keys',controlHint('fire','Left mouse')+' FIRE · '+controlHint('aim','Right mouse')+' AIM / MELEE · '+controlHint('bash','B')+' BASH (HOLD: SLAM) · '+controlHint('guard','Z')+' BLOCK · '+controlHint('reload','R')+' RELOAD · '+controlHint('swap','Q')+' SWAP · WHEEL OR PINCH ZOOM · '+controlHint('detonate','G')+' DETONATE · '+holsterHint+' PUT AWAY');
+     const ids=slotIds();
+     // Which key does what is looked up a few times a second, not every frame.
+     if(!hints||hints.n!==ids.length||lastTime-hints.at>.4||lastTime<hints.at){hints={n:ids.length,at:lastTime,slots:ids.map((id,i)=>controlHint('weapon'+(i+1),String(i+1))),holster:controlHint('holster','X / 0')};
+     text('.ch-keys',controlHint('fire','Left mouse')+' FIRE · '+controlHint('aim','Right mouse')+' AIM / MELEE · '+controlHint('bash','B')+' BASH (HOLD: SLAM) · '+controlHint('guard','Z')+' BLOCK · '+controlHint('reload','R')+' RELOAD · '+controlHint('swap','Q')+' SWAP · WHEEL OR PINCH ZOOM · '+controlHint('detonate','G')+' DETONATE · '+hints.holster+' PUT AWAY');}
+     const slotHints=hints.slots,holsterHint=hints.holster;
      text('.ch-lock span','MOUSE TO AIM · ESC TO RELEASE · '+holsterHint+' TO PUT AWAY');text('.ch-putaway b',holsterHint);
      set(el,'slots',ids.map(id=>id+':'+WEAPONS.find(x=>x.id===id).name).join(',')+'|'+slotHints.join(',')+'|'+holsterHint,()=>{const box=q('.ch-slots');
       // Empty hands first, then every weapon carried, each with its key and what is left in it.
@@ -1126,7 +1132,7 @@
      text('.ch-state',s.action?.name==='reload'?'RELOADING':(w.id!=='axe'&&w.id!=='fists'&&w.id!=='c4'&&s.ammo===0?'EMPTY · '+controlHint('reload','R'):''));
      text('.ch-score',stats.shots?`RANGE · ${stats.hits} HITS · ${stats.trueShots} TRUE`:'');
      // Crosshair gap from spread, ring from focus
-     const spreadPx=Math.max(4,currentSpread()*stage.clientHeight/(2*Math.tan(camera.fov*Math.PI/360))*1);
+     const spreadPx=Math.max(4,currentSpread()*stageSize.h/(2*Math.tan(camera.fov*Math.PI/360))*1);
      set(el,'gap',Math.min(70,spreadPx).toFixed(0),(n,v)=>n.style.setProperty('--gap',v+'px'));
      const f=s.focus||0,ring=q('.ch-ring-live');
      const r=lerp(46,9,f)+(s.breath>0?Math.sin(lastTime*24)*s.breath*3:0);
@@ -1316,7 +1322,7 @@
    const isTrue=inWindow();
    // Automatic fire keeps its own beat: each shot is booked one interval after the last, not at the frame that fired it,
    // so the rate is exact at any frame rate (a pause in the trigger starts the beat again).
-   s.ammo--;s.lastFire=w.auto&&lastTime-s.lastFire<w.interval*1.5?s.lastFire+w.interval:lastTime;stats.shots++;
+   s.ammo--;s.lastFire=w.auto&&lastTime-s.lastFire<w.interval*1.5?s.lastFire+w.interval:lastTime;stats.shots++,drill?.shot();
    // Anyone listening for gunfire (nu-apple-life.js: the crowd runs from it).
    window.edenNoise?.(camera.position,'shot');
    // The last quarter of a magazine rattles, higher for each round left; the last one rings.
@@ -1764,7 +1770,7 @@
    build();setRange(true);o.placePlayer(11.7,-24.4,11.7,-42);
    const l=o.getLook();yaw=l.yaw;pitch=l.pitch;
    equip(current?.id||'pistol');
-   hud.toast('THE RANGE · steel at 10, 18, 28 and 43 m · posts for the axe');
+   
   }
 
   let hudFrameAt=-1e9;
@@ -1788,6 +1794,8 @@
     else tr.mesh.material.opacity=1-tr.t/tr.life;if(tr.t>=tr.life){tr.alive=false;tr.mesh.visible=false;}}
    for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.t+=dt;const k=d.t/d.life;if(d.ring){d.mesh.scale.setScalar(1+k*9);d.mesh.material.opacity=.5*(1-k);}if(k>=1){d.mesh.parent?.remove(d.mesh);debris.splice(i,1);}}
    for(const d of decals){const age=time-d.userData.born;if(age>d.userData.life-2)d.material.opacity=Math.max(0,(d.userData.life-age)/2);if(age>d.userData.life)d.visible=false;}
+   if(rangeOn&&!drill&&rangeRoot&&hud)drill=window.createRangeDrill?.({T,targets,root:rangeRoot,camera,weapon:()=>current?.id||'',requestDraw:requestFrame})||null;
+   drill?.update(dt,rangeOn&&armed);
    for(const t of targets){
     t.pivot.rotation.x=t.swing.step(0,dt);t.pivot.rotation.y=t.twist.step(0,dt);
     if(t.down){const age=time-t.downT;const fall=age<.5?easeIn(age/.5):age<6?1:1-smooth((age-6)/1.2);t.root.rotation.x=-fall*(Math.PI/2-.12)*Math.cos(t.fallDir||0);t.root.rotation.z=fall*(Math.PI/2-.12)*Math.sin(t.fallDir||0);if(age>7.2){t.down=0;t.root.rotation.set(0,0,0);}}
@@ -2084,15 +2092,21 @@
    inspect(){return arsenal?{owned:[...arsenal.owned].filter(id=>id!=='fists'),reserve:{...arsenal.reserve},variants:{...variants},refined:JSON.parse(JSON.stringify(refined)),loaded:Object.fromEntries([...arsenal.owned].filter(id=>id!=='fists').map(id=>[id,state[id]?.ammo||0]))}:null;}
   };
 
+  // clone() copies userData through JSON, and a gun's userData links to its own moving parts (the pistol's magazine): each
+  // copy wrote that part out as text, its picture included, and stopped the game for 100 ms whenever a bot drew a pistol.
+  function copyGun(model){
+   const kept=[];model.traverse(o=>{for(const k in o.userData)if(o.userData[k]?.isObject3D)kept.push([o.userData,k,o.userData[k]]);});
+   for(const [data,k] of kept)delete data[k];try{return model.clone(true);}finally{for(const [data,k,part] of kept)data[k]=part;}
+  }
   return {
-   equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,update,render,preRender,syncAim,freeAimOn:()=>free.on,
+   equip,holster,enterRange,leaveRange(){setRange(false);},inRange:()=>rangeOn,slot:()=>current?.slot||0,update,render,preRender,syncAim,freeAimOn:()=>free.on,
    // Free aim as it stands: on, the muzzle's angle off the look (radians), where it sits on screen (-1..1) and the dead zone.
    freeAim:()=>({on:free.on,x:+free.x.toFixed(4),y:+free.y.toFixed(4),screen:{x:+free.screen.x.toFixed(3),y:+free.screen.y.toFixed(3)},zone:{x:FREE_ZONE.x*freeZone(),y:FREE_ZONE.y*freeZone()},look:{yaw:+yaw.toFixed(4),pitch:+pitch.toFixed(4)}}),aimDirection:v=>aimForward(v),remoteShot,hurt,arsenal:arsenalApi,weapons:WEAPONS,variants:VARIANTS,
    // Loot label for a class and variant (vid null: the class's own gun), independent of what the player carries.
    gunLabel:(id,vid)=>{const v=variantOfSpec(id,vid),b=BASE_STATS[id]||{};return v?v.name+' · '+v.kind:b.name+' · '+b.kind;},
    worldHits:(o2,d,f)=>{build();return worldHits(o2,d,f);},groundAt:(x,z,y)=>{build();return groundAt(x,z,y);},
    // Touch screens (touch-controls.js): no pointer lock; look, fire, melee and zoom come from on-screen controls.
-   setTouch(on){touchMode=!!on;configureAssist();hud?.update();},
+   setTouch(on){if(touchMode===!!on)return;touchMode=!!on;configureAssist();hud?.update();},
    touchLook(dx,dy){if(!armed||!o.canAct())return;
     // A swipe away from the assisted target hands control back to the thumb (see the pull above).
     awayFrom(dx);
@@ -2119,10 +2133,10 @@
    ready(){build();return armsRig?armsRig.ready.then(()=>true,()=>false):Promise.resolve(false);},
    // A copy of a gun for the world (loot, bots' hands). vid: a variant, whose model arrives later; onReady(model) runs
    // when it is in place (callers restyle its materials then).
-   weaponModel(id,vid=null,onReady=null){build();const v=variantOfSpec(id,vid);
-    if(v){const g=new T.Group(),done=src=>{const c=src.clone(true);c.traverse(x=>{x.visible=true;if(x.isMesh)x.frustumCulled=true;});g.add(c);onReady?.(c);requestFrame();};
-     if(id==='c4')throwableModel(v).then(done).catch(()=>{});else armsRig?.loadVariant(id,v).then(gun=>done(gun.model)).catch(()=>{});return g;}
-    if(id==='c4'){const g=buildC4Block();return g;}const w=armsRig?.weapons[id];if(!w)return null;const c=w.model.clone(true),own=weaponSkins;/* its own materials: the ones in your hands are dimmed with the place you stand in */c.traverse(x=>{x.visible=true;if(x.isMesh&&!Array.isArray(x.material)&&x.material){let m=own.get(x.material);if(!m){m=x.material.clone();m.onBeforeCompile=x.material.onBeforeCompile;m.customProgramCacheKey=x.material.customProgramCacheKey;m.envMapIntensity=studio.get(x.material)??x.material.envMapIntensity;own.set(x.material,m);}x.material=m;}});return c;},
+   weaponModel(id,vid=null,onReady=null,later=null/* later(load): the caller says when the model is worth fetching */){build();const v=variantOfSpec(id,vid);
+    if(v){const g=new T.Group(),done=src=>{const c=copyGun(src);c.traverse(x=>{x.visible=true;if(x.isMesh)x.frustumCulled=true;});g.add(c);onReady?.(c);requestFrame();};
+     const fetchIt=()=>{if(id==='c4')throwableModel(v).then(done).catch(()=>{});else armsRig?.loadVariant(id,v).then(gun=>done(gun.model)).catch(()=>{});};if(later)later(fetchIt);else fetchIt();return g;}
+    if(id==='c4'){const g=buildC4Block();return g;}const w=armsRig?.weapons[id];if(!w)return null;const c=copyGun(w.model),own=weaponSkins;/* its own materials: the ones in your hands are dimmed with the place you stand in */c.traverse(x=>{x.visible=true;if(x.isMesh&&!Array.isArray(x.material)&&x.material){let m=own.get(x.material);if(!m){m=x.material.clone();m.onBeforeCompile=x.material.onBeforeCompile;m.customProgramCacheKey=x.material.customProgramCacheKey;m.envMapIntensity=studio.get(x.material)??x.material.envMapIntensity;own.set(x.material,m);}x.material=m;}});return c;},
    setHudMode(mode){build();hud.el.dataset.mode=mode||'';},
    armed:()=>armed,
    weapon:()=>current&&current.id!=='fists'?current.id:null,

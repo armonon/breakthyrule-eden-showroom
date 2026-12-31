@@ -131,7 +131,7 @@
  .choice{padding:12px}
  .choice-title{font-size:18px;flex-wrap:wrap}
  .altar-refs figure,.altar-refs img{width:72px}.altar-refs img{height:72px}
- .catalog-grid{grid-template-columns:1fr 1fr;gap:10px}
+ .catalog-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.catalog-grid .offer{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){.stage-art,.stage-art.flip{transition:none;animation:none}}
 /* 3D blank inside the stage */

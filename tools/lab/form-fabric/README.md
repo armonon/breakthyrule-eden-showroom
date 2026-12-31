@@ -1,14 +1,12 @@
 # Form Studio fabric engine in the Garment Lab
 
 The **Make your garment** tab of `/lab` (`site/lab-make.mjs`) runs Form Studio's Fabric Studio engine:
-pattern pieces in millimetres, seams, grading to a body, PNG artwork on pieces, and the cloth solver that drapes
-the sewn garment on a fitting body. The engine is bundled from the `armonon/form-studio` repository into two files:
+pattern pieces in millimetres, seams, grading to a body, PNG artwork on pieces, and a fitting body. The cloth
+solver is the Lab's own (see Live cloth). The engine is bundled from the `armonon/form-studio` repository into one file:
 
 | File | What it is |
 | --- | --- |
 | `site/form/form-fabric.mjs` | Pattern, seam, graphics, grading, topology (`buildGarmentClothTopology`) and fitting-body code (`entry.ts` lists the exports). Uses the page's `window.THREE` (r187) instead of its own copy, so garments share one three.js with the lab. Includes the 1.3 MB fitting-body data. |
-| `site/form/form-fabric-worker.mjs` | Form's cloth solver worker (`app/fabric-solver.worker.ts`), for the studio fit model. |
-| `site/form/btr-cloth-worker.mjs` | The Lab's staged worker on Form's solver (`btr-cloth-worker.ts` here), for real characters: see Fitting below. |
 
 It also includes **cdt2d** (MIT, cuts pattern pieces into triangles) and **three-mesh-bvh** (MIT, fast cloth-to-body
 queries), approved by the owner on 2026-12-02. These are build-time only; the site's own `package.json` is unchanged.
@@ -62,23 +60,59 @@ The Make tab and Design's **On your model** view share one fitting room (`site/l
   loads the character scripts in parallel in order (`async = false`). The pose waits for the clips, so the same character
   measures the same on every load.
 
-## Fitting a real character (the engine)
+## Live cloth (the solver)
 
-Form dresses garments on its own fitting body: panels launch around it, collar and waistband are pinned to it and a
-soft dressing guide holds the launch pose while the seams close. A real Eden character is fitted in three stages
-(`btr-cloth-worker.ts`):
+The garment on the model hangs in a thread that never ends (`site/lab-cloth-worker.mjs`), so it can follow a hand in the
+pattern editor. The page sends it a cut (`clothOf`), a changed outline, or another fabric; it sends back positions and
+normals ready to draw, whose arrays go to and fro (transferables, two frames under way at most).
 
-1. **Settle**: Form's own dressing on its fitting body, built to the character's measurements (pins and guide on).
-2. **Morph**: the collision field is blended point by point from Form's body to the character's (both on one grid),
-   the guide fades out. Tops keep their collar held and move it onto the character's own neck and shoulders
-   (`holdCollar`; above the neck base, 3.5 cm over `shoulderTop`, it slides down), as a collar released here slid off
-   narrow shoulders, pulled by a hood's weight. Legwear keeps its waistband pinned and the ring is moved onto the
-   character's real waist each frame (horizontally, snug), as a closure would hold it.
-3. **Rest**: the cloth settles on the character alone.
+| File | What it is |
+| --- | --- |
+| `tools/lab/cloth-kernel/kernel.c` | One step of the cloth, in C. `node tools/lab/cloth-kernel/build.mjs` (after `npm install` there: clang's wasm target, `wasm-ld`, binaryen's `wasm2js`) writes the two files below. |
+| `site/lab-cloth-kernel.mjs`, `-js.mjs` | The kernel as WebAssembly (no SIMD, no shared memory) and the same binary turned into JavaScript, fetched only where WebAssembly is missing. A test holds the two to the same result. |
+| `site/lab-fabrics.mjs` | The fabrics, in units one can measure: g/m², stretch in % under 100 N/m along, across and on the bias, bending, friction. `physicsOf` turns them into the solver's numbers, `fabricFacts` into the line under the fabric control. Saved ids still work, and an unknown one keeps its own numbers. |
+| `site/lab-cloth.mjs` | Around the kernel: `structure` (what is sewn to what, layers), `measure` (rest shapes and masses from the flat pattern), `hang` (the steps), `shaper` (an outline changed without a new cut), `carry` (a new cut laid where the old one hung), `between` (bodies half way between two), `strainOf` (the fit map), `clothGrid`. |
+| `site/lab-cloth-live.mjs` | What the thread does with it, without the thread, so it can be tested in Node. |
+| `site/lab-cloth-look.mjs` | How it is drawn: seams joined, ripples of one cell washed out, 5 mm off the body. |
 
-The garment is hidden during the settle stage. Real characters get a finer cloth (20 mm instead of 30 mm), 12 solver
-iterations and slightly more cloth clearance. Arm length comes from the skeleton (shoulder to wrist), girths and inseam
-from slices of the posed body.
+**The step.** XPBD, 16 substeps a sixtieth of a second. Rest lengths, warp, weft and shear stiffness and the hard limits
+of stretch come from the flat piece and its grain; bending is isometric, over every edge and across seams; mass is area
+times weight, hems double. Sewn particles are one particle. Points and triangle middles are kept off the body (a signed
+distance field) with Coulomb friction. Parts of the garment (sleeve and body, hood and back) keep off each other through
+a spatial hash; folds inside one piece do not. Each triangle and hinge starts a substep with half its last pull
+(`CARRY`, no more than `HEFT`), without which the solver's own softness hides the difference between cloths; much more
+than half makes light, stiff cloth ring. Cloth that has no give left may lie up to 6.5 mm closer to the body (`press`).
+
+**A drag.** Each step of a drag calls `room.live(project, piece)`. While the piece keeps its corners and seams its inner
+points move with the outline and nothing is cut again. When a triangle would turn over or grow out of shape, or a point
+is added, the thread asks for a new cut (`recut`), which starts from where the cloth hangs. On release the pattern is cut
+again properly in the same way. Phones cut a little coarser,
+and while a finger reshapes the pattern there the 3D view shows small in the corner away from it (`follow` in
+`site/lab-make.mjs`).
+
+**Starting.** `worn`: a drafted block, launched sewn on the wearer by `site/lab-launch.mjs`; it only settles. `dress`:
+anything else, in three stages:
+
+1. **Dress**: closed seams, on Form's fitting body built to the wearer's measurements, collar and waist held.
+2. **Morph**: that body turns into the wearer through four bodies in between, whose arms are carried across (blended
+   distances alone made a thin arm vanish half way and the sleeve fall off it).
+3. **Rest**: the wearer alone.
+
+A top then hangs freely, but the two points where shoulder seam and neckline meet may slip only 1.5 cm. An elasticated
+waistband (`part: 'waistband'`) draws in by itself and may sag 6 mm; other legwear stays held at the waist. A hood lies
+on the back by its own weight. Pockets and flaps are laid on the cloth as drawn (`site/lab-trims.mjs`) and follow it.
+
+A settled drape is kept by pattern, fabric and body (`DRAPE_VERSION`: raise it when the solver or its numbers change).
+One that comes ready made (`models/lab-people/`) is shown as it is; the thread takes it up at the first edit.
+
+Checks: `node --test tools/lab/cloth-live.test.mjs` and `node tools/lab/live-drag-check.cjs <url> [out] [--phone]
+[--kind=hoodie] [--no-draw]` (time to the first change, redraws a second; `--no-draw` leaves the painting out, which is
+what a machine without a graphics chip spends its time on).
+
+## Fitting a real character
+
+Real characters get a finer cloth (20 mm instead of 30 mm). Arm length comes from the skeleton (shoulder to wrist), girths
+and inseam from slices of the posed body.
 
 The character generator removes skin hidden under clothing, so in the fitting room the character wears its slimmest
 trousers (`uniform_trousers`, its own colour) as the leg surface, and for legwear also the creator's starter top (the
@@ -112,8 +146,8 @@ margins trimmed): chest 3 in below the neckline, back 4 in below the back neck, 
 
 ### No clipping: how it is guaranteed and measured
 
-- **Hard push-out:** in the rest stage every cloth point closer to the body than the cloth's thickness is projected back
-  out along the body's normal each frame; open edges (neckline, cuffs, hem: unsewn boundary) keep 10 mm extra.
+- **Hard push-out:** every cloth point and the middle of every triangle is kept off the body in each substep, 2.7 mm at
+  the least; open edges (neckline, cuffs, hem) keep 3 mm extra.
 - **Fine body field:** `btr-sdf.ts` is Form's `buildAvatarMeshSdf` without its 64-cell cap: 12 mm cells, coarse grid
   first and exact distances only near the surface (Form's own field was ~30 mm per cell, too coarse for a forehead).
   The Lab now builds the same grid with `quickSdf` in `site/lab-fitting.mjs` instead (about 1 s instead of 7 s per
@@ -136,7 +170,13 @@ less than 4 cm in front of the outside of the garment. Arms seen inside an open 
 is the starter top hanging over legwear. `tools/lab/fit-check.cjs` runs it for a list of garments on a saved character
 (`BODY="sex=0,weight=.85,..."`) and saves overlay pictures with clipping in magenta.
 
-Results on 2026-12-02 (flagged pixels of ~500,000 garment pixels across 9 views), four bodies: tall man / short
+Results on 2026-12-27 with the live cloth and the drafted blocks (a middling body, a heavy woman and a short slim body):
+T-shirt, crewneck, skirt, shorts and dress 0 or 1, hoodie at most 9, cargo and trousers 22 to 74 (laces at the edge of a
+hem). The ground is part of the body field, so a long hem lies on it, and it is launched over the shoe. The character is
+moved up to 5 cm so its shoulders meet the drafted ones (`shiftFit`); legwear is launched moved as much, and what the
+cloth hides moves too.
+
+Older results, with Form's solver, follow. Results on 2026-12-02 (flagged pixels of ~500,000 garment pixels across 9 views), four bodies: tall man / short
 full-figured woman / tall slim man / heavy woman. T-shirt 3 / 14 / 0 / 0, hoodie 219 / 1 / 7 / 201, trousers 119 / 0 /
 3 / 0, shorts 0 on all, skirt 0 / 0 / 3 / 0, dress 25 / 1 / 8 / 0. The larger counts are a fold at the hood's front edge
 over the forehead (tall man), specks where the trousers show at a hoodie's hem edge (heavy woman) and a trouser crease
@@ -214,9 +254,8 @@ hood's edge.
   localStorage `btr-make-saved`.
 - **Shape the garment** (blocks): body length ±2 cm, width ±1 cm, sleeves ±2 cm, applied to the matching pieces
   together, curves kept.
-- **3D:** click the cloth to select its piece. The drape runs to the **pattern's own lengths**: the worker receives each
-  structural link's length in the pattern (`patternLengths`) and eases the cloth from Form's sewn launch shape to it
-  (`patternRest`, `restRamp` in `btr-cloth-worker.ts`). **Fit map** colours the cloth by stretch against the pattern
+- **3D:** click the cloth to select its piece. The drape runs to the pattern's own lengths and
+  follows a drag as it happens (see Live cloth). **Fit map** colours the cloth by stretch against the pattern
   (red tight, blue eased). A progress bar shows the drape; results are cached (12, keyed by geometry, seams, fabric,
   avatar and body), so colour, artwork, undo and redo are instant. The Make tab prefetches its modules on hover.
 - **Keyboard:** every tool works without a mouse. `{` `}` step between pieces, `[` `]` between the selected piece's

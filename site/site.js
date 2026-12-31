@@ -10,21 +10,25 @@
  window.siteEl=el;
 
  const header=el('header',{className:'site-top'});
- const logo=(cls)=>el('img',{className:'site-logo '+cls+(cls==='in-footer'?' btr-logo-night-image':''),src:cls==='in-footer'?'/assets/brand/logo-night.svg?v=1':'/assets/brand/logo.webp?v=1',alt:'BreakThyRule, anonymous archive',width:1400,height:381});
+ const logo=(cls)=>el('img',{...(cls==='in-footer'?{loading:'lazy',decoding:'async'}:{}),className:'site-logo '+cls+(cls==='in-footer'?' btr-logo-night-image':''),src:cls==='in-footer'?'/assets/brand/logo-night-720.webp':'/assets/brand/logo-480.webp',alt:'BreakThyRule, anonymous archive',width:1400,height:381});
  const brand=el('a',{className:'brand'},logo('in-header'));brand.href='/';
  brand.setAttribute('aria-label','Break Thy Rule home');
  const nav=el('nav',{className:'tabs'});nav.setAttribute('aria-label','Main');
  for(const [href,label,id] of tabs){const a=el('a',{href,textContent:label});if(id===page)a.setAttribute('aria-current','page');if(id==='about')a.className='btr-about-link';nav.append(a);}
  const enter=el('a',{className:'enter-showroom',href:'/showroom',ariaLabel:'Enter the 3D showroom',title:'Enter the 3D showroom'},el('span',{textContent:'Enter the 3D showroom'}),el('span',{textContent:'↗',ariaHidden:'true'}));
  header.append(brand,nav,enter);
- document.body.prepend(header);
+ const footerOnly=document.currentScript?.hasAttribute('data-footer-only');
+ if(!footerOnly)document.body.prepend(header);
 
  const footer=el('footer',{className:'site-foot'});
  footer.append(
   el('div',{className:'foot-mark'},logo('in-footer')),
-  el('p',{textContent:'Here ends the first book. A codex worn on the body.'}),
   el('div',{className:'foot-links'},
    el('a',{href:'/about',textContent:'About'}),
+   el('a',{href:'/clothing/',textContent:'Clothing'}),
+   el('a',{href:'/library/',textContent:'Library'}),
+   el('a',{href:'/make/',textContent:'Make your own'}),
+   el('a',{href:'/games/',textContent:'Games'}),
    el('a',{href:'/archive#forum',textContent:'Forum'}),
    el('a',{href:'/account',textContent:'Account'}),
    el('a',{href:'/lab',textContent:'Garment Lab'}),
@@ -34,6 +38,7 @@
    el('a',{href:siteConfig.librarianApp,textContent:'Librarian',target:'_blank',rel:'noopener'}))
  );
  document.body.append(footer);
+ if(footerOnly)return;
 
  // Discussion board. `key` names the thread (forum, gallery, topic:symbols …).
  window.siteCommunityDiscussion=function(mount,{key,space,title='Discussion',prompt='Say something…',allowImages=true}){
@@ -69,7 +74,7 @@
    if(posts===null){list.replaceChildren(el('li',{className:'empty',textContent:'Your saved notes could not be read. Existing notes have not been changed.'}));return;}
    list.replaceChildren(...posts.filter(p=>p&&typeof p.text==='string').slice().reverse().map(p=>el('li',{},
     el('div',{className:'post-meta'},el('strong',{textContent:p.name}),el('time',{textContent:new Date(p.at).toLocaleString()})),
-    el('p',{textContent:p.text}),p.image?el('img',{src:p.image,alt:'Shared by '+p.name,loading:'lazy'}):null)));
+    el('p',{textContent:p.text}),p.image?el('img',{alt:'Shared by '+p.name,loading:'lazy',src:p.image}):null)));
    if(!posts.length)list.append(el('li',{className:'empty',textContent:'No posts yet. Start the thread.'}));
   }
   async function shrink(f){

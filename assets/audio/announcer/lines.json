@@ -111,6 +111,19 @@
   "bc.at.immanuel": {"v": "broadcast", "t": ["At the High Tower."]},
   "bc.at.baptist": {"v": "broadcast", "t": ["At the Three Arches."]},
   "bc.at.christian": {"v": "broadcast", "t": ["At the Rose Window."]},
-  "bc.at.firstcong": {"v": "broadcast", "t": ["At the Organ Tower."]}
+  "bc.at.firstcong": {"v": "broadcast", "t": ["At the Organ Tower."]},
+  "hoops.broken": {"v": "hype", "t": ["Oh! His ankles are gone! He is on the floor!", "Down he goes! Somebody call a doctor!", "He fell! He actually fell! Oh my goodness!", "Ankles! Broken! Do not get up, it only gets worse!"]},
+  "hoops.breaker": {"v": "hype", "t": ["Oh! He broke his ankles!", "Left him on skates! Look at him slide!", "Sat him down! Sit down, sir!", "He shook him right out of his shoes!"]},
+  "hoops.dunkedOn": {"v": "hype", "t": ["Ohhh! He just got dunked on! Do not look at the replay!", "Right on his head! Oh no! Oh no!", "Put on a poster! Somebody cover that man up!", "He jumped! Why did he jump? Dunked on!"]},
+  "hoops.poster": {"v": "hype", "t": ["Poster! Hang that one on the wall!", "Oh my! Right over the top of him!", "He put him in the rim! Unbelievable!", "Get out of the way! Too late! Poster!"]},
+  "hoops.dunk": {"v": "hype", "t": ["Throws it down!", "Stand back from the rim!", "With authority!", "Up, up, and down! What a slam!"]},
+  "hoops.swish": {"v": "hype", "t": ["Nothing but net!", "Splash! Did not touch a thing!", "Cash! Straight through!", "Wet! That is so wet!"]},
+  "hoops.block": {"v": "hype", "t": ["Get that out of here!", "Sent back! Not today!", "Rejected! Return to sender!"]},
+  "hoops.steal": {"v": "hype", "t": ["Picked his pocket!", "Stolen! Took it right out of his hands!", "Cookies! He took the cookies!"]},
+  "hoops.fire": {"v": "hype", "t": ["He is on fire! Somebody get a hose!", "Three straight! He cannot miss!"]},
+  "hoops.gamepoint": {"v": "hype", "t": ["Game point! Next basket could end it!", "One bucket away! Here we go!"]},
+  "hoops.win": {"v": "hype", "t": ["That is the game! The court is yours!", "Ball game! Run it back if you dare!", "Winner! And it was not close!"]},
+  "hoops.lose": {"v": "hype", "t": ["That is the game. They keep the court.", "Ball game. Better luck next run."]},
+  "hoops.start": {"v": "hype", "t": ["Check ball! Let us go!", "Welcome to the Orchard Court! First to eleven!"]}
  }
 }

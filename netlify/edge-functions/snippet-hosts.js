@@ -13,18 +13,30 @@ const OLD_ASSET_HOSTS = /https:\/\/(?:apple-cover-assets|6af7f5f571b8f70fe0b07b0
 const OLD_PHOTO_HOST = /https:\/\/instagram-gallery-assets--breakthyrule-eden-showroom\.netlify\.app(?=\/)/g;
 
 // The site's own address is breakthyrule.com: links written with the Netlify address (the Knowledge Tree's
-// generated pages, old previews) go there, and a page without an icon gets the bitmap apple.
+// generated pages, old previews) go there, and a page without an icon gets the centaur.
 const OWN_HOST = /https:\/\/breakthyrule-eden-showroom\.netlify\.app(?=[\/"'\s?#)]|$)/g;
-const ICON = '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=bitmap-1"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=bitmap-1">';
+const ICON = '<link rel="icon" type="image/png" sizes="32x32" href="/assets/centaur-icon-32.png?v=1"><link rel="apple-touch-icon" href="/assets/centaur-icon-180.png?v=1">';
 
 export function brand(html) {
   let out = html.replace(OWN_HOST, 'https://breakthyrule.com');
   if (!/<link[^>]+rel=["']?(?:shortcut )?icon/i.test(out)) out = out.replace(/<head(\s[^>]*)?>/i, m => m + ICON);
+  // The snippet's own tag carries no version and browsers keep the file for weeks: raise this number when it changes.
+  out = out.replace(/\/splash-ads\.js(?=["'])/g, '/splash-ads.js?v=2');
   return out;
 }
 
-export function rewrite(html, origin) {
-  html = brand(html);
+// The Knowledge Tree's pages are wiped and written again by its own builder, so what search engines need is added here:
+// one address for each page, and the second, frank reading (18+) kept out of the results.
+export function indexing(html, pathname) {
+  if (!pathname.startsWith('/knowledge/')) return html;
+  if (/^\/knowledge\/(?:adult\/|search(?:\.html)?$)/.test(pathname)) return /<meta name="robots"/i.test(html) ? html : html.replace(/<\/head>/i, () => '<meta name="robots" content="noindex"></head>');
+  if (/rel=["']?canonical/i.test(html)) return html;
+  const page = pathname.replace(/index\.html$/, ''), address = page.endsWith('/') || page.endsWith('.html') ? page : page + '.html';
+  return /^[\w\-/.]+$/.test(address) ? html.replace(/<\/head>/i, () => '<link rel="canonical" href="https://breakthyrule.com' + address + '"></head>') : html;
+}
+
+export function rewrite(html, origin, pathname = '/') {
+  html = indexing(brand(html), pathname);
   if (!html.includes('--breakthyrule-eden-showroom.netlify.app')) return html;
   return html
     .replace(OLD_GALLERY, '')
@@ -48,7 +60,7 @@ export default async (request, context) => {
   // 404 too: the not-found page carries the same snippets.
   if ((response.status !== 200 && response.status !== 404) || !(response.headers.get('content-type') || '').includes('text/html')) return response;
   const html = await response.text();
-  const out = rewrite(html, new URL(request.url).origin);
+  const out = rewrite(html, new URL(request.url).origin, response.status === 200 ? new URL(request.url).pathname : '/');
   const headers = new Headers(response.headers);
   headers.delete('content-length'); headers.delete('etag');
   return new Response(out, { status: response.status, headers });

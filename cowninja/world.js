@@ -8,7 +8,9 @@ import * as THREE from 'three/webgpu';
 import { buildMask, groundMaterial } from '/cowninja/ground.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeParts } from '/cowninja/merge.js';
-import { positionWorldDirection, mix, vec3, vec2, smoothstep, pow, max, float, time, mx_fractal_noise_float, texture as tslTexture, equirectUV, Fn, Loop, exp, dot, clamp, hash, screenUV, vec4, atan, uv as tslUv, attribute, instancedBufferAttribute } from 'three/tsl';
+import { TUNE } from '/cowninja/config.js';
+import { groundGlow, setGlow } from '/cowninja/glow.js';
+import { positionWorldDirection, mix, vec3, vec2, smoothstep, pow, max, float, time, mx_fractal_noise_float, mx_noise_float, texture as tslTexture, equirectUV, Fn, Loop, exp, dot, clamp, hash, screenUV, vec4, atan, uv as tslUv, attribute, instancedBufferAttribute } from 'three/tsl';
 // The night sky with volumetric cloud: the photographed sky behind, and a layer of cloud between 900 m and 1,700 m
 // marched through in ten steps per pixel. Each step's density comes from drifting 3D noise; a second look toward the
 // moon darkens what is in the cloud's own shadow, so tops catch silver light and undersides go dark.
@@ -40,7 +42,15 @@ function nightSky(sky, cloudTex, intensity) {
   const u = atan(d.x, d.z).div(Math.PI * 2).fract(), v = max(d.y, float(0)).asin().div(Math.PI / 2).sqrt();
   const c = tslTexture(cloudTex, vec2(u, v));
   const horizon = smoothstep(float(.0), float(.12), d.y);   // thin out at the horizon, where the layer would be endless
-  return mix(base, base.mul(c.a).add(c.rgb), horizon);
+  // The sky photograph's own hills smear into streaks when stretched this low, so below about ten degrees the sky is a
+  // haze that ends in exactly the fog's colour, with two ranges of wooded hills cut out of it and a town's glow behind.
+  const flat = vec3(d.x, 0, d.z).normalize(), haze = vec3(.0062, .0086, .0116), town = flat.dot(vec3(-.62, 0, -.78)).max(0).pow(5);
+  const low = mix(vec3(.021, .029, .041), vec3(.012, .018, .029), smoothstep(float(0), float(.2), d.y)).add(vec3(.03, .017, .007).mul(town).mul(smoothstep(float(.16), float(0), d.y)));
+  const sky2 = mix(low, mix(base, base.mul(c.a).add(c.rgb), horizon), smoothstep(float(.05), float(.24), d.y));
+  const ridge = (scale, seed, height, rough) => mx_noise_float(flat.mul(scale).add(seed)).mul(.5).add(.5).mul(height).add(mx_noise_float(flat.mul(scale * 5.3).add(seed)).mul(height * .16)).add(mx_noise_float(flat.mul(190).add(seed)).mul(rough));
+  const far = ridge(2.1, 3.7, .085, .0012).add(.012), near = ridge(3.4, 11.3, .048, .0035).add(.004), cut = (h, soft) => smoothstep(h.sub(soft), h.add(soft), d.y);
+  const behind = mix(mix(haze, vec3(.0085, .0122, .0175), smoothstep(float(0), float(.07), d.y)), sky2, cut(far, .0016));
+  return mix(mix(haze, vec3(.0034, .005, .0068), smoothstep(float(0), float(.045), d.y)), behind, cut(near, .0012));
 }
 // Anime skies: dusk, graded from a hot pink-orange horizon through rose and lavender to deep violet, with dark
 // painted cloud banks drifting across it; rain, a heavy grey-blue overcast with darker rolling cloud.
@@ -60,9 +70,18 @@ function paintedSky() {
   return mix(mix(low, mid, smoothstep(float(-.02), float(.18), y)), top, pow(max(y, float(0)), float(.65)));
 }
 
+// three writes every object's data afresh each frame as soon as the picture keeps motion vectors (temporal anti-aliasing),
+// because anything might have moved. What never moves (userData.still) is checked the ordinary way instead: once its
+// data is on the graphics card it is only drawn. The camera's own motion is shared by all and still goes up every frame.
+if (!THREE.NodeMaterialObserver.prototype.cowninjaSteady) {
+  const proto = THREE.NodeMaterialObserver.prototype, needsRefresh = proto.needsRefresh, needsVelocity = proto.needsVelocity; let steady = false; proto.cowninjaSteady = true;
+  proto.needsVelocity = function (renderer) { return !steady && needsVelocity.call(this, renderer); };
+  proto.needsRefresh = function (renderObject, frame) { steady = renderObject.object.userData.still === true; const r = needsRefresh.call(this, renderObject, frame); steady = false; return r; };
+}
+
 export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, style = 'photo' }) {
   const painted = style === 'painted', dusk = style === 'dusk', rain = style === 'rain', toon = painted || dusk || rain;
-  const data = assets.siteData, P = data.points;
+  const data = assets.siteData, P = { ...data.points, exit: TUNE.finish.exit, spawn: { ...data.points.spawn, ...TUNE.start }, gates: data.points.gates?.map(g => g.kind === 'main' ? { ...g, lever: TUNE.mainLever } : g) };   // the safe ground is a rule of the game (config.js), not of the map
   const root = new THREE.Group(); root.name = 'COWNinja site'; scene.add(root);
   let clouds = null, view = null;   // the baked cloud layer; the camera (setCamera), for culling the scatter
   const walls2d = [], solids = [], dynamic = [], lights = [];
@@ -82,6 +101,13 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   }
   const groundMask = buildMask({ paved: P.paved || [], fence: groundFence, fields: P.fields, track: P.track, creek: P.creek, pond: P.pond,
     bounds: T ? [T.x0, T.x0 + (T.n - 1) * T.step, T.z0, T.z0 + (T.n - 1) * T.step] : undefined, res: T ? 640 : 512 });
+  // Tread plate: raised lozenges, alternately leaning, on worn steel. One small picture, made once.
+  function treadPlate() {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), n = 8; c.width = c.height = 256; g.fillStyle = '#7c8082'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${i % 3 ? '40,38,36' : '150,152,152'},.1)`; g.fillRect((i * 97) % 256, (i * 53) % 256, 6 + (i * 31) % 60, 1 + i % 5); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.save(); g.translate((x + .5) * 256 / n, (y + .5) * 256 / n); g.rotate((x + y) % 2 ? Math.PI / 4 : -Math.PI / 4); g.beginPath(); g.ellipse(0, 1.5, 12, 3.6, 0, 0, 6.3); g.fillStyle = '#4b4e50'; g.fill(); g.beginPath(); g.ellipse(0, 0, 11, 2.6, 0, 0, 6.3); g.fillStyle = '#c3c7c8'; g.fill(); g.restore(); }
+    const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.repeat.set(1.6, 1.6); return { map };
+  }
   if (assets.site) {
     const site = assets.site; root.add(site);
     const lm = assets.lightmap, scale = (P.lightmap?.scale || 1) * .3, lit = new Map();
@@ -92,6 +118,8 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
         if (m.map) m.map.anisotropy = 8;
         { const wet = { killtile: .38, floor: .55, apron: .8 }[m.name] ?? (m.name?.startsWith('blood_') ? .6 : null); if (wet !== null && !m.userData.wet) { m.userData.wet = true; m.roughness *= wet; } }
         if (/^(gravel|apron|grass|mud|tracks)$/.test(m.name) && !m.userData.toned) { m.userData.toned = true; m.color.multiplyScalar({ gravel: .38, grass: .42, apron: .7, mud: .4, tracks: .5 }[m.name]); if (m.name === 'mud') m.roughness = Math.min(m.roughness, .3); }
+        // The grating's scan reads as wicker at any distance: a steel tread plate drawn in code instead.
+        if (m.name === 'grate' && !m.userData.steel) { m.userData.steel = true; const tread = treadPlate(); m.map = tread.map; m.normalMap = null; m.aoMap = null; m.bumpMap = tread.map; m.bumpScale = 1.5; m.roughnessMap = m.metalnessMap = null; m.color.set(0xb4babd); m.roughness = .45; m.metalness = .55; }
         if (m.transparent) { m.depthWrite = false; m.side = THREE.DoubleSide; }
         if (lm && (o.userData.lightmap || o.parent?.userData?.lightmap) && o.geometry.attributes.uv1) {
           // Its own copy: the same material may also be on unbaked kit, which has no lightmap UVs.
@@ -114,6 +142,9 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     if (s.w && y1 - y0 > .25 && y0 < 1 && y1 > .3) walls2d.push([x0, x1, z0, z1]);
   }
   for (const r of data.ramps) physics.staticBox(r.c, r.h, r.q);
+  // The country beyond the yard is ground as well: four slabs round the yard's own, level with it (people and cows
+  // only ever fall near the road, where the land is flat), and one far below that nothing should ever reach.
+  for (const [x0, x1, z0, z1] of [[-420, -64, -460, 330], [108, 420, -460, 330], [-64, 108, -460, -70], [-64, 108, 80, 330]]) physics.staticBox([(x0 + x1) / 2, -.75, (z0 + z1) / 2], [(x1 - x0) / 2, .75, (z1 - z0) / 2]);
 
   // ---- helpers for props
   function place(name, x, y, z, { yaw = 0, scale = 1, part = null, pitch = 0, cast = true } = {}) {
@@ -165,12 +196,13 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       const mats = placements.map(p => new THREE.Matrix4().multiplyMatrices(p, m.matrixWorld)), at = placements.map(p => [p.elements[12], p.elements[14]]);
       const im = new THREE.InstancedMesh(m.geometry, m.material, mats.length); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; root.add(im);
       const xz = new Float32Array(at.length * 2); at.forEach((a, i) => { xz[i * 2] = a[0]; xz[i * 2 + 1] = a[1]; });
-      im.visible = false; scatterSets.push({ im, mats, xz, r2: reach * reach, n2: near * near }); });
+      im.visible = false; scatterSets.push({ im, mats, xz, r2: reach * reach * (quality >= 3 ? .4 : 1), n2: near * near }); });
   }
   // Refilled when the camera has moved a few metres or turned: copies within reach and inside a wedge a little wider
   // than the view (everything close by is kept, for the edges of the screen and quick turns).
   let scatterYaw = 1e9, scatterTime = -1e9;
   const viewDir = new THREE.Vector3();
+  const sheets = [];   // the far plants' picture sheets (main.js packs them for the graphics card)
   function buildCards({ reach, near, jobs }) {
     const box = new THREE.Box3(), V = () => new THREE.Vector3();
     const per = jobs.map(j => { const ms = cardPieces(j.node).sort((a, b) => (a.material.name || '').localeCompare(b.material.name || '')); box.makeEmpty();
@@ -179,7 +211,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     const cells = per.length * 2, cols = Math.ceil(Math.sqrt(cells)), rows = Math.ceil(cells / cols), cell = Math.min(per[0].ms[0].material.map.image.width, Math.floor(2048 / cols));
     const canvas = document.createElement('canvas'); canvas.width = cols * cell; canvas.height = rows * cell; const g = canvas.getContext('2d');
     per.forEach((p, k) => { p.rects = p.ms.map((m, side) => { const i = k * 2 + side, x = (i % cols) * cell, y = Math.floor(i / cols) * cell; g.drawImage(m.material.map.image, x, y, cell, cell); return [x / canvas.width, y / canvas.height, cell / canvas.width, cell / canvas.height]; }); });
-    const atlas = new THREE.CanvasTexture(canvas); atlas.flipY = false; atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
+    const atlas = new THREE.CanvasTexture(canvas); atlas.flipY = false; atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4; sheets.push(atlas);
     // The first variant's two cards, centred and brought to unit size: every copy scales and moves it into place.
     const P0 = per[0], pos = [], nor = [], uvs = [], side = [], idx = [], v = V();
     P0.ms.forEach((m, k) => { const ga = m.geometry.attributes, base = pos.length / 3, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
@@ -197,7 +229,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     const mats = [], xz = new Float32Array(total * 2), rects = new Float32Array(total * 8), local = new THREE.Matrix4(); let n = 0;
     for (const p of per) { local.makeScale(p.s, p.s, p.s).setPosition(p.c);
       for (const at of p.j.placements) { mats.push(new THREE.Matrix4().multiplyMatrices(at, local)); xz[n * 2] = at.elements[12]; xz[n * 2 + 1] = at.elements[14]; rects.set(p.rects[0], n * 8); rects.set(p.rects[1], n * 8 + 4); n++; } }
-    scatterSets.push({ im, mats, xz, r2: reach * reach, n2: near * near, rects, ra, rb });
+    scatterSets.push({ im, mats, xz, r2: reach * reach * (quality >= 3 ? .4 : 1), n2: near * near, rects, ra, rb });
   }
   function updateScatter(focus, now) {
     let cx = focus.x, cz = focus.z, fx = 0, fz = 0, cone = -2;
@@ -215,8 +247,11 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
         s.im.setMatrixAt(n++, s.mats[i]); }
       s.im.count = n; s.im.visible = n > 0; if (n) { s.im.instanceMatrix.needsUpdate = true; if (s.rects) { s.ra.needsUpdate = true; s.rb.needsUpdate = true; } } }
   }
+  // Phones (quality 3): fewer, larger tiles, and everything small stops being drawn sooner. A phone is held back by how
+  // many things are drawn, not by how many triangles they have.
+  const LITE = quality >= 3;
   function instanced(node, placements, { cast = true, tile = 48, detail = true } = {}) {
-    if (!node || !placements.length) return;
+    if (!node || !placements.length) return; if (LITE) tile *= 2;
     node.updateMatrixWorld(true);
     const tiles = new Map(), pos = new THREE.Vector3();
     for (const p of placements) { pos.setFromMatrixPosition(p); const k = Math.floor(pos.x / tile) + ':' + Math.floor(pos.z / tile); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); }
@@ -243,7 +278,9 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       const node = assets.clone(name, part); if (!node) continue;
       instanced(node, list.map(([, x, y, z, yaw, sc]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw).clone(), new THREE.Vector3(sc, sc, sc))), { cast: true, tile: 48 });   // tiled, so the camera and the shadows can cull them
     } }
-  for (const [name, x, z, yaw, scale, mass, part, y] of data.loose) looseModel(name, x, z, { yaw, scale, mass, part, y });
+  // Loose things standing where a cow is brought to are pushed clear of the bay (still cover, still climbable).
+  const inBay = (x, z) => TUNE.line.stations.some(([sx, sz]) => Math.abs(x - sx) < 2 && Math.abs(z - sz) < 1.6);
+  for (const [name, x0, z, yaw, scale, mass, part, y] of data.loose) { const x = inBay(x0, z) ? x0 + 4.6 : x0; looseModel(name, x, z, { yaw, scale, mass, part, y }); }
 
   // Countryside: each model's variants share the copies out; grass and weeds cast no shadow.
   for (let [name, list] of Object.entries(new URLSearchParams(location.search).get('veg') === '0' ? {} : data.scatter)) {
@@ -299,8 +336,10 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     // Only the hall's and the main gate's levers carry a real light (lights are costly); the rest glow.
     const light = null;   // the sign glows by itself; real lights come from the lamp pool
     mergeParts(lever); mergeParts(arm);
+    // A pool of red light on the ground marks it from afar (painted, no lamp); green once it is pulled.
+    const pool = groundGlow(0xff3a20); pool.position.y = .06; pool.scale.set(big ? 9 : 5, 1, big ? 9 : 5); setGlow(pool, .5); lever.add(pool);
     physics.staticBox([at.x, base + .55, at.z], [.14, .55, .12]);
-    return { group: lever, arm, sign, light, pulled: 0 };
+    return { group: lever, arm, sign, pool, light, pulled: 0 };
   }
   function makeLeaf(g, from, to, height) {   // one barred leaf hinged at `from`, reaching to `to` (distances along the gate)
     const hinge = new THREE.Group(), along = g.axis === 'x' ? [1, 0] : [0, 1], len = Math.abs(to - from), dirn = Math.sign(to - from);
@@ -328,7 +367,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     g.open = true; g.broken = broken; g.openedAt = performance.now();
     const i = walls2d.indexOf(g.wall); if (i >= 0) walls2d.splice(i, 1);
     g.solid.open = true; g.solid.top = -10; g.solid.bottom = -11; g.solid.minX = g.solid.maxX = 1e6; g.body.remove(); g.body = null;
-    g.post.pulled = g.openedAt; g.post.sign.material.color.set(0x35ff5a); g.post.light?.color.set(0x35ff5a);
+    g.post.pulled = g.openedAt; g.post.sign.material.color.set(0x35ff5a); g.post.pool.material.color.set(0x35ff5a); g.post.light?.color.set(0x35ff5a);
     if (broken) {
       const d = dir || g.n, along = g.axis === 'x' ? [1, 0] : [0, 1], push = 40 + Math.min(80, power);
       for (const leaf of g.leaves) { leaf.hinge.visible = false; leaf.hinge.userData.hidden = true; }
@@ -345,13 +384,13 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   let firstLoose = Infinity;
   function reset() {
     for (const g of gates) {
-      g.wear = 0;
+      g.wear = 0; g.ajarFor = 0; g.ajarNow = 0; if (!g.open) for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest;
       if (!g.open) continue;
       g.open = false; g.broken = false; g.openedAt = 0; walls2d.push(g.wall);
       Object.assign(g.solid, { open: false, minX: g.wall[0], maxX: g.wall[1], minZ: g.wall[2], maxZ: g.wall[3], top: g.height, bottom: 0 });
       g.body = physics.staticBox([g.x, g.height / 2, g.z], [(g.wall[1] - g.wall[0]) / 2, g.height / 2, (g.wall[3] - g.wall[2]) / 2]);
       for (const leaf of g.leaves) { leaf.hinge.visible = true; leaf.hinge.userData.hidden = false; leaf.hinge.rotation.y = leaf.rest; }
-      g.post.pulled = 0; g.post.arm.rotation.x = -.85;
+      g.post.pulled = 0; g.post.arm.rotation.x = -.85; g.post.sign.material.color.set(0xff3020); g.post.pool.material.color.set(0xff3a20);
     }
     for (const d of dynamic.splice(firstLoose)) { d.body.remove(); d.mesh.removeFromParent(); d.mesh.geometry?.dispose(); }
     for (const d of dynamic) { d.body.place(...d.home, ...d.homeQ); d.body.setVelocity(0, 0, 0); d.body.setSpin(0, 0, 0); }
@@ -364,7 +403,10 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   const gateBroken = () => gates[0].open;
   // The safe ground beyond the main gate: a ring of marker lamps where rescued cows are counted.
   { const E = P.exit, lamp = new THREE.MeshBasicMaterial({ color: 0x6dffa0 }), post = new THREE.CylinderGeometry(.05, .05, 1.2, 6);
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, o = new THREE.Mesh(post, lamp); o.position.set(E.x + Math.cos(a) * E.radius, .6, E.z + Math.sin(a) * E.radius); root.add(o); } }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, o = new THREE.Mesh(post, lamp); o.position.set(E.x + Math.cos(a) * E.radius, .6, E.z + Math.sin(a) * E.radius); { const pool = groundGlow(0x3dff8a); pool.position.set(o.position.x, .09, o.position.z); pool.scale.set(5, 1, 5); setGlow(pool, .4); root.add(pool); } root.add(o); } }
+
+  // The way in: warm light lies through the staff gate and up to the first lever, so the first steps are plain to see.
+  for (const [x, z, size, k] of [[101, 30, 11, .3], [94, 28, 12, .24], [87.5, 25.5, 11, .24]]) { const pool = groundGlow(0xffbf7a); pool.position.set(x, .05, z); pool.scale.set(size, 1, size); setGlow(pool, k); root.add(pool); }
 
   // ---- light: the night sky as image-based light (dimmed: the baked map carries the ambient on the architecture),
   // a cold moon whose shadow follows the action, and the site's lamps (tubes stutter)
@@ -384,7 +426,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     clouds = null; scene.backgroundNode = painted ? paintedSky() : animeSky(dusk ? 'dusk' : 'rain'); scene.environment = null; scene.environmentIntensity = 0;
     scene.fog = painted ? new THREE.Fog(0xdfe6df, 70, 420) : dusk ? new THREE.Fog(0xb89ab8, 50, 360) : new THREE.Fog(0x8a96a2, 25, 220);
   }
-  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
+  moon.shadow.autoUpdate = false; moon.shadow.mapSize.set(quality >= 3 ? 1024 : 2048, quality >= 3 ? 1024 : 2048); const SPAN = quality >= 3 ? 30 : 40; /* metres of moon shadow round you; phones take less of the yard, drawn sharper */ Object.assign(moon.shadow.camera, { left: -SPAN, right: SPAN, top: SPAN, bottom: -SPAN, near: 10, far: 190 }); moon.shadow.bias = -.0003; moon.shadow.normalBias = .04;
   // painted: a low afternoon sun, long shadows; dusk: the sun on the horizon behind the site; rain: high and dim.
   const moonOffset = painted ? new THREE.Vector3(-70, 34, -46) : dusk ? new THREE.Vector3(30, 14, 70) : rain ? new THREE.Vector3(-20, 70, -10) : new THREE.Vector3(-38, 60, -30);
   moon.position.copy(moonOffset); scene.add(moon, moon.target);
@@ -403,12 +445,19 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   const pool = Array.from({ length: POOL }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); scene.add(l); return { light: l, lamp: null }; });
   const spotPool = Array.from({ length: SPOTS }, () => { const l = new THREE.SpotLight(0xffffff, 0, 10, 1.25, .85, 1.6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0006; l.shadow.normalBias = .03; l.shadow.camera.near = .2; l.shadow.autoUpdate = false; scene.add(l, l.target); return { light: l, lamp: null }; });
   let poolAt = -1e9, frameNo = 0;
+  const looseSets = [], ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
+  const stirs = [], stirred = (x, z, r) => { for (let i = 0; i < stirs.length; i += 2) if ((stirs[i] - x) ** 2 + (stirs[i + 1] - z) ** 2 < r * r) return true; return false; };
   function assignLamps(focus, now) {
     if (now - poolAt < 250) return; poolAt = now;
     const score = m => { const dx = m.L.p[0] - focus.x, dz = m.L.p[2] - focus.z; return (dx * dx + dz * dz) / Math.max(.3, m.L.d * m.L.d); };
     const tubes = lamps.filter(m => m.tube).sort((a, b) => score(a) - score(b)).slice(0, SPOTS);
     const rest = lamps.filter(m => !tubes.includes(m)).sort((a, b) => score(a) - score(b)).slice(0, POOL);
-    spotPool.forEach((s, i) => { const m = tubes[i]; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; }
+    // A tube that already has a spotlight keeps that one (two lights swapping tubes would redraw both shadow maps).
+    { const want = tubes.slice(), slots = spotPool.map(s => { const k = want.indexOf(s.lamp); return k < 0 ? null : want.splice(k, 1)[0]; }); tubes.length = 0; for (const m of slots) tubes.push(m || want.shift()); }
+    // A spotlight that stays on its tube has its shadow map redrawn here (four times a second) only while something
+    // alive stands under it (cows shifting in a pen); a light moved to another tube always draws it afresh.
+    spotPool.forEach((s, i) => { const m = tubes[i], same = s.lamp === m; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; }
+      if (same) { if (!api.idlersNear || api.idlersNear(m.L.p[0], m.L.p[2], s.light.distance + 2)) s.light.shadow.needsUpdate = true; return; }
       s.light.color.set(m.L.c); s.light.distance = m.L.d * 1.3; s.light.position.set(...m.L.p); s.light.target.position.set(m.L.p[0], 0, m.L.p[2]); s.light.target.updateMatrixWorld(); s.light.shadow.camera.far = m.L.d * 1.3; s.light.shadow.needsUpdate = true; });
     pool.forEach((s, i) => { const m = rest[i]; s.lamp = m || null; if (!m) { s.light.intensity = 0; return; } s.light.color.set(m.L.c); s.light.distance = m.L.d; s.light.position.set(...m.L.p); });
   }
@@ -441,6 +490,20 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     }
     return false;
   }
+  // The same in three dimensions, for looking up at someone on a roof or a walkway (and through its floor).
+  function lineBlocked(x1, y1, z1, x2, y2, z2) {
+    const from = [x1, y1, z1], d = [x2 - x1, y2 - y1, z2 - z1];
+    for (const b of solids) {
+      if (b.surface === false) continue; const lo = [b.minX, b.bottom, b.minZ], hi = [b.maxX, b.top, b.maxZ]; let t0 = .02, t1 = .97, miss = false;
+      for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-9) { if (from[k] <= lo[k] || from[k] >= hi[k]) { miss = true; break; } } else { const a = (lo[k] - from[k]) / d[k], c = (hi[k] - from[k]) / d[k]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); if (t0 > t1) { miss = true; break; } } }
+      if (!miss) return true;
+    }
+    return false;
+  }
+  // Blocked for a drover with a cow on a rope: the pen gates do not count (he has the key).
+  const blockedButGates = (x, z, r = .35) => { for (const w of walls2d) if (x > w[0] - r && x < w[1] + r && z > w[2] - r && z < w[3] + r && !gates.some(g => g.wall === w)) return true; return false; };
+  // He swings the gate open and lets it fall shut again: only a picture, it stays closed for everyone else.
+  const ajar = (id, seconds = 4) => { const g = gates.find(o => o.id === id); if (g && !g.open) g.ajarFor = seconds; };
   // Walls for the herd and the staff only (crawl holes a person fits through on hands and knees).
   for (const w of P.cowWalls || []) walls2d.push(w);
   const solidAt = (x, y, z, pad = .15) => { for (const b of solids) if (x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad && y < b.top + pad && y > b.bottom - pad) return true; return false; };
@@ -449,7 +512,11 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   function indoors(x, z) { return data.interiors.some(c => x > c[0] && x < c[1] && z > c[2] && z < c[3]); }
 
   function update(time, focus = null) {
-    for (const d of dynamic) { const t = d.body.read(); d.mesh.position.set(t.p[0], t.p[1], t.p[2]); d.mesh.quaternion.set(t.q[0], t.q[1], t.q[2], t.q[3]); }
+    // A loose body that moved since the last frame is noted (stirs): a tube's shadow map near it is drawn again.
+    for (const d of dynamic) { const t = d.body.read(), o = d.mesh.position, q = d.mesh.quaternion; if (Math.abs(o.x - t.p[0]) + Math.abs(o.y - t.p[1]) + Math.abs(o.z - t.p[2]) > 2e-4 || Math.abs(q.x - t.q[0]) + Math.abs(q.y - t.q[1]) + Math.abs(q.z - t.q[2]) > 2e-4) stirs.push(t.p[0], t.p[2]); else if (d.inst && d.inst.shown === d.mesh.visible) continue; o.set(t.p[0], t.p[1], t.p[2]); q.set(t.q[0], t.q[1], t.q[2], t.q[3]);
+      // A loose prop drawn with its kind (looseSets): its copy follows the body; hidden by the detail culling, it shrinks to nothing where it stands.
+      const I = d.inst; if (I) { I.shown = d.mesh.visible; tmp.compose(o, q, I.shown ? ONE : ZERO).multiply(I.local); I.set.im.setMatrixAt(I.i, tmp); I.set.dirty = true; } }
+    for (const set of looseSets) if (set.dirty) { set.dirty = false; set.im.instanceMatrix.needsUpdate = true; set.im.computeBoundingSphere(); }
     for (const m of lamps) if (m.flicker) {
       const n = Math.sin(time * 31 + m.phase) * Math.sin(time * 7.3 + m.phase * 2); m.drop = n > .82 - m.flicker * .25 ? .15 : 1;
       m.bulb.material.color.set(m.L.c).multiplyScalar(m.drop);
@@ -460,25 +527,31 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
     // A tube's shadow map is drawn again (every other frame) only while something that moves is under it, and once
     // more after it has gone; the rest of the time the walls, rails and carcasses it shows stand still.
     for (const s of spotPool) if (s.lamp) { s.light.intensity = s.lamp.base * 1.6 * s.lamp.drop;
-      if (frameNo % 2 === 0) { const busy = !api.moversNear || api.moversNear(s.light.position.x, s.light.position.z, s.light.distance + 2); if (busy || s.busy) s.light.shadow.needsUpdate = true; s.busy = busy; } }
+      if (frameNo % 2 === 0) { const busy = !api.moversNear || api.moversNear(s.light.position.x, s.light.position.z, s.light.distance + 2) || stirred(s.light.position.x, s.light.position.z, s.light.distance + 2); if (busy || s.busy) s.light.shadow.needsUpdate = true; s.busy = busy; } }
+    if (frameNo % 2 === 0) stirs.length = 0;
     if (focus) { updateScatter(focus, performance.now()); cullDetails(view ? view.position.x : focus.x, view ? view.position.z : focus.z); }
     const now = performance.now();
     for (const g of gates) {
       const post = g.post, pulled = post.pulled ? Math.min(1, (now - post.pulled) / 260) : 0; post.arm.rotation.x = -.85 + pulled * 1.7;
+      if (g.open ? !g.broken && now - g.openedAt < 1000 : g.ajarFor > 0 || g.ajarNow > .001) stirs.push(g.x, g.z);   // a leaf swinging
+      if (!g.open && (g.ajarFor > 0 || g.ajarNow > .001)) { const dt = Math.min(.1, Math.max(0, time - (g.ajarAt ?? time))); g.ajarAt = time; g.ajarFor = Math.max(0, (g.ajarFor || 0) - dt); g.ajarNow = Math.max(0, Math.min(1, (g.ajarNow || 0) + (g.ajarFor > 0 ? dt : -dt) * 1.6)); const swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.3 * g.ajarNow; for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest + swing * leaf.dirn; } else g.ajarAt = time;
       if (!g.open) { const pulse = .65 + .35 * Math.sin(time * 4 + g.x); post.sign.material.color.setRGB(pulse, pulse * .19, pulse * .12); if (post.light) post.light.intensity = 10 + Math.sin(time * 4) * 5; }
       else if (!g.broken) { const k = Math.min(1, (now - g.openedAt) / 900), ease = 1 - (1 - k) * (1 - k), swing = (g.axis === 'x' ? -g.n[1] : g.n[0]) * 1.75;
         for (const leaf of g.leaves) leaf.hinge.rotation.y = leaf.rest + swing * leaf.dirn * ease; }
     }
-    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
+    if (focus) { const fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2; if (quality >= 3 ? frameNo % 4 === 1 : frameNo % 2 === 1) moon.shadow.needsUpdate = true; if (moon.target.position.x !== fx || moon.target.position.z !== fz) { moon.shadow.needsUpdate = true; moon.target.position.set(fx, 0, fz); moon.position.set(fx + moonOffset.x, moonOffset.y, fz + moonOffset.z); moon.target.updateMatrixWorld(); } }
   }
 
   // ---- static batching. Everything placed on its own (props, kit, posts, bulbs) that shares a material and stands in
   // the same 40 m tile becomes one mesh in world space: one draw instead of dozens. Small things stop casting shadows.
   // Then the whole static world stops recomputing its matrices every frame (only gates, levers and loose bodies move).
+  // What stands inside a building is not seen from far off outside: each thing knows its room (an index into the site's
+  // interiors, -1 outdoors), and cullDetails leaves a whole room out while the camera is well away from it.
+  const roomAt = (x, z, r = 0) => (data.interiors || []).findIndex(c => x - r > c[0] - .6 && x + r < c[1] + .6 && z - r > c[2] - .6 && z + r < c[3] + .6);
   const moving = new Set([...dynamic.map(d => d.mesh), ...gates.flatMap(g => [...g.leaves.map(l => l.hinge), g.post.group])]);
   const batchStats = { before: 0, after: 0 };
   if (new URLSearchParams(location.search).get('batch') !== '0') {
-    const TILE = 40, groups = new Map(), sphere = new THREE.Sphere(), attrKey = g => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize).join(',');
+    const TILE = LITE ? 80 : 40, groups = new Map(), sphere = new THREE.Sphere(), attrKey = g => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize).join(',');
     for (const top of root.children) {
       if (moving.has(top) || top === assets.site || top.isInstancedMesh) continue;
       top.updateMatrixWorld(true);
@@ -487,7 +560,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
         for (let p = o; p; p = p.parent) if (moving.has(p) || !p.visible) return;
         const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
         if (sphere.radius < .35) o.castShadow = false;
-        const k = [o.material.uuid, o.castShadow, o.receiveShadow, attrKey(g), Math.floor(sphere.center.x / TILE), Math.floor(sphere.center.z / TILE)].join('|');
+        const k = [o.material.uuid, o.castShadow, o.receiveShadow, attrKey(g), Math.floor(sphere.center.x / TILE), Math.floor(sphere.center.z / TILE), roomAt(sphere.center.x, sphere.center.z)].join('|');
         let l = groups.get(k); if (!l) groups.set(k, l = []); l.push(o); batchStats.before++;
       });
     }
@@ -506,7 +579,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
       let merged = null; try { merged = mergeGeometries(list.map(flat), false); } catch (error) { merged = null; }
       if (!merged) { batchStats.after += list.length; continue; }
       merged.computeBoundingSphere(); merged.computeBoundingBox();
-      const one = new THREE.Mesh(merged, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.name = 'batch';
+      const one = new THREE.Mesh(merged, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.name = 'batch'; one.userData.biggest = Math.max(...list.map(o => o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis()));
       root.add(one); for (const o of list) o.removeFromParent(); batchStats.after++;
     }
     // Drop the groups left empty.
@@ -522,23 +595,87 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
 
   // ---- detail culling: a prop drawn on its own is hidden beyond about 90 times its radius (never nearer than 35 m),
   // checked whenever the camera has moved a few metres. Loose props are measured where their body is now.
+  const NEAREST = LITE ? 20 : 35, TIMES = LITE ? 42 : 90;
   const details = [], dynHolders = new Map(dynamic.map(d => [d.mesh, d]));
-  { const box = new THREE.Box3(), sph = new THREE.Sphere();
+  { const box = new THREE.Box3(), sph = new THREE.Sphere(); root.updateMatrixWorld(true);
     for (const top of root.children) {
-      if (top === assets.site || top.name === 'batch' || top.isLight || (top.isInstancedMesh && !top.userData.detail)) continue;
+      if (top === assets.site || top.isLight || (top.isInstancedMesh && !top.userData.detail)) continue;
       if (top.isInstancedMesh) {   // a tile of copies: how big one copy is decides the reach; measured from the tile's edge
         if (!top.geometry.boundingSphere) top.geometry.computeBoundingSphere(); const e = new THREE.Matrix4().fromArray(top.instanceMatrix.array, 0);
-        const reach = Math.max(35, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * 90); if (reach > 300) continue;
-        const b = top.boundingSphere; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null }); continue;
+        const reach = Math.max(NEAREST, top.geometry.boundingSphere.radius * e.getMaxScaleOnAxis() * TIMES); if (reach > 300 && roomAt(top.boundingSphere.center.x, top.boundingSphere.center.z, top.boundingSphere.radius * .7) < 0) continue;
+        const b = top.boundingSphere; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null, room: roomAt(b.center.x, b.center.z, b.radius * .7) }); continue;
       }
-      root.updateMatrixWorld(true); box.setFromObject(top); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
-      const reach = Math.max(35, sph.radius * 90); if (reach > 300) continue;
-      details.push({ o: top, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
+      if (top.name === 'batch') { const b = top.geometry.boundingSphere, B = top.geometry.boundingBox, room = roomAt(b.center.x, b.center.z), reach = Math.max(NEAREST, top.userData.biggest * TIMES);
+        const whole = room >= 0 && roomAt(B.min.x, B.min.z) === room && roomAt(B.max.x, B.max.z) === room; if (reach > 300 && !whole) continue; details.push({ o: top, x: b.center.x, z: b.center.z, r2: (reach + b.radius) ** 2, dyn: null, room: whole ? room : -1 }); continue; }
+      box.setFromObject(top); if (box.isEmpty()) continue; box.getBoundingSphere(sph);
+      const reach = Math.max(NEAREST, sph.radius * TIMES), room = dynHolders.has(top) ? -1 : roomAt(sph.center.x, sph.center.z, sph.radius * .7); if (reach > 300 && room < 0) continue;
+      details.push({ o: top, room, x: sph.center.x, y: sph.center.y, z: sph.center.z, r2: reach * reach, dyn: dynHolders.get(top) || null, dx: sph.center.x - top.position.x, dz: sph.center.z - top.position.z });
     } }
+  // ---- loose props of one kind share a draw. Thirty crates were thirty draws in the picture and in every shadow map
+  // they stood in; now the copies of one model that start in the same 48 m tile are one instanced mesh, each copy
+  // following its own physics body (its holder group stays, empty, as the thing the rest of the code moves and hides).
+  if (new URLSearchParams(location.search).get('batch') !== '0') {
+    const kinds = new Map();
+    for (const d of dynamic) { if (!d.mesh.isGroup) continue; let mesh = null, n = 0; d.mesh.updateMatrixWorld(true); d.mesh.traverse(o => { if (o.isMesh) { n++; mesh = o; } });
+      if (n !== 1 || mesh.isSkinnedMesh || mesh.isInstancedMesh || Array.isArray(mesh.material) || mesh.geometry.morphAttributes.position) continue;
+      const k = [mesh.geometry.uuid, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, Math.floor(d.home[0] / 48), Math.floor(d.home[2] / 48)].join('|');
+      let l = kinds.get(k); if (!l) kinds.set(k, l = []); l.push({ d, mesh }); }
+    for (const list of kinds.values()) { if (list.length < 3) continue;
+      const first = list[0].mesh, im = new THREE.InstancedMesh(first.geometry, first.material, list.length); im.name = 'loose'; im.castShadow = first.castShadow; im.receiveShadow = first.receiveShadow;
+      const set = { im, dirty: true }; looseSets.push(set);
+      list.forEach(({ d, mesh }, i) => { d.inst = { set, i, local: new THREE.Matrix4().copy(d.mesh.matrixWorld).invert().multiply(mesh.matrixWorld), shown: null }; im.setMatrixAt(i, mesh.matrixWorld); mesh.removeFromParent(); });
+      im.computeBoundingSphere(); im.matrixAutoUpdate = false; root.add(im); im.updateMatrixWorld(true);
+    }
+    batchStats.loose = looseSets.length;
+  }
+  // ---- the still world's shadows. Every building part, prop and post that never moves used to be its own draw in every
+  // shadow map; their shapes alone (no pictures) are joined here by tile (32 m, 14 m under a roof) and drawn once each. They live on layers
+  // only the shadow cameras look at: 1 for all of them, 2 for the ceiling lamps' alone (what stands under a roof never
+  // meets the moon). Cut-out materials (wire, leaves) and whatever moves still cast for themselves.
+  const LAYER = 1, INDOOR = 2;
+  moon.shadow.camera.layers.enable(LAYER); for (const s of spotPool) { s.light.shadow.camera.layers.enable(LAYER); s.light.shadow.camera.layers.enable(INDOOR); }
+  if (new URLSearchParams(location.search).get('casters') !== '0') {
+    const jobs = new Map(), plain = new Map(), v = new THREE.Vector3(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere();
+    const loosely = new Set(looseSets.map(s => s.im));
+    const add = (geo, matrix, side) => {
+      if (!geo.boundingSphere) geo.computeBoundingSphere(); ball.copy(geo.boundingSphere).applyMatrix4(matrix);
+      const inside = ball.radius < 12 && ball.center.y < ceilingAt(ball.center.x, ball.center.z) && roomAt(ball.center.x, ball.center.z) >= 0; if (inside && !SPOTS) return;
+      const k = side + '|' + (inside ? INDOOR : LAYER) + '|' + (ball.radius > 40 ? 'all' : Math.floor(ball.center.x / (inside ? 14 : 32)) + ':' + Math.floor(ball.center.z / (inside ? 14 : 32)));
+      let j = jobs.get(k); if (!j) jobs.set(k, j = { side, layer: inside ? INDOOR : LAYER, parts: [], verts: 0, count: 0 });
+      const I = trimmed(geo, matrix.getMaxScaleOnAxis()); j.parts.push([geo, matrix.clone(), I]); j.verts += geo.attributes.position.count; j.count += I ? I.count : geo.attributes.position.count; };
+    // A shadow map's dot is about 4 cm of ground (8 on phones): in the rich shapes, corners closer together than that become
+    // one and the triangles between them go. Thin and simple shapes (posts, bars, sheets) are left exactly as they are.
+    const plainer = new Map(), GRID = LITE ? .05 : .03;
+    const trimmed = (geo, scale) => { const I = geo.index, P = geo.attributes.position; if (!I || I.count < 1500) return I; if (plainer.has(geo)) return plainer.get(geo);
+      if (!geo.boundingBox) geo.computeBoundingBox(); const B = geo.boundingBox, w = [B.max.x - B.min.x, B.max.y - B.min.y, B.max.z - B.min.z], cell = Math.min(GRID / scale, Math.min(...w) / 5), nx = Math.ceil(w[0] / cell) + 2, ny = Math.ceil(w[1] / cell) + 2;
+      if (!(cell > 0)) { plainer.set(geo, I); return I; }
+      const first = new Map(), to = new Uint32Array(P.count); for (let i = 0; i < P.count; i++) { const k = Math.round((P.getX(i) - B.min.x) / cell) + nx * (Math.round((P.getY(i) - B.min.y) / cell) + ny * Math.round((P.getZ(i) - B.min.z) / cell)); let f = first.get(k); if (f === undefined) first.set(k, f = i); to[i] = f; }
+      const out = []; for (let i = 0; i < I.count; i += 3) { const a = to[I.getX(i)], b = to[I.getX(i + 1)], c = to[I.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+      const r = { count: out.length, getX: i => out[i] }; plainer.set(geo, r); return r; };
+    const still = o => { for (let p = o; p && p !== root; p = p.parent) if (moving.has(p) || p.userData.hidden) return false; return true; };
+    root.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || loosely.has(o) || Array.isArray(o.material) || o.material.alphaTest > 0 || o.material.transparent || o.material.positionNode || !still(o)) return;
+      if (o.isInstancedMesh) { if (scatterSets.some(s => s.im === o)) return; for (let i = 0; i < o.count; i++) add(o.geometry, m4.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld), o.material.side); } else add(o.geometry, o.matrixWorld, o.material.side);
+      o.castShadow = false; });
+    for (const j of jobs.values()) {
+      const pos = new Float32Array(j.verts * 3), index = new Uint32Array(j.count); let at = 0, n = 0;
+      for (const [geo, matrix, I] of j.parts) { const P = geo.attributes.position, flip = matrix.determinant() < 0, from = n, total = I ? I.count : P.count;
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(matrix); pos[(at + i) * 3] = v.x; pos[(at + i) * 3 + 1] = v.y; pos[(at + i) * 3 + 2] = v.z; }
+        for (let i = 0; i < total; i++) index[n++] = at + (I ? I.getX(i) : i);
+        if (flip) for (let i = from; i < n; i += 3) { const t = index[i + 1]; index[i + 1] = index[i + 2]; index[i + 2] = t; }
+        at += P.count; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.computeBoundingSphere();
+      if (!plain.has(j.side)) plain.set(j.side, new THREE.MeshBasicMaterial({ side: j.side }));
+      const one = new THREE.Mesh(g, plain.get(j.side)); one.name = 'casters'; one.castShadow = true; one.receiveShadow = false; one.matrixAutoUpdate = false; one.matrixWorldAutoUpdate = false; one.layers.set(j.layer); root.add(one);
+    }
+    batchStats.casters = jobs.size; batchStats.casterTriangles = [...jobs.values()].reduce((n, j) => n + j.count / 3, 0);
+  }
+  // Whatever stands still says so: the renderer then does not write its place, light and motion afresh every frame (steady, below).
+  for (const top of root.children) if (!moving.has(top) && !looseSets.some(s => s.im === top) && !scatterSets.some(s => s.im === top)) top.traverse(o => { if (!o.isMesh) return; o.userData.still = true; const m = o.material; if (m.isMeshStandardMaterial && !m.isNodeMaterial) o.static = true; });   // static: nothing about it is compared either (lamps' bulbs flicker, so theirs are)
   let detailAt = { x: 1e9, z: 1e9 };
   function cullDetails(cx, cz) {
     if (Math.hypot(cx - detailAt.x, cz - detailAt.z) < 3) return; detailAt = { x: cx, z: cz };
-    for (const d of details) { const x = d.dyn ? d.o.position.x + d.dx : d.x, z = d.dyn ? d.o.position.z + d.dz : d.z, ex = x - cx, ez = z - cz; d.o.visible = ex * ex + ez * ez < d.r2 && !d.o.userData.hidden; }
+    const ROOM = LITE ? 26 : 60, shut = (data.interiors || []).map(c => Math.hypot(Math.max(c[0] - cx, 0, cx - c[1]), Math.max(c[2] - cz, 0, cz - c[3])) > ROOM);
+    for (const d of details) { if (d.room >= 0 && shut[d.room]) { d.o.visible = false; continue; } const x = d.dyn ? d.o.position.x + d.dx : d.x, z = d.dyn ? d.o.position.z + d.dz : d.z, ex = x - cx, ez = z - cz; d.o.visible = ex * ex + ez * ez < d.r2 && !d.o.userData.hidden; }
   }
   batchStats.details = details.length;
 
@@ -555,7 +692,7 @@ export function createWorld({ scene, physics, assets, shadows = 7, quality = 0, 
   firstLoose = dynamic.length; for (const d of dynamic) { const t = d.body.read(); d.home = [...t.p]; d.homeQ = [...t.q]; }
   const api = {
     renderSky, setCamera(cam) { view = cam; }, batchStats, Frustum: THREE.Frustum, Matrix4: THREE.Matrix4,   /* the last two for audits in the console */
-    groundMask, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, reset, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
+    groundMask, sheets, heightAt, fence: groundFence, ceilingsList: data.ceilings || [], root, mat, blocked, walk, update, gateBroken, openGate, reset, gates, gateAt, gateNear, leverNear, onGate: fn => gateListeners.push(fn), pens: P.pens || [], solids, solidAt, sightBlocked, lineBlocked, blockedButGates, ajar, ceilingAt, indoors, walls2d, dynamic, loose, looseModel, place,
     grips: data.grips || [], hay: data.hay || [], roofSteps: data.roofSteps || [],
     inHay: (x, z) => (data.hay || []).some(h => Math.hypot(x - h[0], z - h[1]) < h[2] * .85),
     bushes: [], inBush(x, z) { return this.bushes.find(b => Math.hypot(x - b.x, z - b.z) < b.r * .85) || null; },

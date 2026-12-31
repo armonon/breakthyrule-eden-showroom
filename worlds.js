@@ -13,7 +13,7 @@
  root.createWorlds=function({T,scene,renderer,camera,requestDraw}){
   // Scene roots that belong to Beyond Eden (managed by their own code too) and roots shared by both worlds.
   const BEYOND=new Set(['Arena','Pyramid at the end of the road','Beyond Eden / the old civilization','The Attendant','Eden combat range','Parkour grips','Nu Apple life']);
-  const SHARED=new Set(['Garden of Eden','Eden sky box','Player body','Combat effects','Prewarm stand-ins','Pyramid lighting']);
+  const SHARED=new Set(['Garden of Eden','Eden sky box','Player body','Combat effects','Prewarm stand-ins','Pyramid lighting','Forming glyphs']);
   const classify=c=>c.isLight||c.isCamera||c.isSprite||(c.type==='Object3D'&&!c.children.length)||SHARED.has(c.name)?'shared':BEYOND.has(c.name)?'beyond':'eden';
   // Phones (eden-quality.js profile) are short of memory exactly while a world loads, so there the loading screen shows
   // the film's still poster instead of a second WebGL renderer decoding video, and the hidden Eden roots give their
@@ -32,8 +32,8 @@
   let world='eden',busy=false,hidden=new Set(),manifest=null,loadedScripts=new Map(),stats={switches:0,hiddenLast:0};
   // A fixed pool keeps world switches from changing light-count defines without
   // paying for every remote lamp in every fragment. Sources still own animation.
-  const stableLights=new Map(),pointSources=new Map(),lightPosition=new T.Vector3(),nearest=Array(6).fill(null),scores=Array(6).fill(0);
-  const pointPool=Array.from({length:6},()=>{const l=new T.PointLight(0xffffff,0,1,2);l.name='World light pool';l.userData.stableProxy=true;scene.add(l);return l;});
+  const stableLights=new Map(),pointSources=new Map(),lightPosition=new T.Vector3(),POOL=phone?3:6,nearest=Array(POOL).fill(null),scores=Array(POOL).fill(0);// phones light with the three strongest
+  const pointPool=Array.from({length:POOL},()=>{const l=new T.PointLight(0xffffff,0,1,2);l.name='World light pool';l.userData.stableProxy=true;scene.add(l);return l;});
   function shown(source){for(let p=source;p;p=p.parent){if(!p.visible)return false;if(p===scene)return true;}return false;}
   function syncLights(discover=false){
    if(discover){const found=[];scene.traverse(o=>{if(o.isLight&&!o.castShadow&&!o.userData.stableProxy&&!pointSources.has(o)&&!stableLights.has(o)&&(o.isPointLight||o.parent!==scene))found.push(o);});
@@ -41,8 +41,8 @@
      const mirror=source.clone();mirror.name='Stable light · '+(source.parent.name||source.type);mirror.userData.stableProxy=true;mirror.layers.mask=mask;scene.add(mirror);stableLights.set(source,{mirror,mask});}}
    nearest.fill(null);scores.fill(0);
    for(const entry of pointSources.values()){const source=entry.source;if(source.intensity<=0||!shown(source))continue;source.getWorldPosition(entry.position);const score=source.intensity/(1+entry.position.distanceToSquared(camera.position));
-    for(let i=0;i<6;i++)if(score>scores[i]){for(let j=5;j>i;j--){scores[j]=scores[j-1];nearest[j]=nearest[j-1];}scores[i]=score;nearest[i]=entry;break;}}
-   for(let i=0;i<6;i++){const mirror=pointPool[i],entry=nearest[i];mirror.intensity=entry?entry.source.intensity:0;if(!entry)continue;const source=entry.source;mirror.position.copy(entry.position);mirror.color.copy(source.color);mirror.distance=source.distance;mirror.decay=source.decay;mirror.layers.mask=entry.mask;}
+    for(let i=0;i<POOL;i++)if(score>scores[i]){for(let j=POOL-1;j>i;j--){scores[j]=scores[j-1];nearest[j]=nearest[j-1];}scores[i]=score;nearest[i]=entry;break;}}
+   for(let i=0;i<POOL;i++){const mirror=pointPool[i],entry=nearest[i];mirror.intensity=entry?entry.source.intensity:0;if(!entry)continue;const source=entry.source;mirror.position.copy(entry.position);mirror.color.copy(source.color);mirror.distance=source.distance;mirror.decay=source.decay;mirror.layers.mask=entry.mask;}
    for(const [source,{mirror}] of stableLights){mirror.intensity=shown(source)?source.intensity:0;mirror.color.copy(source.color);mirror.position.copy(source.getWorldPosition(lightPosition));
     if(source.groundColor)mirror.groundColor.copy(source.groundColor);for(const key of ['distance','decay','angle','penumbra'])if(key in source)mirror[key]=source[key];}
   }
@@ -68,7 +68,7 @@
   }
   // Loading screen.
   const el=document.createElement('div');el.id='world-loading';el.hidden=true;el.setAttribute('role','status');el.setAttribute('aria-live','polite');
-  el.innerHTML='<div class="wl-card"><small class="wl-kicker"></small><h2 class="wl-title"></h2><p class="wl-sub"></p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span>';
+  el.innerHTML='<div class="wl-card"><span class="btr-apple" aria-hidden="true"><i></i></span><small class="wl-kicker"></small><h2 class="wl-title"></h2><p class="wl-sub"></p><div class="wl-meter"><div class="wl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="wl-pct">0%</span></div></div><span class="wl-brand" aria-hidden="true">BREAK THY RULE</span>';
   document.body.append(el);const q=s=>el.querySelector(s);
   // Full loading screens play the site's bitmapped hero film (site/video-dot-renderer.mjs, the same renderer
   // and footage as the product page hero). It resolves out of dots on entry and dissolves back out on exit;
@@ -102,8 +102,8 @@
     stop(){on=false;target=1;video?.pause();if(r&&!raf)raf=requestAnimationFrame(tick);},
     inspect:()=>({ready:!!r,failed,playing:!!video&&!video.paused,dissolve:+dis.toFixed(2)})};
   })();
-  let shownAt=0;
-  function show(title,sub='',kicker='BREAKTHYRULE',quick=false){shownAt=performance.now();q('.wl-kicker').textContent=kicker;q('.wl-title').textContent=title;q('.wl-sub').textContent=sub;progress(0);el.hidden=false;el.classList.remove('out','card');void el.offsetWidth;el.classList.add('in');if(!quick)film.start();}
+  let shownAt=0,entering=false,settling=false;
+  function show(title,sub='',kicker='BREAKTHYRULE',quick=false){shownAt=performance.now();q('.wl-kicker').textContent=kicker;/* names arrive in capitals; the loading screen sets them in cursive, which needs small letters (owner's choice) */if(title&&title===title.toUpperCase())title=title.toLowerCase().replace(/(^|[\s\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(?!^) (Of|The|And|In|On|At|To|A) /g,m=>m.toLowerCase());q('.wl-title').textContent=title;q('.wl-sub').textContent=sub;progress(0);el.hidden=false;el.classList.remove('out','card');void el.offsetWidth;el.classList.add('in');if(!quick)film.start();}
   function progress(k){const n=Math.round(Math.max(0,Math.min(1,k))*100);q('.wl-bar i').style.width=n+'%';q('.wl-bar').setAttribute('aria-valuenow',n);q('.wl-pct').textContent=n+'%';}
   function hide(){film.stop();el.classList.remove('in');el.classList.add('out');setTimeout(()=>{if(el.classList.contains('out'))el.hidden=true;},620);}
   const frame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
@@ -118,7 +118,7 @@
     {const seen=new Set(),list=[],uploaded=t=>{try{return !!renderer.properties.get(t).__webglInit;}catch{return true;}};
      scene.traverseVisible(o=>{for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v?.isTexture)seen.add(v);for(const u of Object.values(m.uniforms||{}))if(u?.value?.isTexture)seen.add(u.value);}});
      for(const t of seen){const img=t.image;if(!t.isRenderTargetTexture&&!t.isVideoTexture&&img&&(img.width>0||img.data||Array.isArray(img))&&!uploaded(t))list.push(t);}
-     let t0=performance.now();for(const t of list){root.edenUploadPacer?.release(t);try{renderer.initTexture(t);}catch{}if(performance.now()-t0>8){await frame();t0=performance.now();}}}
+     let t0=performance.now();for(const t of list){root.edenUploadPacer?.release(t);try{renderer.initTexture(t);}catch{}if(performance.now()-t0>30){await frame();t0=performance.now();}}}
     // Force initial geometry, depth shaders and textures with the final display color space
     // while the opaque loading card covers the world. Live frames reuse the GPU resources.
     // The first-person weapons too, without blocking, before the priming draw below asks for them.
@@ -127,9 +127,21 @@
    }catch(e){console.warn('World warm-up failed; live rendering will retry.',e);}finally{renderer.setRenderTarget(target);for(const [o,v,f,cast]of changed){o.visible=v;o.frustumCulled=f;o.castShadow=cast;}window.edenBaked?.refreshShadows();root.breakThyRuleShowroom?.battle()?.refreshShadows?.();renderer.shadowMap.needsUpdate=true;}
   }
 
+  // The first real frames of a world (every picture pass, every shadow, pictures still going to the graphics card) are its
+  // slowest: 100-200 ms each. Draw them at full rate under the still opaque screen, until eight in a row run evenly
+  // and no picture is waiting, or `cap` ms have gone by, so the screen lifts on a game that already runs smoothly.
+  async function settle(cap=2200){
+   settling=true;const end=performance.now()+cap,recent=[];let last=await new Promise(r=>requestAnimationFrame(r));
+   while(performance.now()<end){
+    requestDraw();const now=await new Promise(r=>requestAnimationFrame(r));recent.push(now-last);last=now;if(recent.length>8)recent.shift();
+    if(recent.length<8||root.edenUploadPacer?.inspect().wanted)continue;
+    const sorted=[...recent].sort((a,b)=>a-b);if(sorted[7]<=Math.max(34,sorted[3]*1.5))break;
+   }
+  }
+
   // Switch world behind a loading screen. steps: async work to do while it shows (build, start the match...).
   async function enter(next,{title,sub,kicker,steps=[],min=900}={}){
-   if(busy||next===world)return;busy=true;const t0=performance.now();
+   if(busy||next===world)return;busy=entering=true;const t0=performance.now();
    try{
     if(title)show(title,sub,kicker);await frame();await frame();
     // Let the screen finish fading in before the next world is switched on: until it covers, frames are still
@@ -138,13 +150,17 @@
     world=next;apply();releaseHidden();stats.switches++;
     // A step may report its own share (0–1) so a long wait still moves the bar.
     for(let i=0;i<steps.length;i++){await steps[i](part=>progress((i+Math.max(0,Math.min(1,part)))/(steps.length+1)));progress((i+1)/(steps.length+1));await frame();}
+    // What else the steps set going (street props, people) finishes here, at most 2 s, rather than in the first seconds
+    // of play: two quiet looks in a row, as one model often asks for the next.
+    if(root.showroomModelsPending&&next==='beyond'){const end=performance.now()+2000;let quiet=0;while(quiet<2&&performance.now()<end){quiet=root.showroomModelsPending()||root.edenUploadPacer?.inspect().wanted?0:quiet+1;await new Promise(r=>setTimeout(r,60));}}
     await compile(30000);progress(1);apply();
     // Whatever the steps and the switch above changed after that compile (characters swapping to their night
     // materials, for one): compile those too while the screen still covers, instead of in the first frame shown.
-    try{if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,4000))]);}catch{}
+    try{if(renderer.compileAsync)await Promise.race([Promise.all([renderer.compileAsync(scene,camera),root.edenPost?.warm?.()]),new Promise(r=>setTimeout(r,4000))]);}catch{}
     requestDraw();
     const left=min-(performance.now()-t0);if(title&&left>0)await new Promise(r=>setTimeout(r,left));
-   }finally{if(title)hide();busy=false;requestDraw();}
+    if(title)await settle();
+   }finally{entering=settling=false;if(title)hide();busy=false;requestDraw();}
   }
   // A loading screen without a world change (the black cube): compile what is about to be seen.
   async function veil({title,sub,kicker,min=800}={}){if(busy)return;busy=true;const t0=performance.now();try{show(title,sub,kicker);await frame();await frame();progress(.5);await compile(1500);progress(1);const left=min-(performance.now()-t0);if(left>0)await new Promise(r=>setTimeout(r,left));}finally{hide();busy=false;requestDraw();}}
@@ -172,11 +188,17 @@
    finally{hide();busy=false;requestDraw();}
   }
   syncLights(true);
+  // app.js, asset-loader.js, night-district.js and city-life.js work in longer runs while this is true: no frame shows.
+  // While the world settles (settle above) its frames are drawn, but they are still hidden: long runs stay welcome.
+  const curtain=()=>busy&&!el.hidden&&el.classList.contains('in')&&!el.classList.contains('card')&&performance.now()-shownAt>650,covered=()=>!settling&&curtain();root.edenLoadingHidden=curtain;
+  // Crossing between worlds: from the first moment of the loading screen the picture underneath stands still (app.js).
+  // Drawing it compiled Eden's materials again for the other world's lights, a second or more with the page blocked.
+  const crossing=()=>entering&&!settling&&!el.hidden;
   return {enter,veil,card,prepareInterior,chapter,chapters,world:()=>world,loading:()=>busy||!el.hidden,
    // True while the opaque loading screen fully hides the world (its fade-in is 0.45 s). app.js draws nothing then:
    // drawing the hidden world compiled every newly loaded model's shaders inside a frame, with the page blocked
    // until the driver finished each one (about 200 shaders and 14 s of freezes on the way into Beyond Eden).
    // compile() above builds them all at once without blocking, just before the screen lifts.
-   covered:()=>busy&&!el.hidden&&el.classList.contains('in')&&!el.classList.contains('card')&&performance.now()-shownAt>650,apply,syncLights,compileFor,inspect:()=>({world,busy,primed,stableLights:stableLights.size+pointPool.length,pointSources:pointSources.size,...stats,film:film.inspect()})};
+   covered,crossing,apply,syncLights,compileFor,inspect:()=>({world,busy,primed,stableLights:stableLights.size+pointPool.length,pointSources:pointSources.size,...stats,film:film.inspect()})};
  };
 })(window);
