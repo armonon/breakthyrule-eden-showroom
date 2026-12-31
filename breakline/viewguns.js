@@ -1,4 +1,4 @@
-import { rayBoxes } from './arena.js?v=5c3953d2fda8';
+import { rayBoxes } from './arena.js?v=29c7d4607605';
 // BREAKLINE part: real weapon models in first person, on the floor and in every fighter's hands.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
 //
@@ -15,8 +15,8 @@ import { rayBoxes } from './arena.js?v=5c3953d2fda8';
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=5c3953d2fda8';
-import { attOf } from './rules.js?v=5c3953d2fda8';
+import { createGunsmith } from './gunsmith.js?v=29c7d4607605';
+import { attOf } from './rules.js?v=29c7d4607605';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
@@ -944,7 +944,7 @@ export function install(ctx) {
   const pos = V(), rot = V(), thrown = V(), off = V(), eul = new T.Euler(), wm = V();
   const freeP = V(), freeF = V(), freeT = V(), FLAT = [6, 8, 10, 12], HOOK = [38, 46, 52, 56], FIST = [78, 84, 88, 90], THUMB_OUT = [8, 8, 8], THUMB_IN = [34, 30, 26]; let freeC = FLAT;
   const anchor={p:V(),f:V(),weight:0};
-  const viewForward=V(), wallLeft=V();
+  const viewForward=V(), wallLeft=V(), gripRay=V();
   function frame(dt, now) {
     // Solve in neutral view space. The later feel hook moves hands and gun together.
     rig.scale.setScalar(1); rig.position.z=rig.rotation.x=rig.rotation.z=0; rig.updateWorldMatrix(true,false);
@@ -1242,8 +1242,23 @@ export function install(ctx) {
     // the eye uniformly, including both solved arms and any loose magazine.
     // The extra hand span protects extended fingers beyond the wrist target.
     const extent=Math.max(-R.p.z+.21,-Lh.p.z+.21,-v.muzzle[2]-pos.z);
-    if(distance<length+.15 && distance<extent+.035){
-      const scale=Math.max(.12,(distance-.035)/extent);
+    let clearance=distance<length+.15 ? (distance-.035)/extent : 1;
+    // A sight ray can miss a narrow post or the lip of cover beside the gun.
+    // Probe each actual grip in its own direction. Keep intentional palm plants.
+    if(arms && !ctx.bench && !f.mk && A.base!=='flag'){
+      for(let i=0;i<2;i++){
+        if(i && anchor.weight>.01)continue;
+        const hand=i?Lh:R;
+        gripRay.copy(hand.p).addScaledVector(hand.f,.14).applyQuaternion(ctx.camera.quaternion);
+        const d=gripRay.length();
+        if(d<.05)continue;
+        gripRay.multiplyScalar(1/d);
+        const hit=rayBoxes(ctx.L.boxes,eye.x,eye.y,eye.z,gripRay.x,gripRay.y,gripRay.z,d+.07);
+        if(hit.t<d+.07)clearance=Math.min(clearance,(hit.t-.065)/d);
+      }
+    }
+    if(clearance<1){
+      const scale=Math.max(.12,clearance);
       rig.scale.setScalar(scale);
       R.p.multiplyScalar(scale); Lh.p.multiplyScalar(scale);
     }
