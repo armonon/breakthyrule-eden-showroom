@@ -9,7 +9,7 @@ import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=5';
 import * as B from './lab-blocks.mjs?v=1';
 const $ = id => document.getElementById(id);
-import * as Bank from './lab-pattern-bank.mjs?v=19';
+import * as Bank from './lab-pattern-bank.mjs?v=22';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));

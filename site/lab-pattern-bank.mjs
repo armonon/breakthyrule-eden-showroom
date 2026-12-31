@@ -206,6 +206,7 @@ function sleeveItem([id, name, note, L, cuffK, capK, capEase, hemCurve]) {
     current: pr => { const s = sleeves(pr)[0]; return !!s && (s.bank?.style || (Math.abs(s.points[0].y - s.points[2]?.y) > pr.avatar.armLength * .6 ? 'long' : 'short')) === id; },
     check: pr => bodices(pr).length < 2 ? 'Sleeves go on tops: start from a T-shirt, hoodie or dress.' : null,
     apply(pr, F) {
+      pr = unscoop(pr); // a vest's armholes go back to the block's before a sleeve is set in
       const dropped = bodices(pr).some(b => b.bank?.shoulderAt);
       if (id === 'drop' && !dropped) pr = setShoulderDrop(F, pr, 55);
       if (id !== 'drop' && dropped) pr = setShoulderDrop(F, pr, 0);
@@ -263,6 +264,43 @@ function sleeveItem([id, name, note, L, cuffK, capK, capEase, hemCurve]) {
     },
   };
 }
+/** Without sleeves a top's shoulder ends short of the arm and its armhole is cut in (a vest's), or the shoulder line meant
+ *  for a sleeve stands out past the arm. Front and back alike, so the shoulder seams still match. What it changed, each
+ *  side's shoulder tip and armhole curve, is kept by edge name (`armBase`) and put back when sleeves are set in again
+ *  (`unscoop`), whatever else (a neckline) changed meanwhile. */
+function armholeAt(b, w) {
+  const n = b.points.length, ai = b.edgeNames.findIndex(e => e.startsWith(`attach-${w}-`)), si = edge(b, `shoulder-${w}`); if (ai < 0 || si < 0) return null;
+  const A = [ai, (ai + 1) % n], S = [si, (si + 1) % n], tip = A.find(i => S.includes(i)); if (tip == null) return null;
+  return { ai, A, tip, neck: S.find(i => i !== tip), under: A.find(i => i !== tip) };
+}
+function scoopArmholes(pr) {
+  for (const b of bodices(pr)) {
+    if (b.bank?.armBase) continue;
+    const pts = b.points.map(q => ({ ...q })), base = {}; let curves = (b.curves || []).slice();
+    for (const w of ['right', 'left']) {
+      const h = armholeAt(b, w); if (!h) continue;
+      const N = b.points[h.neck], T = b.points[h.tip], U = b.points[h.under], t = { x: N.x + (T.x - N.x) * .62, y: N.y + (T.y - N.y) * .62 }, d = t.y - U.y;
+      base[w] = { tip: { ...T }, curve: curves.find(c => c.edgeIndex === h.ai) || null };
+      pts[h.tip] = { x: r1(t.x), y: r1(t.y) };
+      const nearTip = { x: r1(t.x), y: r1(t.y - d * .45) }, nearUnder = { x: r1(t.x + (U.x - t.x) * .3), y: r1(U.y + d * .08) };
+      curves = curves.filter(c => c.edgeIndex !== h.ai);
+      curves.push(h.A[0] === h.tip ? { edgeIndex: h.ai, c1: nearTip, c2: nearUnder } : { edgeIndex: h.ai, c1: nearUnder, c2: nearTip });
+    }
+    if (Object.keys(base).length) pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? { ...p, points: pts, curves, bank: { ...(p.bank || {}), armBase: base } } : p) };
+  }
+  return pr;
+}
+function unscoop(pr) {
+  return { ...pr, pieces: pr.pieces.map(p => {
+    if (!p.bank?.armBase) return p;
+    const pts = p.points.map(q => ({ ...q })); let curves = (p.curves || []).slice();
+    for (const [w, was] of Object.entries(p.bank.armBase)) {
+      const h = armholeAt(p, w); if (!h) continue;
+      pts[h.tip] = { ...was.tip }; curves = curves.filter(c => c.edgeIndex !== h.ai); if (was.curve) curves.push({ ...was.curve, edgeIndex: h.ai });
+    }
+    return { ...p, points: pts, curves, bank: (({ armBase, ...rest }) => rest)(p.bank) };
+  }) };
+}
 const NO_SLEEVES = {
   id: 'sleeve-none', cat: 'sleeves', name: 'Sleeveless', note: 'Open armholes', icon: 'M8 6h24v30H8z M8 6l-3 10 M32 6l3 10',
   current: pr => bodices(pr).length >= 2 && !sleeves(pr).length,
@@ -271,7 +309,8 @@ const NO_SLEEVES = {
     const cuffs = banked(pr, 'cuff').map(p => p.id);
     pr = removePieces(pr, [...sleeves(pr).map(p => p.id), ...cuffs]);
     if (bodices(pr).some(b => b.bank?.shoulderAt)) pr = setShoulderDrop(F, pr, 0);
-    return { project: finish(F, pr), message: 'Sleeves taken off: the armholes are open. Add a facing from the piece panel to finish them.' };
+    pr = scoopArmholes(pr);
+    return { project: finish(F, pr), message: 'Sleeves taken off: the shoulders are narrowed and the armholes cut in, as on a vest. Add a facing from the piece panel to finish them.' };
   },
 };
 
@@ -481,7 +520,7 @@ const refreshBands = (F, pr) => refresh(F, pr);
 /** Styles remember the shape they started from (so boxy then fitted is fitted, not both); a hand reshape or a new fit
  *  makes that the new start. */
 export function forgetBases(pr) {
-  return { ...pr, pieces: pr.pieces.map(p => p.bank && (p.bank.bodyBase || p.bank.legBase || p.bank.kneeBase || p.bank.skirtBase) ? { ...p, bank: (({ bodyBase, legBase, kneeBase, skirtBase, ...rest }) => rest)(p.bank) } : p) };
+  return { ...pr, pieces: pr.pieces.map(p => p.bank && (p.bank.bodyBase || p.bank.sideBase || p.bank.legBase || p.bank.kneeBase || p.bank.skirtBase) ? { ...p, bank: (({ bodyBase, sideBase, legBase, kneeBase, skirtBase, ...rest }) => rest)(p.bank) } : p) };
 }
 function uncuffAll(pr, cuffs) { for (const c of cuffs) pr = uncuff(pr, c.id); return removePieces(pr, cuffs.map(c => c.id)); }
 /** The sleeve a cuff was sewn to gets back the length it gave the cuff. */
@@ -522,7 +561,8 @@ const CUFFS = {
 };
 function addHemBand(F, pr, height) {
   const f = bodices(pr).find(b => b.role === 'front'), k = bodices(pr).find(b => b.role === 'back');
-  const fi = f ? edge(f, 'hem') : -1, ki = k ? edge(k, 'hem') : -1;
+  // A drafted top whose band was taken off still calls its hem the band's join.
+  const hemOf = b => b ? (edge(b, 'hem') >= 0 ? edge(b, 'hem') : edge(b, 'band-join')) : -1, fi = hemOf(f), ki = hemOf(k);
   if (fi < 0 || ki < 0) throw new Error('This top has no hem for a band.');
   const { piece, seams } = bandAlong(F, pr, [{ piece: f.id, edge: fi }, { piece: k.id, edge: ki }], { name: 'Hem band', height, item: 'hemband', ratio: .86 });
   lay(pr, [piece]);
@@ -625,8 +665,38 @@ const POCKETS = [
 /** Named points of a bodice: underarm, waist, hip and hem on each side (the start points of Form's side edges). */
 function sidePoints(b) {
   const n = b.points.length, start = name => edge(b, name), end = name => { const i = edge(b, name); return i < 0 ? -1 : (i + 1) % n; };
+  // A drafted dress names its side upper (underarm to waist), middle (to the hip) and lower (to the hem).
+  if (start('right-side-upper') >= 0) return { right: { underarm: start('right-side-upper'), waist: start('right-side-middle'), hip: start('right-side-lower'), hem: end('right-side-lower') },
+    left: { underarm: end('left-side-upper'), waist: start('left-side-upper'), hip: start('left-side-middle'), hem: start('left-side-lower') } };
   return { right: { underarm: start('right-side-chest'), waist: start('right-side-waist'), hip: start('right-side-hem'), hem: start('hem') },
     left: { underarm: end('left-side-chest'), waist: start('left-side-chest'), hip: start('left-side-waist'), hem: start('left-side-hem') } };
+}
+const fullSides = b => ['right', 'left'].every(side => Object.values(sidePoints(b)[side]).every(i => i >= 0));
+// A drafted top's side is one edge, underarm to hem: its shape is the hem corner and a curve along it.
+const oneSide = b => edge(b, 'right-side') >= 0 && edge(b, 'left-side') >= 0;
+/** Reshapes a one-edge side (drafted T-shirt, hoodie, crewneck): `wy` is the body's waist on the pattern. */
+function shapeOneSide(pr, b, id, wy) {
+  const n = b.points.length, rs = edge(b, 'right-side'), ls = edge(b, 'left-side');
+  const at = { right: { U: rs, H: (rs + 1) % n, e: rs }, left: { U: (ls + 1) % n, H: ls, e: ls } };
+  const base = b.bank?.sideBase || Object.fromEntries(Object.entries(at).map(([side, k]) => [side, { U: { x: Math.abs(b.points[k.U].x), y: b.points[k.U].y }, H: { x: Math.abs(b.points[k.H].x), y: b.points[k.H].y } }]));
+  const pts = b.points.map(q => ({ ...q })), curves = (b.curves || []).filter(c => c.edgeIndex !== rs && c.edgeIndex !== ls);
+  for (const [side, k] of Object.entries(at)) {
+    const { U, H } = base[side], sign = side === 'right' ? -1 : 1, y = clamp(wy, H.y + 40, U.y - 40), along = t => U.x + (H.x - U.x) * (U.y - t) / ((U.y - H.y) || 1);
+    let h = H;
+    if (id === 'boxy') h = { x: U.x, y: H.y };
+    // Flared, the hem corner is raised so the hem still meets the side at about a right angle (else it juts out as a point).
+    else if (id === 'swing') h = { x: H.x * 1.25, y: H.y + H.x * .25 * .45 };
+    else if (id === 'longline') h = { x: H.x * 1.03, y: H.y - 100 };
+    else if (id === 'cropped') { const cy = Math.min(U.y - 80, wy + 40); h = { x: along(cy) * 1.02, y: cy }; }
+    pts[k.U] = { x: sign * U.x, y: U.y }; pts[k.H] = { x: sign * h.x, y: h.y };
+    if (id === 'fitted') {
+      // In to the body's waist and 3 cm, never wider than the side was there: both control points at the waist, placed
+      // so the curve passes through that point half way along.
+      const want = Math.min(along(y) * .97, Math.max((pr.avatar.waist || 760) / 4 + 30, U.x * .72)), cx = (8 * want - U.x - h.x) / 6, cy = (8 * y - U.y - h.y) / 6;
+      curves.push({ edgeIndex: k.e, c1: { x: sign * cx, y: cy }, c2: { x: sign * cx, y: cy } });
+    }
+  }
+  return { ...b, points: pts.map(q => ({ x: r1(q.x), y: r1(q.y) })), curves, bank: { ...(b.bank || {}), body: id, sideBase: base } };
 }
 const BODIES = [
   ['straight', 'Straight', 'As drafted to the model', null],
@@ -640,9 +710,13 @@ function bodyItem([id, name, note, change]) {
   return {
     id: 'body-' + id, cat: 'bodies', name, note, icon: bodyIcon(id),
     current: pr => bodices(pr).length >= 2 && (bodices(pr)[0].bank?.body || 'straight') === id,
-    check: pr => bodices(pr).length < 2 ? 'Body shapes are for tops.' : bodices(pr).some(b => ['right', 'left'].some(side => Object.values(sidePoints(b)[side]).some(i => i < 0))) ? 'Body shapes work on a block’s side seams: on a drawn top, drag its side points instead.' : pr.kind === 'dress' && (id === 'cropped' || id === 'longline') ? 'Lengthen or shorten a dress with the Length steps under Size & fit.' : null,
+    check: pr => bodices(pr).length < 2 ? 'Body shapes are for tops.' : bodices(pr).some(b => !fullSides(b) && !oneSide(b)) ? 'Body shapes work on a block’s side seams: on a drawn top, drag its side points instead.' : pr.kind === 'dress' && (id === 'cropped' || id === 'longline') ? 'Lengthen or shorten a dress with the Length steps under Size & fit.' : null,
     apply(pr, F) {
+      // The body's waist on the pattern: a back waist length (a quarter of the height) below the top of the front.
+      const front = bodices(pr).find(b => b.role === 'front'), wy = front ? Math.max(...front.points.map(q => q.y)) - (pr.avatar.height || 1700) * .25 : 0;
+      const before = new Map(bodices(pr).map(b => [b.id, Math.min(...b.points.map(q => q.y))]));
       for (const b of bodices(pr)) {
+        if (!fullSides(b) && oneSide(b)) { const shaped = shapeOneSide(pr, b, id, wy); pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? shaped : p) }; continue; }
         // The side points as first drafted are kept, so styles never compound (boxy, then fitted, is fitted).
         const ix = sidePoints(b), pts = b.points.map(q => ({ ...q }));
         const base = b.bank?.bodyBase || Object.fromEntries(['right', 'left'].map(side => [side, Object.fromEntries(Object.entries(ix[side]).map(([k, i]) => [k, i >= 0 ? { x: Math.abs(b.points[i].x), y: b.points[i].y } : null]))]));
@@ -653,8 +727,27 @@ function bodyItem([id, name, note, change]) {
         }
         pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? { ...p, points: pts.map(q => ({ x: r1(q.x), y: r1(q.y) })), curves: p.curves?.filter(c => !/side|^hem$/.test(p.edgeNames[c.edgeIndex])), bank: { ...(p.bank || {}), body: id, bodyBase: base } } : p) };
       }
+      // Pockets keep their distance from the hem; one with no room left below the underarm comes off.
+      let lost = 0;
+      for (const b of bodices(pr)) {
+        const dy = Math.min(...b.points.map(q => q.y)) - before.get(b.id); if (Math.abs(dy) < 1) continue;
+        const under = Math.max(...[edge(b, 'right-side'), (edge(b, 'left-side') + 1) % b.points.length].filter(i => i >= 0).map(i => b.points[i]?.y ?? -Infinity));
+        const gone = [];
+        pr = { ...pr, pieces: pr.pieces.map(p => {
+          const at = p.applied?.hosts?.findIndex(x => x.pieceId === b.id) ?? -1; if (at < 0) return p;
+          const host = p.applied.hosts[at], oy = r1(host.oy + dy), top = Math.max(...p.points.map(q => q.y)) + oy;
+          if (Number.isFinite(under) && top > under - 20) { gone.push(p.id); return p; }
+          return { ...p, applied: { ...p.applied, hosts: p.applied.hosts.map((x, k) => k === at ? { ...x, oy } : x) } };
+        }) };
+        // A bank pocket sits at a fraction of its host's height, so it moves by itself: it only has to fit.
+        for (const p of pr.pieces) if (p.place?.host === b.id && Number.isFinite(under) && bbox(p).h > (under - Math.min(...b.points.map(q => q.y))) * .85) gone.push(p.id);
+        if (gone.length) { lost += gone.length; pr = removePieces(pr, gone); }
+      }
+      // A drafted hem band is cut again to the new hem (the bank's own bands are kept to their edges below).
+      const drafted = pr.pieces.find(p => p.part === 'hemband' && !p.bank);
+      if (drafted && id !== 'straight') { const h = Math.round(bbox(drafted).h); pr = removePieces(pr, [drafted.id]); pr = addHemBand(F, pr, h); }
       pr = refreshBands(F, pr);
-      return { project: finish(F, pr), message: `${name} body: front and back side seams reshaped together.` };
+      return { project: finish(F, pr), message: `${name} body: front and back side seams reshaped together${lost ? `; the pocket${lost > 1 ? 's' : ''} came off (no room left)` : ''}.` };
     },
   };
 }

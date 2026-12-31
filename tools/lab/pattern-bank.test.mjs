@@ -199,3 +199,31 @@ test('a tapered or wide leg is shaped at the knee as well as the hem, and back a
   assert.ok(knee(wide) > k0 * 1.15, 'wide (picked after tapered): wider at the knee than drafted');
   assert.ok(Math.abs(knee(B.item('leg-straight').apply(wide, F).project) - k0) < 1, 'straight puts the drafted knee back');
 });
+
+test('body shapes work on the drafted tops, move pockets and recut a drafted hem band; sleeveless cuts the armholes in', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1');
+  const front = pr => pr.pieces.find(p => p.role === 'front' && p.part === 'front'), low = p => Math.min(...p.points.map(q => q.y)), wide = p => Math.max(...p.points.map(q => q.x)) - Math.min(...p.points.map(q => q.x));
+  for (const k of ['tshirt', 'hoodie', 'crewneck', 'dress']) for (const id of ['body-boxy', 'body-fitted', 'body-swing', 'body-cropped', 'body-longline']) {
+    const b = Bl.draftBlock(k, { size: 'M' }), it = B.item(id); if (k === 'dress' && /cropped|longline/.test(id)) continue;
+    assert.equal(it.check(b), null, `${k}: ${id} is offered`);
+    const pr = it.apply(structuredClone(b), F).project; valid(pr, `${k} ${id}`);
+    for (const s of pr.seams.filter(s => /side/.test(s.name))) assert.ok(Math.abs(s.easeRatio - 1) < .01, `${k} ${id}: ${s.name} still matches`);
+  }
+  const tee = Bl.draftBlock('tshirt', { size: 'M' });
+  assert.ok(wide(front(B.item('body-swing').apply(structuredClone(tee), F).project)) > wide(front(tee)) * 1.15, 'swing flares the hem');
+  assert.ok(front(B.item('body-fitted').apply(structuredClone(tee), F).project).curves.some(c => /side/.test(front(tee).edgeNames[c.edgeIndex])), 'fitted draws the side in');
+  const hood = Bl.draftBlock('hoodie', { size: 'M' }), cropped = B.item('body-cropped').apply(structuredClone(hood), F);
+  assert.ok(low(front(cropped.project)) > low(front(hood)) + 200, 'cropped raises the hem');
+  assert.equal(cropped.project.pieces.filter(p => p.part === 'pocket').length, 0, 'a kangaroo pocket with no room left comes off');
+  assert.match(cropped.message, /pocket came off/);
+  const band = cropped.project.pieces.find(p => p.part === 'hemband'); assert.ok(band?.bank, 'the hem band is cut again to the new hem');
+  const long = B.item('body-longline').apply(structuredClone(hood), F).project, pk = p => p.pieces.find(x => x.part === 'pocket').applied.hosts[0].oy;
+  assert.ok(Math.abs(pk(long) - (pk(hood) - 100)) < 1, 'a longer body takes the pocket down with the hem');
+  const vest = B.item('sleeve-none').apply(structuredClone(tee), F).project;
+  const tipX = p => Math.max(...p.points.filter((_, i) => /^shoulder-/.test(p.edgeNames[i]) || /^attach-/.test(p.edgeNames[i])).map(q => Math.abs(q.x)));
+  assert.ok(Math.max(...front(vest).points.map(q => q.y > 400 ? Math.abs(q.x) : 0)) < Math.max(...front(tee).points.map(q => q.y > 400 ? Math.abs(q.x) : 0)) * .85, 'sleeveless narrows the shoulders');
+  for (const s of vest.seams.filter(s => /shoulder/i.test(s.name))) assert.ok(Math.abs(s.easeRatio - 1) < .01, `${s.name} still matches`);
+  const again = B.item('neck-v').apply(vest, F).project, sleeved = B.item('sleeve-short').apply(again, F).project;
+  assert.equal(B.bodices(sleeved)[0].bank?.neck, 'v', 'sleeves set in again keep the V-neck picked meanwhile');
+  assert.ok(Math.abs(tipX(front(sleeved)) - tipX(front(tee))) < 2, 'and the shoulders come back out for them');
+});
