@@ -2,13 +2,13 @@
 // book, a random book or page), plus the reader's card. Stars on the books come from site/book-view.mjs. The reader itself is
 // site/reader.mjs; saved state site/reading-store.mjs; the books site/data/reading/ (tools/site/build-reading-room.mjs).
 // window.btrReading: state(), randomBook(), randomPage(), search(query), card().
-import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rre177a04e69';
-import { anyPage, books, book, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rre177a04e69';
-import * as store from '/site/reading-store.mjs?v=rre177a04e69';
-import { openFromPage, route } from '/site/reader.mjs?v=rre177a04e69';
-import { reading, readingRow, ownState } from '/site/collection.mjs?v=rre177a04e69';
-import { SIGN, BOXES, OWN, PLANS, planNow } from '/site/bookcase-still.mjs?v=rre177a04e69';
-import { circleSession } from '/site/reading-notes.mjs?v=rre177a04e69';
+import { h, icon, button, cover, toast, dialog, reduced, plural } from '/site/reading-ui.mjs?v=rrebbec744a3';
+import { anyPage, books, book, pageAt, readingTime, searchAll, snippet } from '/site/reading-data.mjs?v=rrebbec744a3';
+import * as store from '/site/reading-store.mjs?v=rrebbec744a3';
+import { openFromPage, route } from '/site/reader.mjs?v=rrebbec744a3';
+import { reading, readingRow, ownState } from '/site/collection.mjs?v=rrebbec744a3';
+import { SIGN, BOXES, OWN, PLANS, planNow } from '/site/bookcase-still.mjs?v=rrebbec744a3';
+import { circleSession } from '/site/reading-notes.mjs?v=rrebbec744a3';
 
 const $ = id => document.getElementById(id);
 const VIEW = 'btr-read-view';
@@ -105,7 +105,7 @@ async function drawCase(mount) {
   try {
     if (still) { host.querySelector('img').loading = 'eager'; if (navigator.connection?.saveData || !canDraw()) return; await settled(); if (turn !== caseTurn) return; }
     if (!window.btrSoftwareGL) await import('/site/gpu.js').catch(() => {}); if (window.btrSoftwareGL?.() && !/[?&]case=3d/.test(location.search)) throw new Error('no graphics chip');
-    const [{ mountBookcase }, { CLOTHS, motifFor }] = await Promise.all([import('/site/bookcase.mjs?v=rre177a04e69'), import('/site/bookcase-art.mjs?v=rre177a04e69')]); if (turn !== caseTurn) return;
+    const [{ mountBookcase }, { CLOTHS, motifFor }] = await Promise.all([import('/site/bookcase.mjs?v=rrebbec744a3'), import('/site/bookcase-art.mjs?v=rrebbec744a3')]); if (turn !== caseTurn) return;
     const families = Object.values(CLOTHS), areas = [...new Set(list.map(entry => entry.area))].sort(), pick = (key, area) => { const family = families[area < 0 ? slugHash(key) % families.length : area % families.length]; return family[slugHash(key) % family.length]; };
     const ours = items.ours.map(item => ({ ...item, cloth: item.entry.cloth || pick(item.key, areas.indexOf(item.entry.area)), motif: motifFor(item.title) }));
     let shown = null, early = false;
@@ -127,7 +127,7 @@ export function ownShelf() {
     try {
       if (ready && (navigator.connection?.saveData || !canDraw())) return; await settled(); if (stale()) return;
       if (!window.btrSoftwareGL) await import('/site/gpu.js').catch(() => {}); if (window.btrSoftwareGL?.() && !/[?&]case=3d/.test(location.search)) return;
-      const { mountBookcase } = await import('/site/bookcase.mjs?v=rre177a04e69'); if (stale()) return;
+      const { mountBookcase } = await import('/site/bookcase.mjs?v=rrebbec744a3'); if (stale()) return;
       const swap = () => { if (stale() || !shown) return; const held = picture?.end(); picture = null; shown.open(); host.classList.add('is-live'); if (held) host.querySelector('.bc-book')?.focus({ preventScroll: true }); };
       let early = false; const made = await mountBookcase(host, [{ label: 'Your shelf', kind: 'front', books: items.top }, { kind: 'empty', books: [] }], { reduced, press, wide: planNow().wide, under: Boolean(ready), samples: Number(new URLSearchParams(location.search).get('samples')) || undefined, label: 'Your shelf', onLost: () => { if (!stale()) flat(); }, onReady: () => { early = true; if (ready) swap(); } });
       if (stale()) { made?.dispose(); return; } shown = made; if (early && ready) swap();
