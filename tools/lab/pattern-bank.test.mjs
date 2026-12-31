@@ -137,3 +137,21 @@ test('every bank item on every drafted block is placed by the Lab launcher, pock
     }
   }
 });
+
+test('on a drafted block the right sleeve is cut turned over like the drafted one, and a bishop sleeve is gathered into a cuff', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tee = Bl.draftBlock('tshirt', { size: 'M' });
+  // Which side of the sleeve its front edge runs to, from the top of the cap: + or -.
+  const frontSide = s => { const i = s.edgeNames.findIndex(n => /^attach-\w+-front$/.test(n)), a = s.points[i], b = s.points[(i + 1) % s.points.length]; return Math.sign(a.y > b.y ? b.x : a.x); };
+  const drafted = Object.fromEntries(tee.pieces.filter(p => p.part === 'sleeve').map(s => [s.stockPlacement.side, frontSide(s)]));
+  assert.notEqual(drafted[1], drafted[-1], 'the drafted sleeves are mirror images');
+  for (const id of ['sleeve-puff', 'sleeve-drop', 'sleeve-bishop', 'sleeve-bell']) {
+    const pr = B.item(id).apply(structuredClone(tee), F).project;
+    for (const s of pr.pieces.filter(p => p.part === 'sleeve')) assert.equal(frontSide(s), drafted[s.stockPlacement.side], `${id}: ${s.name} has its front edge where the drafted one does`);
+  }
+  let pr = B.item('sleeve-bishop').apply(structuredClone(tee), F).project;
+  const cuffs = pr.pieces.filter(p => p.bank?.item === 'cuff');
+  assert.equal(cuffs.length, 2, 'a bishop sleeve comes with its cuffs');
+  for (const c of cuffs) { const sm = pr.seams.find(s => s.a.pieceId === c.id || s.b.pieceId === c.id); assert.ok(sm.stated < .7, `${c.name} gathers the sleeve (${sm.stated})`); }
+  pr = B.item('sleeve-long').apply(pr, F).project;
+  assert.equal(pr.pieces.filter(p => p.bank?.item === 'cuff').length, 0, 'the gathered cuffs go with the bishop sleeve');
+});
