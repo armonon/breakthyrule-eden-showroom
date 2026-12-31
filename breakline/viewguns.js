@@ -1,4 +1,4 @@
-import { rayBoxes } from './arena.js?v=5c3953d2fda8';
+import { rayBoxes } from './arena.js?v=29c7d4607605';
 // BREAKLINE part: real weapon models in first person, on the floor and in every fighter's hands.
 // Connected through hooks.js; see docs/breakline/README.md for the connection points and who owns which file.
 //
@@ -15,8 +15,8 @@ import { rayBoxes } from './arena.js?v=5c3953d2fda8';
 //                 (magazine, slide / fore-end / bolt), held by gloved arms solved onto them every frame.
 //   world         one merged mesh, one draw, under 3k triangles (+z forward, barrel on y = 0), for hands and floor.
 
-import { createGunsmith } from './gunsmith.js?v=5c3953d2fda8';
-import { attOf } from './rules.js?v=5c3953d2fda8';
+import { createGunsmith } from './gunsmith.js?v=29c7d4607605';
+import { attOf } from './rules.js?v=29c7d4607605';
 // The guns are the real-firearm models by default, in their own textures (owner's choice, December 2026): `?guns=smith`
 // shows the modelled ones of gunsmith.js instead, `?guns=scan` the same real models in the earlier pale re-finish.
 const SCAN = !/[?&]guns=smith\b/.test(location.search), REFINISH = /[?&]guns=scan\b/.test(location.search);
