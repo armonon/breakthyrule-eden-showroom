@@ -195,8 +195,16 @@ export function toEntry(T, b) {
     shared.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + HAIR_GLSL.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + HAIR_GLSL.vertexMain);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HAIR_GLSL.fragment).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HAIR_GLSL.fragmentMain);
+      // Close portraits receive soft light from the fairground stalls under the cap.
+      // Mask in bind space so the fill follows the face during flinches and falls.
+      sh.vertexShader = 'attribute float blPortrait; varying float vPortrait;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPortrait=blPortrait;');
+      sh.fragmentShader = 'varying float vPortrait;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        float portrait=vPortrait*(1.-smoothstep(3.,10.,length(vViewPosition)));
+        float wrap=clamp(.44+.56*dot(normal,vec3(-.46,.36,.81)),0.,1.);
+        reflectedLight.indirectDiffuse+=portrait*diffuseColor.rgb*(vec3(.09,.11,.16)+vec3(.61,.47,.38)*wrap);
+        reflectedLight.indirectSpecular+=portrait*vec3(.014,.012,.01)*pow(wrap,18.);`);
     };
-    shared.customProgramCacheKey = () => 'breakline-baked-hair';
+    shared.customProgramCacheKey = () => 'breakline-baked-portrait';
   }
   const geos = b.lods.map(L => {
     const g = new T.BufferGeometry(), n = L.pos.length / 3, col = new Float32Array(n * 3);
@@ -208,6 +216,12 @@ export function toEntry(T, b) {
     g.setIndex(new T.BufferAttribute(idx, 1));
     // Where each vertex is on its hair card: across, and kind + along (0 for everything that is not a card).
     if (L.hr) { const h = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i * 2] = L.hr[i * 2] / 255; h[i * 2 + 1] = (L.hr[i * 2 + 1] >> 6) + (L.hr[i * 2 + 1] & 63) / 63 * .99; } g.setAttribute('aHair', new T.BufferAttribute(h, 2)); }
+    const portrait = new Uint8Array(n);
+    for(let i=0;i<n;i++){
+      const y=L.pos[3*i+1]/b.height;
+      if(!L.hr || L.hr[2*i+1]<64) portrait[i]=Math.round(255*Math.min(1,Math.max(0,(y-.82)/.055)));
+    }
+    g.setAttribute('blPortrait',new T.BufferAttribute(portrait,1,true));
     g.userData.shared = true; return g;
   });
   return { joints: b.joints, sections: [{ geometry: geos[0], material: shared, name: 'Baked', morphs: null }], geometries: geos, materials: [], users: 0, height: b.height, rainbow: false, baked: true, lods: geos };

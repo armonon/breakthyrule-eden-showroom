@@ -49,12 +49,12 @@ export function install(ctx) {
         .replace('#include <project_vertex>', '#include <project_vertex>\nvBlP=position*vec3(1.);vBlW=(modelMatrix*vec4(transformed,1.)).xyz;vBlUp=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz).y;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBlUp;varying vec3 vBlW;varying vec3 vBlP;uniform vec3 blRim;float blHash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float blNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(blHash(i),blHash(i+vec3(1,0,0)),f.x),mix(blHash(i+vec3(0,1,0)),blHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(blHash(i+vec3(0,0,1)),blHash(i+vec3(1,0,1)),f.x),mix(blHash(i+vec3(0,1,1)),blHash(i+vec3(1,1,1)),f.x),f.y),f.z);}' + (L ? L.glsl : ''))
         .replace('#include <color_fragment>', '#include <color_fragment>\nfloat blFace=gl_FrontFacing?vBlUp:-vBlUp;diffuseColor.rgb*=mix(.55,1.06,smoothstep(-.85,.75,blFace));\n'+(PHONE?'':'float blN=blNoise(vBlP*vec3(19.,11.,19.)),blS=blNoise(vBlP*vec3(150.,34.,150.));float blW=smoothstep(.62,.8,blN*.6+blS*.4);diffuseColor.rgb*=.72+.46*blN;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.27,.29),blW*.6);'))
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (PHONE ? '' : 'roughnessFactor=clamp(roughnessFactor+(blN-.5)*.35-blW*.08,.18,.9);'))
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (PHONE ? '' : 'roughnessFactor=clamp(roughnessFactor+(blN-.5)*.35-blW*.13+(blS-.5)*.22,.21,.88);'))
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.),far=smoothstep(6.,40.,length(vViewPosition));
          totalEmissiveRadiance+=blRim*f*(.03+.55*far)+blRim*.07*far;${L ? 'totalEmissiveRadiance+=diffuseColor.rgb*fxLight(vBlW)*.6;' : ''}}`);
     };
-    m.plate.customProgramCacheKey = () => 'bl-plate2' + (L ? 'L' : '');
+    m.plate.customProgramCacheKey = () => 'bl-plate3' + (L ? 'L' : '');
   });
   const hidden = new T.MeshBasicMaterial({ visible: false });
   const suits = new Map();                 // a character's clothes, darkened to an undersuit
@@ -663,7 +663,13 @@ export function install(ctx) {
         tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, fwd * .5 * e + .5 * br); worldTurn(joints.neck, tmp.f, ((1 - st.hurtHead) * -fwd * .28 + st.hurtHead * .5 * fwd) * e + .3 * br);   // the head lags the trunk; struck itself, it goes with the round
         tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, -side * .42 * e); worldTurn(joints.neck, tmp.f, side * .22 * e);
         tmp.f.set(0, 1, 0); worldTurn(joints.waist, tmp.f, side * .5 * e); if (joints.spine) worldTurn(joints.spine, tmp.f, side * .2 * e);
-        if (!air) { const sink = .13 * e * (1-Math.exp(-age*24)) + .18 * br; person.root.position.y = st.baseY - sink; const kR = st.hurtSide > 0 ? 1 : .35, kL = st.hurtSide > 0 ? .35 : 1;
+        // Shoulders rebound before the planted leg fully unloads.
+        const rebound=Math.min(1,h)*Math.sin(Math.min(Math.PI,Math.max(0,age-.055)*14));
+        if(joints.spine && rebound>0){
+          tmp.f.set(cosY,0,-sinY); worldTurn(joints.spine,tmp.f,-.18*fwd*rebound);
+          tmp.f.set(sinY,0,cosY); worldTurn(joints.spine,tmp.f,.15*side*rebound);
+        }
+        if (!air) { const sink = .13 * e * (1-Math.exp(-age*24)) + .032 * rebound + .18 * br; person.root.position.y = st.baseY - sink; const kR = st.hurtSide > 0 ? 1 : .35, kL = st.hurtSide > 0 ? .35 : 1;
           tmp.f.set(cosY, 0, -sinY); worldTurn(joints.thighR, tmp.f, -.3 * e * kR - .25 * br); worldTurn(joints.shinR, tmp.f, .55 * e * kR + .5 * br); worldTurn(joints.thighL, tmp.f, -.3 * e * kL - .25 * br); worldTurn(joints.shinL, tmp.f, .55 * e * kL + .5 * br); }
         st.hurt = h * Math.exp(-step * 4.2); st.brace = br * Math.exp(-step * 2.6);
       }

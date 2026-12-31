@@ -754,19 +754,22 @@ export function install(ctx) {
     const band = { value: new T.Color(teamHex(team)) }, seam = { value: new T.Color(TONE.pale) };
     material.onBeforeCompile = sh => {
       sh.uniforms.blBand = band; sh.uniforms.blSeam = seam; sh.uniforms.blFlash = flashU; sh.uniforms.blFlashCol = flashCol;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;float blGlove;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.92,.66,blGlove);')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 blFlashCol;uniform vec4 blFlash;float blGlove;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.91,.52,blGlove);')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_FRAG + '\ntotalEmissiveRadiance+=mix(vec3(.02,.022,.028),vec3(.075,.075,.08),blGlove)*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);');
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cuffAt;varying float vCuff;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCuff=cuffAt;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCuff;uniform vec3 blBand,blSeam;').replace('#include <map_fragment>', `#include <map_fragment>
-        {vec3 soft=texture2D(map,vMapUv,2.6).rgb;float l=dot(soft,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,soft.r-soft.b);float glove=smoothstep(.69,.71,vMapUv.y);blGlove=glove;
+        {vec3 soft=texture2D(map,vMapUv,2.6).rgb;float l=dot(soft,vec3(.2126,.7152,.0722));l*=1.-.55*smoothstep(.12,.3,soft.r-soft.b);float detail=dot(texture2D(map,vMapUv).rgb-soft,vec3(.2126,.7152,.0722));
+         float glove=smoothstep(.69,.71,vMapUv.y);blGlove=glove;
          vec3 cloth=mix(vec3(.020,.023,.030),vec3(.075,.082,.098),clamp(l*2.6,0.,1.)),leather=mix(vec3(.012,.012,.014),vec3(.052,.05,.05),clamp(l*2.2,0.,1.));
          // a woven sleeve, grained leather, and a row of pale stitches either side of the cuff band
          float wf=1.-smoothstep(.15,.6,fwidth(vMapUv.x)*700.);float weave=sin(vMapUv.x*700.)*sin(vMapUv.y*700.);cloth*=1.+.16*weave*wf;leather*=1.+.07*sin(vMapUv.x*900.+sin(vMapUv.y*300.)*2.)*sin(vMapUv.y*800.)*wf;
-         diffuseColor.rgb=mix(cloth,leather,glove);
+         // Recover fine folds from the original scan over the recoloured fabric.
+         diffuseColor.rgb=mix(cloth,leather,glove)*clamp(1.+detail*2.4,.58,1.46);
+         blGlove*=clamp(.87+detail*2.,.45,1.);
          if((abs(vCuff+.026)<.0012||abs(vCuff+.074)<.0012)&&fract(vMapUv.x*130.)>.4)diffuseColor.rgb=blSeam*.5;
          if(vCuff>-.07&&vCuff<-.03)diffuseColor.rgb=(vCuff>-.037?blSeam:blBand)*(.55+.45*clamp(l*3.+.4,0.,1.));}`);
     };
-    material.customProgramCacheKey = () => 'bl-arms'; material.needsUpdate = true;
+    material.customProgramCacheKey = () => 'bl-arms-folds'; material.needsUpdate = true;
   }
   const mA = new T.Matrix4(), qT = new T.Quaternion(), qP = new T.Quaternion(), bx = V(), by = V(), bz = V(), zAxis = V(0, 0, 1), qCurl = new T.Quaternion();
   function basisQ(x, y, out) { bx.copy(x).normalize(); bz.crossVectors(bx, y).normalize(); by.crossVectors(bz, bx); mA.makeBasis(bx, by, bz); return out.setFromRotationMatrix(mA); }
@@ -815,7 +818,7 @@ export function install(ctx) {
     ft.copy(hand.f).normalize(); tt.copy(hand.t); tt.addScaledVector(ft, -tt.dot(ft)).normalize();
     const a = side.a, b = side.b; u.subVectors(hand.p, shoulder); let d = u.length(); u.normalize();
     const over = d - (a + b) * .97;   // shoulder follows a grip the straight arm can't reach
-    if (over > 0) { const move = Math.min(over, .26); shoulder.addScaledVector(u, move); d -= move; reach.copy(shoulder); side.upper.parent.worldToLocal(reach); side.upper.position.copy(reach); side.upper.updateMatrixWorld(true); }
+    if (over > 0) { const move = Math.min(over, .29); shoulder.addScaledVector(u, move); d -= move; reach.copy(shoulder); side.upper.parent.worldToLocal(reach); side.upper.position.copy(reach); side.upper.updateMatrixWorld(true); }
     d = Math.max(Math.min(d, (a + b) * .999), Math.abs(a - b) + 1e-3);
     const cosA = (a * a + d * d - b * b) / (2 * a * d), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
     pp.copy(side.pole).addScaledVector(u, -side.pole.dot(u)).normalize();
@@ -944,7 +947,7 @@ export function install(ctx) {
   const viewForward=V(), wallLeft=V();
   function frame(dt, now) {
     // Solve in neutral view space. The later feel hook moves hands and gun together.
-    rig.position.z=rig.rotation.x=rig.rotation.z=0; rig.updateWorldMatrix(true,false);
+    rig.scale.setScalar(1); rig.position.z=rig.rotation.x=rig.rotation.z=0; rig.updateWorldMatrix(true,false);
     const { game, P } = ctx, f = game.me; if (!f) return;
     dt = Math.max(0, Math.min(dt, .05));   // the first frame after a start can carry a negative step
     const w = f.weapons[f.slot], kind = f.flag ? 'flag' : w?.kind;
@@ -1000,12 +1003,12 @@ export function install(ctx) {
     const eye=ctx.camera.position;
     viewForward.set(0,0,-1).applyQuaternion(ctx.camera.quaternion);
     const length=Math.max(.34,Math.min(1.15,-v.muzzle[2]-pos.z));
-    const distance=real && !f.mk && !ctx.bench && A.base!=='flag'
+    const distance=!f.mk && !ctx.bench && A.base!=='flag'
       ? rayBoxes(ctx.L.boxes,eye.x,eye.y-.09,eye.z,viewForward.x,viewForward.y,viewForward.z,length+.15).t : length+.15;
     const tight=ease(clamp01((length+.15-distance)/.45))*hip;
     A.cover=(A.cover||0)+(tight-(A.cover||0))*(1-Math.exp(-dt*(tight>(A.cover||0)?24:14)));
     const tuck=A.cover*hip;
-    pos.z+=.105*tuck; pos.y-=.055*tuck; rot.x-=.46*tuck; rot.z+=.17*tuck;
+    pos.z+=.105*tuck; pos.y-=.055*tuck; rot.x-=.66*tuck; rot.z+=.17*tuck;
     // Preserve a compact silhouette through a shoulder roll.
     const roll=real && f.roll>0 ? Math.sin(PI*clamp01(f.roll/.5))*hip : 0;
     pos.y-=.095*roll; pos.z+=.055*roll; rot.z+=.41*roll; rot.x-=.14*roll;
@@ -1235,6 +1238,15 @@ export function install(ctx) {
     if (shell) { shellInHand.visible = true; shellInHand.position.copy(Lh.p).add(off.set(A.base === 'drifter' ? -.01 : .052, .045, -.065)); shellInHand.quaternion.copy(gun.root.quaternion); }
     if (shells) for (const [m, x] of [[shellInHand, -.012], [shellInHand2, .012]]) { m.visible = true; m.position.copy(Lh.p).add(off.set(.045 + x, .05, -.05)); m.quaternion.copy(gun.root.quaternion); }
 
+    // Preserve the sight picture at contact. Bring the whole view layer toward
+    // the eye uniformly, including both solved arms and any loose magazine.
+    // The extra hand span protects extended fingers beyond the wrist target.
+    const extent=Math.max(-R.p.z+.21,-Lh.p.z+.21,-v.muzzle[2]-pos.z);
+    if(distance<length+.15 && distance<extent+.035){
+      const scale=Math.max(.12,(distance-.035)/extent);
+      rig.scale.setScalar(scale);
+      R.p.multiplyScalar(scale); Lh.p.multiplyScalar(scale);
+    }
     // Flash and, after a long burst, a wisp off the muzzle.
     A.flash -= dt; flash.visible = A.flash > 0;
     muzzle.fromArray(v.muzzle).applyMatrix4(gun.root.matrixWorld);
