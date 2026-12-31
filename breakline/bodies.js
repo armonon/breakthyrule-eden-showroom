@@ -4,9 +4,9 @@
 //
 // A body is made once per seat (team, index) and reused for every round and match. Until its person has loaded (or if it
 // never does) the old box figure from fighters.js stands in.
-import { TEAM, floorAt } from './arena.js?v=2bd5c12d0e78';
-import { createFigure as boxFigure } from './fighters.js?v=2bd5c12d0e78';
-import { createLooks } from './looks.js?v=2bd5c12d0e78';
+import { TEAM, floorAt } from './arena.js?v=96e16929c737';
+import { createFigure as boxFigure } from './fighters.js?v=96e16929c737';
+import { createLooks } from './looks.js?v=96e16929c737';
 
 // Four people a team. Their heads and hair are not drawn: the helmet replaces them.
 const PEOPLE = [['boulevard', 'harbor', 'riviera', 'marina'], ['midnight', 'coast', 'garden', 'sunset']];
@@ -463,7 +463,8 @@ export function install(ctx) {
       motion.hit(tmp.d, heavy ? 1.3 : .7, { zone: info.head ? 'head' : 'chest', fall: false });
       // The shove of the round itself (pose(), "hit"): which way it went, how hard, whether it took the head or the shield.
       const amt = Math.min(1, .45 + (info.amount || 0) / 50) + (info.popped ? .35 : 0);
-      st.hurt = Math.min(1.5, Math.max(st.hurt || 0, amt)); st.hurtX = info.dir[0]; st.hurtZ = info.dir[1]; st.hurtHead = info.head ? 1 : 0;
+      st.hitAge=0;
+      st.hurt = Math.min(1.5, Math.max(st.hurt || 0, amt*(shieldUp?.68:1))); st.hurtX = info.dir[0]; st.hurtZ = info.dir[1]; st.hurtHead = info.head ? 1 : 0;
       st.hurtSide = (st.hurtN = (st.hurtN | 0) + 1) & 1 ? 1 : -1;   // which knee gives: the other one each time
     }
 
@@ -504,7 +505,7 @@ export function install(ctx) {
     function revive() {
       if (ragLive) { rag.end(); ragLive = false; const i = live.indexOf(api); if (i >= 0) live.splice(i, 1); }
       if (st.dead && motion) motion.stop(null, 0);
-      st.dead = false; st.fresh = true; st.shell = 0; shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();   // fresh: posed on the next frame, however far
+      st.dead = false; st.hurt=0; st.hitAge=1; st.fresh = true; st.shell = 0; shell.visible = false; st.kick = 0; st.strike = 0; st.throwing = 0; st.swing = 0; box.revive();   // fresh: posed on the next frame, however far
       if (person) showGun();
     }
 
@@ -653,13 +654,16 @@ export function install(ctx) {
       // head whips after it, a knee gives and the hips sink; a heavy one is a stumble. A blast near by makes people duck.
       st.t = (st.t || 0) + step;
       if (st.floored && !(f.down > 0)) { st.floored = false; try { motion.pin(false); } catch { } }   // the rule says up: the body gets to its feet
+      if (mk && st.hurt>0) st.hurt*=Math.exp(-step*8);
       if (!mk && (st.hurt > .02 || st.brace > .02)) {
-        const h = st.hurt || 0, e = Math.min(1, h) * Math.min(1, h), dx = st.hurtX || 0, dz = st.hurtZ || 0;
+        // A fast shoulder response precedes the knee compression and recovery.
+        const age=st.hitAge=(st.hitAge||0)+step;
+        const h = st.hurt || 0, e = Math.min(1, h)**2 * (1-Math.exp(-age*85))*1.28, dx = st.hurtX || 0, dz = st.hurtZ || 0;
         const fwd = dx * sinY + dz * cosY, side = dx * cosY - dz * sinY, br = st.brace || 0;
         tmp.f.set(cosY, 0, -sinY); worldTurn(joints.waist, tmp.f, fwd * .5 * e + .5 * br); worldTurn(joints.neck, tmp.f, ((1 - st.hurtHead) * -fwd * .28 + st.hurtHead * .5 * fwd) * e + .3 * br);   // the head lags the trunk; struck itself, it goes with the round
         tmp.f.set(sinY, 0, cosY); worldTurn(joints.waist, tmp.f, -side * .42 * e); worldTurn(joints.neck, tmp.f, side * .22 * e);
         tmp.f.set(0, 1, 0); worldTurn(joints.waist, tmp.f, side * .5 * e); if (joints.spine) worldTurn(joints.spine, tmp.f, side * .2 * e);
-        if (!air) { const sink = .13 * e + .18 * br; person.root.position.y = st.baseY - sink; const kR = st.hurtSide > 0 ? 1 : .35, kL = st.hurtSide > 0 ? .35 : 1;
+        if (!air) { const sink = .13 * e * (1-Math.exp(-age*24)) + .18 * br; person.root.position.y = st.baseY - sink; const kR = st.hurtSide > 0 ? 1 : .35, kL = st.hurtSide > 0 ? .35 : 1;
           tmp.f.set(cosY, 0, -sinY); worldTurn(joints.thighR, tmp.f, -.3 * e * kR - .25 * br); worldTurn(joints.shinR, tmp.f, .55 * e * kR + .5 * br); worldTurn(joints.thighL, tmp.f, -.3 * e * kL - .25 * br); worldTurn(joints.shinL, tmp.f, .55 * e * kL + .5 * br); }
         st.hurt = h * Math.exp(-step * 4.2); st.brace = br * Math.exp(-step * 2.6);
       }
