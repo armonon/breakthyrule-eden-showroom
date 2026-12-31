@@ -154,7 +154,8 @@ export function scene(host,branches,pick,preview){
  motionLabel()
  function destination(){
   let point=selected?.group.position||anchors[active]
-  if(!point)return [0,0,zoom]
+  // Frame the fruit rather than the roots. Leave lateral room for the outer apples.
+  if(!point)return [0,1.06,Math.min(1.47,Math.max(1.15,1.02*w/h))*zoom]
   let p=point.clone().applyAxisAngle(up,angle)
   return [p.x,p.y-3.95-p.z*.115,(selected?2.25:1.62)*zoom]
  }
@@ -217,6 +218,11 @@ export function scene(host,branches,pick,preview){
   last=NaN;w=host.clientWidth;h=host.clientHeight;if(!w||!h)return
   const ratio=Math.min(small.matches?1.35:1.65,devicePixelRatio,Math.sqrt((small.matches?340000:1200000)/(w*h)))
   renderer.setDrawingBufferSize(w,h,ratio)
+  if(active<0){
+   const [,lift,magnification]=destination()
+   panY=lift;scale=magnification
+   if(route){route.from[1]=route.to[1]=lift;route.from[2]=route.to[2]=magnification}
+  }
   let tall=Math.max(10.15,10.95*h/w)
   cam.top=tall/2;cam.bottom=-cam.top;cam.right=tall*w/h/2;cam.left=-cam.right;update()
  }

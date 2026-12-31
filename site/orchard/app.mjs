@@ -380,7 +380,9 @@ async function start(){
   else if(wrap.getBoundingClientRect().top<0||side.getBoundingClientRect().bottom>innerHeight) wrap.scrollIntoView({block:'start',behavior})
  }
  const back=t=>'<button data-back>← '+t+'</button>'
- const board=createBoard({branches,haven,esc,highlight:i=>tree?.highlight(i),
+ const board=createBoard({branches,haven,esc,bindings,artwork,
+  readPicture:a=>openFromPage(a.slug,a.c,Math.max(0,a.b),{picture:a.src}),
+  highlight:i=>tree?.highlight(i),
   onTree(i){pick(i);side.querySelector('[data-back]')?.focus({preventScroll:true})},
   onShelf(i){active=i;topicContext=null;navigate(1)},
   onTopic(i,k){active=i;topic(k)}

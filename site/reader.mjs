@@ -148,7 +148,7 @@ function keys(event) { if(document.querySelector('.ll-parallel[open]')) return;
 }
 
 // ---------- opening, closing, the address ----------
-export async function open(slug, c = null, b = 0, { find = '', fromPage = false, resumePage = false, via='' } = {}) {
+export async function open(slug, c = null, b = 0, { find = '', fromPage = false, resumePage = false, via='', picture='' } = {}) {
   if (!root) build();
   const token=++opening, fresh = root.hidden; focusBlock=find?b:null;
   if (root.hidden) {
@@ -191,7 +191,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
     history.replaceState(historyData(),'')
   }
   store.visit(); root.classList.remove('is-blank');
-  render(b); if(resumePage)restoreLeaf(b);
+  render(b, picture); if(resumePage)restoreLeaf(b);
   if(find && ui.book.on){
    const target=at
    // Initial pagination may settle after the cover, fonts or column layout.
@@ -263,17 +263,27 @@ export function openFromPage(slug, c = null, b = 0, options = {}) {
 }
 
 // ---------- the page ----------
-function render(b = 0) {
+function render(b = 0, picture = '') {
   const { data, c } = at;
   hideSel(); closeSlip(); ui.pop.hidden = true;
   ui.chapter.firstChild.textContent = c < 0 ? 'Cover & contents' : shortChapter(data, c);
   ui.page.replaceChildren(...(c < 0 ? coverPage() : chapterPage()).filter(Boolean), h('i', { className: 'bk-last' }));
-  ui.page.dataset.kind = c < 0 ? 'cover' : 'chapter'; at.figures = null; if (c >= 0) setPictures();
+  ui.page.dataset.kind = c < 0 ? 'cover' : 'chapter'; at.figures = null; const plate = c >= 0 && setPictures(picture);
   address(Number(b) || null);
   document.title = (c < 0 ? data.title : shortChapter(data, c) + ' · ' + data.title) + ' — Break Thy Rule';
   ui.scroll.scrollTop = 0; setPages();
   if (ui.book.on) ui.book.show(b === 'end' ? ui.book.count - 1 : 0, true);
   if (b === 'end') { if (c >= 0) { paint(); loadShared(); } b = 0; }
+  else if (plate) {
+    // An illustration can occupy the leaf after its source paragraph.
+    paint(); loadShared();
+    if (ui.book.on) {
+      ui.book.show(ui.book.pagesOf(plate)[0]);
+      at.plate = plate;
+      at.platePage = ui.book.k;
+    }
+    else ui.scroll.scrollTop = Math.max(0, plate.offsetTop - ui.bar.offsetHeight - 20);
+  }
   else if (c >= 0) { paint(); loadShared(); if (b||at.find) jump(b, Boolean(location.hash.includes('/b')) || Boolean(at.find), true); else store.setPlace(at.slug, c, 0, data.chapters.length); }
   markState(); if (ui.book.on) pageShown(); else track();
   ui.page.focus({ preventScroll: true });
@@ -287,12 +297,14 @@ async function latePictures(data) {
   if (!pics.some(pic => pic.c === at.c)) return; const b = topBlock(), start = ui.book.on ? ui.book.k === 0 : ui.scroll.scrollTop < 40; setPictures(); if (ui.book.on || !start) relay(start ? 0 : b); if (start && ui.book.on) ui.book.show(0);
 }
 // The pictures of the open chapter, each after its paragraph; the line that was its caption now stands under it.
-function setPictures() {
+function setPictures(picture) {
+  let target;
   const { data, c, blocks } = at, pics = (data.pics || []).filter(pic => pic.c === c); if (!pics.length) return;
   for (const key of data.picsHide || []) { const [cc, b] = key.split(':').map(Number); if (cc !== c) continue; const row = blocks.get(b)?.row || at.captions.get(b); if (row && !row.querySelector('.rdr-note')) { row.remove(); blocks.delete(b); } }
   const after = new Map(), rows = [...ui.page.querySelectorAll('[data-b]')].map(row => [Number(row.dataset.b), row]);
-  for (const pic of pics) { const place = after.get(pic.b) || rows.findLast(([b]) => b <= pic.b)?.[1] || ui.page.querySelector('.rdr-chapter-head'), box = figure(pic, data); if (!place) continue; place.after(box); after.set(pic.b, box); }
+  for (const pic of pics) { const place = after.get(pic.b) || rows.findLast(([b]) => b <= pic.b)?.[1] || ui.page.querySelector('.rdr-chapter-head'), box = figure(pic, data); if (!place) continue; place.after(box); after.set(pic.b, box); if (picture && pic.src === picture) target = box; }
   at.figures = [...ui.page.querySelectorAll('.rdr-fig')];
+  return target;
 }
 // Pictures on the pages about to be turned to are fetched ahead; the browser alone would wait until they show.
 function nearPictures() { if (at?.figures && ui.book.on) for (const box of at.figures) { const img = box.querySelector('img'); if (img?.loading !== 'lazy') continue; const [k] = ui.book.pagesOf(box); if (k >= ui.book.k - 2 && k < ui.book.k + ui.book.n + 4) img.loading = 'eager'; } }
@@ -311,7 +323,10 @@ function setPages() {
 function relay(b = topBlock()) {
   if(at.find&&focusBlock!==null&&performance.now()<at.landing)b=focusBlock
   const k = ui.book.k, was = ui.book.on; ui.book.stop(ui.book.fits()); setPages();
-  if (at.c >= 0 && b) jump(b, false, true); else if (ui.book.on) ui.book.show(was ? k : 0);
+  if (was && ui.book.on && at.plate?.isConnected && k === at.platePage) {
+    ui.book.show(ui.book.pagesOf(at.plate)[0]);
+    at.platePage = ui.book.k;
+  } else if (at.c >= 0 && b) jump(b, false, true); else if (ui.book.on) ui.book.show(was ? k : 0);
 }
 function bookPart(k, count) {
   const { data, c, total } = at; if (c < 0) return 0;
