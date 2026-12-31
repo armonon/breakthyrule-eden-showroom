@@ -57,7 +57,7 @@ function page(url, { title, description, h1, body, image = '/assets/og-default.j
 <nav class="crumbs" aria-label="Where you are">${crumbs.slice(0, -1).map(([n, u]) => `<a href="${u === '/' ? '/?nocover=1' : u}">${esc(n)}</a>`).join(' / ')}</nav>
 <h1${/[A-Z]{4}/.test(h1) ? ' class="typed"' : ''}>${esc(h1)}</h1>
 ${body}
-<footer class="guide-foot"><nav aria-label="More of the site"><a href="/clothing/">Clothing</a><a href="/library/">Library</a><a href="/make/">Make your own</a><a href="/games/">Games</a><a href="/knowledge/">Knowledge Tree</a><a href="/size-guide">Size guide</a><a href="/about">About</a></nav></footer>
+<footer class="guide-foot"><nav aria-label="More of the site"><a href="/returns/">Shipping, returns &amp; contact</a><a href="/clothing/">Clothing</a><a href="/library/">Library</a><a href="/make/">Make your own</a><a href="/games/">Games</a><a href="/knowledge/">Knowledge Tree</a><a href="/size-guide">Size guide</a><a href="/about">About</a></nav></footer>
 </main>
 </body>
 </html>
@@ -254,7 +254,7 @@ page('/games/', { title: 'Free Browser Games: Shooters, Horror, Parkour & More',
   body: `<p class="lede">${GAMES.length} games made by Break Thy Rule. Free, in 3D, on a computer or a phone. Nothing to download.</p>${cards(GAMES.map(gameCard), true)}<h2>By kind</h2>${links(GENRES.map(x => [`/games/${x.slug}/`, x.name]))}`, ld: [listLd('Free browser games', '/games/', GAMES.map(gameCard))] });
 
 // ---------- sitemap ----------
-const FIXED = ['/', '/clothing/', '/library/', '/make/', '/games/', '/lab', '/gallery', '/archive', '/about', '/core.html', '/accessories.html', '/belts.html', '/size-guide', '/showroom-start.html', '/cowninja.html', '/breakline.html', '/valley.html', '/one-world.html', '/expedition.html', '/showroom.html'];
+const FIXED = ['/', '/returns/', '/clothing/', '/library/', '/make/', '/games/', '/lab', '/gallery', '/archive', '/about', '/core.html', '/accessories.html', '/belts.html', '/size-guide', '/showroom-start.html', '/cowninja.html', '/breakline.html', '/valley.html', '/one-world.html', '/expedition.html', '/showroom.html'];
 // The Knowledge Tree: all of it but the second, frank reading of the same branches, and its search page.
 export function knowledge(dir = 'knowledge', out = []) {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
