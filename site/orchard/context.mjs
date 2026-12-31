@@ -27,6 +27,15 @@ export function matchContext(query,context=''){
  const anchors=new Set(basis.flatMap(groupsFor))
  const latent=new Set(words.flatMap(w=>Object.hasOwn(concepts,w)?concepts[w]:[]))
  const domains={
+  wine:['wine jar goblet feast guest bowl hospitality','sacred offering libation sacrifice ritual','fermentation alcohol spirit distillation yeast','vine vineyard grapes cultivation harvest'],
+  fire:['sacred rites ritual deity perpetual temple','house houses buildings danger destruction engines flames','oxygen combustion heat flame burning chemical'],
+  light:['vision rays optics reflection waves lens solar','mind truth soul spirit divine'],
+  nature:['virtue justice soul reason human philosophy','plant species trees garden natural plants'],
+  power:['government rights king political authority laws','electricity current engine steam machinery'],
+  dreams:['sleep dream waking night dreaming','ambition future hope aspirations ideals'],
+  needle:['magnetic magnet compass pole poles current','sewing cloth thread stitch'],
+  sun:['worship sacred temple deity gods','orbit gravitation planets earth astronomy'],
+  school:['pupils education children teacher teaching','philosopher disciples socrates plato'],
   incubation:['temple temples sanctuary healing asklepios ritual sleep shrine sacred','mental imagination cerebral unconscious creative attention brain','eggs breeding chicks birds chickens'],
   mercury:['planet orbit astronomy planets sun','hermes messenger gods jupiter','metal liquid quicksilver silver chemical'],
   venus:['planet orbit astronomy planets sun','aphrodite goddess gods jupiter'],
@@ -41,11 +50,15 @@ export function matchContext(query,context=''){
   return best&&scores.indexOf(best)===scores.lastIndexOf(best)?senses[scores.indexOf(best)]:null
  }
  const initial=sense(new Set(basis))
+ function localWords(text){
+  const offset=text.toLowerCase().indexOf(query.toLowerCase())
+  return new Set(keywords(offset<0?text:text.slice(Math.max(0,offset-210),offset+query.length+210)))
+ }
  const gate=[...new Set([...facets.flatMap(s=>[...s]),...latent])]
  const re=gate.length?new RegExp('\\b(?:'+gate.join('|')+')\\b','iu'):null
  return (text,literal=false)=>{
   if(!literal&&(!re||!re.test(text)))return null
-  const set=new Set(keywords(text)),other=sense(set)
+  const set=new Set(keywords(text)),other=sense(localWords(text))||sense(set)
   const conflict=!!(initial&&other&&initial!==other)
   const echoes=basis.filter(w=>set.has(w))
   const overlap=[...anchors].filter(g=>g.some(w=>set.has(w))).length

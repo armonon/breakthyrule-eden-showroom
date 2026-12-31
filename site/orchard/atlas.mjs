@@ -28,7 +28,8 @@ export const excerpt=(text,word='',span=195)=>{
 }
 export function bridge(a,b,term){
  const shared=entities(a).filter(x=>x.re.test(b))
- return shared.length?shared.slice(0,3).map(x=>x.name).join(' · '):term
+ const literal=term.split(' · ').filter(t=>t&&a.toLowerCase().includes(t.toLowerCase())&&b.toLowerCase().includes(t.toLowerCase()))
+ return shared.length?shared.slice(0,3).map(x=>({People:'Name',Places:'Place',Works:'Work',Concepts:'Concept'}[x.kind]||x.kind)+' · '+x.name).join(' / '):literal.length?'Shared wording · '+literal.join(' · '):'Subject · '+term
 }
 export const issueKey='btr-requests-v1'
 export function requests(){
@@ -261,10 +262,14 @@ export function indexView(host,open){
    status.textContent=counts.size+' entries · book counts'+(missing?' · '+missing+' unavailable':'')
    body.replaceChildren()
    const extra=element('details'),list=element('div',null,'at-actions')
-   extra.append(element('summary','Recurring names & phrases · '+names.size),list)
+   const index=new Map(names),filter=element('input')
+   for(const [word,refs] of Object.entries(globalThis.llIndex||{}))index.set(word,refs.length)
+   filter.type='search';filter.placeholder='Filter names and phrases';filter.setAttribute('aria-label',filter.placeholder)
+   extra.append(element('summary','Recurring names & phrases · '+index.size),filter,list)
+   filter.oninput=()=>{for(const tag of list.children)tag.hidden=!tag.textContent.toLowerCase().includes(filter.value.toLowerCase().trim())}
    extra.ontoggle=()=>{
     if(!extra.open||list.children.length)return
-    for(const [word,total] of [...names].sort((a,b)=>a[0].localeCompare(b[0])))list.append(action(word+' · '+total,()=>queryBox(body,word,open,{back:browse})))
+    for(const [word,total] of [...index].sort((a,b)=>a[0].localeCompare(b[0])))list.append(action(word+' · '+total,()=>queryBox(body,word,open,{back:browse})))
    }
    body.append(extra)
    for(const kind of Object.keys(categories)){

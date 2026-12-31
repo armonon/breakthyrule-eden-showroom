@@ -143,3 +143,7 @@ for(const d of books.values())d.chapters.forEach((ch,c)=>ch.b.forEach(([tag],b)=
  }
 }))
 console.log('Context, alternative wording, ambiguous spellings and evidence checks passed')
+const hospitality=matchContext('wine','A guest brought a jar and a goblet to the feast')
+assert(hospitality('Wine fermentation yeast distillation',true).conflict)
+assert(!hospitality('The guest brought a jar of wine',true).conflict)
+assert(matchContext('power','laws government king')('electricity engine power machinery',true).conflict)

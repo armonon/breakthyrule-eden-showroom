@@ -1,3 +1,4 @@
+import {branches} from './branches.mjs'
 import {desk} from '../research-store.mjs'
 import {book,books,pageAt} from '../reading-data.mjs'
 import {cover} from '../reading-ui.mjs'
@@ -65,6 +66,10 @@ export function network(host,{subject,steps=[],open,search,near=[],topic,save,cu
  legend.append(el('span','Opened'),el('span','Unvisited'))
  const field=el('div',null,'net-field')
  const surface=el('div',null,'net-surface');surface.append(plane);viewport.append(surface);field.append(viewport,tools,legend);layout.append(field,detail);shell.append(bar,layout);host.replaceChildren(shell)
+ if(total>4){
+  branches({rows,shell,bar,layout,heading,state,id,persist,rebuild,open,subject,search,current}).catch(()=>{layout.textContent='Map unavailable'})
+  return
+ }
  const W=Math.max(530,Math.min(870,viewport.clientWidth)),H=Math.max(458,Math.ceil(count/4)*346+158,state.branches.length*136+340),cx=W/2,cy=H/2
  plane.style.width=W+'px';plane.style.height=H+'px'
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -217,7 +222,7 @@ export function network(host,{subject,steps=[],open,search,near=[],topic,save,cu
       const children=candidates.filter(a=>!seenIds.has(id(a))).sort((a,b)=>Number(seen.has(a.slug))-Number(seen.has(b.slug))).slice(0,4)
       if(!children.length){expand.textContent='No more books · '+name;return}
       state.branches.push({name,parent:id(x),children})
-      state.key=id(children[0]);state.slug=children[0].slug;state.term=name;state.zoom=Math.max(.7,zoom)
+      state.expanded=['“'+name+'”',...(state.expanded||[])];state.key=id(children[0]);state.slug=children[0].slug;state.term=name;state.zoom=Math.max(.7,zoom)
       rebuild()
      }catch{expand.disabled=false;expand.textContent='Retry branch'}
     })

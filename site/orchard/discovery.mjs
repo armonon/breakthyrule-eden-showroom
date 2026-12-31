@@ -7,7 +7,15 @@ export function onward({slug,c,b,subject='',seen=[],literal=false}){
  const exact=byPassage[key]||[]
  // Never inherit a second subject solely because it shares a chapter or block.
  const choices=literal?[]:subject?exact.filter(r=>r[3]===subject):exact
- const semantic=[...(globalThis.llLinks?.[key]||[]),...related(key)]
+ const direct=globalThis.llLinks?.[key]||related(key)
+ const areas=globalThis.llAreas||{}
+ const semantic=[]
+ const remaining=direct.filter(r=>!blocked.has(r[0]))
+ while(remaining.length){
+  const used=new Set(semantic.map(r=>areas[r[0]]))
+  const at=semantic.length?remaining.findIndex(r=>areas[r[0]]&&!used.has(areas[r[0]])):0
+  semantic.push(...remaining.splice(Math.max(at,0),1))
+ }
  const overlap=new Set(semantic.map(r=>r.slice(0,3).join('/')))
  const ranked=[...choices].sort((a,b)=>Number(overlap.has(b.slice(0,3).join('/')))-Number(overlap.has(a.slice(0,3).join('/'))))
  const candidates=subject?[...ranked,...(bySubject[subject]||[])]:[...semantic,...ranked,...(paths[key]||[])]

@@ -1,3 +1,4 @@
+import {parallel} from './orchard/parallel.mjs'
 import {excerpt} from './orchard/atlas.mjs'
 import {mapView,queryBox,scanURL,action,element,entities,bridge,pinMap,request} from './orchard/atlas.mjs'
 import {adjacent} from './orchard/paths.mjs'
@@ -111,7 +112,7 @@ function build() {
   document.addEventListener('selectionchange', () => { clearTimeout(settle); if (!root.hidden && at?.c >= 0 && matchMedia('(hover:none)').matches) settle = setTimeout(() => { if (ui.pop.hidden) fromSelection({ target: ui.page }); }, 450); });
   ui.page.addEventListener('keyup', event => { if (event.shiftKey || event.key === 'Shift') fromSelection(event); });
   ui.page.addEventListener('click', pageClick);
-  document.addEventListener('pointerdown', event => { if (root.hidden) return; if (!ui.sel.hidden && !ui.sel.contains(event.target)) hideSel(); if (!ui.slip.hidden && !ui.slip.contains(event.target) && !event.target.closest?.('.bk-tag')) closeSlip(); if (!ui.drawer.hidden && !ui.drawer.contains(event.target) && !ui.bar.contains(event.target) && matchMedia('(max-width:900px)').matches) drawer(null); });
+  document.addEventListener('pointerdown', event => { if (root.hidden || event.target.closest?.('.ll-parallel')) return; if (!ui.sel.hidden && !ui.sel.contains(event.target)) hideSel(); if (!ui.slip.hidden && !ui.slip.contains(event.target) && !event.target.closest?.('.bk-tag')) closeSlip(); if (!ui.drawer.hidden && !ui.drawer.contains(event.target) && !ui.bar.contains(event.target) && matchMedia('(max-width:900px)').matches) drawer(null); });
   document.addEventListener('btr:reading-change', () => { if (at && !root.hidden) { paint(); markState(); } });
 }
 function applyLook() {
@@ -120,7 +121,7 @@ function applyLook() {
   root.style.setProperty('--rdr-size', SIZES[prefs.size] + 'px');
   if (FONTS[look] && !document.querySelector(`link[data-rdr-font="${look}"]`)) document.head.append(h('link', { rel: 'stylesheet', href: FONTS[look], data: { rdrFont: look } }));
 }
-function keys(event) {
+function keys(event) { if(document.querySelector('.ll-parallel[open]')) return;
   if (event.key === 'Escape') {
     event.preventDefault();
     if (!ui.pop.hidden) { ui.pop.hidden = true; return; }
@@ -797,6 +798,15 @@ function sourcesPanel(){
    if(refs.length){anchor=b;break}
   }
  }
+ let nearby=false
+ if(!refs.length&&!original.length&&c>=0){
+  for(const offset of [1,-1,2,-2,3,-3]){
+   const b=start+offset
+   if(data.chapters[c]?.b[b]?.[0]!=='p')continue
+   refs=onward({slug,c,b,seen:trip?.seen,literal:!!subject})
+   if(refs.length){anchor=b;nearby=true;break}
+  }
+ }
  const source=String(data.chapters[c]?.b[anchor]?.[1]||'')
  const controls=element('div',null,'atlas at-actions')
  controls.append(action('Explore',()=>exploreTerm('',start)),action('Map',showMap))
@@ -807,6 +817,7 @@ function sourcesPanel(){
   e.currentTarget.textContent=saveRef({...x,topic:subject,find:visible?at.find:''})
  }))
  const items=[controls]
+ if(nearby)items.push(element('h3','Nearby passage','rdr-thread'),element('blockquote',excerpt(source,refs[0][4]||''),'rdr-fine'),action('Read nearby passage',()=>{drawer(null);jump(anchor,true)}))
  const d=desk(),project=d.projects[d.current],pins=project.items.filter(x=>x.slug!==slug)
  if(pins.length){
   const tabs=element('details',null,'atlas')
@@ -824,7 +835,7 @@ function sourcesPanel(){
  if(trail.length)items.push(button('← '+trail.at(-1).title,{className:'rdr-ghost rdr-wide',onclick:retrace}))
  const sections=subject?[[subject,original],['This passage',refs.filter(r=>!original.some(o=>o[0]===r[0]))]]:[['This passage',refs]]
  for(const [section,rows] of sections){
- if(section!==subject&&rows.length)items.push(element('h3',section,'rdr-thread'))
+ if(!nearby&&section!==subject&&rows.length)items.push(element('h3',section,'rdr-thread'))
  for(const [next,n,b,label,find=''] of rows){
   const entry=list.find(e=>e.slug===next)
   if(!entry)continue
@@ -838,11 +849,12 @@ function sourcesPanel(){
    const passage=other.chapters[n]?.b[b]
    if(passage?.[0]!=='p'||!target.isConnected)return
    const year=other.year&&data.year?Number(other.year)-Number(data.year):null
-   relation.textContent=[section===subject?find:bridge(source,passage[1],label),year<0?'Earlier publication':year>0?'Later publication':''].filter(Boolean).join(' · ')
+   relation.textContent=[section===subject?'Subject · '+(find||subject):bridge(source,passage[1],label),year<0?'Earlier publication':year>0?'Later publication':''].filter(Boolean).join(' · ')
    const common=label.split(' · ').find(w=>source.toLowerCase().includes(w.toLowerCase())&&passage[1].toLowerCase().includes(w.toLowerCase()))
    {
     const evidence=element('details',null,'atlas source-evidence')
     evidence.append(element('summary','Compare passages'),element('small',[data.title,data.year,pageAt(data.chapters[c],anchor)].filter(Boolean).join(' · ')),element('p',excerpt(source,common||at.find)),element('small',[other.title,other.year,pageAt(other.chapters[n],b)].filter(Boolean).join(' · ')),element('p',excerpt(passage[1],common||find)))
+    evidence.append(action('Side by side',()=>parallel([[data,c,anchor],[other,n,b]],[common])))
     target.after(evidence)
    }
    const offset=Math.max(0,passage[1].toLowerCase().indexOf(find.toLowerCase())-68)
@@ -853,7 +865,7 @@ function sourcesPanel(){
  }
  }
  const tags=element('section',null,'atlas at-actions')
- for(const a of entities(source).slice(0,6))tags.append(action(a.name,()=>exploreTerm(a.name,anchor)))
+ for(const name of [...new Set([...entities(source).map(a=>a.name),...(globalThis.llSpans?.[slug]||[]).filter(t=>source.includes(t))])].slice(0,8))tags.append(action(name,()=>exploreTerm(name,anchor)))
  if(tags.childElementCount)items.push(element('h3','In this passage','rdr-thread'),tags)
  if(!original.length&&!refs.length)items.push(element('p','No further indexed matches.','rdr-fine'))
  if(subject&&adjacent[subject]?.length){

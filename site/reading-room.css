@@ -1224,3 +1224,46 @@ html.bkv-open{overflow:hidden}
  #btr-reader .rdr-drawer .at-map .net-bar strong{font-size:16px}
 }
 #btr-reader .rdr-drawer .at-map .net-layout:has(.net-detail[hidden]) .net-window{height:60dvh}
+/* Large investigations retain legible text at every depth. */
+:is(body.ko-library,#archive-market) .ll-atlas .net-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(310px,1fr);align-items:stretch;background:#102d25}
+.ll-canopy,.ll-leaf{padding:20px;min-width:0;max-height:70dvh;overflow:auto;scrollbar-width:thin}
+.ll-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+.ll-controls input{flex:1 1 155px;min-width:0;max-width:100%;padding:11px 12px;font:15px system-ui;background:#081f19;color:#fff5dd;border:1px solid #baa06575;border-radius:8px}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-controls button{font:14px system-ui;padding:9px 12px;min-height:44px;border-radius:7px;border:1px solid #b596575e;background:transparent;color:inherit}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-controls button[aria-pressed=true]{background:#efdaa6;color:#122d25}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-canopy :is(h3,b,small,p){color:#f6e4bb}
+.ll-stem{margin:22px 0 0;padding-left:12px;border-left:2px solid #c8a160}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-stem h3{font:26px/1.2 Georgia;letter-spacing:0;text-transform:none;margin:3px 0 10px}
+.ll-nodes{margin-left:12px;border-left:1px solid #a08250;padding-left:17px}
+.ll-nodes section{position:relative;margin:0 0 8px}
+.ll-nodes section:before{content:'';position:absolute;top:22px;left:-18px;width:17px;height:12px;border:solid #ba9b5f;border-width:0 0 1px 1px;border-radius:0 0 0 12px}
+.ll-nodes section:not(.open)>div{display:none}
+:is(#btr-reader,body.ko-library #research) .ll-atlas :is(button.ll-bough,button.ll-volume){display:flex;width:100%;align-items:center;justify-content:flex-start;text-align:left;gap:14px;padding:12px 14px;color:#f5e6c7;background:#193c31;border:1px solid #b79e603d;min-height:58px;border-radius:9px;white-space:normal}
+:is(#btr-reader,body.ko-library #research) .ll-atlas button.ll-volume{margin:6px 0;background:#0b241d}
+:is(#btr-reader,body.ko-library #research) .ll-atlas button.ll-volume[aria-pressed=true]{border-color:#d8ae63;background:#3b4e35}
+.ll-bough>span:last-child{margin-left:auto;font:15px system-ui}
+.ll-bough:after{content:'+';font-size:20px}
+.ll-bough[aria-expanded=true]:after{content:'−'}
+.ll-stack{display:flex;min-width:46px}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-nodes .rr-cover{flex:0 0 30px;width:30px;height:45px;font-size:2.6px;box-shadow:1px 2px 5px #0009}
+.ll-stack .rr-cover+.rr-cover{margin-left:-21px;transform:rotate(7deg)}
+.ll-volume>span:last-child{min-width:0}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-nodes b{font:18px/1.2 Georgia;overflow-wrap:anywhere;display:block}
+.ll-atlas .ll-volume small{display:block;font:13px/1.35 system-ui;margin-top:4px}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-leaf{background:#faf5e8;color:#17372d;padding:24px}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-leaf :is(small,h4,button){color:#604723}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-leaf h3{font:26px/1.17 Georgia;letter-spacing:-.02em;color:#153729;text-transform:none;margin:9px 0}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-leaf blockquote{padding:0;margin:14px 0;font:18px/1.47 Georgia;color:#243426;border:none}
+:is(#btr-reader,body.ko-library #research) .ll-atlas .ll-leaf button.net-read{background:#15372b;color:#fff5db}
+.ll-paired:not(:empty){border-top:1px solid #99662b4d;margin:16px 0;padding-top:12px}
+#btr-reader .rdr-drawer.ll-wide:has(.ll-atlas){inset:0!important;width:100%!important;height:100dvh!important;max-height:none!important}
+#btr-reader .rdr-drawer.ll-wide:has(.ll-atlas) .rdr-drawer-body{padding:10px 3vw}
+.ll-atlas{container-type:inline-size}
+@container (max-width:760px){
+ :is(body.ko-library,#archive-market) .ll-atlas .net-layout{display:block}
+ .ll-atlas .ll-canopy{max-height:48dvh;padding:12px}
+ .ll-atlas .ll-leaf{max-height:none}
+ .ll-atlas .ll-nodes{margin-left:4px;padding-left:11px}
+ .ll-atlas .ll-nodes section:before{width:11px;left:-12px}
+ .ll-atlas .ll-stem{margin-top:10px}
+}

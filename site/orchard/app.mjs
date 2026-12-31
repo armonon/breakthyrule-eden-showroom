@@ -25,6 +25,7 @@ const base=new URL('./',document.baseURI),address=u=>new URL(u,base).href
 async function start(){
  const original=$('#tree'),index=window.koIndex||await fetch(address('search.json')).then(r=>r.json())
  const entries=await catalogEntries()
+ try{if(globalThis.llMigration&&!localStorage.getItem('ll-resection-complete'))restoreLocations(globalThis.llMigration)}catch{}
  const additions=entries.filter(e=>e.slug.startsWith('ll-pg-'))
  for(const e of additions){
   const u='books/'+e.slug+'/'
@@ -159,17 +160,32 @@ async function start(){
   return '<'+tag+(x.pdf?' target="_blank" rel="noopener" href="'+esc(x.pdf)+'"':' type="button" data-ref="'+x.i+'"')+' aria-label="'+label+'" title="'+label+'" '+attr+'>'+content+'</'+tag+'>'
  }
  const moreBooks=make('section',{className:'ll-more'})
- if(additions.length){
-  moreBooks.append(make('h3',{textContent:'Additional volumes · '+additions.length}))
-  const shelf=make('div',{className:'rs-shelf ko-gathered'})
-  for(const e of additions){
-   const b=books.find(x=>slug(x)===e.slug)
-   const item=make('button',{type:'button',onclick:()=>readBook(b)})
-   item.append(cover(e),make('b',{textContent:e.title}),make('small',{textContent:e.author}))
-   shelf.append(item)
+ const ordered=make('select',{'ariaLabel':'Arrange library'})
+ for(const text of ['Subject','Title','Author','Unread'])ordered.append(make('option',{textContent:text}))
+ const toolbar=make('div',{className:'ll-arrange'}),shelves=make('div')
+ toolbar.append(make('span',{textContent:'Arrange by'}),ordered);moreBooks.append(toolbar,shelves)
+ rack.before(moreBooks)
+ function arrange(){
+  const lanes=new Map(),kind=ordered.value
+  for(const x of items){
+   const label=x.pdf?'PDF editions':kind==='Subject'?x.area:kind==='Unread'?place(x.key)?'Opened':'Unread':'Books'
+   if(!lanes.has(label))lanes.set(label,[])
+   lanes.get(label).push(x)
   }
-  moreBooks.append(shelf);catalog.append(moreBooks)
+  shelves.replaceChildren()
+  for(const [name,volumes] of [...lanes].sort(([a],[b])=>Number(a==='PDF editions')-Number(b==='PDF editions')||(kind==='Subject'?lanes.get(b).length-lanes.get(a).length:0)||a.localeCompare(b))){
+   const lane=make('section'),shelf=make('div',{className:'ll-row'})
+   lane.append(make('h3',{textContent:name+' · '+volumes.length}),shelf)
+   for(const x of volumes.sort((a,b)=>(kind==='Author'?a.by:a.title).localeCompare(kind==='Author'?b.by:b.title))){
+    const item=make('div',{innerHTML:binding(x,'<b>'+esc(x.title)+'</b><small>'+esc(x.by)+'</small>')}).firstChild
+    item.dataset.volume=x.key
+    item.prepend(x.pdf?make('img',{src:pdfs[+x.key.slice(4)].cover,alt:''}):cover(bindings.get(x.key)))
+    shelf.append(item)
+   }
+   shelves.append(lane)
+  }
  }
+ ordered.onchange=arrange;arrange()
  let scoped=null
  function scope(i,keys,label){
   remember(i<0?'library':'library/'+branches[i].u.split('/')[1]+(topicContext?'/'+topicContext.k:''))
@@ -207,7 +223,7 @@ async function start(){
    })
   }
   grid.innerHTML=rows.join('')
-  moreBooks.hidden=!!scoped||!grid.hidden
+  rack.hidden=true;moreBooks.hidden=!!scoped||!grid.hidden
   gathered.hidden=!scoped||grid.hidden===false
   if(!gathered.hidden){
    rack.hidden=true;gathered.replaceChildren()
@@ -222,7 +238,7 @@ async function start(){
   catalog.querySelector('[role=status]').textContent=terms.length?(rows.length?rows.length+' result'+(rows.length===1?'':'s'):'No matches in titles, authors, subjects or chapter headings.'):scoped?scoped.length+' matching titles':(books.length+' books · '+pdfs.length+' PDFs')
  }
  function layout(list){
-  rack.hidden=list;grid.hidden=!list
+  rack.hidden=true;grid.hidden=!list
   for(const button of catalog.querySelectorAll('[data-layout]'))button.setAttribute('aria-pressed',String(list===(button.dataset.layout==='list')))
   filterShelf()
  }
@@ -463,3 +479,38 @@ async function start(){
  }
 }
 start().catch(console.error)
+
+// Move saved passage positions only for editions whose text order was checked during resectioning.
+function restoreLocations(tables){
+ function visit(v,slug){
+  if(!v||typeof v!=='object')return
+  const s=v.slug||slug
+  if(s&&tables[s]&&Number.isInteger(v.c)){
+   const pair=tables[s][v.c+'/'+(v.b||0)]
+   if(pair){
+    if(Array.isArray(v.done))v.done=[...new Set(v.done.map(c=>tables[s][c+'/0']?.[0]).filter(Number.isInteger))]
+    ;[v.c,v.b]=pair
+   }
+  }
+  for(const [k,value] of Object.entries(v)){
+   if(['key','parent'].includes(k)&&typeof value==='string'){
+    const [sl,c,b]=value.split('/'),next=tables[sl]?.[c+'/'+b]
+    if(next)v[k]=sl+'/'+next.join('/')
+   }else visit(value,k.startsWith('ll-pg-')?k:null)
+  }
+ }
+ try{
+  for(const k of Object.keys(localStorage)){
+   if(!['btr-reading-v1','btr-trails-v1','btr-research-v1'].includes(k)&&!k.startsWith('btr-map:'))continue
+   const flag='ll-resection-2/'+k
+   if(localStorage.getItem(flag))continue
+   const old=localStorage.getItem(k),v=JSON.parse(old)
+   visit(v)
+   if(JSON.stringify(v)!==old){
+    localStorage.setItem(flag,old)
+    try{localStorage.setItem(k,JSON.stringify(v))}catch(e){localStorage.removeItem(flag);throw e}
+   }else localStorage.setItem(flag,'1')
+  }
+  localStorage.setItem('ll-resection-complete','1')
+ }catch{}
+}
