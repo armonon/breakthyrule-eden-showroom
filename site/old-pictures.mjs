@@ -106,6 +106,7 @@ function open(first, set) {
   const show = () => {
     const item = set[index];
     stage.classList.remove('is-big'); look.setAttribute('aria-pressed', 'false');
+    document.title = item.cap + " (" + item.year + ") | Break Thy Rule";
     image.style.width = ''; image.src = item.full; image.alt = item.cap;
     count.textContent = `${index + 1} of ${set.length}`;
     name.replaceChildren(h('strong', { textContent: item.cap }), h('span', { textContent: `${item.title}, ${item.author}, ${item.year}` }));
@@ -138,6 +139,7 @@ function open(first, set) {
   stage.addEventListener('touchend', event => { if (!start) return; const x = event.changedTouches[0].clientX - start[0], y = event.changedTouches[0].clientY - start[1]; start = null; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) go(x < 0 ? 1 : -1); });
   box.addEventListener('close', () => {
     box.remove(); document.documentElement.classList.remove('bkv-open'); if (view === box) view = null;
+    if(document.body.dataset.readingView==='gallery' && !view) document.title='Break Thy Rule — Gallery';
     address(want.theme);
     if (!stay) { ui.only.querySelector('button')?.focus({ preventScroll: true }); mount.scrollIntoView({ block: 'start' }); return; }
     const spot = ui.wall.querySelector(`[data-id="${set[index].id}"]`) || (back?.isConnected ? back : null);

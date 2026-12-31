@@ -163,15 +163,16 @@ for (const g of topics.groups) {
 }
 // Old pictures, by theme.
 const PIC_KW = { pattern: 'vintage patterns', nature: 'vintage nature illustrations', sky: 'vintage astronomy prints', magic: 'alchemy illustrations', visions: 'emblem book illustrations', ancient: 'ancient world engravings', places: 'antique architecture prints', fair: 'worlds fair pictures', life: 'victorian illustrations' };
+import {illustrations} from '../../netlify/edge-lib/illustrations.mjs';
 const themeCards = [];
 for (const [key, name] of pictures.themes) {
   const url = `/library/pictures-${key}/`, figs = [];
   for (const [k, b] of Object.entries(pictures.books)) for (const it of b.items) {
     if ((it[4] || b.theme) !== key) continue;
     const src = `/images/old-pictures/${k}-${String(it[0]).padStart(4, '0')}-s.webp`; if (!has(src)) continue;
-    figs.push({ src, full: `/archive#gallery/${k}-${it[0]}`, cap: it[1], by: `${b.title}, ${b.author}, ${b.year}`, w: it[2], h: it[3] });
+    figs.push({ src, full: `/archive?picture=${k}-${String(it[0]).padStart(4,'0')}&nosplash=1`, cap: it[1], by: `${b.title}, ${b.author}, ${b.year}`, w: it[2], h: it[3] });
   }
-  for (const p of plates) if (pictures.plates[p.s] === key && has(p.thumb)) { const b = shelfBooks.find(x => x.slug === p.s); figs.push({ src: p.thumb, full: p.full, cap: p.cap, by: b ? `${b.title}, ${b.author}, ${b.year}` : '', w: p.w, h: p.h }); }
+  for (const p of plates) if ((pictures.plates[p.s] || 'life') === key && has(p.thumb)) { const b = shelfBooks.find(x => x.slug === p.s); figs.push({ src: p.thumb, full: '/archive?picture='+p.full.split('/').pop().split('.')[0]+'&nosplash=1', cap: p.cap, by: b ? `${b.title}, ${b.author}, ${b.year}` : '', w: p.w, h: p.h }); }
   if (figs.length < 4) { console.warn('pictures: too few for', key); continue; }
   const sources = [...new Set(figs.map(f => f.by))].filter(Boolean);
   page(url, { title: `${name}: Public Domain Pictures from Old Books`, h1: name, image: figs[0].src, trail: [['Old pictures', '/library/pictures/']], description: `${figs.length} public domain pictures from ${sources.length} old books: ${figs.slice(0, 3).map(f => f.cap).join('; ')}.`,
@@ -180,8 +181,30 @@ for (const [key, name] of pictures.themes) {
     images: figs.map(f => [f.src, f.cap]), ld: [{ '@type': 'ImageGallery', name, url: SITE + url }] });
   themeCards.push({ url, img: figs[0].src, name, note: figs.length + ' pictures', w: 600, h: 600 });
 }
+const prints = [...illustrations.values()];
+const printBooks = [...new Set(prints.map(p=>p.title))].sort();
+page('/library/illustrations/', {
+  title:'Historical Book Illustrations and Prints', h1:'The illustrated archive',
+  description:`Browse ${prints.length} illustrations from ${printBooks.length} books. Search by artist, subject or date and read the source volumes behind the prints.`,
+  image:prints[0].poster,ld:[{'@type':'ImageGallery',name:'The illustrated archive',url:SITE+'/library/illustrations/',numberOfItems:prints.length}],
+  body:`<style>
+  .print-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:24px 0;font:15px Courier,monospace}
+  .print-controls :is(input,select){max-width:100%;min-width:0;flex:1 1 240px;padding:12px;border:1px solid currentColor;background:transparent;color:inherit;font:16px Courier,monospace}
+  .print-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:32px 20px}
+  .print-grid figure{margin:0;min-width:0}.print-grid figure[hidden]{display:none}
+  .print-grid img{width:100%;height:330px;object-fit:contain;background:#eee9dc;display:block}
+  .print-grid figcaption{font:15px/1.4 Courier,monospace;margin-top:10px;overflow-wrap:anywhere}.print-grid small{display:block;margin:5px 0}
+  </style><p class="lede">Choose a print, then tap the illustration to read the book. You can also open the original scan below each print.</p>
+  <div class="print-controls"><input id="find-print" type="search" aria-label="Search the archive" placeholder="Title, artist, subject or year"><select id="print-book" aria-label="Filter by book"><option value="">All ${printBooks.length} books</option>${printBooks.map(b=>'<option>'+esc(b)+'</option>').join('')}</select><output id="print-total">${prints.length} prints</output></div>
+  <div class="print-grid">${prints.map((p,i)=>`<figure data-book="${esc(p.title)}" data-topic="${esc(p.subject)}"><a href="${p.url}&amp;nosplash=1"><img ${i<4?'':'loading="lazy"'} decoding="async" src="${p.poster}" alt="${esc(p.caption)}"></a><figcaption><a href="${p.url}&amp;nosplash=1"><strong>${esc(p.caption)}</strong></a><small>${esc(p.title)} · ${esc(p.author)} · ${esc(p.year)}</small><a href="${esc(p.original)}">Original scan ↗</a></figcaption></figure>`).join('')}</div>
+  <script>{
+    const search=document.querySelector('#find-print'),book=document.querySelector('#print-book'),cards=document.querySelectorAll('.print-grid figure');
+    function filterPrints(){let n=0;for(const el of cards){el.hidden=!!((book.value&&book.value!==el.dataset.book)||!(el.textContent+' '+el.dataset.topic).toLowerCase().includes(search.value.trim().toLowerCase()));if(!el.hidden)n++}document.querySelector('#print-total').textContent=n+(n===1?' print':' prints')}
+    search.oninput=book.onchange=filterPrints;filterPrints()
+  }</script>`
+});
 const picTotal = themeCards.reduce((s, c) => s + parseInt(c.note), 0);
-page('/library/pictures/', { title: 'Public Domain Pictures from Old Books', h1: 'Old pictures', description: `${picTotal} public domain pictures from old books: ornament, stars, alchemy, emblems, ancient ruins and world’s fairs. Free to look at large.`, kw: ['public domain pictures', 'public domain illustrations', 'vintage illustrations free', 'old book illustrations', 'antique engravings free', 'free vintage art'], body: `<p class="lede">${picTotal} pictures by theme, all in the public domain.</p>${cards(themeCards)}<p><a class="go" href="/archive#gallery">Open the picture wall</a></p>`, ld: [listLd('Old pictures', '/library/pictures/', themeCards)] });
+page('/library/pictures/', { title: 'Public Domain Pictures from Old Books', h1: 'Old pictures', description: `${picTotal} public domain pictures from old books: ornament, stars, alchemy, emblems, ancient ruins and world’s fairs. Free to look at large.`, kw: ['public domain pictures', 'public domain illustrations', 'vintage illustrations free', 'old book illustrations', 'antique engravings free', 'free vintage art'], body: `<p class="lede">${picTotal} pictures by theme, all in the public domain.</p>${cards(themeCards)}<p><a class="go" href="/archive#gallery">Open the picture wall</a> · <a href="/library/illustrations/">Browse all illustrated prints</a></p>`, ld: [listLd('Old pictures', '/library/pictures/', themeCards)] });
 // What the reading room does, a page for each thing people look for.
 const fillIn = t => t.replaceAll('{books}', shelfBooks.length).replaceAll('{words}', (json('site/data/reading/index.json').books.reduce((n, b) => n + b.words, 0) / 1e6).toFixed(1));
 for (const g of READING) {
@@ -269,11 +292,12 @@ export function knowledge(dir = 'knowledge', out = []) {
   }
   return out;
 }
-export const addresses = () => [...new Set([...FIXED, ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
+export const addresses = () => [...new Set([...FIXED, ...prints.map(p=>p.url), ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
 export const booksSitemap = () => sitemap(livingBooks.map(b=>b.url));
 export function sitemap(urls=addresses()) {
   const pic = ([src, cap]) => `<image:image><image:loc>${esc(SITE + src.split('?')[0])}</image:loc></image:image>`;
   const own = new Map(items.map(id => ['/product?item=' + id, [[products[id].image, '']]]));
+  for(const p of prints) own.set(p.url,[[p.src,p.caption],[p.poster,p.caption]]);
   for(const p of editions) own.set(p.path,[[p.image,p.name]]);
   for(const b of livingBooks) if(b.cover?.startsWith('/images/') && has(b.cover)) own.set(b.url,[[b.cover,b.title]]);
   // No lastmod: every build would claim that every page is new, and Google stops believing dates like that.
