@@ -11,7 +11,7 @@ import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, f
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
 import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
-import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=1';
+import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=2';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
