@@ -1,4 +1,4 @@
-import { metalOf, paint, tintMetal, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=1';
+import { rotateFinish, paint, paintBelt, tintPreview, METAL_COLORS, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=colors-2';
 // One featured canvas per metal collection shares one studio renderer. Each piece
 // makes two complete turns before advancing; the other box is a poster overview.
 // Point at a piece in that overview and it stands in the featured box at once (picture first, then the turning model); the round goes on from it.
@@ -97,7 +97,7 @@ function pump() {
       root.updateMatrixWorld(true);
       const dimensions = new T.Box3().setFromObject(root).getSize(new T.Vector3());
       const entry = {root, radius: Math.hypot(dimensions.x, dimensions.z) / 2, halfHeight: dimensions.y / 2};
-      if (renderer) { entry.metal = metalOf(task.item.id); tintMetal(null, root, entry.metal, ['BTR_Strap']); await window.btrWarm3D?.(renderer, root, camera, scene, () => !dead); }
+      if (renderer) { await window.btrWarm3D?.(renderer, root, camera, scene, () => !dead); }
       if (dead) { disposeModel(root); task.resolve(null); return; }
       cache.set(task.item.model, entry); task.resolve(entry); trim();
     }).catch(() => task.resolve(null)).finally(() => {
@@ -113,18 +113,32 @@ function load(item, first = false) {
   const promise = new Promise(resolve => queue[first ? 'unshift' : 'push']({item, resolve})); pending.set(item.model, promise); pump(); return promise;
 }
 
+function recolor(row, slot, item) {
+  const finish = row.finish = rotateFinish(item.id, row.finish);
+  const {metal, strapColor} = finish;
+  const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency || 'USD', maximumFractionDigits: 0}).format(item.price + METAL_COLOR_ADD_CENTS / 100);
+  const thumb = row.element.querySelector(`.collection-compact-overview-item[data-product="${CSS.escape(item.id)}"] img`);
+  for (const image of [slot.image, thumb?.hasAttribute('src') && thumb]) {
+    if (!image) continue;
+    if (strapColor) paintBelt(image, item.id, finish);
+    else paint(image, metal);
+  }
+  slot.host.dataset.metal = metal;
+  if (strapColor) slot.host.dataset.strapColor = strapColor;
+  slot.host.setAttribute('aria-label', `${item.name} in ${METAL_COLORS[metal].name}${strapColor ? ', strap ' + strapColor : ''}, ${price}. Explore the ${row.key === 'belts' ? 'belt' : 'necklace'} collection`);
+}
+
 function publish(row, slot, item) {
-  const price = new Intl.NumberFormat('en-US', {style: 'currency', currency: item.currency || 'USD', maximumFractionDigits: 0}).format(item.price + (metalOf(item.id) === 'silver' ? 0 : METAL_COLOR_ADD_CENTS / 100));
-  if (row.key === 'necklaces') paint(slot.image, metalOf(item.id)); // a belt's picture has a backdrop and a strap, so only its 3D takes the colour
-  slot.image.src = item.poster; slot.image.alt = item.name;
+  if (row.key === 'necklaces') slot.image.src = item.poster;
+  slot.image.alt = item.name;
   slot.name.textContent = item.name;
-  slot.host.setAttribute('aria-label', `${item.name}, ${price}. Explore the ${row.key === 'belts' ? 'belt' : 'necklace'} collection`);
+  recolor(row, slot, item);
   slot.host.dataset.modelReady = 'false'; slot.canvas.dataset.product = item.id;
   slot.canvas.dataset.round = String(row.round); slot.canvas.dataset.turn = '0';
 }
 
 function prepareNext(row) {
-  if (row.next || !row.catalog.length || !active(row) || motion.matches) return;
+  if (!renderer || row.next || !row.catalog.length || !active(row) || motion.matches) return;
   row.next = Promise.all(compactMetalSelection(row.catalog, row.round + 1).map(item => load(item)));
 }
 
@@ -132,7 +146,7 @@ async function advance(row) {
   if (row.changing || row.looking || !active(row)) return;
   row.changing = true; const turn = row.turn;
   const nextItems = compactMetalSelection(row.catalog, row.round + 1);
-  const entries = await (row.next || Promise.all(nextItems.map(item => load(item))));
+  const entries = !renderer ? [null] : await (row.next || Promise.all(nextItems.map(item => load(item))));
   if (dead) return;
   if (turn !== row.turn) { row.changing = false; return; } // a piece was pointed at meanwhile
   row.round++; row.angle = 0; row.items = nextItems; row.entries = entries; row.next = null; row.changing = false;
@@ -146,7 +160,7 @@ async function look(row, id) {
   row.looking = id; if (row.items?.[0]?.id === id) { row.angle = Math.min(row.angle, TAU); return; }
   const turn = ++row.turn, item = row.catalog[index];
   row.round = index; row.angle = 0; row.items = [item]; row.entries = [null]; row.next = null; publish(row, row.slots[0], item);
-  if (!ensureRenderer()) return; // no graphics chip: the picture alone
+  if (!ensureRenderer()) { request(); return; }
   const entry = await load(item, true); if (dead || turn !== row.turn) return;
   row.started = true; row.entries = [entry]; trim(); request();
 }
@@ -178,21 +192,24 @@ function draw(time) {
   frame = 0;
   if (!pageActive()) { last = 0; return; }
   if (last && time - last < 33) { request(); return; }
-  const dt = Math.min((time - (last || time)) / 1000, .08); last = time;
+  // Keep the finish cycle moving on low-frame-rate devices. Visibility changes reset last.
+  const dt = Math.min((time - (last || time)) / 1000, 1); last = time;
   let moving = false;
   for (const row of rows.values()) {
     if (!active(row) || !row.entries) continue;
     if (!motion.matches && !row.changing) {
+      const before = row.angle;
       row.angle = Math.min(TAU * 2, row.angle + dt * TAU / TURN_SECONDS);
+      if (before < TAU && row.angle >= TAU) recolor(row, row.slots[0], row.items[0]);
       if (row.angle >= TAU) prepareNext(row);
-      if (row.angle >= TAU * 2) { if (row.looking) row.angle -= TAU; else advance(row); }
+      if (row.angle >= TAU * 2) { if (row.looking) { row.angle -= TAU; recolor(row, row.slots[0], row.items[0]); } else advance(row); }
       moving = true;
     }
     row.slots.forEach((slot, index) => {
       if (!row.visible.has(slot.host)) return;
       slot.canvas.dataset.turn = String(Math.min(2, Math.floor(row.angle / TAU)));
       const entry = row.entries[index]; if (!entry) return;
-      const metal = metalOf(row.items[index].id); if (entry.metal !== metal) { tintMetal(null, entry.root, metal, ['BTR_Strap']); entry.metal = metal; } // silver mostly, else one solid colour; a belt's strap stays
+      if (entry.finish !== row.finish) { tintPreview(entry.root, row.finish); entry.finish = row.finish; }
       entry.root.rotation.y = row.angle % TAU; fit(row, entry);
       scene.add(entry.root); renderer.render(scene, camera); scene.remove(entry.root);
       slot.ctx.clearRect(0, 0, SIZE, SIZE); slot.ctx.drawImage(renderer.domElement, 0, 0);
@@ -227,7 +244,8 @@ async function mount(element) {
     row.catalog = await catalogFor(key); if (!row.catalog.length || dead) return;
     row.items = compactMetalSelection(row.catalog, 0); row.slots.forEach((slot, index) => publish(row, slot, row.items[index]));
     const begin = async () => {
-      if (row.started || !active(row) || !ensureRenderer()) return;
+      if (row.started || !active(row)) return;
+      if (!ensureRenderer()) { row.started = true; row.entries = [null]; request(); return; }
       row.started = true; const turn = row.turn, entries = await Promise.all(row.items.map(item => load(item))); if (turn === row.turn) row.entries = entries; request();
     };
     row.begin = begin;

@@ -10,7 +10,7 @@ import { cart, POOL, labStatus } from '/site/cart-store.mjs?v=site-audit-1';
 import { tintProductDesign } from '/site/product-preview.mjs?v=1';
 import { mountGarmentWall } from '/site/garment-wall-shape.mjs?v=eyes-4';
 import { hasAvailability, madeToOrderLabel } from '/site/availability.mjs';
-import { METAL_COLORS, METAL_COLOR_ADD_CENTS, isMetalColor, metalFilter, tintMetal } from '/site/metal-color.mjs?v=1';
+import { METAL_COLORS, METAL_COLOR_ADD_CENTS, isMetalColor, metalFilter, paintBelt, shadeStrap, tintMetal } from '/site/metal-color.mjs?v=colors-2';
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k of kids.flat())if(k!=null)e.append(k);return e;};
 const ready=document.readyState==='loading'?new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})):Promise.resolve();
@@ -68,6 +68,7 @@ function mountOptions(){
   onStatus(busy){save.disabled=busy||printingBusy||previewFailed;}
  });
  const media=window.BTRProductMedia;
+ if(product?.family==='belt')paintBelt(document.querySelector('#viewer .belt-poster'),id,state.options);
  Promise.resolve(media?.ready).then(()=>updatePreview());
  labStatus().then(value=>{status=value;graphicsEditor?.setUploadAvailable(!!value);updatePrice();});
  if(piece)mountVersions();else if(design?.core){mountCore();}
@@ -177,7 +178,7 @@ function mountOptions(){
    if(product.family==='mask')fields.append(field('Size',h('p',{className:'studio-small',textContent:product.contents?'One size · '+product.contents:'One size'})),h('p',{className:'studio-small',textContent:'$45 each · both masks $55 · $5 shipping within the United States on mask orders.'}));
    if(['headband','skully'].includes(product.family))fields.append(field('Fabric weight',h('div',{className:'studio-color-grid'},...Object.entries(HEADWEAR_WEIGHTS).map(([key,weight])=>radio('weight',key,weight.name,(state.options.weight||'thin')===key,{price:weight.addCents?'+'+formatCents(weight.addCents):'Included'})))));
    if(product.family==='daily-apple')fields.append(field('Size for all three tees',h('div',{className:'studio-size-grid'},...DAILY_APPLE_SIZES.map(size=>radio('productSize',size,size,state.options.size===size)))));
-   if(['belt','necklace'].includes(product.family))fields.append(field('Color',h('div',{className:'studio-mode-grid studio-metal-grid'},...Object.entries(METAL_COLORS).map(([key,c])=>{const r=radio('metal',key,c.name,(state.options.metal||'silver')===key,{price:key==='silver'?'':'+'+formatCents(METAL_COLOR_ADD_CENTS)});r.querySelector('.studio-choice-face').prepend(h('i',{className:'studio-metal-dot',style:'background:'+(c.hex||'linear-gradient(135deg,#f4f4f2,#8d9096)')}));return r;}))),h('p',{className:'studio-small',textContent:product.family==='belt'?'Silver, or the buckle in one solid color.':'Silver, or the pendant and chain in one solid color.'}));
+   if(['belt','necklace'].includes(product.family))fields.append(field(product.family==='belt'?'Buckle color':'Pendant and chain color',h('div',{className:'studio-mode-grid studio-metal-grid'},...Object.entries(METAL_COLORS).map(([key,c])=>{const r=radio('metal',key,c.name,(state.options.metal||'silver')===key,{price:key==='silver'?'':'+'+formatCents(METAL_COLOR_ADD_CENTS)});r.querySelector('.studio-choice-face').prepend(h('i',{className:'studio-metal-dot',style:'background:'+(c.hex||'linear-gradient(135deg,#f4f4f2,#8d9096)')}));return r;}))),h('p',{className:'studio-small',textContent:product.family==='belt'?'Silver, or the buckle in one solid color.':'Silver, or the pendant and chain in one solid color.'}));
    if(product.family==='belt')fields.append(field('Strap color',h('label',{className:'studio-custom-color'},h('span',{textContent:'Color · included in the complete belt'}),h('input',{type:'color',name:'strapColor',value:state.options.strapColor,ariaLabel:'Belt strap color'}))),h('p',{className:'studio-small',textContent:'Complete belt · buckle and strap included. No-hole clamp design.'}));
    if(product.family==='necklace')fields.append(field('Chain',h('p',{className:'studio-chain',textContent:'22-inch sterling silver French cable · 3.4 mm'})),h('p',{className:'studio-small',textContent:'Complete necklace · pendant and chain included.'}));
    // No notes box on shop pages (owner's choice, December 2026): notes are for pieces made in the Garment Lab.
@@ -220,10 +221,19 @@ function mountOptions(){
   buyBar.sync(value);
  }
  async function updatePreview(){
-  const token=++previewToken,media=window.BTRProductMedia;applyMetal(state.options?.metal);if(!media)return;
+  const token=++previewToken,media=window.BTRProductMedia;applyMetal(state.options?.metal);
+  if(product?.family==='belt')paintBelt(document.querySelector('#viewer .belt-poster'),product.id,state.options);
+  if(!media)return;
   if(design){printingBusy=true;previewFailed=false;retryPreview.hidden=true;save.disabled=true;}await media.ready;if(token!==previewToken)return;
   if(!design){
-   if(product.family==='belt'){applyMetal(state.options?.metal);try{media.setStrapColor(state.options.strapColor);previewNote.textContent='Strap color is included.';}catch{previewNote.textContent='Your strap color is saved; the 3D preview is loading.';}}
+   if(product.family==='belt'){
+    applyMetal(state.options?.metal);
+    try{
+     for(const material of [].concat(media.getStrapTarget().material))shadeStrap(material);
+     media.setStrapColor(state.options.strapColor);
+     previewNote.textContent='Strap color is included.';
+    }catch{previewNote.textContent='Strap color is included. Showing the still preview.';}
+   }
    if(['headband','skully','gloves'].includes(product.family)){
     const variant=(window.BTR_ACCESSORIES||[]).find(p=>p.family===product.family&&(product.family==='gloves'?p.slug==='gloves-white':p.slug.endsWith('-'+state.options.color)));
     if(media.setVariant&&variant){await media.setVariant(variant);}
@@ -270,6 +280,12 @@ function mountOptions(){
   else if(name==='metal')state.options.metal=value;
   else if(name==='customColor')state.customColor=value;
   else if(name==='studioNotes')state.notes=value;
+  if(name==='metal'||name==='strapColor'){
+   const url=new URL(location.href);
+   url.searchParams.set('metal',state.options.metal);
+   if(product.family==='belt')url.searchParams.set('strapColor',state.options.strapColor.slice(1));
+   history.replaceState(history.state,'',url);
+  }
   feedback.textContent='';render();updatePreview();
  });
  form.addEventListener('input',e=>{if(e.target.name==='studioNotes')state.notes=e.target.value;if(e.target.name==='customColor'){state.customColor=e.target.value;updatePrice();updatePreview();}if(e.target.name==='strapColor'){state.options.strapColor=e.target.value;updatePreview();}});
@@ -294,7 +310,10 @@ function defaultOptions(p){
  if(p.family==='gloves')return {color:'white'};
  if(p.family==='daily-apple')return {color:'white',size:null};
  if(['headband','skully'].includes(p.family))return {color:/white/.test(id)?'white':'black',weight:'thin'};
- if(p.family==='belt')return {strapColor:'#151619',metal:startMetal()};
+ if(p.family==='belt'){
+  const strap=new URLSearchParams(location.search).get('strapColor');
+  return {strapColor:/^[0-9a-f]{6}$/i.test(strap)?'#'+strap.toLowerCase():'#151619',metal:startMetal()};
+ }
  if(p.family==='necklace')return {chain:'22-inch sterling silver French cable · 3.4 mm',metal:startMetal()};
  if(p.family==='trucker'){const original=(window.BTR_ACCESSORIES||[]).find(x=>x.id===id);return {style:'trucker',colors:{front:original?.frontColor||'#f0eadf',brim:original?.brimColor||'#282828',mesh:original?.meshColor||'#f0eadf'},picks:[]};}
  return {color:/white/.test(id)||id==='apple-gloves'?'white':'black'};

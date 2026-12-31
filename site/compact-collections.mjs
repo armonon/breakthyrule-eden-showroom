@@ -1,4 +1,4 @@
-import { metalOf, paint } from './metal-color.mjs?v=1';
+import { finishOf, paint, paintBelt, paintCard } from './metal-color.mjs?v=colors-2';
 import { preserveCollectionReturn } from './collection-return.mjs?v=1';
 
 const home = document.body.dataset.page === 'home';
@@ -57,7 +57,7 @@ function mountOverview(slot, definition, grid) {
     image.dataset.overviewSrc = '/site/collection-overviews/'+(definition.id==='necklaces'?'chains':definition.id)+'/'+encodeURIComponent(item.id)+'.webp';
     image.addEventListener('error', () => { if (!image.dataset.overviewFallback) { image.dataset.overviewFallback='true'; image.src=item.src; } });
     const cell = element('span', {className:'collection-compact-overview-item',title:item.name}, image);
-    cell.dataset.product = item.id; if (definition.id === 'necklaces') paint(image, metalOf(item.id)); mosaic.append(cell);
+    cell.dataset.product = item.id; mosaic.append(cell);
   }
   slot.classList.add('collection-compact-overview');
   slot.dataset.overviewCount = String(items.length);
@@ -67,7 +67,14 @@ function mountOverview(slot, definition, grid) {
   // The contact sheet has no model loads and fetches its tiny posters only when visible.
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return;
-    for (const image of mosaic.querySelectorAll('img')) image.src=image.dataset.overviewSrc;
+    for (const image of mosaic.querySelectorAll('img')) {
+      const id = image.parentElement.dataset.product;
+      if (definition.id === 'belts') paintBelt(image, id, finishOf(id));
+      else {
+        image.src=image.dataset.overviewSrc;
+        if (definition.id === 'necklaces') paint(image, finishOf(id).metal);
+      }
+    }
     slot.dataset.overviewLoaded='true'; observer.disconnect();
   }, {threshold:.01});
   observer.observe(slot);
@@ -143,7 +150,14 @@ function mount(definition) {
       if (definition.id === 'belts') completeBeltGrid(section, grid);
       const more = definition.more && panel.querySelector(definition.more);
       if (more?.getAttribute('aria-expanded') === 'false') more.click();
-      for (const card of grid.children) card.hidden = false;
+      for (const card of grid.children) {
+        card.hidden = false;
+        if (!garments) {
+          const link = card.querySelector('a[href*="item="]');
+          const id = link && new URL(link.href).searchParams.get('item');
+          if (id) paintCard(card, id, finishOf(id));
+        }
+      }
     }
     panel.hidden = !expanded; preview.hidden = expanded;
     // Stop video decoders and WebGL contexts as soon as a collection closes,

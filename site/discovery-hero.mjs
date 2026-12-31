@@ -5,7 +5,7 @@ import { createDiscoveryStage } from './discovery-stage.mjs?v=change-1';
 import { OFFERINGS, MYSTERY_PACKAGES } from '/labkit/catalog.mjs';
 import { METAL_COLORS } from '/labkit/product-options.mjs';
 import { secondPrintCents } from '/labkit/product-options.mjs';
-import { pickMetal, tintMetal, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=1';
+import { nextFinish, finishLink, tintPreview, METAL_COLOR_ADD_CENTS } from './metal-color.mjs?v=colors-2';
 import { normalizeItem, priceItem, sidesFor } from '/labkit/pricing.mjs';
 import { newSeed, isSeed } from '/labkit/random.mjs';
 import { ARTWORK_POOL } from '/labkit/artwork-pool.mjs';
@@ -63,13 +63,19 @@ function generated({ sequence = 1, random = Math.random, garment = ['tee', 'tee'
 }
 // The header says the piece's own name (owner's choice, 26 December 2026: the names are back).
 const headline = name => name;
+const lastFinish = new Map();
 function prepareDescriptor(descriptor) {
   if (descriptor.origin === 'generated') return descriptor;
-  // Belts and necklaces: silver three times in four, else one solid colour, which costs more and opens the page in that colour.
   if (descriptor.category === 'belt' || descriptor.category === 'necklace') {
-    const metal = pickMetal(); if (metal === 'silver') return { ...descriptor, metal };
+    if (descriptor.metal) return descriptor;
+    const finish = nextFinish(descriptor.category === 'belt', lastFinish.get(descriptor.category), lastFinish.get(descriptor.id));
+    lastFinish.set(descriptor.category, finish);
+    lastFinish.set(descriptor.id, finish);
+    const {metal, strapColor} = finish, color = METAL_COLORS[metal].name;
     const priceCents = descriptor.priceCents + METAL_COLOR_ADD_CENTS;
-    return { ...descriptor, id: descriptor.id + ':' + metal, metal, name: headline(descriptor.name) + ' in ' + METAL_COLORS[metal].name, priceCents, priceText: money(priceCents), href: descriptor.href + '&metal=' + metal };
+    return { ...descriptor, id: descriptor.id + ':' + metal, ...finish,
+      colorway: { ...descriptor.colorway, name: strapColor ? 'Strap ' + strapColor : color, value: strapColor || METAL_COLORS[metal].hex },
+      name: headline(descriptor.name) + ' in ' + color, priceCents, priceText: money(priceCents), href: finishLink(descriptor.href, finish) };
   }
   if (descriptor.renderKind === 'core') {
     const graphic = FW27_GRAPHICS[Math.floor(Math.random() * FW27_GRAPHICS.length)];
@@ -161,7 +167,7 @@ async function show(item, { manual = false, append = true, historyTarget = null 
   if (standalone || !current) { $('discovery-loading').hidden = false; $('discovery-loading').textContent = 'Loading…'; window.btrApple?.($('discovery-loading')); }
   section.querySelector('.discovery-details')?.setAttribute('aria-busy', 'true');
   try {
-    const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : item.metal ? root => tintMetal(null, root, item.metal, ['BTR_Strap']) : undefined });
+    const ready = await stage.show(item, { prepare: item.piece ? () => print(item.piece) : item.metal ? root => tintPreview(root, item) : undefined });
     if (!ready || my !== revision || disposed) return false;
     current = item; elapsed = lastArt = 0;
     clearTimeout(retryTimer); retryTimer = 0; retryPending = false; firstLoadRetries = 0;

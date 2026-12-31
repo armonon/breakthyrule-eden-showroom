@@ -71,10 +71,9 @@
   const scene=new T.Scene();lights(scene);
   function ensureRenderer(){if(renderer)return true;try{renderer=makeRenderer(document.createElement('canvas'));renderer.setPixelRatio(1);environment=beltEnvironment(renderer);scene.environment=environment.texture;return true;}catch{renderer?.dispose();renderer=null;return false;}}
   const camera=new T.PerspectiveCamera(30,1.6,.05,40),elevation=18*Math.PI/180;
-  const palette=['#111111','#805433','#681f2b','#d8cfb7','#314b3d','#23364f'].map(hex=>new T.Color(hex));
   const visible=new Set(),queue=[],loading=new Set();let frame=0,last=0,destroyed=false,auto=!reduced&&!window.btrSoftwareGL?.(),renderWidth=0,renderHeight=0;
-  const state=cards.map((card,i)=>({...card,i,model:null,failed:false,angle:0,colorElapsed:0,wobbleTime:0,pass:0,straps:[],width:480,height:300,lastSeen:0,ctx:card.canvas.getContext('2d')}));
-  function dispose(s){if(!s.model)return;const geometries=new Set(),materials=new Set();s.model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());s.model=null;s.straps=[];}
+  const state=cards.map((card,i)=>({...card,i,model:null,failed:false,angle:0,wobbleTime:0,pass:-1,width:480,height:300,lastSeen:0,ctx:card.canvas.getContext('2d')}));
+  function dispose(s){if(!s.model)return;const geometries=new Set(),materials=new Set();s.model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());s.model=null;s.pass=-1;}
   function trim(){const loaded=state.filter(s=>s.model),limit=Math.max(8,visible.size+1);const stale=loaded.filter(s=>!visible.has(s)).sort((a,b)=>a.lastSeen-b.lastSeen);while(loaded.length>limit&&stale.length){const s=stale.shift();dispose(s);loaded.pop();}}
   function pump(){
    if(!destroyed&&pageActive()&&queue.length&&!ensureRenderer())return;
@@ -83,7 +82,6 @@
     showroomAssets.model(s.url,{priority:'low'}).then(gltf=>{
      s.model=centre(gltf.scene);if(destroyed){dispose(s);return;}
      const size=new T.Box3().setFromObject(s.model).getSize(new T.Vector3());s.radius=Math.hypot(size.x,size.z)/2;s.halfHeight=size.y/2;
-     s.model.traverse(o=>{if(o.name==='BTR_Strap')s.straps.push(...(Array.isArray(o.material)?o.material:[o.material]));});
      trim();request();
     }).catch(()=>{s.failed=true;}).finally(()=>{loading.delete(s);pump();});
    }
@@ -96,11 +94,14 @@
    frame=0;if(!pageActive()||!visible.size){last=0;return;}if(last&&time-last<40){request();return;}
    const dt=Math.min((time-(last||time))/1000,.1);last=time;let any=false;
    for(const s of visible){if(!s.model)continue;any=true;
-    if(auto){const before=Math.floor(s.angle/(Math.PI*2));s.angle=advanceBeltSpin(s.angle,dt,Math.PI/5);s.colorElapsed=Math.floor(s.angle/(Math.PI*2))!==before?0:s.colorElapsed+dt;if(!reduced)s.wobbleTime+=dt;}
-    const turns=s.angle/(Math.PI*2),pass=Math.floor(turns),fraction=turns-pass,color=palette[pass%palette.length],previous=palette[(pass-1+palette.length)%palette.length];
-    for(const material of s.straps){if(pass===0)material.color.copy(palette[0]);else material.color.lerpColors(previous,color,Math.min(1,s.colorElapsed/.7));}
-    s.canvas.dataset.previewPass=String(pass);s.canvas.dataset.strapColor='#'+s.straps[0]?.color.getHexString();
-    if(pass!==s.pass){s.pass=pass;s.canvas.dispatchEvent(new CustomEvent('btr:preview-pass',{detail:{slug:s.slug,pass,color:'#'+color.getHexString()},bubbles:true}));}
+    if(auto){s.angle=advanceBeltSpin(s.angle,dt,Math.PI/5);if(!reduced)s.wobbleTime+=dt;}
+    const turns=s.angle/(Math.PI*2),pass=Math.floor(turns),fraction=turns-pass;
+    if(pass!==s.pass){
+     s.pass=pass;
+     const finish=s.finishForPass(s.model,pass);
+     s.canvas.dataset.previewPass=String(pass);s.canvas.dataset.strapColor=finish.strapColor;
+     s.canvas.dispatchEvent(new CustomEvent('btr:preview-pass',{detail:{slug:s.slug,pass,color:finish.strapColor},bubbles:true}));
+    }
     const rocking=beltWobble(s.angle,s.wobbleTime);applyBeltPose(s.model,0,fraction*Math.PI*2,rocking.pitch,rocking.roll);camera.aspect=s.width/s.height;camera.updateProjectionMatrix();
     const halfV=15*Math.PI/180,halfH=Math.atan(Math.tan(halfV)*camera.aspect),c=Math.cos(elevation),sin=Math.sin(elevation);
     const horizontal=s.radius*Math.sqrt(1/Math.tan(halfH)**2+c*c)+s.halfHeight*sin;
