@@ -150,7 +150,8 @@ G.createHollowMan=function(o){
   const going=Math.hypot(S.vx,S.vz),want=going>.35?Math.atan2(S.vx,S.vz):Math.atan2(P.x-group.position.x,P.z-group.position.z),turn=wrap(want-S.yaw);S.yaw+=clamp(turn,-dt*2.6,dt*(going>.35?1.9:2.4))*(Math.abs(turn)<.04?.2:1);group.rotation.y=S.yaw;
   if(!S.roof){const y=o.ground(group.position.x,group.position.z,S.y);S.y+=(y-S.y)*Math.min(1,dt*9);}group.position.y=S.y;S.speed=going;}
 
- const VICINITY=48,LOOK=4.9,held=()=>o.pages?.()||0;let senseAt=0,passTo=null;
+ // In the fog he is on you before you see him, so he comes closer before he stops, and crosses just ahead of you.
+ const FOG=G.OpenWorldHunt?.SIGHT||0,VICINITY=48,LOOK=FOG?FOG*.8:4.9,held=()=>o.pages?.()||0;let senseAt=0,passTo=null;
  const outrun=()=>S.anchor&&Math.hypot(P.x-S.anchor.x,P.z-S.anchor.z)>VICINITY;
  const rest=n=>n>=8?rand(7,12):rand(24,40)-(n-5)*5;
  function lost(){const had=S.strikes;S.strikes=0;S.anchor=null;vanish(rest(held()));if(had)o.lost?.();}
@@ -184,9 +185,9 @@ G.createHollowMan=function(o){
    case 'away':if(S.t<S.wait||safe)break;
     if(after){if(place(S.strikes?12:15,S.strikes?17:23,Math.PI,S.strikes?2.2:1.7,{})){if(!S.anchor)S.anchor={x:P.x,z:P.z};go('come');}else S.wait=S.t+1.5;}
     // A figure crossing the end of the street. It starts just outside the beam and walks through it.
-    else{const sd=Math.random()<.5?-1:1;if(place(15,27,sd*.62,.16,{see:true})){const a=o.yaw()-sd*Math.PI/2+rand(-.25,.25);passTo={x:group.position.x+Math.sin(a)*70,z:group.position.z+Math.cos(a)*70};S.yaw=a;group.rotation.y=a;S.glance=0;S.passes++;S.seen=0;go('pass');}else S.wait=S.t+1.2;}break;
+    else{const sd=Math.random()<.5?-1:1;if(FOG?place(5.2,6.2,sd*1.02,.08,{see:true}):place(15,27,sd*.62,.16,{see:true})){const a=o.yaw()-sd*Math.PI/2+rand(-.25,.25)*(FOG?.3:1);passTo={x:group.position.x+Math.sin(a)*70,z:group.position.z+Math.cos(a)*70};S.yaw=a;group.rotation.y=a;S.glance=0;S.passes++;S.seen=0;go('pass');}else S.wait=S.t+1.2;}break;
    case 'pass':step(dt,passTo.x,passTo.z,1.3);if(lit)S.seen+=dt;
-    if(S.d<10)vanish(rand(30,52),.4);
+    if(S.d<(FOG?1.5:10))vanish(rand(30,52),.4);
     else if(S.t>19||S.stuck>1||S.seen>.6&&!watched&&S.t>4)vanish((S.seen>.5?rand(34,60):rand(9,16))*(1-n*.09));break;
    case 'come':{// Slower than you can run, and he does not stop.
     const sp=n>=8?4.15:3.0+(n-5)*.3;step(dt,P.x,P.z,Math.min(sp,1.6+S.t*1.1));S.reach+=(clamp((9-S.d)/4.5,0,1)-S.reach)*Math.min(1,dt*2);
