@@ -1,4 +1,4 @@
-// Decorative destinations (eden, lab, gallery, archive, and shop on the splash) share one WebGL context. The links remain native links.
+// Decorative destinations (eden, lab, gallery, archive, and shop and broadcast on the splash) share one WebGL context. The links remain native links.
 // Used by index.html, product.html, the game picker (showroom-start.html) and the opening splash (site/splash.js). On the section, data-apple names a lighter
 // apple model and data-garments limits how many garments the lab icon turns through;
 // data-distance moves the view back (1.2 leaves room for the opening book in a small box).
@@ -162,6 +162,47 @@ export function setupProductPortals(section = document.getElementById('product-p
     group.userData.update = time => handles.forEach((handle, i) => { handle.rotation.x = (i ? 1 : -1) * .13 + Math.sin(time * 1.7 + i) * .07; });
     return group;
   }
+  // The Broadcast Room: a small walnut television with rabbit ears, showing a test card that a slow band rolls down.
+  function makeTelevision() {
+    const group = new T.Group(), W = 1.62, H = 1.16, D = .78;
+    const wood = material(0x8a4a22, 0, .55), trim = material(0xd9c79a, .55, .35), dark = material(0x14120f, .1, .6), red = material(0xc3261d, .1, .45);
+    box(group, W, H, D, wood);
+    box(group, W * .72, H * .74, .34, dark, 0, -.02, -D / 2 - .14);
+    box(group, W - .1, H - .1, .05, dark, 0, 0, D / 2 + .01);
+    box(group, 1.12, .92, .05, trim, -.18, 0, D / 2 + .035);
+    const picture = document.createElement('canvas'); picture.width = 256; picture.height = 200;
+    const ctx = picture.getContext('2d'), map = new T.CanvasTexture(picture); map.colorSpace = T.SRGBColorSpace;
+    const bars = ['#f2ead8', '#e3b32c', '#2fa7a5', '#3f9b45', '#a6418c', '#d1301f', '#2c4aa8'];
+    let shown = -1;
+    const tune = time => {
+      const roll = Math.floor(time * 12) % 60; if (roll === shown) return; shown = roll;
+      bars.forEach((color, i) => { ctx.fillStyle = color; ctx.fillRect(Math.floor(i * 256 / 7), 0, 38, 146); ctx.fillStyle = bars[6 - i]; ctx.fillRect(Math.floor(i * 256 / 7), 146, 38, 20); });
+      ctx.fillStyle = '#17130f'; ctx.fillRect(0, 166, 256, 34); ctx.fillStyle = '#f2ead8'; ctx.fillRect(38, 166, 46, 34);
+      ctx.fillStyle = '#ffffff40'; ctx.fillRect(0, roll / 60 * 250 - 40, 256, 34);
+      map.needsUpdate = true;
+    };
+    tune(0);
+    // The glass bulges a little: a flat sheet pushed out in its middle.
+    const glass = new T.PlaneGeometry(1.0, .8, 14, 12), at = glass.attributes.position;
+    for (let i = 0; i < at.count; i++) at.setZ(i, .09 * (1 - (at.getX(i) / .5) ** 2) * (1 - (at.getY(i) / .4) ** 2));
+    glass.computeVertexNormals();
+    const screen = new T.Mesh(glass, new T.MeshBasicMaterial({ map, toneMapped: false })); screen.position.set(-.18, 0, D / 2 + .065); group.add(screen);
+    const knobs = [.3, .02].map(y => {
+      cylinder(group, .105, .06, trim, .59, y, D / 2 + .06); const knob = new T.Group(); knob.position.set(.59, y, D / 2 + .1); group.add(knob);
+      box(knob, .045, .17, .06, red); return knob;
+    });
+    for (let i = 0; i < 4; i++) box(group, .2, .022, .03, trim, .59, -.2 - i * .065, D / 2 + .04);
+    for (const x of [-.6, .6]) for (const z of [-.26, .26]) box(group, .09, .13, .09, dark, x, -H / 2 - .06, z);
+    const base = new T.Mesh(new T.SphereGeometry(.17, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), dark); base.position.set(0, H / 2, -.05); group.add(base);
+    for (const lean of [-.75, .6]) {
+      const ear = new T.Group(); ear.position.set(0, H / 2 + .08, -.05); ear.rotation.z = lean; group.add(ear);
+      const rod = new T.Mesh(new T.CylinderGeometry(.022, .028, .5, 8), trim); rod.position.y = .25; ear.add(rod);
+      const tip = new T.Mesh(new T.SphereGeometry(.045, 12, 8), red); tip.position.y = .51; ear.add(tip);
+    }
+    group.rotation.x = .08;
+    group.userData.update = time => { tune(time); knobs[0].rotation.z = Math.sin(time * .9) * .7; };
+    return group;
+  }
   function centre(object) {
     object.updateMatrixWorld(true);
     const bounds = new T.Box3().setFromObject(object), size = bounds.getSize(new T.Vector3());
@@ -213,7 +254,7 @@ export function setupProductPortals(section = document.getElementById('product-p
   }
   function initializeCard(card) {
     if (card.model || card.loading || card.failed || destroyed) return;
-    const make = { gallery: makeCamera, archive: makeBook, shop: makeBag }[card.kind];
+    const make = { gallery: makeCamera, archive: makeBook, shop: makeBag, broadcast: makeTelevision }[card.kind];
     if (make) {
       card.model = make(); loadedRoots.add(card.model); card.dirty = true; return;
     }
