@@ -1,23 +1,18 @@
-# Archive Collection 01 — local fit review
+# Archive Collection 01 · local preview
 
-Run a local static server from the repository root on loopback and open /archive-01/.
-Each piece has a query URL and shares the site's gallery viewer. There is no checkout or public navigation.
-The six products cover Cetus and Celtic Cross only. Other cuts are shown as unavailable.
+Serve the repository root on loopback and open /archive-01/. No checkout, price data, storefront navigation, sitemap or feed changes are needed. Each piece has its own ?piece= URL. 30 plates have five cuts each. The tee and long-open variants reuse each crew's texture pair at their own physical scale. Hoodies use hood-up and the back print area extends from .086 to .88 of the trunk, centered at (.5,.483) including credit. The web previews are not production separations.
 
-The supplied kit is the texture source. Set KIT and COL to the handoff and approved Collection 01 directories.
-Use a Python environment with Pillow, NumPy, SciPy and macOS Courier or set TYPEWRITER to a matching font collection.
+Use KIT for the supplied Archive-Collection-3D-Handoff directory and COL for the approved Archive-Collection-01. Run from the project root with a Python environment containing Pillow, NumPy, SciPy and OpenCV. The generator imports the supplied local artwork engine and uses macOS Courier or TYPEWRITER. The original kit stays unmodified.
 
-    python tools/archive01/build.py
+    PYTHONDONTWRITEBYTECODE=1 python tools/archive01/build.py
+
+Run a loopback server on port 8871. Use PW for the absolute path to a local playwright-core package if necessary. The captures use the site's renderer. Install the repo dependencies for sharp. ONLY optionally filters the render job by ID regex.
+
+    mkdir -p ../full
+    node tools/archive01/render.cjs
     node tools/archive01/check.mjs
+    node tools/archive01/browser.cjs
+    node tools/archive01/sheets.cjs hoodie crewneck thermal tee long
+    node tools/archive01/originals.cjs
 
-The generator uses metres for both axes, then divides by each body's own trunk measurements.
-The sleeve geometry comes from tools/site/garment-bodies/pattern.py. One half of each
-band is placed on each side of the overarm seam. If the body changes recheck the UV layout.
-The fallback thumbnails are viewer captures. The optional comparison sheet uses sharp with
-PROOF pointing to the directory of captures named ID-front.webp, ID-back.webp and ID-angle.webp.
-Only the sheet uses approved mockups for side-by-side comparison.
-
-    node tools/archive01/proofs.cjs 440
-
-Do not expand the selection before owner review. Reconstruct the four missing sides from their
-scans before adding those designs. Do not use a mockup as artwork. These are screen previews.
+Only originals.cjs reads mockup JPGs, to show the four scan-derived interpretations beside their targets. The optional browser test checks all 150 catalog links and loads ten complete detail views on two representative plates. The render job tests all 150 models in three positions.

@@ -16,7 +16,7 @@ p{font-size:18px;line-height:1.42}#index{padding:2vw 0 40px}
 button,#cuts>*{background:#fbfaf6;border:1px solid #aea99b;padding:12px;cursor:pointer}
 button:hover,#cuts a:hover,#cuts [aria-current]{background:#29271f;color:white}
 #cuts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-#cuts span{cursor:default;text-decoration:line-through;color:#736f68}
+
 #status{position:absolute;bottom:12px;width:100%;text-align:center}
 article{padding:0 3vw 12px 0;align-self:center}
 nav{margin-bottom:28px}nav a{display:inline-block;padding:12px 0}nav span a{font-size:20px;width:42px;text-align:center}
@@ -26,6 +26,19 @@ aside{margin-top:28px;border-top:1px solid #aba593;padding-top:14px}#source{font
 
 :focus-visible{outline:3px solid #9a3723;outline-offset:2px}
 #stage:focus-visible{outline-offset:-4px}
-#shelf img{object-fit:cover;aspect-ratio:1.16}
+#shelf img{object-fit:contain;aspect-ratio:1}
 #cuts a,button{min-height:44px}
 @media(max-width:370px){.tools{gap:3px}button{padding:10px 6px}}
+.browse,.count,#filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.browse,.count{justify-content:space-between}
+.browse{border-block:1px solid #a59d8e;padding:12px 0}
+#filters button{background:none;border:1px solid transparent}
+#filters button:is([aria-pressed=true],:hover){background:#2a2821;color:#faf8f2}
+#search{font:14px Courier,monospace;background:none;color:inherit;border:1px solid #aaa394;padding:12px;width:min(100%,32ch);min-height:44px}
+.count,#shelf small{font:13px Courier,monospace;color:#665a4e}
+#reset{border:0;background:none;color:#913520;text-decoration:underline}
+#shelf small{display:block;margin:6px 0 14px}
+#shelf a{min-width:0}
+#shelf a:hover img{filter:brightness(.96)}
+@media(min-width:1050px){#shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}#shelf strong{font-size:18px}}
+@media(max-width:800px){#shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#shelf strong{font-size:16px}#search{width:100%}#filters{gap:2px}#filters button{padding:8px}.count{font-size:11px}}

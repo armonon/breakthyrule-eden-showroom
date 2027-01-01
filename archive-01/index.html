@@ -1,17 +1,20 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="description" content="Six studies for Archive Collection 01">
+<meta name="robots" content="noindex,nofollow"><meta name="description" content="Thirty historic plates on five garment cuts, with front and back 3D views.">
 <title>Archive Collection 01 · Break Thy Rule</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="collection.css"></head><body>
 <header><a href="./">Break Thy Rule</a><span>Archive Collection 01</span><b>Local preview</b></header>
-<main id="index" hidden><h1>Archive Collection <em>01</em></h1><p>Two plates, six garments. Choose a piece to turn it in 3D.</p><div id="shelf"></div></main>
+<main id="index" hidden><h1>Archive Collection <em>01</em></h1><p>30 illustrations · 5 cuts · 150 pieces</p>
+<div class="browse"><div id="filters" role="group" aria-label="Filter by cut"></div>
+<input id="search" type="search" placeholder="Print, artist or book" aria-label="Search by print, artist or book"></div>
+<div class="count"><output id="total"></output><button id="reset">Reset</button></div><div id="shelf"></div></main>
 <main id="detail" hidden>
 <section id="studio"><div id="stage" role="img" tabindex="0" aria-label="3D garment. Drag or use arrow keys to turn."></div>
 <div class="tools" role="group" aria-label="Garment view"><button id="front">Front</button><button id="back">Back</button><button id="turn">Spin</button><button id="zoom">Enlarge</button></div>
 <div id="status" role="status">Loading 3D…</div></section>
-<article><nav><a href="./">← All six</a><span><a id="prev" aria-label="Previous piece">←</a><a id="next" aria-label="Next piece">→</a></span></nav>
+<article><nav><a id="return" href="./">← Collection</a><span><a id="prev" aria-label="Previous piece">←</a><a id="next" aria-label="Next piece">→</a></span></nav>
 <b id="folio"></b><h1 id="name"></h1><div id="dye"><i></i><span></span></div>
-<p id="copy"></p><h2>Choose a cut</h2><div id="cuts"></div><small>Preview only. Faded cuts are unavailable.</small>
+<p id="copy"></p><h2>Choose a cut</h2><div id="cuts"></div><small>Local fitting preview · Drag to turn or use ← →</small>
 <aside><h2>From the archive</h2><a id="source" target="_blank" rel="noopener"></a><p id="credit"></p></aside>
 </article></main>
 <script type="module" src="collection.mjs"></script></body></html>
