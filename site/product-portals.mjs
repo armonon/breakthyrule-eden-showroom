@@ -295,16 +295,35 @@ export function setupProductPortals(section = document.getElementById('product-p
   function request() {
     if (destroyed || failed || !pageActive() || !visible()) return;
     if (!ensureRenderer()) return;
-    for (const card of cards) if (card.visible) initializeCard(card);
+    warmNext();
     if (!frame) frame = requestAnimationFrame(draw);
+  }
+  // One icon at a time is made, sent to the graphics chip and given its shaders before it is drawn; all at once, they stopped the page.
+  let warming = false, odd = false;
+  async function warmNext() {
+    if (warming) return; warming = true;
+    try {
+      for (const card of cards) {
+        if (destroyed || failed) return;
+        if (!card.visible || card.warm) continue;
+        initializeCard(card); if (!card.model) continue;
+        await new Promise(r => requestAnimationFrame(r));
+        if (destroyed || failed) return;
+        await window.btrWarm3D?.(renderer, card.model, camera, scene, () => !destroyed && !failed);
+        card.warm = true; card.dirty = true;
+        if (!frame && !destroyed && !failed && pageActive() && visible()) frame = requestAnimationFrame(draw);
+      }
+    } finally { warming = false; }
+    if (!destroyed && !failed && cards.some(card => card.visible && card.model && !card.warm)) warmNext(); // one that arrived meanwhile
   }
   function draw(time) {
     frame = 0;
     if (destroyed || failed || !pageActive() || !visible()) { last = 0; return; }
-    if (last && time - last < 1000 / 30) { frame = requestAnimationFrame(draw); return; }
+    if (last && time - last < 15) { frame = requestAnimationFrame(draw); return; }
     const dt = last ? Math.min((time - last) / 1000, .08) : 0; last = time;
+    odd = !odd; let place = 0; // half of the icons a frame, turn about: each still moves 30 times a second, no frame carries them all
     for (const card of cards) {
-      if (!card.visible || !card.model || (!playing && !card.dirty)) continue;
+      if (!card.visible || !card.model || !card.warm || (!playing && !card.dirty)) continue;
       if (playing) {
         card.time += dt;
         card.yaw += dt * (card.kind === 'lab' ? 3.05 : card.kind === 'eden' ? .85 : .55);
@@ -315,6 +334,7 @@ export function setupProductPortals(section = document.getElementById('product-p
           preloadNext(card);
         }
       }
+      if (playing && !card.dirty && place++ % 2 === +odd) continue;
       card.model.rotation.y = card.yaw;
       card.model.userData.update?.(card.time);
       const rect = card.stage.getBoundingClientRect();

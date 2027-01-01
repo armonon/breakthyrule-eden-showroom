@@ -96,7 +96,9 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
   scene.add(new T.HemisphereLight(0xffffff, 0x707887, 1.35));
   for (const [p, strength, color] of [[[-3, 5, 4], 2.8, 0xfff9f0], [[4, 1, 3], 1.1, 0xe5eaff], [[1, 4, -4], 1.8, 0xffffff]]) { const light = new T.DirectionalLight(color, strength); light.position.set(...p); scene.add(light); }
   window.showroomProductLights?.(scene);
-  const environment = studioEnvironment(T, renderer); scene.environment = environment.texture;
+  // Its light is a step of its own, a frame after the canvas: done together with the rest they held up the page.
+  let environment = null;
+  const lit = new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))).then(() => { if (!dead) { environment = studioEnvironment(T, renderer); scene.environment = environment.texture; } });
   const questions = questionMarks(T); questions.visible = false; scene.add(questions);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const rainbowUniforms = { discoveryHue: { value: 0 }, discoveryRainbow: { value: 0 } };
@@ -123,7 +125,7 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
     const found = touch(key); if (found) return found.promise;
     const entry = { root: null, promise: null }; cache.set(key, entry);
     entry.promise = (async () => {
-      let root;
+      await lit; let root;
       if (key === 'procedural:mystery-box') root = mysteryBox(T, () => request());
       else {
         // 'remade:<piece>[:<kind>]': a garment remade in 3D, or the same design on a tee, hoodie or crewneck (site/recreations.mjs).
@@ -303,7 +305,7 @@ export function createDiscoveryStage(mount, { onTurn, onFrame, onInteraction, on
       window.removeEventListener('pageshow', resume); window.removeEventListener('orientationchange', resume); cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
       document.removeEventListener('visibilitychange', visibility); document.removeEventListener('btr:page-visibility', visibility); reduced.removeEventListener?.('change', motionChange);
       mount.removeEventListener('pointerdown', pointerDown); mount.removeEventListener('click', click, true); mount.removeEventListener('pointermove', pointerMove); mount.removeEventListener('pointerup', pointerUp); mount.removeEventListener('pointercancel', pointerUp); mount.removeEventListener('lostpointercapture', pointerUp); mount.removeEventListener('keydown', keyDown);
-      for (const entry of cache.values()) if (entry.root) disposeDiscoveryModel(entry.root); cache.clear(); disposeDiscoveryModel(questions); environment.dispose(); renderer.dispose(); canvas.remove(); active = preparing = null;
+      for (const entry of cache.values()) if (entry.root) disposeDiscoveryModel(entry.root); cache.clear(); disposeDiscoveryModel(questions); environment?.dispose(); renderer.dispose(); canvas.remove(); active = preparing = null;
     }
   };
   resize(); return api;

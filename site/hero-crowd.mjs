@@ -138,6 +138,7 @@ async function start() {
   const castRead = () => { try { const v = JSON.parse(localStorage.getItem(CAST_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
   const remembered = castRead().filter(x => x && x.c && garments.some(g => g.id === x.id));
   function castKeep(c, e, color) { try { const v = castRead().filter(x => x.id !== e.id || JSON.stringify(x.c) !== JSON.stringify(c)); v.unshift({ c, id: e.id, color }); localStorage.setItem(CAST_KEY, JSON.stringify(v.slice(0, CAST_KEEP))); } catch {} }
+  const breath = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 250 }) : setTimeout(r, 30));
   async function build(zombie = false) {
     if (building) return; building = true;
     try {
@@ -149,6 +150,13 @@ async function start() {
         color = pick(colors); c = randomCharacter(schema, R);
         c.appearance.baseBottom = pick(BOTTOMS); c.appearance.baseBottomColor = pick(BOTTOM_COLORS[c.appearance.baseBottom]); c.appearance.baseShoes = pick(SHOES);
         c.outfit = { items: [{ slot: e.slot, config: W.defaultConfig(e, { color }) }] };
+      }
+      // Everything heavy is done ahead and in small steps, so nobody's scroll stops for a new face: the body is waited for
+      // (no stand-in is built that nobody sees), its skin, eyes and cloth are worked out a piece at a time, and its
+      // pictures and shaders are on the graphics chip before it walks on.
+      if (window.BTRAra?.enabled()) {
+        const { entry } = await window.BTRAra.prepare(T, { appearance: c.appearance, outfit: c.outfit, detail: c.detail });
+        await breath(); await window.BTRLook?.warm?.(T, entry, breath);
       }
       const model = await new Promise((res, rej) => {
         const m = window.GardenCharacter.create(T, c); m.root.visible = false;
@@ -165,6 +173,9 @@ async function start() {
       const mass = clamp(70 * (height / 1.72) ** 2 * rnd(.85, 1.25), 48, 110);
       const actor = { id: ++made, zombie, name: zombie ? 'Zombie' : pick(NAMES.filter(n => !taken.has(n))) || pick(NAMES), role: who.role, bio: who.bio, baseRole: who, bubble, saying: 0, model, root, blob, hit, entry: e, color, height, mass,
         x: 0, y: 0, z: 0, vx: 0, vz: 0, kx: 0, kz: 0, yaw: 0, want: 0, speed: 0, steps: [], step: null, t: 0, props: {}, born: performance.now() };
+      // The sort only needs the middle of each part. Left to three.js it is worked out from every vertex through the bones, on the first frame.
+      root.traverse(o => { if (o.isSkinnedMesh && !o.boundingSphere) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); } });
+      dressBody(actor); await breath(); await window.btrWarm3D?.(renderer, root, camera, scene);
       hit.userData.actor = actor; pool.push(actor);
       if (!zombie) castKeep(c, e, color);
     } catch (err) { console.warn('Hero crowd:', err.message); }

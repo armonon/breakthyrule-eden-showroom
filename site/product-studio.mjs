@@ -25,7 +25,7 @@ trail.lastElementChild.textContent=trailKind;
 if(!trail.isConnected)document.querySelector('.product-page').before(trail);
 // product.html carries this line already (so the name under it doesn't drop when this runs); a mask's own line replaces it.
 const origin=info.querySelector(':scope > .studio-origin'),seal=product?.family==='mask'?h('p',{className:'studio-origin'},'IN COLLABORATION WITH ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'PREMENISSION'}),' / ',h('a',{href:'https://www.premenission.com',target:'_blank',rel:'noopener',textContent:'premenission.com',style:'text-transform:none'})):origin||h('p',{className:'studio-origin',textContent:'BREAK THY RULE / LOS ANGELES'});if(origin&&origin!==seal)origin.replaceWith(seal);else if(!seal.isConnected)info.prepend(seal);
-mountGarmentWall($('product-gallery'));
+(window.requestIdleCallback||(f=>setTimeout(f,200)))(()=>mountGarmentWall($('product-gallery')),{timeout:1500});// sixty cards at the foot of the page: after everything above them
 // A piece with no Random version (the polo) does not explain Random; netlify/edge-functions/product-meta.js sends the page so.
 if(design&&(design.only||!offeringFor({construction:'canvas',garment:design.garment,labMode:'random',productDesign:{id}})))$('product-process')?.querySelector('[data-mode=random]')?.remove();if(design?.only==='cut-sew')$('product-process')?.querySelector('[data-mode=blank]')?.remove();
 if($('product-process')){$('product-process').hidden=!design;$('product-process').closest('.studio-postcard-stack').hidden=!design;}
@@ -86,7 +86,7 @@ function mountOptions(){
   const prev=h('button',{type:'button',className:'sv-arrow sv-prev',ariaLabel:'Back',textContent:'←',hidden:true}),next=h('button',{type:'button',className:'sv-arrow sv-next',ariaLabel:'See the other designs',textContent:'→',hidden:!links.length});
   const quiet=matchMedia('(prefers-reduced-motion:reduce)').matches,move=by=>track.scrollBy({left:by*Math.max(120,track.clientWidth-90),behavior:quiet?'auto':'smooth'});
   prev.onclick=()=>move(-1);next.onclick=()=>move(1);
-  const ends=()=>{prev.hidden=track.scrollLeft<8;next.hidden=!links.length||track.scrollLeft+track.clientWidth>track.scrollWidth-8;};track.addEventListener('scroll',ends,{passive:true});
+  let endsAt=0;const ends=()=>{endsAt ||= requestAnimationFrame(()=>{endsAt=0;measureEnds();});},measureEnds=()=>{prev.hidden=track.scrollLeft<8;next.hidden=!links.length||track.scrollLeft+track.clientWidth>track.scrollWidth-8;};track.addEventListener('scroll',ends,{passive:true});
   versionHost.append(h('fieldset',{className:'studio-versions'},h('legend',{textContent:'Garment'}),h('div',{className:'sv-row'},prev,track,next)));
   let shown=null;
   versions={sync(){
@@ -155,7 +155,17 @@ function mountOptions(){
  }
  function field(label,...children){const e=h('fieldset',{},h('legend',{textContent:label}),...children);e.dataset.field=label;return e;}
  function radio(name,value,label,checked,{price='',small='',disabled=false}={}){return h('label',{className:'studio-choice'+(disabled?' is-unavailable':'')},h('input',{type:'radio',name,value,checked,disabled,ariaLabel:label}),h('span',{className:'studio-choice-face'},h('strong',{textContent:label}),...(price?[h('span',{className:'studio-choice-price',textContent:price})]:[]),...(small?[h('small',{textContent:small})]:[])));}
+ // What the option fields are made from. While it stays the same only the marks in them move; building them all again for every press
+ // (a size, a colour) made each press wait.
+ let built='';const fieldsKey=()=>design?JSON.stringify([state.labMode,state.construction,state.garment,!design.core&&state.color==='custom',state.artwork]):'';
+ function mark(){
+  for(const i of fields.querySelectorAll('input[type=radio]')){const on=i.name==='size'?state.size:i.name==='color'?state.color:i.name==='fit'?state.fit:null;if(on!==null||i.name==='size')i.checked=i.value===on;}
+  const q=fields.querySelector('[name=quantity]'),c=fields.querySelector('[name=customColor]');if(q)q.value=String(state.quantity);if(c&&/^#[0-9a-f]{6}$/i.test(state.customColor))c.value=state.customColor;
+  settingsSummary.textContent=settingsLine();graphicsEditor?.sync();versions?.sync();strip?.sync();updatePrice();
+ }
+ const settingsLine=()=>(state.labMode==='cut-sew'?'Cut & Sew':state.labMode==='random'?'Random':'Blank')+' · '+(state.labMode==='random'?'studio color':state.color)+' · '+(state.size||'choose size');
  function render(){
+  const key=fieldsKey();if(key&&key===built&&(!state.size||garmentSizes(state).includes(state.size)))return mark();built=key;
   const previous=document.activeElement?.closest('#product-config')?{name:document.activeElement.name,value:document.activeElement.value}:null;
   fields.replaceChildren();
   if(design){
@@ -205,7 +215,7 @@ function mountOptions(){
   fields.append(h('label',{className:'studio-select studio-quantity',style:product?.packSize?'max-width:100%':''},product?.packSize?'Number of 3-packs':'Quantity',h('select',{name:'quantity',ariaLabel:product?.packSize?'Number of 3-packs':'Quantity'},...[1,2,3,4,5].map(q=>h('option',{value:String(q),textContent:product?.packSize?`${q} ${q===1?'pack':'packs'} · ${q*product.packSize} ${product.packNoun}`:String(q),selected:state.quantity===q,disabled:design&&state.construction==='cut-sew'&&q>1})))));
   if(design){const artField=[...fields.querySelectorAll('fieldset')].find(f=>f.querySelector('[name=artwork]'));if(artField)artMode.replaceChildren(artField);
    const editing=state.artwork==='pick';if(settings.dataset.artwork!==state.artwork){settings.open=!editing;settings.dataset.artwork=state.artwork;}
-   settingsSummary.textContent=(state.labMode==='cut-sew'?'Cut & Sew':state.labMode==='random'?'Random':'Blank')+' · '+(state.labMode==='random'?'studio color':state.color)+' · '+(state.size||'choose size');
+   settingsSummary.textContent=settingsLine();
    document.body.classList.toggle('graphics-editing',editing);graphicsEditor?.sync();
   }
   versions?.sync();strip?.sync();updatePrice();
@@ -329,7 +339,7 @@ function mountOptions(){
    if(product.family==='belt')url.searchParams.set('strapColor',state.options.strapColor.slice(1));
    history.replaceState(history.state,'',url);
   }
-  feedback.textContent='';render();updatePreview();
+  feedback.textContent='';render();if(!design||!['size','fit','quantity'].includes(name))updatePreview();// those three do not change what is shown
  });
  form.addEventListener('input',e=>{
   if(e.target.name==='customPendant'){
@@ -337,7 +347,7 @@ function mountOptions(){
    for(const swatch of form.querySelectorAll('[name=pendantColor]'))swatch.checked=swatch.value===e.target.value;
    schedulePreview();
   }
-  if(e.target.name==='studioNotes')state.notes=e.target.value;if(e.target.name==='customColor'){state.customColor=e.target.value;updatePrice();updatePreview();}if(e.target.name==='strapColor'){state.options.strapColor=e.target.value;updatePreview();}});
+  if(e.target.name==='studioNotes')state.notes=e.target.value;if(e.target.name==='customColor'){state.customColor=e.target.value;schedulePreview();}if(e.target.name==='strapColor'){state.options.strapColor=e.target.value;schedulePreview();}});
  form.addEventListener('submit',e=>{
   e.preventDefault();
   if(previewFailed){feedback.textContent='Retry the graphic preview before saving.';return;}
