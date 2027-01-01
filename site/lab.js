@@ -941,7 +941,7 @@ if ($('placement-dialog') && !$('placement-dialog').contains($('print-place'))) 
 // own; Form Studio's pattern engine, site/lab-make.mjs). #make (and #make=ID, a saved pattern) opens it in Pattern.
 const TABS = ['build', 'packages', 'catalog'];
 let studioMode = 'design', handed = null, reopened = false;
-const makeModule = () => import('./lab-make.mjs?v=132');
+const makeModule = () => import('./lab-make.mjs?v=133');
 function setStudioMode(mode, { push = true } = {}) {
   mode = mode === 'pattern' ? 'pattern' : 'design';
   const changed = mode !== studioMode; studioMode = mode;
@@ -975,13 +975,13 @@ function showTab(id, push = true) {
 }
 // The pattern engine (1.4 MB) starts downloading as soon as the visitor heads for Pattern.
 // The character scripts and their pose clip load at the same moment, so the model's build starts on arrival.
-const warmFitting = () => { import('./lab-fitting.mjs?v=105').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=17').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
+const warmFitting = () => { import('./lab-fitting.mjs?v=106').then(m => m.loadFabric()).catch(() => {}); import('./lab-character.mjs?v=17').then(m => m.loadCharacterSystem({ poseOnly: true })).catch(() => {}); };
 // Once the page has settled, build the model the fitting room will stand first, so On your model and Pattern drape
 // without the wait. Not with Save-Data, on a slow link, on a small-memory device or where WebGL runs on the CPU.
 const prebuildModel = () => {
   const net = navigator.connection;
   if (net?.saveData || /(^|-)(2g|3g)$/.test(net?.effectiveType || '') || (navigator.deviceMemory || 8) < 4 || window.btrSoftwareGL?.()) return;
-  const go = () => { if (document.hidden) return; import('./lab-fitting.mjs?v=105').then(m => m.prebuildBody()).catch(() => {}); };
+  const go = () => { if (document.hidden) return; import('./lab-fitting.mjs?v=106').then(m => m.prebuildBody()).catch(() => {}); };
   setTimeout(() => (window.requestIdleCallback || (f => f()))(go, { timeout: 4000 }), 2500);
 };
 if (document.readyState === 'complete') prebuildModel(); else addEventListener('load', prebuildModel, { once: true });

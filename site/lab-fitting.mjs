@@ -522,8 +522,13 @@ function clothMaterial(fabric, b, piece = null) {
   const normalMap = (rib ? ribNormal(T) : knitNormal()).clone(); normalMap.needsUpdate = true; normalMap.repeat.set(Math.max(1, b.width / tile), Math.max(1, b.height / tile));
   // Cloth sheen takes the colour of its own fibres: a little lighter than the cloth, never grey.
   const col = new T.Color(fabric?.color || '#777'), l = col.getHSL({}).l, sheenColor = col.clone().lerp(new T.Color(1, 1, 1), .18).multiplyScalar(l < .2 ? 1.6 : .6);
-  const m = new T.MeshPhysicalMaterial({ color: col, roughness: knit ? .86 : .7, metalness: 0, side: T.DoubleSide, normalMap, normalScale: rib ? new T.Vector2(.6, .6) : new T.Vector2(knit ? .35 : .12, knit ? .35 : .12),
-    sheen: 1, sheenRoughness: .6, sheenColor });
+  // Each cloth's face: brushed fleece is soft and nearly smooth (a strong knit there read as corduroy), silk and satin
+  // shine, leather has a soft gloss, denim and canvas a firm matte weave.
+  const name = String(fabric?.name || fabric?.id || ''), look = /fleece/i.test(name) ? { r: .95, n: .07, sh: 1, sr: .8 } : /silk|satin|charmeuse/i.test(name) ? { r: .32, n: .03, sh: .9, sr: .25 }
+    : /leather/i.test(name) ? { r: .48, n: .05, sh: .3, sr: .5 } : /nylon|ripstop/i.test(name) ? { r: .45, n: .08, sh: .6, sr: .35 } : /denim|canvas/i.test(name) ? { r: .9, n: .16, sh: .5, sr: .7 }
+    : /wool/i.test(name) ? { r: .9, n: .1, sh: .8, sr: .75 } : knit ? { r: .86, n: .22, sh: 1, sr: .6 } : { r: .7, n: .12, sh: 1, sr: .6 };
+  const m = new T.MeshPhysicalMaterial({ color: col, roughness: look.r, metalness: 0, side: T.DoubleSide, normalMap, normalScale: rib ? new T.Vector2(.6, .6) : new T.Vector2(look.n, look.n),
+    sheen: look.sh, sheenRoughness: look.sr, sheenColor });
   // The inside of a garment is in its own shade: where a seam or a hem turns it towards the eye it reads as a shadowed
   // fold, not as a pale lit sliver.
   // `outward` is 1 when the piece's front faces are its outside, -1 for a piece triangulated the other way (set per drape).
