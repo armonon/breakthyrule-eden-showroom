@@ -364,3 +364,14 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .mk-bank.is-empty .mk-bank-row{display:block}
 .make-panel .mk-bank-wait{margin:0;padding:4px 2px;color:color-mix(in srgb,var(--mk-bone) 78%,transparent)!important}
 .make-panel .mk-bank-tip{color:color-mix(in srgb,var(--mk-bone) 60%,transparent)!important}
+
+/* How to move round the model, quietly beside the stage buttons; touch says it its own way. */
+.make-3d-tip{margin-left:auto;align-self:center;opacity:.7;font-size:12px;white-space:nowrap}
+@media (pointer:coarse){.make-3d-tip{display:none}}
+@media (max-width:720px){.make-3d-tip{display:none}}
+.mk-piece.is-twin polygon{stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 8px) calc(var(--u,1) * 5px)}
+/* A blank page's starters: a body cut to the model in one press. */
+.make-panel .mk-starters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;padding:2px 0 6px}
+.make-panel .mk-starters .fine{flex-basis:100%;margin:0;color:color-mix(in srgb,var(--mk-bone) 78%,transparent)!important}
+.make-panel .mk-starters .mk-starter{min-height:44px;padding:8px 20px;background:var(--mk-acid,#d8f26a)!important;color:#0b100b!important;border:1px solid #0b100b;font:inherit;font-weight:700;cursor:pointer}
+.make-panel .mk-starters .mk-starter:hover,.make-panel .mk-starters .mk-starter:focus-visible{filter:brightness(1.08);outline:2px solid var(--mk-bone,#e9e4d2);outline-offset:2px}

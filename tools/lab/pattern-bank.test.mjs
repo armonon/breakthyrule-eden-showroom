@@ -227,3 +227,20 @@ test('body shapes work on the drafted tops, move pockets and recut a drafted hem
   assert.equal(B.bodices(sleeved)[0].bank?.neck, 'v', 'sleeves set in again keep the V-neck picked meanwhile');
   assert.ok(Math.abs(tipX(front(sleeved)) - tipX(front(tee))) < 2, 'and the shoulders come back out for them');
 });
+
+test('the newer presets: wide and fitted sleeves, U and wide necks, funnel neck, pointed pocket, curved and high-low hems', async () => {
+  const Bl = await import('../../site/lab-blocks.mjs?v=1');
+  const tee = Bl.draftBlock('tshirt', { size: 'M' });
+  for (const id of ['sleeve-wide', 'sleeve-fitted', 'neck-u', 'neck-wide', 'collar-funnel', 'pocket-pointed', 'hem-curved', 'hem-highlow']) {
+    const it = B.item(id); assert.ok(it, id); assert.equal(it.check(tee), null, `${id} is offered on a T-shirt`);
+    const r = it.apply(structuredClone(tee), F); valid(r.project, id); assert.ok(it.current?.(r.project) ?? true, `${id} reads as chosen`);
+  }
+  const hl = B.item('hem-highlow').apply(structuredClone(tee), F).project, dip = p => { const i = p.edgeNames.indexOf('hem'), c = p.curves?.find(x => x.edgeIndex === i); return c ? p.points[i].y - c.c1.y : 0; };
+  const f = hl.pieces.find(p => p.role === 'front' && p.part === 'front'), b = hl.pieces.find(p => p.role === 'back' && p.part === 'back');
+  assert.equal(dip(f), 0, 'high-low: the front stays level'); assert.ok(dip(b) > 100, 'and the back falls longer');
+  for (const s of hl.seams.filter(s => /side/.test(s.name))) assert.ok(Math.abs(s.easeRatio - 1) < .01, 'side seams still match');
+  const fitted = B.item('body-fitted').apply(hl, F).project; assert.ok(dip(fitted.pieces.find(p => p.role === 'back' && p.part === 'back')) > 100, 'a new body shape keeps the hem');
+  assert.match(B.item('hem-curved').check(Bl.draftBlock('hoodie', { size: 'M' })) || '', /hem band/, 'a banded hem is not curved');
+  const wide = B.item('sleeve-wide').apply(structuredClone(tee), F).project, hemW = p => { const i = p.edgeNames.indexOf('hem'); return Math.abs(p.points[i].x - p.points[(i + 1) % p.points.length].x); };
+  assert.ok(hemW(wide.pieces.find(p => p.part === 'sleeve')) > hemW(tee.pieces.find(p => p.part === 'sleeve')) * 1.3, 'the wide sleeve opens out');
+});

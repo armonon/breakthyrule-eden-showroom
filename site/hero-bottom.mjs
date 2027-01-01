@@ -18,7 +18,9 @@ async function mount(){
  const video=document.createElement('video');video.className='btr-video-source';video.crossOrigin='anonymous';video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.preload='metadata';video.setAttribute('muted','');video.setAttribute('playsinline','');video.setAttribute('aria-hidden','true');video.disablePictureInPicture=true;
  const canvas=document.createElement('canvas');canvas.className='btr-particle-photo';canvas.setAttribute('aria-hidden','true');
  const still=document.createElement('canvas');still.className='btr-particle-static';still.setAttribute('aria-hidden','true');still.hidden=true;
- scene.replaceChildren(poster,video,canvas,still);
+ // The poster stays where it is: taken out and put back, it would be painted a second time.
+ if(poster.parentNode!==scene)scene.prepend(poster);for(const el of [...scene.children])if(el!==poster)el.remove();
+ scene.append(video,canvas,still);
  let renderer=null,rendererFailed=!createVideoDotRenderer;
  if(rendererFailed){canvas.hidden=true;still.hidden=false;}
  function ensureRenderer(){

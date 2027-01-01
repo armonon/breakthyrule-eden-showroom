@@ -33,7 +33,7 @@ test('the logo leads to the opening splash', () => {
 });
 test('the games page has every game, its pictures and an address that opens', () => {
   const html = read('showroom-start.html'), cards = [...html.matchAll(/<a class="choice" id="([^"]+)" href="([^"]+)" data-picture="([^"]+)"[^>]*><img src="([^"]+)"/g)];
-  assert.deepEqual(cards.map(c => c[1]).sort(), ['beyond', 'breakline', 'character', 'cowninja', 'dimintorman', 'hoops', 'multi', 'nuapple', 'one-world']);
+  assert.deepEqual(cards.map(c => c[1]).sort(), ['breakline', 'character', 'cowninja', 'dimintorman', 'hoops', 'multi', 'nuapple', 'one-world', 'parkour']);
   for (const [, , href, large, small] of cards) for (const file of [href.split('?')[0], large, small]) assert.ok(fs.existsSync(new URL(file.slice(1), root)), file);
 });
 test('no page asks Google for a font', () => {

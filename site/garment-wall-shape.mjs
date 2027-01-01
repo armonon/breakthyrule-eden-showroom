@@ -90,8 +90,8 @@ function mountGrid(host,items,opts={}){
  const TURN=9,SLOW=.4,coarse=matchMedia('(pointer:coarse)').matches,KEEP=coarse?18:36,AT_ONCE=coarse?1:2,sharp=Math.min(devicePixelRatio||1,2);
  const live=new Map(),near=new Set(),loading=new Set(),line=[];let engine=null,E=null,frame=0,hover=null,dead=false,stale=true,places=null,top=-1,tall=0;
  const can=()=>!dead&&!still.matches&&!window.btrSoftwareGL?.()&&!navigator.connection?.saveData&&!!window.THREE&&!!window.btrStudioLight;
- const steady=window.btrSteady?.(3,level=>{E?.renderer.setPixelRatio(sharp*[1,.75,.55][level]);});
- const make=async()=>{const T=window.THREE,m=await import('/site/recreations.mjs?v=13'),canvas=h('canvas',{className:'gw-turning',ariaHidden:'true'}),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+ let steady=null;const pace=()=>{steady??=window.btrSteady?.(3,level=>{E?.renderer.setPixelRatio(sharp*[1,.75,.55][level]);});};   // made with the renderer: on the home page garment-stage.js comes after this file (site/later.js)
+ const make=async()=>{pace();const T=window.THREE,m=await import('/site/recreations.mjs?v=13'),canvas=h('canvas',{className:'gw-turning',ariaHidden:'true'}),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=m.LOOK.exposure;renderer.setPixelRatio(sharp*[1,.75,.55][steady?.level()??0]);
   await pause();const scene=new T.Scene(),light=window.btrStudioLight(scene,renderer);light.pool.visible=false;renderer.shadowMap.enabled=false;renderer.autoClear=false;
   const D=6,camera=new T.PerspectiveCamera(30,600/680,.5,20);camera.position.set(0,0,D);camera.lookAt(0,0,0);

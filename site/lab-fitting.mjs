@@ -624,12 +624,79 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   const dropStill = (body = null, kind = 'tshirt') => { const still = el.querySelector('.fit-still:not(.is-gone)'); if (!still || (body?.person?.id === still.dataset.person && kind === 'tshirt' && !st.cloth?.visible)) return; still.classList.add('is-gone'); setTimeout(() => still.remove(), 600); };
   const progress = v => { bar.classList.toggle('is-busy', v === 'busy'); if (v == null) { bar.hidden = true; return; } bar.hidden = false; if (v === 'busy') { bar.removeAttribute('aria-valuenow'); return; } const pc = Math.round(Math.max(0, Math.min(1, v)) * 100); bar.firstChild.style.width = pc + '%'; bar.setAttribute('aria-valuenow', String(pc)); };
   const st = { yaw: .45, pitch: .06, zoom: 1, frame: 0, solving: false, cloth: null, hung: null, run: 0, focus: null, focusSize: 0, bodyBox: null };
-  let bodyJob = 0, drag = null;
-  el.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', e => { if (!drag) return; st.yaw = drag.yaw + (e.clientX - drag.x) * .01; st.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .005, -.5, .6); render(); });
+  // The camera: where it is going (`aim`) and where it is (`cam`), eased each frame, so a turn, a zoom or a fly to a
+  // piece glides. `pan` is how far the point looked at is moved from the body's (or the garment's) middle, in the body's
+  // own frame, so it turns with the body; zoom divides the distance (1 frames the whole model).
+  const aim = { yaw: st.yaw, pitch: st.pitch, zoom: 1, pan: new T.Vector3() }, cam = { yaw: st.yaw, pitch: st.pitch, zoom: 1, pan: new T.Vector3() };
+  const ZOOM = [.6, 9], reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let bodyJob = 0, drag = null, last = 0;
+  const fingers = new Map();
+  /** The point under the screen point (body or cloth), in the body's frame; null over empty space. */
+  function hitAt(x, y) {
+    const r = el.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const targets = [st.cloth?.visible && st.cloth, room.view === 'model' && room.body?.visual].filter(Boolean);
+    const hit = targets.length ? ray.intersectObjects(targets, true)[0] : null;
+    return hit ? turn.worldToLocal(hit.point.clone()) : null;
+  }
+  /** Zoom by `k` about screen point (x, y): the spot under it stays put, as on a map. Zooming back out recentres. */
+  function zoomAbout(k, x, y) {
+    const z0 = aim.zoom, z1 = clamp(z0 * k, ...ZOOM); if (z1 === z0) return;
+    const p = x == null ? null : hitAt(x, y);
+    if (z1 <= 1) aim.pan.set(0, 0, 0);
+    else if (z1 < z0) aim.pan.multiplyScalar((z1 - 1) / (z0 - 1));
+    else if (p) aim.pan.add(p.sub(baseFocus().add(aim.pan)).multiplyScalar(1 - z0 / z1));
+    aim.zoom = z1; render();
+  }
+  /** Moves the view by a screen distance (dx, dy in pixels), in the camera's plane. */
+  function panBy(dx, dy) {
+    const per = 2 * distance(cam.zoom) * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, el.clientHeight);
+    const right = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const move = right.multiplyScalar(-dx * per).add(up.multiplyScalar(dy * per)).applyAxisAngle(new T.Vector3(0, 0, 1), -cam.yaw);
+    aim.pan.add(move); cam.pan.add(move);
+    // Never so far that the model leaves the view.
+    const lim = (st.bodyBox ? st.bodyBox.max.z - st.bodyBox.min.z : 1.7) * .6; if (aim.pan.length() > lim) { aim.pan.setLength(lim); cam.pan.copy(aim.pan); }
+    if (aim.zoom < 1.05) { aim.zoom = cam.zoom = 1.05; }
+    render();
+  }
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => {
+    if (e.button === 1) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); el.setPointerCapture(e.pointerId);
+    if (fingers.size === 2) { const [a, b] = [...fingers.values()]; drag = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, moved: true }; return; }
+    drag = { kind: e.button === 2 || e.shiftKey ? 'pan' : 'turn', x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, yaw: aim.yaw, pitch: aim.pitch };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!drag) return;
+    if (drag.kind === 'pinch') {
+      if (fingers.size < 2) return; const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      zoomAbout(d / Math.max(20, drag.d), mx, my); cam.zoom = aim.zoom; cam.pan.copy(aim.pan); panBy(mx - drag.mx, my - drag.my);
+      Object.assign(drag, { d, mx, my }); return;
+    }
+    if (drag.kind === 'pan') { panBy(e.clientX - drag.lx, e.clientY - drag.ly); drag.lx = e.clientX; drag.ly = e.clientY; return; }
+    // Turning follows the finger at once (no easing), so it never feels loose.
+    aim.yaw = cam.yaw = drag.yaw + (e.clientX - drag.x) * .01; aim.pitch = cam.pitch = clamp(drag.pitch + (e.clientY - drag.y) * .005, -.5, .9); render();
+  });
   // A click (no drag) on the garment picks its pattern piece.
-  el.addEventListener('pointerup', e => { const d = drag; drag = null; if (onPick && d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) { const hit = pickPoint(e.clientX, e.clientY); if (hit) onPick(hit.id, hit.at); } });
-  el.addEventListener('pointercancel', () => drag = null);
+  el.addEventListener('pointerup', e => {
+    fingers.delete(e.pointerId); const d = drag;
+    if (d?.kind === 'pinch') { drag = null; return; }
+    drag = null;
+    if (onPick && d?.kind === 'turn' && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) { const hit = pickPoint(e.clientX, e.clientY); if (hit) onPick(hit.id, hit.at); }
+  });
+  el.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); drag = null; });
+  // Double-click (or double tap) flies in to the spot; on empty space, or when already close, back to the whole model.
+  let tapAt = 0;
+  const flyAt = (x, y) => {
+    const p = hitAt(x, y);
+    if (!p || aim.zoom >= 3.2) return reset();
+    const z = clamp(Math.max(aim.zoom * 1.9, 2.6), ...ZOOM); aim.pan.copy(p.sub(baseFocus())); aim.zoom = z; render();
+  };
+  el.addEventListener('dblclick', e => { e.preventDefault(); flyAt(e.clientX, e.clientY); });
+  el.addEventListener('touchend', e => { if (e.touches.length || e.changedTouches.length !== 1) return; const now = performance.now(), t = e.changedTouches[0]; if (now - tapAt < 300) { flyAt(t.clientX, t.clientY); tapAt = 0; } else tapAt = now; }, { passive: true });
+  function reset({ yaw = null } = {}) { aim.pan.set(0, 0, 0); aim.zoom = 1; aim.pitch = .06; if (yaw != null) aim.yaw = nearestTurn(yaw); render(); }
+  /** The same facing as `yaw`, reached the short way round from where the camera is. */
+  const nearestTurn = yaw => cam.yaw + ((((yaw - cam.yaw) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
   const ray = new T.Raycaster(), ndc = new T.Vector2();
   function pick(x, y) {
     if (!st.cloth?.visible || !st.groupPieces) return null;
@@ -708,23 +775,65 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     if (savedMaterials) { c.material = savedMaterials; savedMaterials = null; }
     applyHighlight(); render(); return null;
   }
-  el.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * (e.deltaY > 0 ? .92 : 1.08), .7, 3); render(); }, { passive: false });
-  el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); st.yaw += d * Math.PI / 8; render(); } });
+  // Scroll or a trackpad pinch zooms towards the pointer; a mouse wheel's notches and a trackpad's small steps both.
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    const step = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, k = Math.exp(-clamp(step, -120, 120) * (e.ctrlKey ? .01 : .0022));
+    zoomAbout(k, e.clientX, e.clientY);
+  }, { passive: false });
+  el.addEventListener('keydown', e => {
+    const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (d) { e.preventDefault(); aim.yaw += d * Math.PI / 8; render(); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAbout(1.25); }
+    else if (e.key === '-') { e.preventDefault(); zoomAbout(.8); }
+    else if (e.key === '0') { e.preventDefault(); reset(); }
+  });
   new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); render(); }).observe(el);
 
+  /** The middle of what is framed, in the body's frame: the whole body on a model, the cloth when it is shown alone. */
+  function baseFocus() {
+    const box = st.bodyBox, hgt = box ? box.max.z - box.min.z : 1.7;
+    if (room.view === 'solo' && st.focus) return st.focus.clone();
+    return box ? new T.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, box.min.z + hgt * (.52 - frameLift)) : new T.Vector3(0, 0, 0);
+  }
+  function distance(zoom) {
+    const box = st.bodyBox, hgt = box ? box.max.z - box.min.z : 1.7;
+    return (room.view === 'solo' && st.focus ? st.focusSize * 2.2 : hgt * (2.15 + frameLift)) / zoom;
+  }
   function render() {
     if (st.frame) return;
-    st.frame = requestAnimationFrame(() => {
-      st.frame = 0; turn.rotation.z = st.yaw;
+    st.frame = requestAnimationFrame(now => {
+      st.frame = 0;
+      // Ease towards the aim (about a fifth of a second); reduced motion jumps straight there.
+      const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
+      const k = reduce ? 1 : 1 - Math.exp(-dt * 11);
+      cam.yaw += (aim.yaw - cam.yaw) * k; cam.pitch += (aim.pitch - cam.pitch) * k; cam.zoom *= (aim.zoom / cam.zoom) ** k; cam.pan.lerp(aim.pan, k);
+      const settling = Math.abs(aim.yaw - cam.yaw) > 1e-3 || Math.abs(aim.pitch - cam.pitch) > 1e-3 || Math.abs(aim.zoom / cam.zoom - 1) > 1e-3 || aim.pan.distanceTo(cam.pan) > 1e-4;
+      if (!settling) { cam.yaw = aim.yaw; cam.pitch = aim.pitch; cam.zoom = aim.zoom; cam.pan.copy(aim.pan); }
+      st.yaw = cam.yaw; st.pitch = cam.pitch; st.zoom = cam.zoom; turn.rotation.z = cam.yaw; turn.updateMatrixWorld();
       // Design and Make share built bodies; a body stands in whichever room is drawing.
       if (room.body && room.body.visual.parent !== turn) { turn.add(room.body.visual); room.body.visual.visible = room.view === 'model'; }
-      // Frame the whole body on a model; frame just the cloth when the garment is shown alone.
-      const box = st.bodyBox, hgt = box ? box.max.z - box.min.z : 1.7, solo = room.view === 'solo' && st.focus;
-      const focus = solo ? st.focus : box ? new T.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, box.min.z + hgt * (.52 - frameLift)) : new T.Vector3(0, 0, 0);
-      const dist = (solo ? st.focusSize * 2.2 : hgt * (2.15 + frameLift)) / st.zoom;
-      camera.position.set(focus.x, focus.y - dist * Math.cos(st.pitch), focus.z + dist * Math.sin(st.pitch)); camera.lookAt(focus);
+      const focus = turn.localToWorld(baseFocus().add(cam.pan)), dist = distance(cam.zoom);
+      camera.position.set(focus.x, focus.y - dist * Math.cos(cam.pitch), focus.z + dist * Math.sin(cam.pitch)); camera.lookAt(focus);
+      // Close in, the near plane comes in too, or a sleeve seen from 20 cm is cut open.
+      const near = clamp(dist * .05, .01, .05); if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); }
       renderer.render(scene, camera);
+      if (settling) render(); else last = 0;
     });
+  }
+  /** Flies to frame piece `id` on the garment, turned to face it (a sleeve from the side, the back from behind). */
+  function look(id) {
+    const c = st.cloth, r = st.ranges?.find(x => x.pieceId === id); if (!c?.visible || !r) return false;
+    const P = c.geometry.attributes.position, box = new T.Box3(), v = new T.Vector3();
+    for (let i = r.offset; i < r.offset + r.count; i++) box.expandByPoint(v.fromBufferAttribute(P, i));
+    if (box.isEmpty()) return false;
+    box.applyMatrix4(c.matrix); // the cloth's own place under the turntable
+    const mid = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length(), axis = baseFocus();
+    const off = new T.Vector2(mid.x - axis.x, mid.y - axis.y), hgt = st.bodyBox ? st.bodyBox.max.z - st.bodyBox.min.z : 1.7;
+    // Face it: the camera looks along +y, so the piece's way out from the body's middle is turned to -y.
+    if (off.length() > hgt * .02) aim.yaw = nearestTurn(-Math.PI / 2 - Math.atan2(off.y, off.x));
+    aim.zoom = clamp(distance(1) / (size * 2.1), 1, 4.5); aim.pan.copy(mid.sub(axis)); if (aim.zoom <= 1.05) aim.pan.set(0, 0, 0);
+    render(); return true;
   }
   /** Resolves the body for the current model choice; falls back to the fit model if a character cannot build. */
   // The newest request's promise: an older request that finishes late hands back the newest body instead of its own.
@@ -907,7 +1016,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
   }
   function frameGarment() {
     if (!st.cloth) return;
-    const box = new T.Box3().setFromObject(st.cloth); if (box.isEmpty()) return;
+    // In the body's frame (the cloth stands on the turntable), so the view turns about the garment's own middle.
+    st.cloth.geometry.computeBoundingBox(); const box = st.cloth.geometry.boundingBox.clone().applyMatrix4(st.cloth.matrix); if (box.isEmpty()) return;
     st.focus = box.getCenter(new T.Vector3()); st.focusSize = Math.max(.35, box.getSize(new T.Vector3()).length());
   }
   return Object.assign(room, {
@@ -923,10 +1033,15 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     /** Per piece: { pieceId, tight, snug, eased, where } (shares of its cloth), from the settled drape; null before one. */
     fitReport,
     pick,
-    setView(v) { room.view = v; if (room.body) room.body.visual.visible = v === 'model'; render(); },
+    setView(v) { room.view = v; if (room.body) room.body.visual.visible = v === 'model'; aim.pan.set(0, 0, 0); cam.pan.set(0, 0, 0); render(); },
+    /** Flies to a pattern piece on the garment (false before a drape shows it). */
+    look,
+    /** Back to the whole model, facing the way it faces now (or `side`). */
+    resetView(side) { reset({ yaw: side === 'back' ? Math.PI : side === 'front' ? 0 : null }); },
+    cameraState: () => ({ yaw: aim.yaw, pitch: aim.pitch, zoom: aim.zoom, pan: aim.pan.toArray() }),
     setModel(kind) { room.model = kind; },
     setCharacter(c) { room.character = c; room.model = 'yours'; },
-    turnTo(side) { st.yaw = side === 'back' ? Math.PI : 0; render(); },
+    turnTo(side) { reset({ yaw: side === 'back' ? Math.PI : 0 }); },
     /** A 720×900 JPEG of the stage, for commission previews. */
     snapshot() {
       const c = document.createElement('canvas'); c.width = 720; c.height = 900; const ctx = c.getContext('2d');
