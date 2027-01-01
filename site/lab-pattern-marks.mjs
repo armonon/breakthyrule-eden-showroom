@@ -172,9 +172,39 @@ export function unfolded(project) {
   const ref = (x, k) => at.has(x.pieceId) ? { ...x, edgeIndex: at.get(x.pieceId)[k](x.edgeIndex) } : x;
   return { ...project, pieces, seams: (project.seams || []).flatMap(sm => at.has(sm.a.pieceId) || at.has(sm.b.pieceId) ? [{ ...sm, a: ref(sm.a, 'same'), b: ref(sm.b, 'same') }, { ...sm, a: ref(sm.a, 'twin'), b: ref(sm.b, 'twin') }] : [sm]) };
 }
+/** Where the pockets sewn on `host` go: a drill hole 10 mm inside each corner of each pocket (hidden under it once sewn),
+ *  as the cutter marks a placement. Bank patches sit by `place` (fractions of the host's box), drafted ones by `applied`. */
+export function pocketHoles(F, project, host) {
+  const out = [], hb = (() => { const x = host.points.map(q => q.x), y = host.points.map(q => q.y); return { x0: Math.min(...x), w: Math.max(...x) - Math.min(...x), y0: Math.min(...y), h: Math.max(...y) - Math.min(...y) }; })();
+  const span = y => { const pts = sewLine(F, host); let lo = Infinity, hi = -Infinity; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a.y - y) * (b.y - y) <= 0 && a.y !== b.y) { const x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y); lo = Math.min(lo, x); hi = Math.max(hi, x); } } return lo <= hi ? [lo, hi] : null; };
+  const corners = pts => { const x = pts.map(q => q.x), y = pts.map(q => q.y), x0 = Math.min(...x) + 10, x1 = Math.max(...x) - 10, y0 = Math.min(...y) + 10, y1 = Math.max(...y) - 10; return x1 > x0 && y1 > y0 ? [{ x: x0, y: y1 }, { x: x1, y: y1 }, { x: x0, y: y0 }, { x: x1, y: y0 }] : []; };
+  for (const pk of project.pieces) {
+    if (pk.id === host.id) continue;
+    if (pk.place?.type === 'patch' && pk.place.host === host.id) {
+      const pb = (() => { const x = pk.points.map(q => q.x), y = pk.points.map(q => q.y); return { cx: (Math.min(...x) + Math.max(...x)) / 2, cy: (Math.min(...y) + Math.max(...y)) / 2 }; })(), a = (pk.place.angle || 0) * Math.PI / 180, at = { x: hb.x0 + hb.w * pk.place.u, y: hb.y0 + hb.h * pk.place.v };
+      out.push(...corners(pk.points.map(q => { const lx = q.x - pb.cx, ly = q.y - pb.cy; return { x: at.x + lx * Math.cos(a) - ly * Math.sin(a), y: at.y + lx * Math.sin(a) + ly * Math.cos(a) }; })));
+    }
+    if (pk.place?.type === 'patch') continue;
+    for (const h of pk.applied?.hosts || []) {
+      if (h.pieceId !== host.id) continue;
+      // The part of the pocket on this panel (a pocket over a seam is shared out by `from`/`to`), in the panel's coordinates.
+      const xs = pk.points.map(q => q.x), ys = pk.points.map(q => q.y), px0 = Math.max(Math.min(...xs), h.from), px1 = Math.min(Math.max(...xs), h.to);
+      if (px1 - px0 < 1) continue;
+      const to = (px, py) => { const y = h.oy + py, s = h.edge ? span(y) : null; return { x: (s ? (h.edge > 0 ? s[1] : s[0]) : h.ox) + h.sx * px, y }; };
+      const pts = [to(px0, Math.min(...ys)), to(px1, Math.min(...ys)), to(px0, Math.max(...ys)), to(px1, Math.max(...ys))];
+      // Over a seam, the seam itself places that side: only the corners away from it are drilled.
+      const seamAt = y => { const s = h.edge ? span(y) : null; return s ? (h.edge > 0 ? s[1] : s[0]) : null; };
+      const mid = { x: pts.reduce((t, q) => t + q.x, 0) / 4, y: pts.reduce((t, q) => t + q.y, 0) / 4 };
+      const inset = pts.map(q => ({ x: q.x + Math.sign(mid.x - q.x) * 10, y: q.y + Math.sign(mid.y - q.y) * 10 }));
+      out.push(...inset.filter(q => { const x = seamAt(q.y); return x == null || Math.abs(q.x - x) > 20; }));
+    }
+  }
+  return out.map(q => ({ drill: q, apex: q, legs: [q, q], intake: 0, depth: 0, pocket: true }));
+}
 /** Everything for one piece, in its own coordinates. */
 export function pieceMarks(F, project, p, size) {
-  return { sew: sewLine(F, p), cut: cutLine(F, p), notches: notches(F, project, p), darts: darts(F, project, p), pleats: pleats(F, project, p), grain: grainline(F, p), label: labelLines(project, p, size) };
+  let holes = []; try { holes = pocketHoles(F, project, p); } catch { /* no placement marks */ }
+  return { sew: sewLine(F, p), cut: cutLine(F, p), notches: notches(F, project, p), darts: [...darts(F, project, p), ...holes], pleats: pleats(F, project, p), grain: grainline(F, p), label: labelLines(project, p, size) };
 }
 
 /** Seams whose two edges differ: ease (eased in on purpose, like a sleeve cap) up to 1.5 cm or 10% of the seam, a
