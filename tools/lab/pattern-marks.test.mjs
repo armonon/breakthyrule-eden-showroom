@@ -53,7 +53,9 @@ test('a pleat (a dart with no depth) gets fold and placement lines and two notch
   for (const [a, b] of [pl.place, pl.fold]) { near(a.y, 150); assert.ok(b.y < a.y - 50); near(a.x, b.x); }
   assert.deepEqual([pl.place[0].x, pl.fold[0].x].sort((x, y) => x - y), [0, 50]);
   const n = M.notches(F, project, p);
-  assert.ok(n.some(([a]) => Math.abs(a.x - 0) < .5 && Math.abs(a.y - 150) < .5) && n.some(([a]) => Math.abs(a.x - 50) < .5 && Math.abs(a.y - 150) < .5), 'pleat lines are notched');
+  // A notch is cut from the cutting line (10 mm out) 5 mm in, so it shows on the cut cloth.
+  const at = x => n.some(([a, b]) => Math.abs(a.x - x) < .5 && Math.abs(a.y - 160) < .5 && Math.abs(b.y - 155) < .5);
+  assert.ok(at(0) && at(50), 'pleat lines are notched on the cutting line');
 });
 
 test('the DXF carries AAMA layers: cut 1, sew 14, notches 4, grain 7, internal lines 8, text 15', () => {
@@ -63,7 +65,9 @@ test('the DXF carries AAMA layers: cut 1, sew 14, notches 4, grain 7, internal l
   const entities = []; for (let i = 0; i < lines.length - 3; i += 2) if (lines[i] === '0' && ['POLYLINE', 'LINE', 'TEXT', 'POINT'].includes(lines[i + 1]) && lines[i + 2] === '8') entities.push(lines[i + 1] + '@' + lines[i + 3]);
   const has = k => entities.includes(k);
   assert.ok(has('POLYLINE@1') && has('POLYLINE@14') && has('LINE@4') && has('LINE@7') && has('LINE@8'), entities.join(' '));
-  assert.ok(entities.filter(e => e.startsWith('TEXT')).every(e => e === 'TEXT@15'), 'all text is on the annotation layer');
+  assert.ok(entities.filter(e => e.startsWith('TEXT')).every(e => e === 'TEXT@15' || e === 'TEXT@1'), 'text is piece fields (1) or notes (15)');
+  assert.ok(has('POINT@2') && has('TEXT@1'), 'turn points and the ASTM piece fields');
+  assert.ok(dxf.includes('LTYPE\n70\n1\n0\nLTYPE\n2\nCONTINUOUS') && dxf.includes('Style Name: Test') && dxf.includes('Units: METRIC'), 'line types and the style header');
   assert.ok(dxf.includes('Piece Name: Q') && dxf.includes('$INSUNITS\n70\n4\n') && dxf.endsWith('0\nEOF\n'));
 });
 
