@@ -5,7 +5,7 @@ Each piece has a query URL and shares the site's gallery viewer. There is no che
 The six products cover Cetus and Celtic Cross only. Other cuts are shown as unavailable.
 
 The supplied kit is the texture source. Set KIT and COL to the handoff and approved Collection 01 directories.
-Use a Python environment with Pillow and macOS Courier or set TYPEWRITER to a matching font collection.
+Use a Python environment with Pillow, NumPy, SciPy and macOS Courier or set TYPEWRITER to a matching font collection.
 
     python tools/archive01/build.py
     node tools/archive01/check.mjs
