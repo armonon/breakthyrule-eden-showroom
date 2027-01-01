@@ -42,7 +42,8 @@ body[data-page="home"] main #photo-story #wearer-hero .wearer-content{visibility
 html[data-btr-theme] body[data-page="home"] main #photo-story #wearer-hero[data-people]{background:linear-gradient(180deg,#0b0b0b,transparent 24%,transparent 62%,#0b0b0b 97%),var(--back)!important}
 #wearer-hero .wearer-scenes{opacity:var(--film);mix-blend-mode:var(--film-blend,normal)}
 #wearer-hero .hero-crowd{mix-blend-mode:var(--people-blend,normal)}
-#wearer-hero[data-people=film]{--people-blend:luminosity;--people-opacity:.85}
+/* dimmed from .85 (owner's request, 1 January 2027) */
+#wearer-hero[data-people=film]{--people-blend:luminosity;--people-opacity:.3}
 #wearer-hero[data-people=ghost]{--film:.26;--people-opacity:.4}
 #wearer-hero[data-people=bronze]{--back:#8a5a22;--film:.8;--film-blend:luminosity;--people-blend:luminosity;--people-opacity:.75}
 #wearer-hero[data-people=blood]{--back:#a3141b;--film:.85;--film-blend:multiply;--people-blend:multiply;--people-opacity:.85}

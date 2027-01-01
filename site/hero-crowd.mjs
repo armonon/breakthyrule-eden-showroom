@@ -29,6 +29,12 @@ import { loadCharacterSystem, randomCharacter } from '/site/lab-character.mjs';
 import { NAMES, ROLES, VALLEY, ARENA, ZOMBIE } from '/site/hero-crowd-lore.mjs?v=2';
 import { loadKnowledge, conversation, aside, reading, shout } from '/site/hero-crowd-knowledge.mjs?v=2';
 
+// Nobody says anything, on any screen (owner's request, 1 January 2027); true brings the speech bubbles back. Quiet, none
+// of the lines are fetched: blank ones only time how long two people stand together or a reader sits with the book.
+const SPEAK = false;
+const blank = { text: ' '.repeat(60), source: '' }, draws = value => ({ draw: () => value });
+const QUIET = { lines: draws(null), shouts: draws(null), talks: draws({ lines: [blank, blank, blank] }), readings: draws({ book: '', lines: [blank, blank] }), size: 0 };
+
 const HERO = document.getElementById('wearer-hero');
 const params = new URLSearchParams(location.search);
 const BOTTOMS = ['baggy_jeans', 'baggy_jeans', 'cargo_pants', 'uniform_trousers'], SHOES = ['sneakers', 'sneakers', 'shoes01', 'shoes02'];
@@ -53,7 +59,7 @@ async function start() {
   const T = window.THREE; if (!T) return;
   const phone = innerWidth < 720 || matchMedia('(pointer: coarse)').matches;
   const MAX_ON = phone ? 3 : 5, POOL = phone ? 4 : 8, ZOMBIES = phone ? 1 : 2;
-  const [{ schema, R }, K] = await Promise.all([loadCharacterSystem(), loadKnowledge()]);
+  const [{ schema, R }, K] = await Promise.all([loadCharacterSystem(), SPEAK ? loadKnowledge() : QUIET]);
   const W = window.BTRWardrobe; await W.load(); await window.GardenAnim?.load?.();
   const A = window.GardenAnim, has = id => !!A?.has?.(id), len = (id, d) => (has(id) && A.duration?.(id)) || d;
   const garments = W.entries().filter(e => e.kind === 'garment' && e.wearable && ['tee', 'crewneck', 'hoodie', 'longsleeve'].includes(e.garment));
@@ -360,6 +366,7 @@ async function start() {
 
   // Speech bubbles: the board's words, with the book and page underneath.
   function speak(a, line, dur) {
+    if (!SPEAK) return;
     a.bubble.innerHTML = ''; const p = document.createElement('span'); p.textContent = line.text; const c = document.createElement('cite'); c.textContent = line.source;
     a.bubble.append(p, c); delete a.bubble.dataset.side; a.bubble.classList.add('on'); a.saying = clock + dur;
   }
