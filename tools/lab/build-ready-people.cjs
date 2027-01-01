@@ -51,7 +51,8 @@ const wear = character => ({ run: c => { try { localStorage.setItem('btr-lab-ran
 const draped = page => page.waitForFunction(() => { const d = window.btrMake?.room?.debug(); return d && d.cloth?.visible && !d.solving && d.st.hung?.held && d.st.hung.block === btrMake.project.block && d.st.hung.draft === btrMake.project.draft?.sign && /Draped/.test(document.querySelector('#make-status').textContent) && d.st.simPositions; }, null, { timeout: 240000 });
 const settle = async page => { let last = ''; for (;;) { await draped(page); await page.waitForTimeout(1500); const now = await page.evaluate(() => { const d = btrMake.room.debug(), p = d.st.simPositions; return d.solving || !p ? '' : p.length + ':' + p[0] + ':' + p[300]; }); if (now && now === last) return; last = now; } };
 
-(async () => {
+module.exports = { pack, name };
+if (require.main === module) (async () => {
   await new Promise(go => server.listen(0, '127.0.0.1', go)); const [what, ...rest] = process.argv.slice(2);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {

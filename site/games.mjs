@@ -60,11 +60,11 @@ play.addEventListener('click', event => {
 // If it cannot load, the link's own address opens it in the garden instead.
 const maker = $('character'), LAB = '/site/lab-character.mjs?v=maker-1';
 let making = false, three = null;
-const add = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: no })));
+const add = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src, async: false, onload: ok, onerror: no }))); // async: false = side by side, but run in this order
 // The creator needs three.js too, also where the apple stays a picture.
-const engine = () => three ||= window.THREE ? Promise.resolve() : add('/assets/three.min.js?v=187').then(() => add('/asset-loader.js?v=hung-1')).catch(error => { three = null; throw error; });
-const reach = () => engine().then(() => import(LAB)).then(m => m.loadCharacterSystem()).catch(() => {});
-for (const e of ['pointerdown', 'focus']) maker.addEventListener(e, reach, { once: true, passive: true });
+const engine = () => three ||= window.THREE ? Promise.resolve() : Promise.all([add('/assets/three.min.js?v=187'), add('/asset-loader.js?v=hung-1')]).catch(error => { three = null; throw error; });
+const reach = () => { const first = engine(); return Promise.all([first, import(LAB).then(m => m.readyCreator())]).catch(() => {}); };
+for (const e of ['pointerenter', 'pointerdown', 'focus']) maker.addEventListener(e, reach, { once: true, passive: true });
 async function make() {
   if (making) return; making = true;
   const note = text => { about.get(maker)[0] = text; if (picked === maker) write(); }, was = about.get(maker)[0];

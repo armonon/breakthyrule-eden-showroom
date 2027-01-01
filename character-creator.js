@@ -360,17 +360,17 @@ window.createCharacterEditor=function({T,save,stopMoving,draftOwner=()=> 'guest'
  let warming=null;
  function warm(character){
   if(dialog.open||warming)return warming;
-  warming=(async()=>{try{schema=await A.loadSchema();await W.load().catch(()=>{});const d=firstDraft(character).draft;await A.prefetch({appearance:d.appearance,outfit:d.outfit});}catch{}finally{warming=null;}})();
+  warming=(async()=>{try{[schema]=await Promise.all([A.loadSchema(),W.load().catch(()=>{}),A.starters?.()]);const d=firstDraft(character).draft;await A.prefetch({appearance:d.appearance,outfit:d.outfit});}catch{}finally{warming=null;}})();
   return warming;
  }
  return {warm,async open(character){
   if(dialog.open)return;const epoch=++opened;dialog.showModal();asked=null;stopMoving();ready=false;history=[];future=[];tab='identity';advanced=false;mirror=false;dialog.classList.remove('is-mirror');
   status('Opening the dressing chamber…');$('character-error').textContent='';
   try{
-   schema=await A.loadSchema();await W.load().catch(()=>{});if(epoch!==opened)return;
+   [schema]=await Promise.all([A.loadSchema(),W.load().catch(()=>{}),A.starters?.()]);if(epoch!==opened)return;
    let restored;({draft,legacy,restored}=firstDraft(character));
    initScene();
-   session=A.createSession(T,{onModel:swapModel,onState:s=>{if(s.state==='building')status(s.label?s.label+'…':'Building your character…');else if(s.state==='ready'){status(ready?'':'Ready.');ready=true;renderFieldsIfHeight();}else if(s.state==='error'){status('This change could not be built: '+s.error.message+' ','error');const retry=el('button',{type:'button',className:'cc-small',textContent:'Retry',onclick:()=>rebuild()});$('cc-status').append(retry);}}});
+   session=A.createSession(T,{onModel:swapModel,onState:s=>{if(s.state==='building')status(s.label?s.label+'…':'Building your character…');else if(s.state==='ready'){status(ready?'':'Ready.');if(!ready){const d=structuredClone({appearance:draft.appearance,outfit:draft.outfit});setTimeout(()=>{if(dialog.open)A.wake?.(d);},1200);}ready=true;renderFieldsIfHeight();}else if(s.state==='error'){status('This change could not be built: '+s.error.message+' ','error');const retry=el('button',{type:'button',className:'cc-small',textContent:'Retry',onclick:()=>rebuild()});$('cc-status').append(retry);}}});
    renderTabs();renderFields();remember();rebuild();cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
    $('character-title').textContent=legacy?'Convert your character':character?'Edit your character':'Create your character';
    $('character-save').textContent=wearLabel?wearLabel:preview?'Wear into Eden (this device)':'Wear into Eden';

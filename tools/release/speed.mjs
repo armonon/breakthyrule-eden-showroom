@@ -123,6 +123,10 @@ for (const page of PUBLIC) {
     };
     const own = [...head.matchAll(/<script\b[^>]*>/gi)].filter(([tag]) => attr(tag, 'type') === 'module' && attr(tag, 'src')).map(([tag]) => resolve(attr(tag, 'src'), name)).filter(file => files.has(file));
     own.forEach(file => have.add(file)); own.forEach(walk); count.modules = links.length;
+    // The same for what site/later.js brings in after the page: a list for it, not links, so nothing is fetched early.
+    const late = [...head.matchAll(/<script\b[^>]*>/gi)].filter(([tag]) => attr(tag, 'type') === 'text/x-later' && /\sdata-module\b/.test(tag)).map(([tag]) => resolve(attr(tag, 'src'), name)).filter(file => files.has(file)), after = links.length;
+    late.forEach(file => have.add(file)); late.forEach(walk);
+    if (late.length) head += `<script type="application/json" id="later-modules">${JSON.stringify(links.splice(after).map(link => link.match(/href="([^"]+)"/)[1]))}</script>\n`;
     head += [...[...fonts].filter(url => !head.includes(url.replace(/&(?!amp;)/g, '&amp;'))).map(fontLink), ...links, `<script type="speculationrules">${RULES}</script>`].join('\n') + '\n';
     files.set(name, head + html.slice(end)); report.push(`${page}: ${count.sheets} stylesheets in ${(head.match(/\/site\/bundles\//g) || []).length}, ${count.modules} modules announced`);
   } catch (error) { report.push(`${page}: left as it is (${error.message})`); }

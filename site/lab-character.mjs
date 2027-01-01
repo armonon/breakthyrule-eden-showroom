@@ -12,11 +12,17 @@ const SCRIPTS = ['/movement-state.js', '/assets/character-human-base.js', '/asse
 // they were left hanging) and 40° for legwear (trousers and skirts on a tall slim body measured cleaner).
 const FORM_ARM_ANGLE = 23 * Math.PI / 180, LONG_ARM_TOP = 30 * Math.PI / 180, LONG_ARM_LEGWEAR = 40 * Math.PI / 180, ARM_LONG_BELOW = 0; // metres
 export const LOWER_BODY_MATERIALS = /sweatpants|jeans|cargo|trousers|pants|uniform|denim|belt|cord|band/i;
+// What the creator alone runs on: no stand-in bodies (half a megabyte) and no game characters.
+const CREATOR = ['/movement-state.js', '/character-anim.js', '/character-motion.js', '/character-recipe.js', '/character-wardrobe.js', '/character-look.js', '/character-ara.js'];
 let loading = null;
 
+const scripts = new Map();
 function script(src) {
+  if (!scripts.has(src)) scripts.set(src, fetchScript(src).catch(error => { scripts.delete(src); throw error; }));
+  return scripts.get(src);
+}
+function fetchScript(src) {
   return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[data-lab-character="${src}"]`)) return resolve();
     // async=false: scripts added together download in parallel but still run in the order they were added.
     const s = document.createElement('script'); s.src = src; s.async = false; s.dataset.labCharacter = src;
     s.onload = resolve; s.onerror = () => reject(new Error('Character files could not load.')); document.head.append(s);
@@ -339,11 +345,25 @@ function stylesheet(href) {
   if (document.querySelector(`link[data-lab-character="${href}"]`)) return;
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.labCharacter = href; document.head.append(l);
 }
+let creator = null;
+/**
+ * Everything the creator needs, asked for at once; call it as soon as somebody reaches for its button. A page that has
+ * no characters of its own gets the short list and a library of the creator's own poses (assets/anim/creator-clips.json).
+ */
+export function readyCreator() {
+  return creator ||= (async () => {
+    stylesheet('/character-creator.css?v=maker-1');
+    const own = !window.GardenCharacter && !loading;
+    if (own && !window.GardenAnim) window.GardenAnimURL ||= '/assets/anim/creator-clips.json?v=1';
+    const parts = own ? CREATOR.map(script) : [loadCharacterSystem()];
+    if (!window.lucide) parts.push(script('/assets/lucide.min.js'));
+    if (!window.createCharacterEditor) parts.push(script('/character-creator.js?v=maker-1'));
+    if (own) parts.push(script('/character-ara.js').then(() => Promise.all([window.GardenAnim?.load?.(), window.BTRAra.loadSchema(), window.BTRWardrobe?.load?.().catch(() => {}), window.BTRAra.starters(!savedCharacter()).catch(() => {})])));
+    await Promise.all(parts);
+  })().catch(error => { creator = null; throw error; });
+}
 export async function openCreator({ onSaved, wearLabel = '' } = {}) {
-  await loadCharacterSystem();
-  stylesheet('/character-creator.css?v=maker-1');
-  if (!window.lucide) await script('/assets/lucide.min.js');
-  if (!window.createCharacterEditor) await script('/character-creator.js?v=maker-1');
+  await readyCreator();
   if (!editor) {
     editor = window.createCharacterEditor({ T: window.THREE, stopMoving() {}, draftOwner: () => 'guest', preview: false, wearLabel, save: async () => {} });
     document.getElementById('character-dialog')?.addEventListener('close', () => {
