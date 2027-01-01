@@ -172,6 +172,8 @@ const SLEEVES = [
   ['puff', 'Puff sleeve', 'Short, gathered high cap', .4, .95, .62, 1.14, 0],
   ['bishop', 'Bishop sleeve', 'Long, full, gathered into a cuff', .92, 1.3, .48, 1, 22],
   ['drop', 'Drop shoulder', 'Shoulder seam on the arm', .95, null, .30, 1, 0],
+  ['wide', 'Wide sleeve', 'To the elbow, loose and open', .56, 1.45, .48, 1, 14],
+  ['fitted', 'Fitted sleeve', 'Long and close at the wrist', .95, .5, .5, 1, 0],
 ];
 const cuffByLength = L => .92 - (.92 - .59) * clamp((L - .39) / .56, 0, 1);
 // Where the hem goes: the length below the top of the cap, and at least 4 cm below the underarm.
@@ -323,6 +325,8 @@ const NECKS = [
   ['deep-v', 'Deep V', 'Low V to the chest', 1.2, .19, .016, 'v'],
   ['boat', 'Boat neck', 'Wide, shallow, shoulder to shoulder', 2.1, .022, .016, 'round'],
   ['square', 'Square neck', 'Straight across', 1.5, .085, .02, 'square'],
+  ['u', 'U-neck', 'Narrow and deep, rounded', .95, .14, .014, 'round'],
+  ['wide', 'Wide crew', 'A crew opened out at the sides', 1.3, .055, .016, 'round'],
 ];
 const neckRun = b => run(b, n => /^neck(-\d+|-left|-right)?$/.test(n) || /^attach-hood-/.test(n)); // drafted blocks: neck-left, neck-right
 /**
@@ -408,6 +412,7 @@ const COLLARS = [
   ['neckband', 'Rib neckband', 'A narrow band round a crew', 25],
   ['mock', 'Mock neck', 'A short stand up the neck', 65],
   ['turtle', 'Turtleneck', 'A tall tube up the neck', 140],
+  ['funnel', 'Funnel neck', 'A wide stand half way up the neck', 100],
 ];
 function addNeckband(F, pr, height, label, item = 'neckband', style) {
   const chain = neckChain(pr); if (!chain) throw new Error('This top has no neckline for a collar.');
@@ -644,6 +649,11 @@ const POCKETS = [
     pr => [...fronts(pr, .07).map(f => ({ ...f, u: .32 })),
       ...skirtPanels(pr).filter(p => p.role === 'front').flatMap(host => [{ host, u: .28, v: .62 }, { host, u: .72, v: .62 }])],
     () => ({ ...rect(150, 165, 40) }), 'M10 10v16c0 4 2 6 6 6h8c4 0 6-2 6-6V10z'),
+  pocketItem('pointed', 'Pointed pocket', 'Patch pocket with a shield point, as on jeans',
+    pr => [...fronts(pr, .07).map(f => ({ ...f, u: .32 })),
+      ...skirtPanels(pr).filter(p => p.role === 'front').flatMap(host => [{ host, u: .28, v: .62 }, { host, u: .72, v: .62 }])],
+    () => ({ points: [{ x: -72, y: 80 }, { x: -72, y: -45 }, { x: 0, y: -82 }, { x: 72, y: -45 }, { x: 72, y: 80 }], names: ['pocket-side', 'pocket-bottom', 'pocket-bottom', 'pocket-side', 'pocket-top'], open: [4] }),
+    'M10 8h20v18l-10 8-10-8z'),
   pocketItem('chest', 'Chest pocket', 'Small, on the left chest',
     pr => fronts(pr, .215).map(f => ({ ...f, u: .7 })),
     () => ({ ...rect(105, 125) }), 'M20 12h12v14H20z M6 6h28v30H6z'),
@@ -746,6 +756,7 @@ function bodyItem([id, name, note, change]) {
       // A drafted hem band is cut again to the new hem (the bank's own bands are kept to their edges below).
       const drafted = pr.pieces.find(p => p.part === 'hemband' && !p.bank);
       if (drafted && id !== 'straight') { const h = Math.round(bbox(drafted).h); pr = removePieces(pr, [drafted.id]); pr = addHemBand(F, pr, h); }
+      const hem = bodices(pr)[0]?.bank?.hem; if (hem && hem !== 'straight') pr = setHem(pr, hem);
       pr = refreshBands(F, pr);
       return { project: finish(F, pr), message: `${name} body: front and back side seams reshaped together${lost ? `; the pocket${lost > 1 ? 's' : ''} came off (no room left)` : ''}.` };
     },
@@ -807,13 +818,43 @@ function bodyIcon(id) { return { straight: 'M12 6h16v30H12z', boxy: 'M10 6h20v30
 function legIcon(k) { const w = 4 * k; return `M12 4h16l${w - 4 + 1} 32h-${w + 3}L20 14l-${3 - w + 4} 22h-${w + 3}z`; }
 function skirtIcon(k) { const w = 8 * k; return `M14 6h12l${w - 4} 28H${22 - w}z`; }
 
+// ------------------------------------------------------------------ hems
+// id, name, note, how far the front and the back hem dip in the middle (mm). Both hems of a top are curved alike at the
+// side seams (a curve only bows the middle), so the side seams still match.
+const HEMS = [
+  ['straight', 'Straight hem', 'Level all round', 0, 0],
+  ['curved', 'Curved hem', 'Shirt-tail: dips at the front and back', 45, 45],
+  ['highlow', 'High-low hem', 'The back falls longer than the front', 0, 110],
+];
+const hemEdge = b => edge(b, 'hem');
+/** The hem of each front and back bowed down by its dip (0: straight), kept on the pieces so a new body shape keeps it. */
+function setHem(pr, id) {
+  const h = HEMS.find(x => x[0] === id) || HEMS[0];
+  return { ...pr, pieces: pr.pieces.map(b => {
+    if (!bodices(pr).some(x => x.id === b.id)) return b;
+    const i = hemEdge(b); if (i < 0) return b;
+    const d = b.role === 'back' ? h[4] : h[3], n = b.points.length, a = b.points[i], c = b.points[(i + 1) % n];
+    const curves = (b.curves || []).filter(x => x.edgeIndex !== i);
+    if (d) curves.push({ edgeIndex: i, c1: { x: r1(a.x + (c.x - a.x) / 3), y: r1(a.y + (c.y - a.y) / 3 - d * 4 / 3) }, c2: { x: r1(a.x + (c.x - a.x) * 2 / 3), y: r1(a.y + (c.y - a.y) * 2 / 3 - d * 4 / 3) } });
+    return { ...b, curves: curves.length ? curves : undefined, bank: { ...(b.bank || {}), hem: id } };
+  }) };
+}
+function hemItem([id, name, note]) {
+  return {
+    id: 'hem-' + id, cat: 'bodies', name, note, icon: { straight: 'M10 6h20v26H10z', curved: 'M10 6h20v24q-10 8-20 0z', highlow: 'M10 6h20v30q-10-2-20-8z' }[id],
+    current: pr => bodices(pr).length >= 2 && (bodices(pr)[0].bank?.hem || 'straight') === id,
+    check: pr => bodices(pr).length < 2 ? 'For tops and dresses.' : bodices(pr).some(b => hemEdge(b) < 0) ? 'Take the hem band off first: a band keeps the hem straight.' : banked(pr, 'hemband').length ? 'Take the hem band off first: a band keeps the hem straight.' : null,
+    apply(pr, F) { return { project: finish(F, setHem(pr, id)), message: id === 'straight' ? 'The hem is level all round again.' : `${name}: the hem is curved, front and back alike at the sides, so the side seams still match.` }; },
+  };
+}
+
 export const ITEMS = [
   ...SLEEVES.map(sleeveItem), NO_SLEEVES,
   ...NECKS.map(neckItem),
   ...COLLARS.map(collarItem), HOOD, NO_COLLAR,
   CUFFS, HEMBAND, WAISTBAND,
   ...POCKETS,
-  ...BODIES.map(bodyItem),
+  ...BODIES.map(bodyItem), ...HEMS.map(hemItem),
   ...LEGS.map(legItem), ...SKIRTS.map(skirtItem),
 ];
 export const item = id => ITEMS.find(x => x.id === id);
