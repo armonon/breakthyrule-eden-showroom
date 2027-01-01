@@ -37,7 +37,8 @@ const QUIET = { lines: draws(null), shouts: draws(null), talks: draws({ lines: [
 
 const HERO = document.getElementById('wearer-hero');
 const params = new URLSearchParams(location.search);
-const BOTTOMS = ['baggy_jeans', 'baggy_jeans', 'cargo_pants', 'uniform_trousers'], SHOES = ['sneakers', 'sneakers', 'shoes01', 'shoes02'];
+// Baggy jeans only (owner's choice, 1 January 2027): blended into the film, slim trousers and cargos read as bare legs.
+const BOTTOMS = ['baggy_jeans'], SHOES = ['sneakers', 'sneakers', 'shoes01', 'shoes02'];
 // Bottom colours by cut: denim blues and black for jeans, olive, khaki, black and stone for cargos, greys and navy for trousers.
 const BOTTOM_COLORS = { baggy_jeans: ['#3d5878', '#2b3d57', '#5d7896', '#1c1d21', '#8fa4b8'], cargo_pants: ['#4d5236', '#8a7b5c', '#1f2021', '#a89f8a', '#5b4636'], uniform_trousers: ['#2a2c31', '#6d6f73', '#1f2536', '#9a958a'] };
 const KINDS = ['tee', 'crewneck', 'hoodie'];
