@@ -3,7 +3,12 @@ import fs from 'node:fs'
 const pieces=Object.values(JSON.parse(fs.readFileSync('archive-01/pieces.json')))
 const models=JSON.parse(fs.readFileSync('site/data/gallery-bodies.json'))
 assert.equal(pieces.length,6)
+const expected={crewneck:'crew',hoodie:'hood',thermal:'thermal'}
+assert.equal(new Set(pieces.map(p=>p.picture)).size,2)
 for(const p of pieces){
+  assert.equal(p.body,expected[p.cut])
+  assert.equal(p.id,p.picture+'-'+p.cut)
+  assert.deepEqual(pieces.filter(x=>x.picture===p.picture).map(x=>x.cut).sort(),Object.keys(expected).sort())
   assert.equal(pieces.filter(x=>x.picture===p.picture).length,3)
   assert.equal(new URL(p.url).searchParams.get('picture'),p.picture)
   assert.equal(models[p.body].url,'/models/gallery/'+p.body+'.glb')
