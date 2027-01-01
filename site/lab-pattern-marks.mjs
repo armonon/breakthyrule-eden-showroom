@@ -175,9 +175,110 @@ export function unfolded(project) {
       curves: (p.curves || []).filter(c => c.edgeIndex !== f).flatMap(c => [{ ...c, edgeIndex: same(c.edgeIndex) }, { ...c, edgeIndex: twin(c.edgeIndex), c1: flip(c.c2), c2: flip(c.c1) }]),
       notches: (p.notches || []).filter(x => x.edgeIndex !== f).flatMap(x => [{ ...x, edgeIndex: same(x.edgeIndex) }, { ...x, edgeIndex: twin(x.edgeIndex), fraction: 1 - x.fraction }]) };
   });
-  if (!at.size) return project;
+  if (!at.size) return openFronts(project);
   const ref = (x, k) => at.has(x.pieceId) ? { ...x, edgeIndex: at.get(x.pieceId)[k](x.edgeIndex) } : x;
-  return { ...project, pieces, seams: (project.seams || []).flatMap(sm => at.has(sm.a.pieceId) || at.has(sm.b.pieceId) ? [{ ...sm, a: ref(sm.a, 'same'), b: ref(sm.b, 'same') }, { ...sm, a: ref(sm.a, 'twin'), b: ref(sm.b, 'twin') }] : [sm]) };
+  return openFronts({ ...project, pieces, seams: (project.seams || []).flatMap(sm => at.has(sm.a.pieceId) || at.has(sm.b.pieceId) ? [{ ...sm, a: ref(sm.a, 'same'), b: ref(sm.b, 'same') }, { ...sm, a: ref(sm.a, 'twin'), b: ref(sm.b, 'twin') }] : [sm]) });
+}
+
+// ---------------------------------------------------------------- fronts that open
+// A front with `bank.opening` (the bank's Button front or Zip front) drapes as one piece, closed as worn. The cutter gets
+// it as a right and a left front split down the centre front (x = 0): a button front adds an 18 mm button stand beyond
+// the centre front on each side and a pair of facings; a zip front is split on the line. Buttons and buttonholes are
+// marked on the centre front: buttons on the wearer's right front, holes on the left (menswear).
+export const OPEN_EXT = { button: 18, zip: 0 };
+const bz = (a, c1, c2, b, t) => { const u = 1 - t; return { x: u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x, y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y }; };
+const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+function splitBz(a, c1, c2, b, t) { const p = lerp(a, c1, t), q = lerp(c1, c2, t), r = lerp(c2, b, t), pq = lerp(p, q, t), qr = lerp(q, r, t), m = lerp(pq, qr, t); return { left: { c1: p, c2: pq }, m, right: { c1: qr, c2: r } }; }
+const curveAt = (p, e) => (p.curves || []).find(c => c.edgeIndex === e);
+/** The centre front of an opened front: where its outline crosses x = 0, top and bottom, and the length between. */
+export function openingLine(p) {
+  if (!p?.bank?.opening) return null;
+  const ys = [], n = p.points.length;
+  for (let e = 0; e < n; e++) { const a = p.points[e], b = p.points[(e + 1) % n], c = curveAt(p, e), N = c ? 32 : 1; let prev = a; for (let i = 1; i <= N; i++) { const q = c ? bz(a, c.c1, c.c2, b, i / N) : (i === N ? b : lerp(a, b, i / N)); if ((prev.x <= 0 && q.x >= 0) || (prev.x >= 0 && q.x <= 0)) { if (Math.abs(q.x - prev.x) < 1e-9) ys.push(prev.y, q.y); else ys.push(prev.y + (q.y - prev.y) * (0 - prev.x) / (q.x - prev.x)); } prev = q; } }
+  if (ys.length < 2) return null;
+  const top = Math.max(...ys), bottom = Math.min(...ys);
+  return { kind: p.bank.opening.kind, top: { x: 0, y: r1(top) }, bottom: { x: 0, y: r1(bottom) }, length: r1(top - bottom) };
+}
+/** Where the buttons go down a centre front: the first 15 mm below the neck (70 mm under a collar stand, whose own
+ *  button is the top one), about every 95 mm, the last at least 90 mm above the hem. */
+export function buttonsOn(line, stand = false) {
+  if (!line || line.kind !== 'button') return [];
+  const y0 = line.top.y - (stand ? 70 : 15), y1 = line.bottom.y + 90; if (y0 <= y1) return [{ x: 0, y: r1((line.top.y + line.bottom.y) / 2) }];
+  const k = Math.max(1, Math.round((y0 - y1) / 95));
+  return Array.from({ length: k + 1 }, (_, i) => ({ x: 0, y: r1(y0 - (y0 - y1) * i / k) }));
+}
+const hasStand = project => (project.pieces || []).some(p => p.bank?.style === 'shirt' && p.bank?.open);
+/** One side of a piece cut down x = 0 (side -1 keeps x <= 0, the wearer's right): its outline with every edge that
+ *  crosses the line split there, and the centre front as the closing edge. `whole[e]` is where an old edge that stayed
+ *  whole went. */
+function halve(p, side) {
+  const n = p.points.length, parts = [];
+  for (let e = 0; e < n; e++) {
+    const a = p.points[e], b = p.points[(e + 1) % n], c = curveAt(p, e), X = t => c ? bz(a, c.c1, c.c2, b, t).x : a.x + (b.x - a.x) * t, ts = [];
+    // Where it crosses (a side counted as x < 0 or not, so a crossing on a sample is found once); an end on the line is a
+    // point of the outline already.
+    for (let i = 0; i < 24; i++) { const t0 = i / 24, t1 = (i + 1) / 24, x0 = X(t0), x1 = X(t1); if ((x0 < 0) !== (x1 < 0)) { let lo = t0, hi = t1; for (let k = 0; k < 44; k++) { const m = (lo + hi) / 2; if ((X(m) < 0) === (x0 < 0)) lo = m; else hi = m; } const t = (lo + hi) / 2; if (t > 1e-4 && t < 1 - 1e-4 && !ts.some(u => Math.abs(u - t) < 1e-4)) ts.push(t); } }
+    let cur = { a, b, c1: c?.c1, c2: c?.c2 }, done = 0;
+    for (const t of ts) {
+      const k = (t - done) / (1 - done);
+      if (c) { const sp = splitBz(cur.a, cur.c1, cur.c2, cur.b, k), m = { x: 0, y: sp.m.y }; parts.push({ a: cur.a, b: m, c1: sp.left.c1, c2: sp.left.c2, e, whole: false }); cur = { a: m, b: cur.b, c1: sp.right.c1, c2: sp.right.c2 }; }
+      else { const m = { x: 0, y: cur.a.y + (cur.b.y - cur.a.y) * k }; parts.push({ a: cur.a, b: m, e, whole: false }); cur = { a: m, b: cur.b }; }
+      done = t;
+    }
+    parts.push({ ...cur, e, whole: !ts.length });
+  }
+  const mid = q => q.c1 ? bz(q.a, q.c1, q.c2, q.b, .5) : lerp(q.a, q.b, .5), kept = parts.filter(q => Math.sign(mid(q).x) === side && Math.abs(mid(q).x) > .3);
+  // Start just after the gap (the centre front): where a kept part does not begin where the one before it ended.
+  const same = (u, v) => Math.hypot(u.x - v.x, u.y - v.y) < .5, k0 = kept.findIndex((q, i) => !same(kept[(i - 1 + kept.length) % kept.length].b, q.a));
+  const run = k0 < 0 ? kept : [...kept.slice(k0), ...kept.slice(0, k0)];
+  const points = run.map(q => ({ x: r1(q.a.x), y: r1(q.a.y) })), edgeNames = run.map(q => p.edgeNames[q.e]), curves = [], whole = {};
+  run.forEach((q, i) => { if (q.c1) curves.push({ edgeIndex: i, c1: { x: r1(q.c1.x), y: r1(q.c1.y) }, c2: { x: r1(q.c2.x), y: r1(q.c2.y) } }); if (q.whole) whole[q.e] = i; });
+  return { points, edgeNames, curves, whole, end: run.at(-1).b, start: run[0].a, from: run.map(q => q.e) };
+}
+/** The cutting pattern of a project whose fronts open: each opened front split in two (see above), a button stand on
+ *  the collar stand's ends to match. Seams and allowances follow the edges that stayed whole. */
+export function openFronts(project) {
+  const open = (project.pieces || []).filter(p => p.bank?.opening && openingLine(p));
+  if (!open.length) return project;
+  const kind = open[0].bank.opening.kind, ext = OPEN_EXT[kind] ?? 0, stand = hasStand(project), pieces = [], remap = new Map();
+  for (const p of project.pieces) {
+    if (p.bank?.style === 'shirt' && p.bank?.open && ext) {
+      // The stand reaches past the centre front by the button stand at both ends.
+      const xs = p.points.map(q => q.x), lo = Math.min(...xs), hi = Math.max(...xs);
+      pieces.push({ ...p, points: p.points.map(q => ({ x: q.x <= lo + .5 ? r1(q.x - ext) : q.x >= hi - .5 ? r1(q.x + ext) : q.x, y: q.y })) });
+      continue;
+    }
+    if (!open.includes(p)) { pieces.push(p); continue; }
+    const line = openingLine(p), holes = buttonsOn(line, stand);
+    for (const [side, word] of [[-1, 'Right'], [1, 'Left']]) {
+      const h = halve(p, side), points = [...h.points], edgeNames = [...h.edgeNames], out = -side; // the stand reaches across the centre front
+      // The closing edges: from the end of the run (on the centre front) across to the start.
+      const endAt = { x: 0, y: r1(h.end.y) }, last = edgeNames.at(-1), first = edgeNames[0];
+      if (ext) { points.push(endAt, { x: r1(out * ext), y: r1(h.end.y) }, { x: r1(out * ext), y: r1(h.start.y) }); edgeNames.push(last, 'front-edge', first); }
+      else { points.push(endAt); edgeNames.push('front-edge'); }
+      const id = `${p.id}-${word.toLowerCase()}`, allow = [...h.from.map(e => p.edgeAllowance?.[e] ?? null), ...(ext ? [p.edgeAllowance?.[h.from.at(-1)] ?? null, null, p.edgeAllowance?.[h.from[0]] ?? null] : [kind === 'zip' ? 15 : null])];
+      // The centre front line and the fastenings, for the marks (buttons on the right front, holes on the left).
+      const cf = [{ x: 0, y: line.top.y }, { x: 0, y: line.bottom.y }];
+      pieces.push({ ...p, id, name: `${word} front`, role: 'front', cutOnFold: false, mirror: false, cutQuantity: 1, points, edgeNames, curves: h.curves, edgeAllowance: allow, notches: undefined,
+        position: { x: (p.position?.x || 0) + side * (ext + 25), y: p.position?.y || 0 },
+        openMarks: { cf, kind, side, buttons: kind === 'button' && side < 0 ? holes : [], holes: kind === 'button' && side > 0 ? holes.map(q => [{ x: q.x, y: q.y + 7 }, { x: q.x, y: q.y - 7 }]) : [] } });
+      remap.set(`${p.id}:${side}`, { id, whole: h.whole });
+    }
+    if (ext) {
+      // Facings: turned back inside the front edge, 60 mm past the stand, from the neck to the hem. A pair, interfaced.
+      const w = ext + 60, L = line.length, x0 = (p.position?.x || 0) + Math.max(...p.points.map(q => q.x)) + w + 60;
+      pieces.push({ id: `${p.id}-facing`, name: 'Front facing', role: 'facing', mirror: true, cutQuantity: 1, seamAllowance: p.seamAllowance ?? 10, grainAngle: 0,
+        points: [{ x: 0, y: line.bottom.y }, { x: w, y: line.bottom.y }, { x: w, y: line.top.y }, { x: 0, y: line.top.y }], edgeNames: ['hem', 'facing-edge', 'neck', 'front-edge'], position: { x: x0, y: p.position?.y || 0 } });
+    }
+  }
+  // Seams on edges that stayed whole go to the half that has them; seams on an edge the centre front cut are left to the
+  // pattern (the cutter's notches there come from the other piece).
+  const seams = [];
+  for (const sm of project.seams || []) {
+    const ends = [sm.a, sm.b].map(x => { if (!open.some(p => p.id === x.pieceId)) return [x]; return [-1, 1].map(sd => { const r = remap.get(`${x.pieceId}:${sd}`); return r && r.whole[x.edgeIndex] != null ? { pieceId: r.id, edgeIndex: r.whole[x.edgeIndex] } : null; }).filter(Boolean); });
+    if (ends[0].length && ends[1].length) seams.push({ ...sm, a: ends[0][0], b: ends[1][0] });
+  }
+  return { ...project, pieces, seams };
 }
 /** Where the pockets sewn on `host` go: a drill hole 10 mm inside each corner of each pocket (hidden under it once sewn),
  *  as the cutter marks a placement. Bank patches sit by `place` (fractions of the host's box), drafted ones by `applied`. */
@@ -213,7 +314,10 @@ export const cutText = (p, fold = p.cutOnFold) => { const n = p.cutQuantity || 1
 /** Everything for one piece, in its own coordinates. */
 export function pieceMarks(F, project, p, size) {
   let holes = []; try { holes = pocketHoles(F, project, p); } catch { /* no placement marks */ }
-  return { sew: sewLine(F, p), cut: cutLine(F, p), notches: notches(F, project, p), darts: [...darts(F, project, p), ...holes], pleats: pleats(F, project, p), grain: grainline(F, p), label: labelLines(project, p, size) };
+  const om = p.openMarks || (p.bank?.opening ? (() => { const l = openingLine(p); return l && { cf: [l.top, l.bottom], buttons: buttonsOn(l, hasStand(project)), holes: [] }; })() : null);
+  const lines = om ? [om.cf, ...om.holes].map(([a, b]) => ({ place: [a, b], fold: [a, b], intake: 0, edges: [], points: [], line: true })) : [];
+  const buttons = om ? om.buttons.map(q => ({ drill: q, apex: q, legs: [q, q], intake: 0, depth: 0, button: true })) : [];
+  return { sew: sewLine(F, p), cut: cutLine(F, p), notches: notches(F, project, p), darts: [...darts(F, project, p), ...holes, ...buttons], pleats: [...pleats(F, project, p), ...lines], grain: grainline(F, p), label: labelLines(project, p, size) };
 }
 
 /** Seams whose two edges differ: ease (eased in on purpose, like a sleeve cap) up to 1.5 cm or 10% of the seam, a

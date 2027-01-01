@@ -89,4 +89,4 @@ export function ribNormal(T) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * 8 * Math.PI * 2, v = y / N * 22 * Math.PI * 2, nx = Math.sin(u) * .85, ny = Math.sin(v + (Math.cos(u) > 0 ? 0 : Math.PI)) * .16, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4; img.data[i] = (nx / l * .5 + .5) * 255; img.data[i + 1] = (ny / l * .5 + .5) * 255; img.data[i + 2] = (1 / l * .5 + .5) * 255; img.data[i + 3] = 255; }
   ctx.putImageData(img, 0, 0); ribs = new T.CanvasTexture(c); ribs.wrapS = ribs.wrapT = T.RepeatWrapping; ribs.anisotropy = 8; return ribs;
 }
-export const isRib = piece => /^(neckband|cuff|hemband)$/.test(piece?.part || '');
+export const isRib = piece => /^(neckband|cuff|hemband)$/.test(piece?.part || '') && !(piece?.bank?.item === 'collar' || (piece?.bank?.style === 'shirt' && piece?.bank?.open));

@@ -21,12 +21,14 @@ export async function makeKernel({ js = false } = {}) {
 const RAD = Math.PI / 180;
 // A neckband, cuff, hem band or elasticated waistband is cut from rib, narrower than the edge it is sewn to, and gives to meet it.
 const RIBS = /^(neckband|cuff|hemband|waistband)$/, RIB = { stretchWarp: 18, stretchWeft: 80, stretchBias: 50, bend: .3, weight: 240 };
+// A shirt collar (its stand and leaf) is shell cloth with fusing on it: firm, hardly stretching, so it stands and turns.
+const INTERFACED = { stretchWarp: 2, stretchWeft: 3, stretchBias: 6, bend: 1.2, weight: 260 }, shirtCollar = p => p.bank?.item === 'collar' || (p.bank?.style === 'shirt' && p.bank?.open);
 /**
  * What of a cut pattern the cloth needs, as plain arrays (it is posted to the worker). `project` gives each piece's grain
  * and place, `topo` is Form's topology. Pairs are the stitches: which particle is sewn to which.
  */
 export function clothOf(topo, project) {
-  const pieces = topo.pieceParticleRanges.map(r => { const p = project.pieces.find(q => q.id === r.pieceId) || {}; return { id: r.pieceId, offset: r.offset, count: r.count, grain: (p.grainAngle || 0) * RAD, role: p.role || 'free', part: p.part || '', region: p.stockPlacement?.region || '', side: p.stockPlacement?.side || 0, layer: Number(p.layer || p.stockPlacement?.layer) || 0, cloth: p.fabric || (RIBS.test(p.part || '') ? RIB : null), edges: topo.pieceBoundaries?.[r.pieceId]?.map(e => Int32Array.from(e)) || [] }; });
+  const pieces = topo.pieceParticleRanges.map(r => { const p = project.pieces.find(q => q.id === r.pieceId) || {}; return { id: r.pieceId, offset: r.offset, count: r.count, grain: (p.grainAngle || 0) * RAD, role: p.role || 'free', part: p.part || '', region: p.stockPlacement?.region || '', side: p.stockPlacement?.side || 0, layer: Number(p.layer || p.stockPlacement?.layer) || 0, cloth: p.fabric || (shirtCollar(p) ? INTERFACED : RIBS.test(p.part || '') ? RIB : null), edges: topo.pieceBoundaries?.[r.pieceId]?.map(e => Int32Array.from(e)) || [] }; });
   // A seam's own lengthwise stiffeners join neighbours on one edge; what is left joins two edges.
   const n = topo.inverseMass.length, along = new Set(); for (const p of pieces) for (const e of p.edges) for (let i = 1; i < e.length; i++) along.add(Math.min(e[i - 1], e[i]) * n + Math.max(e[i - 1], e[i]));
   const pairs = []; for (const c of topo.constraints) if (c.kind === 'seam' && c.a !== c.b && !along.has(Math.min(c.a, c.b) * n + Math.max(c.a, c.b))) pairs.push(c.a, c.b);

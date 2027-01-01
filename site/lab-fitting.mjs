@@ -9,9 +9,9 @@
 // Built bodies are cached per character and shared by every room on the page.
 import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=17';
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
-import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
+import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=2';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
-import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=2';
+import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=3';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -159,7 +159,7 @@ const topoWaiting = new Map();
 function topoJob(project, fine, onto = null) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=5', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=6', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
@@ -183,7 +183,7 @@ function characterMarks(body, field) {
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
 async function clothTopology(project, fine, onto = null) {
   try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
-  const L = await import('./lab-launch.mjs?v=5'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
+  const L = await import('./lab-launch.mjs?v=6'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
@@ -583,10 +583,10 @@ function remember(key, positions) { if (!positions) return; drapeCache.delete(ke
  */
 function clothThread(hear) {
   let worker = null, here = null; const has = [];
-  const inPage = async () => { const { createLiveCloth } = await import('./lab-cloth-live.mjs?v=1'); return createLiveCloth(m => setTimeout(() => hear(m)), fn => setTimeout(fn)); };
+  const inPage = async () => { const { createLiveCloth } = await import('./lab-cloth-live.mjs?v=2'); return createLiveCloth(m => setTimeout(() => hear(m)), fn => setTimeout(fn)); };
   const start = () => {
     if (worker || here) return;
-    try { worker = new Worker(new URL('./lab-cloth-worker.mjs?v=1', import.meta.url), { type: 'module' }); worker.onmessage = e => hear(e.data); worker.onerror = e => { e.preventDefault?.(); console.warn('Lab cloth worker:', e.message); worker?.terminate(); worker = null; here = inPage(); has.length = 0; hear({ type: 'failed', run: 0, error: 'worker' }); }; }
+    try { worker = new Worker(new URL('./lab-cloth-worker.mjs?v=2', import.meta.url), { type: 'module' }); worker.onmessage = e => hear(e.data); worker.onerror = e => { e.preventDefault?.(); console.warn('Lab cloth worker:', e.message); worker?.terminate(); worker = null; here = inPage(); has.length = 0; hear({ type: 'failed', run: 0, error: 'worker' }); }; }
     catch { worker = null; here = inPage(); }
   };
   const send = (m, move = []) => { start(); if (worker) worker.postMessage(m, move); else here.then(f => f(m)); };

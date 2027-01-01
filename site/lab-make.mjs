@@ -4,14 +4,14 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=17';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=106';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=107';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=8';
-import * as B from './lab-blocks.mjs?v=2';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded, openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=9';
+import * as B from './lab-blocks.mjs?v=3';
 const $ = id => document.getElementById(id);
-import * as Bank from './lab-pattern-bank.mjs?v=26';
+import * as Bank from './lab-pattern-bank.mjs?v=27';
 import * as Mirror from './lab-mirror.mjs?v=2';
-import * as T from './lab-techpack.mjs?v=2';
+import * as T from './lab-techpack.mjs?v=3';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));
@@ -209,6 +209,12 @@ function drawPattern() {
     if (marks) g.append(s('polygon', { points: marks.cut.map(q => `${q.x},${-q.y}`).join(' '), class: 'mk-cut' }));
     const poly = s('polygon', { points: pts, 'data-piece': p.id }); poly.style.setProperty('--fill', project.fabric.color);
     g.append(poly);
+    // A front that opens: its centre front and the buttons down it (cut as two fronts in the pattern files).
+    const opening = p.bank?.opening && openingLine(p);
+    if (opening) {
+      g.append(s('line', { x1: 0, y1: -opening.top.y, x2: 0, y2: -opening.bottom.y, class: 'mk-cf' + (opening.kind === 'zip' ? ' is-zip' : '') }));
+      for (const q of buttonsOn(opening, project.pieces.some(x => x.bank?.style === 'shirt' && x.bank?.open))) g.append(s('circle', { cx: q.x, cy: -q.y, r: 5.75, class: 'mk-button' }));
+    }
     if (marks) {
       for (const [a, b] of marks.notches) g.append(s('line', { x1: a.x, y1: -a.y, x2: b.x, y2: -b.y, class: 'mk-notch' }));
       g.append(s('line', { x1: marks.grain.a.x, y1: -marks.grain.a.y, x2: marks.grain.b.x, y2: -marks.grain.b.y, class: 'mk-grain', 'marker-start': 'url(#mk-arrow)', 'marker-end': 'url(#mk-arrow)' }));

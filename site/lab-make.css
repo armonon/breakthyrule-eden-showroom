@@ -132,6 +132,9 @@
 .mk-drill{fill:#0b100b;pointer-events:none}
 .mk-pleat{stroke:#0b100b;stroke-width:calc(var(--u,1) * 1.2px);pointer-events:none}
 .mk-pleat.is-fold{stroke-dasharray:calc(var(--u,1) * 6px) calc(var(--u,1) * 3px)}
+.mk-cf{stroke:#0b100b;stroke-width:calc(var(--u,1) * 1.2px);stroke-dasharray:calc(var(--u,1) * 10px) calc(var(--u,1) * 3px) calc(var(--u,1) * 2px) calc(var(--u,1) * 3px);pointer-events:none}
+.mk-cf.is-zip{stroke-width:calc(var(--u,1) * 3px);stroke-dasharray:calc(var(--u,1) * 2px) calc(var(--u,1) * 2px)}
+.mk-button{fill:none;stroke:#0b100b;stroke-width:calc(var(--u,1) * 1.2px);pointer-events:none}
 .mk-point.is-selected{fill:#fff;stroke:#c9473b;stroke-width:calc(var(--u,1) * 4px)}
 .make-svg:focus-visible{outline:3px solid var(--mk-acid);outline-offset:2px}
 

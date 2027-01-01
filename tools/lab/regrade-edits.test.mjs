@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../node_modules/three/build/three.module.js';
 globalThis.THREE = THREE; globalThis.window = globalThis;
 const F = await import('../../site/form/form-fabric.mjs');
-const Bl = await import('../../site/lab-blocks.mjs?v=2');
-const Bank = await import('../../site/lab-pattern-bank.mjs?v=26');
+const Bl = await import('../../site/lab-blocks.mjs?v=3');
+const Bank = await import('../../site/lab-pattern-bank.mjs?v=27');
 const M = await import('../../site/lab-pattern-marks.mjs');
 
 test('a point taken out and another added on the hem (same count) grade by place, not by list position', () => {
