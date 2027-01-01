@@ -328,7 +328,8 @@
  $('library-wider').onclick=()=>{const topic=shelfTopic;$('library-query').value=topic.query||topic.title;searchLibrary(topic);$('library-results-title').scrollIntoView({block:'start'});};
  $('library-crumb').firstElementChild.onclick=event=>{event.preventDefault();resetLibrary();history.pushState(null,'','#library');};
  buildTopics();
- document.querySelectorAll('[data-view]').forEach(link=>link.onclick=event=>{event.preventDefault();const view=link.dataset.view;if(link.dataset.topic==='all'){$('archive-query').value='';$('sort').value='shelf';}showView(view,link.dataset.topic==='all'?all:null);$('tab-'+view).focus();});
+ // Links only: .reading-layout carries data-view too, and once every press inside the Library jumped up to its tab.
+ document.querySelectorAll('a[data-view]').forEach(link=>link.onclick=event=>{event.preventDefault();const view=link.dataset.view;if(link.dataset.topic==='all'){$('archive-query').value='';$('sort').value='shelf';}showView(view,link.dataset.topic==='all'?all:null);$('tab-'+view).focus();});
  $('discuss-topic').onclick=event=>{event.preventDefault();showView('forum',archiveTopic);$('tab-forum').focus();};
  $('search-archive-topic').onclick=event=>{event.preventDefault();showView('library');if(archiveTopic.id==='all'){resetLibrary();return;}$('library-search-by').value='books';updateSearchHelp();$('library-query').value=archiveTopic.query||archiveTopic.title;searchLibrary(archiveTopic);$('library-results-title').focus();};
  const follow=route=>{showView(route.view,route.topic,false);if(route.view!=='library')return;const topic=topicById(route.shelf);if(topic){if(libraryMode!=='shelf'||libraryTopic!==topic.id)openShelf(topic,false);}else if(libraryMode==='shelf'&&!route.shelf)resetLibrary();};
