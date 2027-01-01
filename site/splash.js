@@ -193,6 +193,8 @@
     // The page's own copy of the module, whatever version it carries.
     const src = document.querySelector('script[src*="product-portals.mjs"]')?.src;
     if (!src || !open || nav !== doors) return;
+    await window.btrLater; // three.js and the page's 3D come after the page itself (site/later.js)
+    if (!open || nav !== doors) return;
     const { setupProductPortals } = await import(src);
     if (open && nav === doors) icons = setupProductPortals(nav, { cell: DOT, paint: dots });
   }

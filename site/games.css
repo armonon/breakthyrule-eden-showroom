@@ -49,7 +49,7 @@ body.games h1.gt-script:not(#_#_#_#_#_#_#_){margin:0;font-size:clamp(34px,4.6vw,
 .choice:active{transform:scale(1.03)}
 #multi{grid-area:1/1;--r:-6deg;margin-top:-4cqh}#nuapple{grid-area:1/2;--r:4deg;margin-top:5cqh}
 #hoops{grid-area:2/1;--r:5deg;margin-top:-3cqh}#breakline{grid-area:2/2;--r:-5deg;margin-top:4cqh}
-#beyond{grid-area:1/4;--r:-4deg;margin-top:5cqh}#dimintorman{grid-area:1/5;--r:5deg;margin-top:-4cqh}
+#parkour{grid-area:1/4;--r:-4deg;margin-top:5cqh}#dimintorman{grid-area:1/5;--r:5deg;margin-top:-4cqh}
 #cowninja{grid-area:2/4;--r:6deg;margin-top:4cqh}#one-world{grid-area:2/5;--r:-3deg;margin-top:-3cqh}
 #nuapple::before,#hoops::before,#dimintorman::before,#cowninja::before{background:#f36bc0c4}
 /* Making a character is not a game, so it is a sticker at the apple's foot. */

@@ -46,7 +46,7 @@ rail.save(OUT / 'rail.webp', quality=70, method=6)
 
 (OUT / 'thumb').mkdir(exist_ok=True)
 AT = {'dimintorman': .54, 'cowninja': .12, 'character': .5}   # where to cut, from the left
-for name in ['character', 'eden', 'nu-apple', 'orchard-court', 'breakline', 'beyond-eden', 'dimintorman', 'cowninja', 'one-world']:
+for name in ['character', 'eden', 'nu-apple', 'orchard-court', 'breakline', 'parkour', 'dimintorman', 'cowninja', 'one-world']:
     art = Image.open(OUT / f'{name}.webp').convert('RGB')
     w = min(art.width, round(art.height * 4 / 3)); x = round((art.width - w) * AT.get(name, .5))
     art = art.crop((x, 0, x + w, art.height)); h = 300

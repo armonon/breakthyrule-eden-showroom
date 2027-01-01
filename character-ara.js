@@ -49,13 +49,24 @@
  const keep=(k,r)=>{recent.delete(k);recent.set(k,r);for(const x of recent.keys()){if(recent.size<=3)break;recent.delete(x);}return r;};
  // Characters built ahead of time and served as files (the Garment Lab's fitting models, site/lab-people.mjs): by glbKey without this site's own address.
  const ready=new Map();
- async function fetchReady({url,height}){const answer=await fetch(url);if(!answer.ok)throw Error('No such body');return {glb:new Uint8Array(await answer.arrayBuffer()),height,ms:0,shapeMs:0,steps:null};}
+ async function fetchReady(at){
+  at.bytes??=fetch(at.url).then(answer=>{if(!answer.ok)throw Error('No such body');return answer.arrayBuffer();});
+  try{return {glb:new Uint8Array(await at.bytes),height:at.height,ms:0,shapeMs:0,steps:null};}finally{at.bytes=null;}
+ }
+ const readyAt=k=>ready.get(k.replaceAll(location.origin,''));
+ // The two people a new visitor can start from in the creator (Male, Female), built by tools/site/build-creator-people.cjs.
+ // `first`: the one it opens with is fetched at once, before the creator asks for it.
+ let startersAsked=null;
+ function starters(first=false){
+  startersAsked??=fetch('/models/creator-people/people.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null).then(list=>{for(const p of list?.people||[])if(!ready.has(p.key))ready.set(p.key,{url:'/models/creator-people/'+p.file,height:p.height});return list;});
+  return first?startersAsked.then(list=>{const p=list?.people[0],at=p&&ready.get(p.key);if(at&&!at.bytes){at.bytes=fetch(at.url).then(r=>{if(!r.ok)throw Error('No such body');return r.arrayBuffer();});at.bytes.catch(()=>{at.bytes=null;});}return list;}):startersAsked;
+ }
  async function build(p,progress){
   const k=p.glbKey;
   if(recent.has(k))return keep(k,recent.get(k));
   if(raw.has(k)){const r=await raw.get(k);raw.delete(k);return keep(k,r);}
   const kept=await stored(k);if(kept?.glb){stats.fromDevice++;return keep(k,{...kept,glb:kept.glb instanceof Uint8Array?kept.glb:new Uint8Array(kept.glb)});}
-  const at=k.replaceAll(location.origin,'');if(ready.has(at)){const made=await fetchReady(ready.get(at)).catch(()=>null);if(made){stats.ready=(stats.ready||0)+1;return keep(k,made);}}
+  const at=readyAt(k);if(at){const made=await fetchReady(at).catch(()=>null);if(made){stats.ready=(stats.ready||0)+1;return keep(k,made);}}
   stats.generated++;const result=await generate(p.params,p.wearables,progress);store(k,result);return keep(k,result);
  }
  // Parsed characters, by everything that shapes them. Geometry is shared by every model made from one entry.
@@ -146,6 +157,7 @@
   if(definition.outfit?.items?.length)await root.BTRWardrobe?.load();
   const p=plan(definition);if(cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey))return false;
   if(await stored(p.glbKey))return false;
+  const at=readyAt(p.glbKey);if(at){const made=fetchReady(at);raw.set(p.glbKey,made);made.catch(()=>raw.delete(p.glbKey));await made;stats.ready=(stats.ready||0)+1;return true;}
   const job=generate(p.params,p.wearables).then(r=>{store(p.glbKey,r);stats.prefetched=(stats.prefetched||0)+1;return r;});raw.set(p.glbKey,job);job.catch(()=>raw.delete(p.glbKey));await job;return true;
  }
  // A model in the GardenCharacter contract from a parsed entry: own skeleton (identity rests), shared geometry.
@@ -154,7 +166,9 @@
   GE.forEach(([name,parent],i)=>{const j=entry.joints[i],q=parent?entry.joints[idx[parent]]:[0,0,0];bones[i].position.set(j[0]-q[0],j[1]-q[1],j[2]-q[2]);if(parent)bones[idx[parent]].add(bones[i]);else group.add(bones[i]);});
   const skeleton=new T.Skeleton(bones,entry.joints.map(j=>new T.Matrix4().makeTranslation(-j[0],-j[1],-j[2])));group.updateMatrixWorld(true);
   const parts=[bones[0]],meshes=[];
-  for(const s of entry.sections){const mesh=new T.SkinnedMesh(s.geometry,s.material);mesh.name='Character: '+s.name;mesh.frustumCulled=false;group.add(mesh);mesh.bind(skeleton,new T.Matrix4());parts.push(mesh);meshes.push(mesh);}
+  // All parts share one set of vertices: left to three.js, each of the 26 would measure the whole body again (a second on a phone).
+  const sphere=new T.Sphere(new T.Vector3(0,entry.height/2,0),entry.height*.75);
+  for(const s of entry.sections){const mesh=new T.SkinnedMesh(s.geometry,s.material);mesh.name='Character: '+s.name;mesh.frustumCulled=false;mesh.boundingSphere=sphere;group.add(mesh);mesh.bind(skeleton,new T.Matrix4());parts.push(mesh);meshes.push(mesh);}
   entry.users++;
   return {skeleton,byName:Object.fromEntries(bones.map(b=>[b.name,b])),parts,meshes,release(){entry.users=Math.max(0,entry.users-1);}};
  }
@@ -191,9 +205,12 @@
   };
  }
  // Is the full character close at hand: read already, being built, built ahead, or stored on the device?
- async function cachedKey(definition){try{const p=plan(definition);return cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey)||!!(await stored(p.glbKey));}catch{return false;}}
+ async function cachedKey(definition){try{const p=plan(definition);return cache.has(p.key)||pending.has(p.key)||raw.has(p.glbKey)||recent.has(p.glbKey)||!!readyAt(p.glbKey)||!!(await stored(p.glbKey));}catch{return false;}}
  // How many finished characters stay built (default 4, and a page that dresses more people at once, such as BREAKLINE's nine, raises it).
- root.BTRAra={ready,schema:null,stats,limit(n){LIMIT=Math.max(4,n|0);},GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
+ // Shown from a file, a character has not woken the builder yet: one quiet build readies it for the first change.
+ let woken=false;
+ function wake(definition){if(woken||stats.generated||navigator.connection?.saveData)return;woken=true;try{const p=plan(definition);generate(p.params,p.wearables).catch(()=>{});}catch{}}
+ root.BTRAra={ready,starters,wake,schema:null,stats,limit(n){LIMIT=Math.max(4,n|0);},GE,ASSETS,WORKER,prepare,prefetch,instantiate,blinker,createSession,plan,
   async loadSchema(){if(this.schema)return this.schema;const r=await fetch('/character-schema-v2.json?v=5',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Character settings could not load.');return this.schema=await r.json();},
   cached:definition=>{try{const k=plan(definition).key;return adopted.get(k)||cache.get(k)||null;}catch{return null;}},
   adopt(definition,entry){const k=plan(definition).key;adopted.set(k,entry);return k;},
