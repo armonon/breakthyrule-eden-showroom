@@ -132,6 +132,41 @@ export function specFor(project, blocks, size = project.size || 'base') {
   return specSheet(sets, blocks.finishedMeasurements);
 }
 /** The sampler's pages for the pattern PDF: the graded spec and the construction. */
-export function sheetsFor(project, blocks, size) {
-  return [{ title: 'Spec sheet', lines: specLines(specFor(project, blocks, size)) }, { title: 'Construction and sewing order', lines: constructionLines(project) }];
+/**
+ * The bill of materials: every material and trim the pattern itself calls for, and nothing it does not. `cloth` is the
+ * marker's estimate in words (fabricNeeded in lab-pattern-marks.mjs), passed in by the caller.
+ */
+export function bom(project, { cloth = '' } = {}) {
+  const f = project.fabric || {}, pieces = project.pieces || [], rows = [], add = (item, spec, qty, where) => rows.push({ item, spec, qty, where });
+  const bandParts = new Set(['neckband', 'cuff', 'hemband', 'waistband']), bands = pieces.filter(p => bandParts.has(p.part) || bandParts.has(p.bank?.item));
+  // A drafted pocket is cut as role 'facing' but sewn on top (`applied`): it is shell fabric, not a facing.
+  const isFacing = p => p.role === 'facing' && !p.applied && !p.place && p.part !== 'pocket';
+  const body = pieces.filter(p => !bands.includes(p) && !isFacing(p)), count = list => { const n = list.reduce((t, p) => t + (p.cutQuantity || 1) * (p.mirror ? 2 : 1), 0); return `${n} piece${n === 1 ? '' : 's'}`; };
+  const knit = isKnit(f), cotton = /cotton/i.test(f.name || '');
+  add('Shell fabric', [f.name || 'Fabric', f.weight && `${f.weight} g/m²`, cotton && '100% cotton', f.color && `colour ${f.color}`].filter(Boolean).join(', '), cloth || count(body), body.map(p => p.name).join(', '));
+  // Bands of a knit are cut from a rib of the same colour, unless the shell is a rib already.
+  if (bands.length) add(knit && !/rib/i.test(f.name || '') ? 'Rib trim' : 'Self fabric (bands)', knit && !/rib/i.test(f.name || '') ? `1x1 ${cotton ? 'cotton ' : ''}rib, matched to the shell` : 'as the shell', count(bands), bands.map(p => p.name).join(', '));
+  const facings = pieces.filter(isFacing);
+  if (facings.length) add('Fusible interfacing', knit ? 'knit fusible, lightweight' : 'woven fusible, lightweight', count(facings), facings.map(p => p.name).join(', '));
+  const codes = new Set((project.seams || []).filter(sm => sm.enabled !== false).map(sm => stitchFor(project, sm).code));
+  const overlock = [...codes].some(c => /5\d\d/.test(c)), cover = knit || codes.has('406');
+  add('Sewing thread', 'core-spun polyester, Tex 27 (needle), colour matched', 'as sewn', 'every seam');
+  if (overlock) add('Overlock thread', 'textured polyester, Tex 18 (loopers), colour matched', 'as sewn', 'seam edges');
+  if (cover) add('Coverstitch thread', 'textured polyester, Tex 18 (looper), colour matched', 'as sewn', 'hems');
+  add('Main label', 'woven, Break Thy Rule', '1', 'centre back neck');
+  add('Size label', 'woven', '1', 'under the main label');
+  add('Care label', [cotton && '100% cotton', 'care symbols (ISO 3758)', 'country of origin'].filter(Boolean).join(', '), '1', 'left side seam, 8 cm above the hem');
+  return rows;
+}
+export function bomLines(rows) {
+  const out = ['Item | Specification | Quantity | Where', ''];
+  for (const r of rows) out.push(`${r.item}: ${r.spec}`, `   quantity: ${r.qty}${r.where ? ' · ' + r.where : ''}`);
+  return out;
+}
+export function bomCsv(rows, style = '') {
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  return [style ? `Style: ${q(style)}` : null, 'Item,Specification,Quantity,Where', ...rows.map(r => [r.item, r.spec, r.qty, r.where].map(q).join(','))].filter(x => x != null).join('\n') + '\n';
+}
+export function sheetsFor(project, blocks, size, { cloth = '' } = {}) {
+  return [{ title: 'Spec sheet', lines: specLines(specFor(project, blocks, size)) }, { title: 'Bill of materials', lines: bomLines(bom(project, { cloth })) }, { title: 'Construction and sewing order', lines: constructionLines(project) }];
 }

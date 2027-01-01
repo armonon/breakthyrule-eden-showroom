@@ -6,12 +6,12 @@
 import { openCreator } from './lab-character.mjs?v=17';
 import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=106';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=7';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=8';
 import * as B from './lab-blocks.mjs?v=2';
 const $ = id => document.getElementById(id);
 import * as Bank from './lab-pattern-bank.mjs?v=26';
 import * as Mirror from './lab-mirror.mjs?v=2';
-import * as T from './lab-techpack.mjs?v=1';
+import * as T from './lab-techpack.mjs?v=2';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));
@@ -1192,9 +1192,10 @@ function exportAs(kind) {
     else if (kind === 'dxf') download(fileBase() + '-pattern.dxf', patternDxf(F, project, { size }), 'application/dxf');
     else if (kind === 'design') download(fileBase() + '.btrgarment.json', F.serializeGarment(project), 'application/json');
     else if (kind === 'spec') download(fileBase().replace(/-(XS|S|M|L|XL|XXL)$/, '') + '-spec.csv', T.specCsv(T.specFor(project, B, size), project.name || ''), 'text/csv');
+    else if (kind === 'bom') download(fileBase().replace(/-(XS|S|M|L|XL|XXL)$/, '') + '-bom.csv', T.bomCsv(T.bom(project, { cloth: fabricNeeded(F, project) }), project.name || ''), 'text/csv');
     else if (kind === 'sewing') download(fileBase() + '-construction.txt', T.constructionLines(project).join('\n') + '\n', 'text/plain');
-    else download(fileBase() + `-pattern-${kind}.pdf`, patternPdf(F, project, { size, paper: kind, sheets: T.sheetsFor(project, B, size) }), 'application/pdf');
-    status({ svg: 'SVG pattern downloaded (1:1, millimetres).', dxf: 'DXF downloaded (AAMA / ASTM D6673 layers, millimetres).', spec: 'Spec sheet downloaded: every point of measure in every size, with tolerances.', sewing: 'Construction downloaded: the sewing order and the stitch on every seam.', design: 'Design file downloaded: open it here on any device.', a4: 'A4 PDF downloaded, with the spec and the sewing order: print at 100% and tape the pages by their letters.', letter: 'US Letter PDF downloaded: print at 100% and tape the pages by their letters.', a0: 'Plotter PDF downloaded.' }[kind]);
+    else download(fileBase() + `-pattern-${kind}.pdf`, patternPdf(F, project, { size, paper: kind, sheets: T.sheetsFor(project, B, size, { cloth: fabricNeeded(F, project) }) }), 'application/pdf');
+    status({ svg: 'SVG pattern downloaded (1:1, millimetres).', dxf: 'DXF downloaded (AAMA / ASTM D6673 layers, millimetres).', spec: 'Spec sheet downloaded: every point of measure in every size, with tolerances.', bom: 'Bill of materials downloaded: cloth, trims, thread and labels.', sewing: 'Construction downloaded: the sewing order and the stitch on every seam.', design: 'Design file downloaded: open it here on any device.', a4: 'A4 PDF downloaded, with the spec and the sewing order: print at 100% and tape the pages by their letters.', letter: 'US Letter PDF downloaded: print at 100% and tape the pages by their letters.', a0: 'Plotter PDF downloaded.' }[kind]);
   } catch (err) { console.warn('Lab export:', err); status('The pattern could not be exported: ' + (err.message || err), true); }
 }
 function openDesign(text, label = 'Design') {
@@ -1821,5 +1822,5 @@ export async function mountMake() {
   // A reopened pattern is already cut for its body; anything else is refitted once the character is built.
   if (room) room.prepareBody(reopened ? bodyVariant(project.kind) : undefined).then(() => reopened ? changed() : refit()).catch(() => {});
   window.btrMake = { select(id) { if (!piece(id)) return false; selected = id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); return true; }, addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, pleatClick, setPleat, removePleat, addFacing, openingsOf, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
-    files: () => ({ svg: patternSvg(F, project, { size: orderSize() }), dxf: patternDxf(F, project, { size: orderSize() }), pdf: patternPdf(F, project, { size: orderSize(), sheets: T.sheetsFor(project, B, orderSize()) }) }), setEase, setCutFor, get ease() { return ease; }, get cutFor() { return cutFor; }, orderSize, nearestSize, check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
+    files: () => ({ svg: patternSvg(F, project, { size: orderSize() }), dxf: patternDxf(F, project, { size: orderSize() }), pdf: patternPdf(F, project, { size: orderSize(), sheets: T.sheetsFor(project, B, orderSize(), { cloth: fabricNeeded(F, project) }) }) }), setEase, setCutFor, get ease() { return ease; }, get cutFor() { return cutFor; }, orderSize, nearestSize, check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
 }

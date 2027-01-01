@@ -32,3 +32,17 @@ test('the sewing order: pockets first, shoulders before the neck, sleeves before
   assert.ok(cargo.indexOf('Outseams') < cargo.indexOf('Crotch (front and back rise)') && cargo.indexOf('Waistband') < cargo.indexOf('Hems'));
   assert.ok(T.constructionLines(B.draftBlock('tshirt', { size: 'M' })).some(l => /Shoulder \(both sides\): Four-thread overlock/.test(l)), 'left and right are one line');
 });
+
+test('the bill of materials lists what the pattern calls for: rib for knit bands, interfacing only for facings', async () => {
+  const T = await import('../../site/lab-techpack.mjs');
+  const p = (id, part, extra = {}) => ({ id, name: id, part, role: part === 'front' ? 'front' : 'free', points: [], cutQuantity: 1, ...extra });
+  const tee = { fabric: { name: 'Cotton jersey', id: 'jersey', weight: 180, color: '#111111' }, pieces: [p('Front', 'front'), p('Back', 'back'), p('Sleeve', 'sleeve', { mirror: true }), p('Neckband', 'neckband')], seams: [] };
+  const rows = T.bom(tee, { cloth: '1.20 m of 150 cm wide cloth' }), items = rows.map(r => r.item);
+  assert.ok(items.includes('Shell fabric') && items.includes('Rib trim') && items.includes('Care label'));
+  assert.ok(!items.includes('Fusible interfacing'), 'no facings, no interfacing');
+  assert.match(rows[0].spec, /180 g\/m², 100% cotton/); assert.equal(rows[0].qty, '1.20 m of 150 cm wide cloth');
+  const faced = { ...tee, fabric: { name: 'Cotton poplin', id: 'cotton-poplin' }, pieces: [...tee.pieces, { ...p('Hem facing', 'facing'), role: 'facing' }] };
+  assert.ok(T.bom(faced).some(r => r.item === 'Fusible interfacing' && /woven/.test(r.spec)));
+  assert.ok(!T.bom(faced).some(r => r.item === 'Rib trim'), 'a woven is banded in self fabric');
+  assert.match(T.bomCsv(rows, 'Tee'), /^Style: Tee\nItem,Specification,Quantity,Where\nShell fabric,/);
+});

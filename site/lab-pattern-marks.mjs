@@ -157,7 +157,7 @@ export function grainline(F, p) {
   return { a: add(c, mul(d, -half)), b: add(c, mul(d, half)), centre: c, dir: d };
 }
 export function labelLines(project, p, size) {
-  return [p.name, `Cut ${p.cutQuantity || 1}${p.mirror ? ' + 1 mirrored' : ''}${p.cutOnFold ? ' on the fold' : ''}`, [size && `Size ${size}`, project.fabric?.name].filter(Boolean).join(' · '), `Allowance ${p.seamAllowance ?? 10} mm · hems ${HEM_ALLOWANCE} mm`, p.applied ? 'Sewn on top of the panel' : p.role === 'facing' ? 'Facing: cut again in fusible interfacing' : null, p.fold ? 'Fold along the middle line' : null].filter(Boolean);
+  return [p.name, cutText(p), [size && `Size ${size}`, project.fabric?.name].filter(Boolean).join(' · '), `Allowance ${p.seamAllowance ?? 10} mm · hems ${HEM_ALLOWANCE} mm`, p.applied ? 'Sewn on top of the panel' : p.role === 'facing' ? 'Facing: cut again in fusible interfacing' : null, p.fold ? 'Fold along the middle line' : null].filter(Boolean);
 }
 /**
  * Bands drawn to a fold (`foldEdge`: ribs, cuffs, waistbands), opened out to the whole shape the cutter needs, with the
@@ -208,6 +208,8 @@ export function pocketHoles(F, project, host) {
   }
   return out.map(q => ({ drill: q, apex: q, legs: [q, q], intake: 0, depth: 0, pocket: true }));
 }
+/** The cutter's instruction, as the trade words it: a piece cut with its mirror is a pair. */
+export const cutText = (p, fold = p.cutOnFold) => { const n = p.cutQuantity || 1; return (p.mirror ? `Cut ${n} pair${n > 1 ? 's' : ''} (${n * 2})` : `Cut ${n}`) + (fold ? ' on the fold' : ''); };
 /** Everything for one piece, in its own coordinates. */
 export function pieceMarks(F, project, p, size) {
   let holes = []; try { holes = pocketHoles(F, project, p); } catch { /* no placement marks */ }
@@ -336,7 +338,7 @@ function onFold(it) {
   const gx = axis + (right - axis) * .45, g = it.grain, half = Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y) / 2;
   return { ...it, fold: { x: axis, top, bottom }, sew: clipRight(it.sew, axis), cut, notches: it.notches.filter(([a]) => a.x > axis + .5),
     darts: it.darts.filter(d => d.drill.x > axis), pleats: it.pleats.filter(q => q.place[0].x > axis && q.fold[0].x > axis), grain: { ...g, a: { x: gx, y: g.centre.y - half }, b: { x: gx, y: g.centre.y + half }, centre: { x: gx, y: g.centre.y }, dir: { x: 0, y: 1 } },
-    label: [it.label[0], `Cut ${it.p.cutQuantity || 1} on the fold`, ...it.label.slice(2)] };
+    label: [it.label[0], cutText(it.p, true), ...it.label.slice(2)] };
 }
 /** Pieces packed in shelves for printing (cutting lines 15 mm apart), no wider than `maxWidth`. */
 function packed(list, maxWidth) {
@@ -502,7 +504,10 @@ export const nestPdf = (F, sets, { paper = 'a0' } = {}) => patternPdf(F, { ...se
 // ---------------------------------------------------------------- PDF
 const PT = 72 / 25.4;
 export const PAPERS = { a4: { name: 'A4', w: 210, h: 297 }, letter: { name: 'US Letter', w: 215.9, h: 279.4 }, a0: { name: 'A0 plotter', w: 841, h: 1189 } };
-const pdfStr = t => '(' + String(t).replace(/[^\x20-\x7e]/g, ' ').replace(/[\\()]/g, c => '\\' + c) + ')';
+// Text in the fonts' WinAnsi encoding: Latin-1 as it is (½ ² × · é…), dashes, quotes and the bullet at their own
+// codes, written as octal escapes; anything else becomes a space.
+const WIN = { 0x2013: 0x96, 0x2014: 0x97, 0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95, 0x2026: 0x85, 0x20ac: 0x80 };
+const pdfStr = t => '(' + [...String(t)].map(c => { const u = c.codePointAt(0); if (c === '\\' || c === '(' || c === ')') return '\\' + c; if (u >= 0x20 && u <= 0x7e) return c; const b = u >= 0xa0 && u <= 0xff ? u : WIN[u]; return b ? '\\' + b.toString(8).padStart(3, '0') : ' '; }).join('') + ')';
 function buildPdf(pages) {
   const enc = new TextEncoder(), objs = [];
   objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
@@ -572,7 +577,7 @@ export function patternPdf(F, project, { size = project.size || '', paper = 'a4'
   };
   const pages = [];
   // Cover: test squares, page map, cutting list.
-  const cut = list.map(it => `${it.p.name}: cut ${it.p.cutQuantity || 1}${it.fold ? ' on the fold' : ''}${it.p.mirror ? ' + 1 mirrored' : ''}`);
+  const cut = list.map(it => `${it.p.name}: ${cutText(it.p, it.fold).toLowerCase()}`);
   let cover = `BT /F1 16 Tf ${f(margin)} ${f(P.h - margin - 8)} Td ${pdfStr((project.name || 'Garment') + ' - Break Thy Rule pattern')} Tj ET `;
   cover += `BT /F1 9 Tf ${f(margin)} ${f(P.h - margin - 16)} Td ${pdfStr(`Size ${size || 'base'} | ${project.fabric?.name || ''} | ${plotter ? '1 plotter sheet' : `${cols * rows} pages, ${cols} across x ${rows} down`} | print at 100% (actual size), no scaling`)} Tj ET `;
   const sx = margin, sy = P.h - margin - 70;
