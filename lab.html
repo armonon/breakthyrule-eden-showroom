@@ -20,7 +20,7 @@
  <script defer src="/site/config.js?v=1"></script>
  <script defer src="/site/site.js?v=toolbar-no-account-1"></script>
  <script type="module" src="/site/cart-ui.js?v=prices-4"></script>
-  <script type="module" src="/site/lab.js?v=studio-105"></script>
+  <script type="module" src="/site/lab.js?v=studio-108"></script>
  <script defer src="/site/ad-breaks.js?v=contrast-7"></script>
  <link rel="stylesheet" href="/site/shared-header.css?v=about-1">
  <link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
 <link rel="stylesheet" href="/site/art-studio.css?v=2">
 <link rel="stylesheet" href="/site/lab-product.css?v=1">
-<link rel="stylesheet" href="/site/lab-make.css?v=28">
+<link rel="stylesheet" href="/site/lab-make.css?v=31">
 <link rel="stylesheet" href="/site/lab-fitting.css?v=11">
 <script type="module" src="/site/product-navigation.mjs?v=1"></script>
 <link rel="stylesheet" href="/site/legible.css?v=1">
@@ -181,9 +181,9 @@
       </div>
      </div>
      <p class="make-model-label" id="make-model-label"></p>
-     <div class="make-3d" id="make-3d" tabindex="0" role="application" aria-roledescription="3D fitting view" aria-label="The draped garment. Drag or use the left and right arrow keys to turn it." aria-describedby="make-3d-desc"></div>
+     <div class="make-3d" id="make-3d" tabindex="0" role="application" aria-roledescription="3D fitting view" aria-label="The draped garment. Drag or use the left and right arrow keys to turn it; scroll, pinch or plus and minus to zoom; right-drag or Shift-drag to move; double-click to look closer; 0 for the whole model." aria-describedby="make-3d-desc"></div>
      <p class="visually-hidden" id="make-3d-desc">Nothing draped yet.</p>
-     <div class="make-stage-tools"><button type="button" class="ghost" id="make-fitmap" aria-pressed="false" title="Show where the cloth is tight or eased">Fit map</button><button type="button" class="ghost" id="make-front">Front</button><button type="button" class="ghost" id="make-back">Back</button><button type="button" class="ghost" id="make-redrape">Drape again</button></div>
+     <div class="make-stage-tools"><button type="button" class="ghost" id="make-fitmap" aria-pressed="false" title="Show where the cloth is tight or eased">Fit map</button><button type="button" class="ghost" id="make-front">Front</button><button type="button" class="ghost" id="make-back">Back</button><button type="button" class="ghost" id="make-redrape">Drape again</button><span class="make-3d-tip fine" id="make-3d-tip">Scroll to zoom · double-click to look closer</span></div>
      <div class="mk-fitmap-legend" id="make-fitmap-legend" hidden><span>Eased</span><i></i><span>Tight</span></div>
      <p class="make-status" id="make-status" role="status"></p>
     </div>
@@ -206,6 +206,7 @@
        <span class="mk-group" role="group" aria-label="Edit">
         <button type="button" id="make-undo" class="mk-icon" disabled aria-keyshortcuts="Control+Z Meta+Z" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
         <button type="button" id="make-redo" class="mk-icon" disabled aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+        <button type="button" id="make-symmetric" class="mk-mirror" aria-pressed="true" aria-keyshortcuts="Shift+M" title="Mirror (Shift+M): both halves of a piece change together, and a left sleeve, cuff or pocket changes with its right twin">Mirror</button>
         <button type="button" id="make-fit-view" class="mk-icon" aria-keyshortcuts="F" title="Fit the pattern in view (F)" aria-label="Fit the pattern in view">⤢</button>
        </span>
        <details class="mk-moretools" id="make-moretools">
@@ -216,8 +217,7 @@
          <button type="button" data-make-tool="notch" aria-keyshortcuts="N" aria-pressed="false" title="Add a notch to an edge (N)">Notch</button>
          <button type="button" id="make-bysize" aria-expanded="false" aria-controls="make-newpiece" title="Add a piece by typing its size">Piece by size</button>
          <button type="button" id="make-autosew" title="Sew every matching edge">Auto-sew</button>
-         <button type="button" id="make-symmetric" aria-pressed="true" title="Reshape symmetric pieces on both sides">Symmetric</button>
-         <button type="button" id="make-marks" aria-keyshortcuts="M" aria-pressed="true" title="Show the cutting line, notches and grainlines (M)">Marks</button>
+                  <button type="button" id="make-marks" aria-keyshortcuts="M" aria-pressed="true" title="Show the cutting line, notches and grainlines (M)">Marks</button>
          <button type="button" id="make-keys-open" aria-keyshortcuts="Shift+?" title="Keyboard shortcuts (?)" aria-haspopup="dialog">Shortcuts</button>
         </div>
        </details>

@@ -4,12 +4,13 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=17';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=103';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=104';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=5';
 import * as B from './lab-blocks.mjs?v=1';
 const $ = id => document.getElementById(id);
 import * as Bank from './lab-pattern-bank.mjs?v=22';
+import * as Mirror from './lab-mirror.mjs?v=1';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));
@@ -27,7 +28,11 @@ const SIZES = [...B.BLOCK_SIZES];
 const SWATCHES = ['#f2efe6', '#1b1a18', '#7a1f2b', '#2f3d2c', '#415b79', '#b9a27a', '#c9473b', '#6d6966'];
 
 let F = null, project = null, history = [], future = [], selected = null, tool = 'select', room = null;
-let userView = null, symmetric = true, pendingSew = null, fitMapOn = false;
+let mirrorSaid = false, userView = null, symmetric = true, pendingSew = null, fitMapOn = false, wantLook = null;
+// The 3D view flies to a piece picked on the pattern (or added from the bank, once its drape shows it).
+// Mirror: a left piece and its right twin (sleeves, cuffs, pockets, a Mirror copy) take the same edits.
+const twinFor = p => symmetric && p ? Mirror.twinOf(project, p) : null;
+const lookAt = id => { if (!room || !id) return; wantLook = room.look?.(id) ? null : id; };
 // Artwork tool: the graphic being placed (archive item or upload), the graphic selected on the pattern, drawer filters.
 let artPick = null, selGraphic = null, artFilter = 'All', artQuery = '', artShown = 48;
 // The selected point on the selected piece (its index), production marks on or off, the copied piece.
@@ -171,6 +176,8 @@ function toPattern(event, p) {
 }
 function drawPattern() {
   const svg = $('make-svg');
+  // The selected piece's twin is outlined too, so Mirror shows which piece will follow.
+  const twinId = dragging?.twin?.piece.id || (selected && !dragging ? twinFor(piece(selected))?.piece.id : null) || null;
   if (!dragging || dragging.kind === 'pan' || dragging.kind === 'pinch') { viewBox = userView || layoutBox(); svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`); }
   const unit = Math.max(viewBox.w, viewBox.h) / 700; svg.style.setProperty('--u', unit);
   // One screen pixel in pattern millimetres (the drawing is fitted, so the smaller scale wins): point dots keep the
@@ -191,7 +198,7 @@ function drawPattern() {
   const defs = s('defs'), mk = s('marker', { id: 'mk-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' });
   mk.append(s('path', { d: 'M0 0L10 5L0 10z', class: 'mk-arrowhead' })); defs.append(mk); svg.append(defs);
   for (const p of project.pieces) {
-    const g = s('g', { class: 'mk-piece' + (p.id === selected ? ' is-selected' : ''), transform: `translate(${p.position.x} ${-p.position.y})` });
+    const g = s('g', { class: 'mk-piece' + (p.id === selected ? ' is-selected' : p.id === twinId ? ' is-twin' : ''), transform: `translate(${p.position.x} ${-p.position.y})` });
     const pts = outline(p).map(q => `${q.x},${-q.y}`).join(' ');
     // Production marks: the cutting line (seam allowance) outside the sewing line, notches, grainline, dart drill holes.
     let marks = null;
@@ -288,7 +295,7 @@ function drawPattern() {
   if (ghost && !drawing.length) {
     const top = ghost[0].y;
     const t = s('text', { x: 0, y: -(top + 60 + 4 * 24 * unit), class: 'mk-empty' });
-    const lines = [`1 · ${coarse ? 'Tap' : 'Click'} the faint front’s corners in turn (they snap; it is your model’s size), then the first again.`, `2 · ${coarse ? 'Mirror copy under the piece' : 'Ctrl+M'} makes the back from it.`, '3 · Auto-sew (More tools) joins shoulders and sides: it drapes.', 'Then add sleeves, collars and pockets from the pattern bank.'];
+    const lines = [`Pick Top, Long top or Dress above for a body cut to your model in one ${coarse ? 'tap' : 'click'},`, `or draw your own: ${coarse ? 'tap' : 'click'} the faint front’s corners in turn (they snap), then the first again.`, 'Its back is made and sewn for you, and it drapes.', 'Then add sleeves, a neckline and pockets from the pattern bank.'];
     lines.forEach((line, i) => { const ts = s('tspan', { x: 0, dy: i ? 24 * unit : 0 }); ts.textContent = line; t.append(ts); });
     svg.append(t);
   }
@@ -300,9 +307,26 @@ function drawPattern() {
  *  first piece, and clicks near its corners snap to them, so the first front is a good one. Null once a piece exists. */
 function ghostOutline() {
   if (project?.pieces?.length || project?.kind !== 'custom') return null;
-  const av = project.avatar || {}, H = av.height || 1750, chest = Math.round((av.bust || 920) / 4 + 30), hip = Math.round(Math.max(av.bust || 920, av.hip || 960) / 4 + 40);
-  const nk = Math.round((av.neck || 380) / 6.5), sh = Math.round((av.shoulder || 460) / 2), top = Math.round(H * .19), hem = -Math.round(H * .17);
-  return [[-nk, top], [-sh, top - 45], [-chest, top - 230], [-hip, hem], [hip, hem], [chest, top - 230], [sh, top - 45], [nk, top], [0, top - 90]].map(([x, y]) => ({ x, y }));
+  return bodyOutline(project.avatar);
+}
+/** A front to the model's size: `longer` (× height) below the hip, flaring out a little as a long body does so it can be
+ *  walked in. The blank page's faint front is the hip length one. */
+function bodyOutline(av = {}, longer = 0) {
+  const H = av.height || 1750, chest = Math.round((av.bust || 920) / 4 + 30), hip = Math.round(Math.max(av.bust || 920, av.hip || 960) / 4 + 40);
+  const nk = Math.round((av.neck || 380) / 6.5), sh = Math.round((av.shoulder || 460) / 2), top = Math.round(H * .19), hem = -Math.round(H * (.17 + longer)), flare = Math.round(hip + H * longer * .22);
+  return [[-nk, top], [-sh, top - 45], [-chest, top - 230], [-flare, hem], [flare, hem], [chest, top - 230], [sh, top - 45], [nk, top], [0, top - 90]].map(([x, y]) => ({ x, y }));
+}
+// One click to a garment from nothing: a front and back cut to the model, sewn, draping; then sleeves and the rest from
+// the bank. id, label, length below the hip (× height).
+const STARTERS = [['top', 'Top', 0], ['long', 'Long top', .1], ['dress', 'Dress', .26]];
+function startBody(id) {
+  const st = STARTERS.find(x => x[0] === id); if (!st || project.pieces.length) return;
+  const was = symmetric; symmetric = true; setTool('draw');
+  drawing = bodyOutline(project.avatar, st[2]); closeDrawing({ quiet: true }); symmetric = was;
+  const f = project.pieces.find(p => p.role === 'front'), b = project.pieces.find(p => p.role === 'back');
+  if (f) { f.name = st[1] === 'Dress' ? 'Dress front' : 'Front'; if (b) b.name = st[1] === 'Dress' ? 'Dress back' : 'Back'; }
+  project.name = st[1]; fitView(); changed();
+  status(`${st[1]} cut to your model: front and back, sewn at the shoulders and sides. Add sleeves, a neckline or pockets from the pattern bank, or drag any point to reshape it (Mirror keeps both sides alike).`);
 }
 const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'pleat', 'notch']);
 const HINTS = {
@@ -388,10 +412,10 @@ function onPointerDown(e) {
     $('make-svg').setPointerCapture(e.pointerId); drawPattern(); renderPiecePanel(); return;
   }
   if (target.dataset.bend != null && tool === 'select') {
-    remember(); dragging = { kind: 'bend', piece: target.dataset.piece, edge: +target.dataset.bend, moved: false, from: { x: e.clientX, y: e.clientY } };
+    remember(); dragging = withTwinOf({ kind: 'bend', piece: target.dataset.piece, edge: +target.dataset.bend, moved: false, from: { x: e.clientX, y: e.clientY } });
     $('make-svg').setPointerCapture(e.pointerId); return;
   }
-  if (target.dataset.handle) { remember(); dragging = { kind: 'handle', piece: target.dataset.piece, edge: +target.dataset.curve, key: target.dataset.handle }; $('make-svg').setPointerCapture(e.pointerId); return; }
+  if (target.dataset.handle) { remember(); dragging = withTwinOf({ kind: 'handle', piece: target.dataset.piece, edge: +target.dataset.curve, key: target.dataset.handle }); $('make-svg').setPointerCapture(e.pointerId); return; }
   if (tool === 'draw') {
     let q = toPattern(e);
     if (drawing.length >= 3 && Math.hypot(q.x - drawing[0].x, q.y - drawing[0].y) < Math.max(viewBox.w, viewBox.h) / 45) return closeDrawing();
@@ -402,7 +426,7 @@ function onPointerDown(e) {
   const pid = target.dataset.piece || target.closest('g.mk-piece')?.querySelector('polygon')?.dataset.piece;
   if (target.dataset.point != null) {
     selPoint = +target.dataset.point; announcePoint();
-    remember(); dragging = { kind: 'point', piece: target.dataset.piece, index: +target.dataset.point };
+    remember(); dragging = withTwinOf({ kind: 'point', piece: target.dataset.piece, index: +target.dataset.point });
     const p = piece(target.dataset.piece), xs = p.points.map(q => q.x), axis = (Math.min(...xs) + Math.max(...xs)) / 2, me = p.points[dragging.index];
     // A point's mirror partner: the point nearest its reflection across the piece's centre line, within 3 mm.
     let best = -1, dist = 3; p.points.forEach((q, k) => { const d = Math.hypot(q.x - (2 * axis - me.x), q.y - me.y); if (d < dist) { dist = d; best = k; } });
@@ -412,7 +436,7 @@ function onPointerDown(e) {
     const gr = project.graphics.find(g => g.id === target.dataset.graphic), q = toPattern(e, p);
     remember(); dragging = { kind: 'graphic', id: gr.id, piece: p.id, dx: gr.x - q.x, dy: gr.y - q.y };
   } else if (pid) {
-    if (selected !== pid) selPoint = null; selected = pid; selGraphic = null; const p = piece(pid), q = toPattern(e);
+    if (selected !== pid) { selPoint = null; lookAt(pid); } selected = pid; selGraphic = null; const p = piece(pid), q = toPattern(e);
     remember(); dragging = { kind: 'piece', piece: pid, dx: p.position.x - q.x, dy: p.position.y - q.y, moved: false };
   } else {
     // Empty paper: pan the view (a click without moving deselects).
@@ -477,13 +501,23 @@ function onPointerMove(e) {
   } else { const q = toPattern(e); p.position = { x: Math.round(q.x + dragging.dx), y: Math.round(q.y + dragging.dy) }; dragging.moved = true; }
   drawPattern();
 }
+function toggleMirror() {
+  symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); drawPattern();
+  status(symmetric ? 'Mirror on: both halves of a piece, and a left piece and its right twin, change together.' : 'Mirror off: each piece, and each side of it, is shaped on its own.');
+}
+/** A drag on a piece with a twin carries the twin and the piece as they were, to copy each step through. */
+function withTwinOf(d) { const p = piece(d.piece), tw = twinFor(p); return tw ? { ...d, before: structuredClone(p), twin: tw } : d; }
 /** One step of a point or handle drag: kept only if the outline stays valid, so a drag stops at the last good shape. */
 function tryStep(next) {
   dragging.moved = true;
-  try { F.updatePatternPiece(project, next); } catch (err) { if (!dragging.warned) { dragging.warned = true; status(err.message || 'That would make the outline cross itself.', true); } return; }
+  let t = null;
+  try {
+    F.updatePatternPiece(project, next);
+    if (dragging.twin) { t = Mirror.follow(dragging.before, next, dragging.twin.piece, dragging.twin); F.updatePatternPiece(project, t); }
+  } catch (err) { if (!dragging.warned) { dragging.warned = true; status(err.message || 'That would make the outline cross itself.', true); } return; }
   if (dragging.warned) { dragging.warned = false; status('Reshaping…'); }
-  project = { ...project, pieces: project.pieces.map(x => x.id === next.id ? next : x) }; drawPattern();
-  follow(next.id); // the cloth on the model follows
+  project = { ...project, pieces: project.pieces.map(x => x.id === next.id ? next : t && x.id === t.id ? t : x) }; drawPattern();
+  follow(next.id); if (t) follow(t.id); // the cloth on the model follows
 }
 function onPointerUp(e) {
   clearTimeout(hold?.timer); hold = null;
@@ -495,8 +529,9 @@ function onPointerUp(e) {
   if (d.kind === 'bend' && !d.moved) { history.pop(); syncHistory(); return; }
   if (d.kind === 'handle' || d.kind === 'point' || d.kind === 'bend') {
     if (!d.moved) { revert(); renderPiecePanel(); return; }
-    try { project = F.updatePatternPiece(project, piece(d.piece)); } catch (err) { status(err.message, true); revert(); return; }
+    try { project = F.updatePatternPiece(project, piece(d.piece)); if (d.twin) project = F.updatePatternPiece(project, piece(d.twin.piece.id)); } catch (err) { status(err.message, true); revert(); return; }
     changed({ soon: true }); if (d.kind === 'point') announcePoint();
+    if (d.twin && !mirrorSaid) { mirrorSaid = true; status(`${d.twin.piece.name} changed with ${piece(d.piece)?.name} (Mirror is on; turn it off in the toolbar to shape one alone).`); }
   } else if (d.kind === 'graphic' || d.kind === 'gresize' || d.kind === 'grotate') { if (!d.moved) { revert(); return; } changed(); }
   else if (d.kind === 'patch') { if (!d.moved) { history.pop(); syncHistory(); return; } changed(); status(`${piece(d.piece)?.name || 'Pocket'} moved on the ${piece(d.host)?.name || 'piece'}.`); }
   else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
@@ -511,8 +546,9 @@ function onDoubleClick(e) {
   let best = 0, dist = Infinity;
   p.points.forEach((a, i) => { const b = p.points[(i + 1) % p.points.length], vx = b.x - a.x, vy = b.y - a.y, l = vx * vx + vy * vy || 1, u = clamp(((q.x - a.x) * vx + (q.y - a.y) * vy) / l, 0, 1), dx = a.x + vx * u - q.x, dy = a.y + vy * u - q.y; const d = dx * dx + dy * dy; if (d < dist) { dist = d; best = i; } });
   remember();
-  const r = withInserted(p, best, [{ x: Math.round(q.x), y: Math.round(q.y) }], [p.edgeNames[best] || 'Edge']);
-  applyPieceEdit(r.piece, p, r.map); selPoint = best + 1; renderPiecePanel();
+  const at = { x: Math.round(q.x), y: Math.round(q.y) }, r = withInserted(p, best, [at], [p.edgeNames[best] || 'Edge']), tw = twinFor(p);
+  const also = d => { if (!tw) return d; const t = d.pieces.find(x => x.id === tw.piece.id), o = Mirror.insertOn(p, t, tw, best, at), r2 = withInserted(t, o.at, [o.q], [t.edgeNames[o.at] || 'Edge']); return editIn(d, r2.piece, t, r2.map).draft; };
+  applyPieceEdit(r.piece, p, r.map, also); selPoint = best + 1; renderPiecePanel();
 }
 function zoomTo(v, k, cx, cy) {
   const w = clamp(v.w * k, 120, 6000), h2 = w * v.h / v.w, kk = w / v.w;
@@ -631,13 +667,16 @@ function savedDraft(key = DRAFT_KEY) { try { const d = JSON.parse(localStorage.g
  * Adding or removing points renumbers that piece's edges: seams, curves, notches and per-edge allowances follow their
  * edges (`map`: old edge index → new, or null where an edge was split or merged; a seam on such an edge is unpicked).
  */
+/** `draft` with piece `before` replaced by `next`, its seams following the edge map (a seam on a changed edge goes). */
+function editIn(draft, next, before, map) {
+  let dropped = 0;
+  const ref = r => { if (r.pieceId !== before.id) return r; const e = map(r.edgeIndex); return e == null ? null : { ...r, edgeIndex: e }; };
+  const seams = draft.seams.flatMap(sm => { const a = ref(sm.a), b = ref(sm.b); if (!a || !b) { dropped++; return []; } return [{ ...sm, a, b }]; });
+  return { draft: F.updatePatternPiece({ ...draft, pieces: draft.pieces.map(x => x.id === before.id ? next : x), seams }, next), dropped };
+}
 function applyPieceEdit(next, before, map, extra = d => d) {
   try {
-    let dropped = 0;
-    const ref = r => { if (r.pieceId !== before.id) return r; const e = map(r.edgeIndex); return e == null ? null : { ...r, edgeIndex: e }; };
-    const seams = project.seams.flatMap(sm => { const a = ref(sm.a), b = ref(sm.b); if (!a || !b) { dropped++; return []; } return [{ ...sm, a, b }]; });
-    let draft = { ...project, pieces: project.pieces.map(x => x.id === before.id ? next : x), seams };
-    draft = F.updatePatternPiece(draft, next);
+    let { draft, dropped } = editIn(project, next, before, map);
     draft = extra(draft);
     project = draft; changed();
     if (dropped) status(`${dropped} seam${dropped > 1 ? 's were' : ' was'} on the edge you changed and ${dropped > 1 ? 'have' : 'has'} been unpicked: sew ${dropped > 1 ? 'them' : 'it'} again.`);
@@ -664,7 +703,9 @@ function withoutPoints(p, gone) {
 }
 function removePoint(pieceId, i) {
   const p = piece(pieceId); if (p.points.length <= 3) return status('A piece needs at least three points.', true);
-  remember(); const r = withoutPoints(p, new Set([i])); if (applyPieceEdit(r.piece, p, r.map)) { selPoint = null; renderPiecePanel(); status(`Point removed from ${p.name}.`); }
+  const tw = twinFor(p); remember(); const r = withoutPoints(p, new Set([i]));
+  const also = d => { if (!tw) return d; const t = d.pieces.find(x => x.id === tw.piece.id), r2 = withoutPoints(t, new Set([tw.map[i]])); return editIn(d, r2.piece, t, r2.map).draft; };
+  if (applyPieceEdit(r.piece, p, r.map, also)) { selPoint = null; renderPiecePanel(); status(`Point removed from ${p.name}${tw ? ` and ${tw.piece.name} (Mirror)` : ''}.`); }
 }
 /** Names for a drawn outline's edges by where they lie, in Form's words (negative x is the body's right): the hem
  *  (bottom), a wide top (a waist), the neckline (neck-0, neck-1…: the edges round the top middle), shoulders (sloping
@@ -726,7 +767,7 @@ function crossed(pr, sm) {
 }
 /** Openings: the top, hem and neckline of drawn pieces (no block placement) are left unsewn by Auto-sew. */
 const isOpening = (p, i) => !p.stockPlacement && /^(hem|top|neck-\d+|attach-(left|right)-\w+)$/.test(p.edgeNames[i] || '');
-function closeDrawing() {
+function closeDrawing({ quiet = false } = {}) {
   if (drawing.length < 3) return;
   remember();
   const cx = drawing.reduce((a, q) => a + q.x, 0) / drawing.length, cy = drawing.reduce((a, q) => a + q.y, 0) / drawing.length;
@@ -734,8 +775,14 @@ function closeDrawing() {
   const p = { id, name: n === 1 ? 'Front' : n === 2 ? 'Back' : 'Piece ' + n, role: n === 1 ? 'front' : n === 2 ? 'back' : 'free', points: drawing.map(q => ({ x: Math.round(q.x - cx), y: Math.round(q.y - cy) })), edgeNames: names, grainAngle: 0, seamAllowance: 10, cutQuantity: 1, mirror: false, position: { x: Math.round(cx), y: Math.round(cy) }, rotation: 0 };
   drawing = [];
   try { let draft = { ...project, pieces: [...project.pieces, p] }; draft = F.updatePatternPiece(draft, p); const had = draft.seams.length; try { draft = F.autoBindPatternEdges(sewByName(draft)); const find = id => draft.pieces.find(x => x.id === id); draft = { ...draft, seams: [...draft.seams.slice(0, had), ...draft.seams.slice(had).filter(sm => !crossed(draft, sm) && !(isOpening(find(sm.a.pieceId), sm.a.edgeIndex) && isOpening(find(sm.b.pieceId), sm.b.edgeIndex)))] }; } catch {} project = draft; selected = id; selPoint = null; tool = 'select'; changed();
+    // The first piece drawn is a front: with Mirror on its back is made from it and sewn straight away, so it drapes.
+    if (n === 1 && symmetric && p.edgeNames.some(x => /^shoulder-/.test(x)) && p.edgeNames.some(x => /^(side|attach)-/.test(x))) {
+      const h0 = history.length; copyPiece(piece(id), { mirror: true }); autoSew(); history.length = Math.min(history.length, h0); future = []; syncHistory(); selected = id; renderPiecePanel();
+      if (!quiet) status(`Front drawn; its back was made from it and sewn at the shoulders and sides, so it drapes now. Add sleeves, a neckline or pockets from the pattern bank.`);
+      return;
+    }
     status(`${p.name} drawn (${p.points.length} points).${n === 1 ? ' Make its back with Mirror copy or draw another piece, then Auto-sew.' : project.seams.length ? ` ${project.seams.length} seams sewn by matching edges.` : ' Press Auto-sew, or use the Sew tool.'}`);
-    if (!coarse) setTimeout(() => $('make-piece').querySelector('input')?.select(), 0); }
+    if (!coarse && !quiet) setTimeout(() => $('make-piece').querySelector('input')?.select(), 0); }
   catch (err) { history.pop(); status(err.message, true); drawPattern(); }
 }
 
@@ -774,7 +821,11 @@ function setEdgeLength(p, i, target) {
 }
 function editPiece(next, message) {
   remember();
-  try { project = F.updatePatternPiece(project, next); changed(); if (message) status(message); return true; }
+  const before = piece(next.id), tw = before && before.points.length === next.points.length ? twinFor(before) : null;
+  try {
+    project = F.updatePatternPiece(project, next);
+    if (tw) { const t = Mirror.follow(before, next, tw.piece, tw); project = F.updatePatternPiece(project, t); }
+    changed(); if (message) status(message + (tw ? ` ${tw.piece.name} follows (Mirror).` : '')); return true; }
   catch (err) { history.pop(); syncHistory(); status(err.message || 'That would make the outline cross itself.', true); renderPiecePanel(); return false; }
 }
 /** A point on edge i's cubic (or straight line) at parameter u, and the cubic split there (de Casteljau). */
@@ -1170,7 +1221,7 @@ function fold(key, title, open, ...kids) {
 function renderPiecePanel() {
   const p = selected && piece(selected), box = $('make-piece');
   // Every piece as a button: the keyboard (and screen reader) way to choose one.
-  const list = project.pieces.length ? h('div', { className: 'mk-piece-list', role: 'group', ariaLabel: 'Pieces' }, ...project.pieces.map(x => { const b = h('button', { type: 'button', className: 'mk-chip', textContent: x.name, ariaPressed: String(x.id === selected) }); b.onclick = () => { selected = x.id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); status(`${x.name} selected: ${x.points.length} points. Arrow keys move it; [ and ] step through its points.`); }; return b; })) : null;
+  const list = project.pieces.length ? h('div', { className: 'mk-piece-list', role: 'group', ariaLabel: 'Pieces' }, ...project.pieces.map(x => { const b = h('button', { type: 'button', className: 'mk-chip', textContent: x.name, ariaPressed: String(x.id === selected) }); b.onclick = () => { selected = x.id; selPoint = null; selGraphic = null; lookAt(x.id); drawPattern(); renderPiecePanel(); status(`${x.name} selected: ${x.points.length} points. Arrow keys move it; [ and ] step through its points.`); }; return b; })) : null;
   if (!p) { box.replaceChildren(...[list, h('p', { className: 'fine', textContent: project.pieces.length ? 'Select a piece on the pattern (or above) to edit it or put artwork on it.' : 'Draw your first piece, or start from a block above.' })].filter(Boolean)); renderCheck(); return; }
   if (selPoint != null && !p.points[selPoint]) selPoint = null;
   const seams = project.seams.filter(sm => sm.a.pieceId === p.id || sm.b.pieceId === p.id).length;
@@ -1324,7 +1375,15 @@ function renderBank() {
   const fits = it => !it.check(project) || it.current?.(project), count = c => Bank.ITEMS.filter(it => it.cat === c && fits(it)).length;
   const any = Bank.CATEGORIES.some(([c]) => count(c));
   $('make-bank').classList.toggle('is-empty', !any);
-  if (!any) { cats.replaceChildren(); row.replaceChildren(h('p', { className: 'fine mk-bank-wait', textContent: 'Sleeves, collars, cuffs and pockets go on a garment: draw a front and a back first (or start from one above), and they appear here.' })); return; }
+  if (!any) {
+    cats.replaceChildren();
+    // A blank page: start with a body in one press (sleeves and the rest then appear here).
+    const blank = !project.pieces.length && project.kind === 'custom';
+    row.replaceChildren(...(blank ? [h('div', { className: 'mk-starters', role: 'group', ariaLabel: 'Start with a body' }, h('span', { className: 'fine', textContent: 'Start with a body cut to your model:' }), ...STARTERS.map(([id, label]) => {
+      const b = h('button', { type: 'button', className: 'mk-starter', textContent: label }); b.dataset.starter = id; b.onclick = () => startBody(id); return b;
+    }))] : []), h('p', { className: 'fine mk-bank-wait', textContent: blank ? 'Or draw your own front on the pattern. Sleeves, collars, cuffs and pockets appear here once there is a body.' : 'Sleeves, collars, cuffs and pockets go on a garment: draw a front and a back first (or start from one above), and they appear here.' }));
+    return;
+  }
   if (!bankCat || !count(bankCat)) bankCat = Bank.CATEGORIES.find(([c]) => count(c))?.[0] || 'pockets';
   cats.replaceChildren(...Bank.CATEGORIES.map(([c, label]) => {
     const b = h('button', { type: 'button', className: 'mk-bank-cat', textContent: label, disabled: !count(c) });
@@ -1354,7 +1413,7 @@ function useBank(it, opts) {
   remember();
   try {
     const r = it.apply(structuredClone(project), F, opts);
-    project = r.project; if (r.select) selected = r.select; selPoint = null; selGraphic = null; userView = null;
+    project = r.project; if (r.select) { selected = r.select; wantLook = r.select; } selPoint = null; selGraphic = null; userView = null;
     changed(); status(r.message);
   } catch (err) { history.pop(); syncHistory(); status(err.message || 'That could not be added to this garment.', true); }
 }
@@ -1590,10 +1649,10 @@ export async function mountMake() {
     onPick: (id, at) => {
       const p = piece(id); if (!p) return;
       if (tool === 'art' && artPick) { selected = id; placeArt(artPick, p, at); return; }
-      selected = id; if (tool === 'art') status('Pick a graphic from the artwork drawer, then tap the garment where it should go.'); else { tool = 'select'; status(`${p.name} selected on the pattern.`); }
+      if (selected !== id) lookAt(id); selected = id; if (tool === 'art') status('Pick a graphic from the artwork drawer, then tap the garment where it should go.'); else { tool = 'select'; status(`${p.name} selected on the pattern.`); }
       drawPattern(); renderPiecePanel();
     },
-    onDraped: () => { describeFit(); const b = document.querySelector('#make [data-phone-view="3d"]'); if (b && $('make').dataset.phone === 'pattern') b.classList.add('is-new'); } }); }
+    onDraped: () => { if (wantLook && room.look(wantLook)) wantLook = null; describeFit(); const b = document.querySelector('#make [data-phone-view="3d"]'); if (b && $('make').dataset.phone === 'pattern') b.classList.add('is-new'); } }); }
   catch { status('3D is unavailable on this device; the pattern still works.', true); }
   const yours = $('make-model').querySelector('[value=yours]');
   if (!room?.character) { yours.disabled = true; yours.textContent = 'Your model (create one)'; $('make-model').value = 'random'; $('make-edit-character').textContent = 'Create your character'; }
@@ -1643,7 +1702,7 @@ export async function mountMake() {
   $('make-marks').onclick = () => { marksOn = !marksOn; $('make-marks').setAttribute('aria-pressed', String(marksOn)); drawPattern(); };
   $('make-keys-open').onclick = () => $('make-keys').showModal();
   const guide = $('make-guide'); if (guide) { try { guide.open = localStorage.getItem('btr-make-guide') !== 'done'; } catch {} guide.addEventListener('toggle', () => { if (!guide.open) try { localStorage.setItem('btr-make-guide', 'done'); } catch {} }); }
-  $('make-symmetric').onclick = () => { symmetric = !symmetric; $('make-symmetric').setAttribute('aria-pressed', String(symmetric)); };
+  $('make-symmetric').onclick = toggleMirror;
   // Phones show the pattern or the 3D fitting, one at a time (desktop shows both side by side; the switch is hidden).
   const make = $('make'), phoneView = v => { make.dataset.phone = v; for (const b of make.querySelectorAll('[data-phone-view]')) b.setAttribute('aria-pressed', String(b.dataset.phoneView === v)); if (v === '3d') { room?.render(); make.querySelector('[data-phone-view="3d"]')?.classList.remove('is-new'); } };
   for (const b of make.querySelectorAll('[data-phone-view]')) b.onclick = () => { phoneView(b.dataset.phoneView); make.querySelector('.make-phone-switch').scrollIntoView({ block: b.dataset.phoneView === '3d' ? 'start' : 'nearest' }); };
@@ -1671,7 +1730,7 @@ export async function mountMake() {
     if (sp && (e.key === '[' || e.key === ']')) { e.preventDefault(); const n = sp.points.length; selPoint = selPoint == null ? (e.key === ']' ? 0 : n - 1) : (selPoint + (e.key === ']' ? 1 : n - 1)) % n; if (!EDGE_TOOLS.has(tool)) tool = 'select'; drawPattern(); renderPiecePanel(); announcePoint(); return; }
     if ((e.key === '{' || e.key === '}') && project.pieces.length) {
       e.preventDefault(); const L = project.pieces, at = L.findIndex(x => x.id === selected), next = L[at < 0 ? 0 : (at + (e.key === '}' ? 1 : L.length - 1)) % L.length];
-      selected = next.id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); status(`${next.name} selected (${L.indexOf(next) + 1} of ${L.length}): ${next.points.length} points. [ and ] step through its points.`); return;
+      selected = next.id; selPoint = null; selGraphic = null; lookAt(next.id); drawPattern(); renderPiecePanel(); status(`${next.name} selected (${L.indexOf(next) + 1} of ${L.length}): ${next.points.length} points. [ and ] step through its points.`); return;
     }
     // Enter uses the edge tool on the edge that starts at the selected point, so every edge tool works from the keyboard.
     if (e.key === 'Enter' && e.target.id === 'make-svg' && sp && selPoint != null && EDGE_TOOLS.has(tool)) {
@@ -1697,6 +1756,7 @@ export async function mountMake() {
     }
     const t = { v: 'select', p: 'draw', c: 'curve', s: 'sew', a: 'art', d: 'dart', l: 'pleat', n: 'notch' }[k]; if (t) { setTool(t); status({ select: 'Select tool.', draw: 'Draw tool: click to place points.', curve: 'Curve tool.', sew: 'Sew tool.', art: 'Artwork tool.', dart: 'Dart tool.', pleat: 'Pleat tool.', notch: 'Notch tool.' }[t]); return; }
     if (k === 'f') fitView();
+    if (k === 'm' && e.shiftKey) { toggleMirror(); return; }
     if (k === 'm') { marksOn = !marksOn; $('make-marks')?.setAttribute('aria-pressed', String(marksOn)); drawPattern(); }
   });
   $('make-send').onsubmit = send;
