@@ -46,10 +46,17 @@ export function reads(ink, hex) {
 }
 // An FW27 garment as a piece like the gallery's (site/recreations.mjs: createWearer, standing), with this graphic on the front. Its cloth is the one
 // of the shop's two, black or white, that the graphic reads best on.
+// Front print area in pattern metres: top, width, height, horizontal centre.
+// The lion crosses the pouch. Positive x is the wearer's left.
+export function frontArea(kind, id) {
+  if (kind === 'hoodie' && id === 'lion') return [.165, .40, .46, 0];
+  if (kind === 'hoodie' && id === 'angel-patch') return [.205, .105, .105, .115];
+  return [...CUT[kind].front, 0];
+}
 export async function fw27Piece(kind, id, size = 'full', ink = '') {
-  const cut = CUT[kind], [art, body] = await Promise.all([loadGraphic(id, size, ink), measures(cut.body)]), [y, w, h] = cut.front, k = Math.min(w / art.aspect, h), [top, tall] = cut.eye;
-  const box = (wide, y, high) => [.5 - wide / 2 / body.w, y / body.h, .5 + wide / 2 / body.w, (y + high) / body.h], best = reads(art.ink, '#151619') > reads(art.ink, '#eeeae0') ? 'black' : 'white';
-  return { id: `fw27-${kind}-${id}${ink ? '-' + ink : ''}`, body: cut.body, cloth: best === 'black' ? '#151619' : '#eeeae0', best, tall: null, front: { art: art.canvas, box: box(k * art.aspect, y, k) }, back: { art: '/images/breakthyrule/eye-sun.webp', box: box(tall * 589 / 700, top, tall) }, photos: [] };
+  const cut = CUT[kind], [art, body] = await Promise.all([loadGraphic(id, size, ink), measures(cut.body)]), [y, w, h, x] = frontArea(kind, id), k = Math.min(w / art.aspect, h), [top, tall] = cut.eye;
+  const box = (wide, y, high, cx = 0) => [.5 + (cx - wide / 2) / body.w, y / body.h, .5 + (cx + wide / 2) / body.w, (y + high) / body.h], best = kind === 'crewneck' && id === 'spiritual-athlete' && !ink ? 'white' : reads(art.ink, '#151619') > reads(art.ink, '#eeeae0') ? 'black' : 'white';
+  return { id: `fw27-${kind}-${id}${ink ? '-' + ink : ''}`, body: cut.body, cloth: best === 'black' ? '#151619' : '#eeeae0', best, tall: null, front: { art: art.canvas, box: box(k * art.aspect, y, k, x) }, back: { art: '/images/breakthyrule/eye-sun.webp', box: box(tall * 589 / 700, top, tall) }, photos: [] };
 }
 let eye = null; // one copy for the four cards
 export async function prepareFeaturedGarment(kind) {
@@ -58,6 +65,6 @@ export async function prepareFeaturedGarment(kind) {
   return {
     model: piece.model,
     setColors: piece.dye,
-    setGraphic(graphic) { const [y, w, h] = cut.front, k = Math.min(w / graphic.aspect, h); piece.print('front', graphic.texture, [-k * graphic.aspect / 2, y, k * graphic.aspect, k]); }
+    setGraphic(graphic) { const [y, w, h, x] = frontArea(kind, graphic.id), k = Math.min(w / graphic.aspect, h); piece.print('front', graphic.texture, [x - k * graphic.aspect / 2, y, k * graphic.aspect, k]); }
   };
 }
