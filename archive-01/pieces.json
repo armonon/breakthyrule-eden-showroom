@@ -1,0 +1,224 @@
+{
+  "flamsteed-0064-crewneck": {
+    "id": "flamsteed-0064-crewneck",
+    "body": "crew",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "flamsteed-0064",
+    "cut": "crewneck",
+    "name": "Cetus Crewneck Sweatshirt",
+    "color": "Graphite",
+    "book": "Atlas Coelestis",
+    "author": "John Flamsteed",
+    "year": "1729",
+    "url": "https://breakthyrule.com/archive?picture=flamsteed-0064&nosplash=1",
+    "title": "Cetus Crewneck Sweatshirt, Graphite | Break Thy Rule",
+    "description": "Graphite oversized crewneck sweatshirt with the sea monster cut free of the chart. From Atlas Coelestis, 1729.",
+    "frontAlt": "Front of a graphite oversized crewneck sweatshirt laid flat on a warm grey floor, printed with the sea monster cut free of the chart.",
+    "backAlt": "Back of a graphite oversized crewneck sweatshirt laid flat on a warm grey floor, printed with the whole sea monster over its star grid.",
+    "back": {
+      "art": "/archive-01/art/flamsteed-0064-crewneck-back.webp",
+      "box": [
+        0.08015873015873015,
+        0.17471734693877555,
+        0.9198412698412699,
+        0.6978465986394558
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/flamsteed-0064-crewneck-front.webp",
+      "box": [
+        0.08015873015873015,
+        0.19479530612244897,
+        0.9198412698412699,
+        0.7818701360544218
+      ]
+    }
+  },
+  "flamsteed-0064-hoodie": {
+    "id": "flamsteed-0064-hoodie",
+    "body": "hood",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "flamsteed-0064",
+    "cut": "hoodie",
+    "name": "Cetus Pullover Hoodie",
+    "color": "Midnight",
+    "book": "Atlas Coelestis",
+    "author": "John Flamsteed",
+    "year": "1729",
+    "url": "https://breakthyrule.com/archive?picture=flamsteed-0064&nosplash=1",
+    "title": "Cetus Pullover Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized pullover hoodie with the whole sea monster over its star grid. From Atlas Coelestis, 1729.",
+    "frontAlt": "Front of a midnight oversized pullover hoodie laid flat on a warm grey floor, printed with the sea monster cut free of the chart.",
+    "backAlt": "Back of a midnight oversized pullover hoodie laid flat on a warm grey floor, printed with the whole sea monster over its star grid.",
+    "back": {
+      "art": "/archive-01/art/flamsteed-0064-hoodie-back.webp",
+      "box": [
+        0.1237314597970336,
+        0.36006809523809524,
+        0.8762685402029664,
+        0.8858617460317461
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/flamsteed-0064-hoodie-front.webp",
+      "box": [
+        0.2068696330991413,
+        0.15396333333333334,
+        0.7931303669008587,
+        0.5150744444444444
+      ]
+    }
+  },
+  "flamsteed-0064-thermal": {
+    "id": "flamsteed-0064-thermal",
+    "body": "thermal",
+    "cloth": "#cabda3",
+    "tall": null,
+    "photos": [],
+    "picture": "flamsteed-0064",
+    "cut": "thermal",
+    "name": "Cetus Waffle Thermal",
+    "color": "Oatmeal",
+    "book": "Atlas Coelestis",
+    "author": "John Flamsteed",
+    "year": "1729",
+    "url": "https://breakthyrule.com/archive?picture=flamsteed-0064&nosplash=1",
+    "title": "Cetus Waffle Thermal, Oatmeal | Break Thy Rule",
+    "description": "Oatmeal oversized waffle thermal with the open-mouthed head and neck in navy line. From Atlas Coelestis, 1729.",
+    "frontAlt": "Front of a oatmeal oversized waffle thermal laid flat on a warm grey floor, printed with the open-mouthed head and neck in navy line.",
+    "backAlt": "Back of a oatmeal oversized waffle thermal laid flat on a warm grey floor, printed with the whole sea monster cut free of the chart.",
+    "back": {
+      "art": "/archive-01/art/flamsteed-0064-thermal-back.webp",
+      "box": [
+        0.08515658515658514,
+        0.2121137065637066,
+        0.9148434148434148,
+        0.6619206563706563
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/flamsteed-0064-thermal-front.webp",
+      "box": [
+        0.16237666237666237,
+        0.15002548262548263,
+        0.8376233376233376,
+        0.9299482625482626
+      ]
+    }
+  },
+  "jones-0202-crewneck": {
+    "id": "jones-0202-crewneck",
+    "body": "crew",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0202",
+    "cut": "crewneck",
+    "name": "Celtic Cross Crewneck Sweatshirt",
+    "color": "Faded black",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0202&nosplash=1",
+    "title": "Celtic Cross Crewneck Sweatshirt, Faded black | Break Thy Rule",
+    "description": "Faded black oversized crewneck sweatshirt with the ringed centre of the cross. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of a faded black oversized crewneck sweatshirt laid flat on a warm grey floor, printed with the ringed centre of the cross.",
+    "backAlt": "Back of a faded black oversized crewneck sweatshirt laid flat on a warm grey floor, printed with the full carved cross slab.",
+    "back": {
+      "art": "/archive-01/art/jones-0202-crewneck-back.webp",
+      "box": [
+        0.26666666666666666,
+        0.0849214285714286,
+        0.7333333333333334,
+        0.8801595238095238
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0202-crewneck-front.webp",
+      "box": [
+        0.10396825396825399,
+        0.14406061224489794,
+        0.896031746031746,
+        0.8848769387755102
+      ]
+    }
+  },
+  "jones-0202-hoodie": {
+    "id": "jones-0202-hoodie",
+    "body": "hood",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0202",
+    "cut": "hoodie",
+    "name": "Celtic Cross Pullover Hoodie",
+    "color": "Graphite",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0202&nosplash=1",
+    "title": "Celtic Cross Pullover Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized pullover hoodie with the full carved cross slab. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of a graphite oversized pullover hoodie laid flat on a warm grey floor, printed with the ringed centre of the cross.",
+    "backAlt": "Back of a graphite oversized pullover hoodie laid flat on a warm grey floor, printed with the full carved cross slab.",
+    "back": {
+      "art": "/archive-01/art/jones-0202-hoodie-back.webp",
+      "box": [
+        0.23770491803278687,
+        0.36006809523809524,
+        0.7622950819672132,
+        0.8858617460317461
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0202-hoodie-front.webp",
+      "box": [
+        0.2861046057767369,
+        0.15396333333333334,
+        0.7138953942232631,
+        0.5150744444444444
+      ]
+    }
+  },
+  "jones-0202-thermal": {
+    "id": "jones-0202-thermal",
+    "body": "thermal",
+    "cloth": "#cabda3",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0202",
+    "cut": "thermal",
+    "name": "Celtic Cross Waffle Thermal",
+    "color": "Oatmeal",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0202&nosplash=1",
+    "title": "Celtic Cross Waffle Thermal, Oatmeal | Break Thy Rule",
+    "description": "Oatmeal oversized waffle thermal with a tall strip of carved knotwork. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of a oatmeal oversized waffle thermal laid flat on a warm grey floor, printed with a tall strip of carved knotwork.",
+    "backAlt": "Back of a oatmeal oversized waffle thermal laid flat on a warm grey floor, printed with the full carved cross slab.",
+    "back": {
+      "art": "/archive-01/art/jones-0202-thermal-back.webp",
+      "box": [
+        -0.6891891891891893,
+        0,
+        1.6891891891891893,
+        1.0
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0202-thermal-front.webp",
+      "box": [
+        -0.6891891891891893,
+        0,
+        1.6891891891891893,
+        1.0
+      ]
+    }
+  }
+}
