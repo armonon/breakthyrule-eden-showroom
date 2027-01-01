@@ -46,7 +46,19 @@ export function cutLine(F, p) {
     const x = lineX(pb, sub(pb, pa), ca, sub(cb, ca)), corner = E[i][0];
     // Where two edges run on almost in line with different allowances their offset lines meet far off: a plain step instead.
     const u = unit(sub(pb, pa)), w = unit(sub(cb, ca)), step = allowanceOf(p, i) !== allowanceOf(p, (i - 1 + off.length) % off.length) && u.x * w.x + u.y * w.y > .8;
-    if (!step && x && Math.hypot(x.x - corner.x, x.y - corner.y) <= d * 4) out.push(x); else out.push(pb, ca);
+    const j = (i - 1 + off.length) % off.length, hemHere = HEM.test(p.edgeNames?.[i] || '') && !HEM.test(p.edgeNames?.[j] || ''), hemBefore = HEM.test(p.edgeNames?.[j] || '') && !HEM.test(p.edgeNames?.[i] || '');
+    // A hem's corner is the seam beside it reflected across the hem's fold, so the turned-up allowance lies under the
+    // seam allowance exactly (on a tapered leg or sleeve it flares out; a plain mitre would pull the hem tight).
+    const reflected = (hemHere || hemBefore) && (() => {
+      const fold = hemHere ? unit(sub(E[i][1], E[i][0])) : unit(sub(E[j].at(-1), E[j].at(-2)));
+      const sideP = hemHere ? pb : ca, sideD = hemHere ? sub(pb, pa) : sub(cb, ca), hemP = hemHere ? ca : pb, hemD = hemHere ? sub(cb, ca) : sub(pb, pa);
+      const X = lineX(sideP, sideD, corner, fold); if (!X) return null;
+      const k = sideD.x * fold.x + sideD.y * fold.y, Y = lineX(X, sub(mul(fold, 2 * k), sideD), hemP, hemD);
+      if (!Y || Math.hypot(X.x - corner.x, X.y - corner.y) > d * 3 || Math.hypot(Y.x - corner.x, Y.y - corner.y) > d * 4) return null;
+      return hemHere ? [X, Y] : [Y, X];
+    })();
+    if (reflected) out.push(...reflected);
+    else if (!step && x && Math.hypot(x.x - corner.x, x.y - corner.y) <= d * 4) out.push(x); else out.push(pb, ca);
     for (let k = 1; k < pts.length - 1; k++) out.push(pts[k]);
   });
   return out;

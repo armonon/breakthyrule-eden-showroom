@@ -113,3 +113,14 @@ test('the seam report matches equal edges and flags a mismatch', () => {
   assert.equal(r[1].state, 'match');
   assert.equal(r[0].state, 'ease');
 });
+
+test('a hem corner is the side seam reflected across the fold: a tapered leg flares out at the hem allowance', () => {
+  // A leg 300 wide at the top narrowing to 200 at the hem (edge 0, y = -150).
+  const p = { ...rect('L', 200, 300), points: [{ x: -100, y: -150 }, { x: 100, y: -150 }, { x: 150, y: 150 }, { x: -150, y: 150 }], edgeNames: ['hem', 'side', 'waist', 'side'] };
+  const cut = M.cutLine(F, p), low = cut.filter(q => q.y < -160), xs = low.map(q => q.x);
+  // At the fold the side's cut line is at x ≈ 111; folded up, the side narrows outwards, so the hem's cut edge is wider still.
+  const atFold = cut.filter(q => Math.abs(q.y + 150) < 1).map(q => q.x);
+  assert.ok(Math.abs(Math.max(...xs) - Math.max(...atFold) - 25 * 50 / 300) < .6, `the hem allowance flares: ${Math.max(...xs).toFixed(1)} vs ${Math.max(...atFold).toFixed(1)}`);
+  // Straight sides keep a square corner.
+  const sq = M.cutLine(F, rect('S', 200, 300)), b = box(sq); near(b.x1, 110); near(b.y0, -175);
+});
