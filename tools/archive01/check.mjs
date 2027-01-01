@@ -30,6 +30,8 @@ for(const p of pieces){
     assert.equal(hasAlpha,!solid.includes(art.split('/').pop()),art)
     const [l,t,r,b]=box
     assert.ok(box.every(Number.isFinite)&&l<r&&t<b&&t>=0&&b<=1.001)
+    const banded=['jones-0136-thermal','jones-0202-thermal','jones-0214-thermal'].includes(p.id)
+    assert.equal(r-l>2,banded,p.id+' '+side)
     assert.ok(Math.abs((l+r)/2-.5)<1e-6,p.id)
     assert.ok(Math.abs(((r-l)*body.w/((b-t)*body.h))/(width/height)-1)<.001,art)
     if(p.body==='hood-up'){

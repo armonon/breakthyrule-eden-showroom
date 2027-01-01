@@ -120,7 +120,12 @@ def build(pair):
     r=sides['front']
     body=cuts[r['garment']]
     p=dict(id=key,body=body,cloth=r['hex'],tall=None,photos=[],picture=r['picture'],cut=r['garment'],name=row['Name'],color=row['Color'],book=row['Book'],author=row['Creator'],year=row['Year'],url=row['Reading URL'],title=row['SEO title'],description=row['Meta description'],frontAlt=row['Front alt text'],backAlt=row['Back alt text'])
+    # The rebuilt Moresque front lacks the sleeve key. Both sheet halves
+    # must use the same band across the sewn edge.
+    bands={v['sleeve'] for v in sides.values() if v.get('sleeve')}
+    require(len(bands)<=1,'Inconsistent bands on '+key)
     for side,item in sides.items():
+        if bands:item=dict(item,sleeve=next(iter(bands)))
         require(row['Picture ID']==item['picture'] and p['cloth']==item['hex'],key)
         p[side]=texture(item,body)
     return p
