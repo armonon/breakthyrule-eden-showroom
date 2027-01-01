@@ -1688,7 +1688,7 @@ export async function mountMake() {
   // The bank's row scrolls sideways: the wheel does it too, and a fade says which end has more.
   const bankRow = $('make-bank-row'), bankEnds = () => { const r = bankRow; r.classList.toggle('more-right', r.scrollLeft + r.clientWidth < r.scrollWidth - 4); r.classList.toggle('more-left', r.scrollLeft > 4); };
   if (bankRow) {
-    bankRow.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && bankRow.scrollWidth > bankRow.clientWidth + 4 && !e.ctrlKey) { bankRow.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    bankRow.addEventListener('wheel', e => { const r = bankRow, room = e.deltaY > 0 ? r.scrollLeft + r.clientWidth < r.scrollWidth - 2 : r.scrollLeft > 2; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && room && !e.ctrlKey) { r.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     bankRow.addEventListener('scroll', bankEnds, { passive: true }); new ResizeObserver(bankEnds).observe(bankRow); new MutationObserver(bankEnds).observe(bankRow, { childList: true });
   }
   $('make-svg').addEventListener('dragover', e => { if ([...e.dataTransfer.types].some(t => t === 'Files' || t === 'text/x-btr-art' || t === 'text/x-btr-bank')) e.preventDefault(); });
