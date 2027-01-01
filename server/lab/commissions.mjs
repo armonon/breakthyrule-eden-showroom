@@ -27,7 +27,19 @@ export function validateCommissionProject(project) {
     ids.add(piece.id);
   }
   if (!Array.isArray(project.seams) || project.seams.length > 400) throw bad('Invalid seams.');
-  for (const s of project.seams) if (!s || !ids.has(s.a?.pieceId) || !ids.has(s.b?.pieceId)) throw bad('A seam joins a missing piece.');
+  const count = new Map(project.pieces.map(p => [p.id, p.points.length]));
+  const edge = x => Number.isInteger(x?.edgeIndex) && x.edgeIndex >= 0 && x.edgeIndex < count.get(x.pieceId);
+  for (const s of project.seams) {
+    if (!s || !ids.has(s.a?.pieceId) || !ids.has(s.b?.pieceId)) throw bad('A seam joins a missing piece.');
+    if (!edge(s.a) || !edge(s.b)) throw bad('A seam joins an edge a piece does not have.');
+  }
+  for (const piece of project.pieces) {
+    if (piece.curves != null && (!Array.isArray(piece.curves) || piece.curves.length > 512 || !piece.curves.every(c => c && Number.isInteger(c.edgeIndex) && c.edgeIndex >= 0 && c.edgeIndex < piece.points.length && [c.c1, c.c2].every(q => q && finite(q.x) && finite(q.y))))) throw bad('A pattern piece has an invalid curve.');
+    if (piece.cutQuantity != null && !(Number.isInteger(piece.cutQuantity) && piece.cutQuantity >= 1 && piece.cutQuantity <= 10)) throw bad('A pattern piece is cut 1 to 10 times.');
+    if (piece.role != null && (typeof piece.role !== 'string' || piece.role.length > 40)) throw bad('A pattern piece has an invalid role.');
+    if (piece.mirror != null && typeof piece.mirror !== 'boolean') throw bad('A pattern piece has an invalid mirror flag.');
+  }
+  if (project.pieces.every(p => p.role === 'facing')) throw bad('A garment needs pieces that are not facings.');
   if (project.graphics != null) {
     if (!Array.isArray(project.graphics) || project.graphics.length > 32) throw bad('Up to 32 graphics.');
     for (const g of project.graphics) if (!g || !ids.has(g.pieceId) || typeof g.dataUrl !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(g.dataUrl)) throw bad('Graphics must be PNG images on a pattern piece.');

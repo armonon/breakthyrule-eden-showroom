@@ -15,6 +15,8 @@ let n = 0; const key = () => 'made_fixture_key_' + String(++n).padStart(6, '0');
 test('facts come from the pattern: area counts copies and mirrored pairs, facings are left out', () => {
   const f = madeFacts(project({ pieces: [{ id: 'a', points: sq(500, 500), mirror: true }, { id: 'b', points: sq(500, 500), cutQuantity: 2 }, { id: 'c', points: sq(500, 500), role: 'facing' }] }));
   assert.equal(f.areaM2, 1); assert.equal(f.pieces, 3); assert.equal(f.kind, 'tshirt');
+  // Pieces marked as facings cost what they are once they outweigh a quarter of the rest.
+  assert.equal(madeFacts(project({ pieces: [{ id: 'a', points: sq(300, 300) }, { id: 'b', points: sq(1000, 1000), role: 'facing' }] })).areaM2, 1.07);
   assert.equal(pricedAs('custom', .5), 'tee'); assert.equal(pricedAs('custom', 1.2), 'crewneck'); assert.equal(pricedAs('custom', 2), 'hoodie');
 });
 

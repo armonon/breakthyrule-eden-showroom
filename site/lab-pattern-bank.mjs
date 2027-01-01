@@ -9,7 +9,7 @@
 // How added pieces sit on the body is the cloth engine's job (tools/lab/form-fabric/btr-topology.ts): pieces sewn to
 // the garment continue from the edge they are sewn to; pockets (`place: { type: 'patch' }`) lie on their host piece.
 // Pure: no DOM, so it is tested in Node (tools/lab/pattern-bank.test.mjs).
-import { draftBlock, isBlock } from './lab-blocks.mjs?v=1';
+import { draftBlock, isBlock } from './lab-blocks.mjs?v=2';
 
 export const CATEGORIES = [
   ['sleeves', 'Sleeves'], ['necks', 'Necklines'], ['collars', 'Collars & hoods'], ['bands', 'Cuffs & bands'],
@@ -457,7 +457,10 @@ const HOOD = {
     const hoods = hoodie.pieces.filter(p => p.stockPlacement?.region === 'hood');
     for (const b of bodices(pr)) {
       const r = neckRun(b); const n = b.points.length, [first, last] = r, startPt = first, endPt = (last + 1) % n;
-      const depth = pr.avatar.height * (b.role === 'front' ? .045 : .014), w = pr.avatar.neck / 5;
+      // The hoodie's own neckline (width, depth and its curves), so the hood's neck edge is sewn to a line of its length.
+      const hb = hoodie.pieces.find(p => p.stockPlacement?.region === 'torso' && p.role === b.role), hi = hb ? hb.edgeNames.findIndex(x => /^attach-hood-left-/.test(x)) : -1;
+      const hs = hi >= 0 ? hb.points[hi] : null, hc = hi >= 0 ? hb.points[(hi + 1) % hb.points.length] : null;
+      const depth = hs && hc ? hs.y - hc.y : pr.avatar.height * (b.role === 'front' ? .045 : .014), w = hs ? Math.abs(hs.x) : pr.avatar.neck / 5;
       // Walk from the run's end point round to its start, then the centre point.
       const pts = [], names = [];
       for (let k = 0; k < n; k++) { const i = (endPt + k) % n; if (i === startPt) break; pts.push(i === endPt ? { x: -w, y: b.points[endPt].y } : b.points[i]); names.push(b.edgeNames[i]); }
@@ -466,7 +469,13 @@ const HOOD = {
       pts.push({ x: 0, y: ny - depth }); names.push(`attach-hood-right-${b.role}`);
       const sr = names.indexOf('shoulder-right'), P = [...pts.slice(sr), ...pts.slice(0, sr)], N = [...names.slice(sr), ...names.slice(0, sr)];
       pr = reshape(pr, b.id, P, N, { keepCurves: true });
-      pr = { ...pr, pieces: pr.pieces.map(p => p.id === b.id ? { ...p, bank: { ...(p.bank || {}), neck: undefined } } : p) };
+      const dy = ny - (hs ? (hs.y + hb.points[(hb.edgeNames.findIndex(x => /^shoulder-right$/.test(x)) + hb.points.length) % hb.points.length].y) / 2 : ny), shift = q => ({ x: q.x, y: q.y + dy });
+      pr = { ...pr, pieces: pr.pieces.map(p => {
+        if (p.id !== b.id) return p;
+        const curves = (p.curves || []).filter(c => !/^attach-hood-/.test(p.edgeNames[c.edgeIndex] || ''));
+        if (hb) for (const c of hb.curves || []) { const nm = hb.edgeNames[c.edgeIndex]; if (!/^attach-hood-/.test(nm)) continue; const k = p.edgeNames.indexOf(nm); if (k >= 0) curves.push({ edgeIndex: k, c1: shift(c.c1), c2: shift(c.c2) }); }
+        return { ...p, curves, bank: { ...(p.bank || {}), neck: undefined } };
+      }) };
     }
     const ids = new Map(hoods.map(p => [p.id, uid('piece')]));
     const added = hoods.map(p => ({ ...structuredClone(p), id: ids.get(p.id), part: 'hood', bank: { item: 'hood' } }));

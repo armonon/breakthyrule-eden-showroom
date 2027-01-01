@@ -891,7 +891,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
     if (body.kind === 'real') showLowerBody(body.model, true);
     let field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
-    if (!project.pieces.length || !project.seams.length) { dropCloth(); progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
+    // Nothing to drape: a drape of the last pattern still on its way is dropped too, or it would be hung on arrival.
+    if (!project.pieces.length || !project.seams.length) { dropCloth(); if (st.next) { st.next = null; thread.send({ type: 'stop' }); } if (body.pairs) unmask(body); st.solving = false; st.asked = null; progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
     // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
     // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
     // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead. Legwear
@@ -971,7 +972,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (!await send(warm ? 'carry' : 'dress')) return;
       // A drag that went on while this was being cut: its newest outline follows.
       if (st.asked) for (const p of st.asked.pieces) if (JSON.stringify([p.points, p.curves]) !== JSON.stringify((q => [q?.points, q?.curves])(project.pieces.find(q => q.id === p.id)))) thread.send({ type: 'shape', run, piece: p.id, points: p.points, curves: p.curves });
-    } catch (err) { if (run !== st.run) return; st.solving = false; dropCloth(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
+    } catch (err) { if (run !== st.run) return; st.solving = false; dropCloth(); if (body.pairs) unmask(body); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
   }
   /** What a frame from the thread (or a kept drape) changes on the drawn garment. */
   function wear(h, outward) { h.geo.attributes.position.needsUpdate = h.geo.attributes.normal.needsUpdate = true; h.geo.boundingBox = h.geo.boundingSphere = null; outward.forEach((o, k) => { h.mats[k].userData.outward.value = o; }); }

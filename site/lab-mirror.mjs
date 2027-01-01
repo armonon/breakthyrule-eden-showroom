@@ -11,10 +11,10 @@ const TOL = 4; // mm
 const middle = pts => { let x = 0, y = 0; for (const q of pts) { x += q.x; y += q.y; } return { x: x / pts.length, y: y / pts.length }; };
 
 /** How `b` is `a` (point `i` of a is point `map[i]` of b, `flip` when turned over left to right), or null. */
-export function link(a, b) {
+export function link(a, b, turned = true) {
   if (!a?.points || !b?.points || a.points.length !== b.points.length || a.points.length < 3) return null;
   const ca = middle(a.points), cb = middle(b.points), tries = [];
-  for (const flip of [true, false]) {
+  for (const flip of [turned, !turned]) {
     const map = [], used = new Set(); let worst = 0, ok = true;
     for (const q of a.points) {
       const x = (q.x - ca.x) * (flip ? -1 : 1) + cb.x, y = q.y - ca.y + cb.y;
@@ -48,7 +48,9 @@ export function twinOf(project, a) {
   const rank = b => (side(a) && side(b) === -side(a) ? 0 : 2) + (base(a) === base(b) ? 0 : 1);
   for (const b of cands.sort((x, y) => rank(x) - rank(y))) {
     if (rank(b) >= 3 && !/(other side|copy)/i.test(a.name + b.name)) continue;
-    const l = link(a, b); if (l) return { piece: b, ...l };
+    // A plain copy (Ctrl+D) is the same way round; a left/right pair or an "(other side)" copy is turned over.
+    const plain = /\bcopy\b/i.test(a.name + ' ' + b.name) && !/other side/i.test(a.name + ' ' + b.name) && !(side(a) && side(b) === -side(a));
+    const l = link(a, b, !plain); if (l) return { piece: b, ...l };
   }
   return null;
 }

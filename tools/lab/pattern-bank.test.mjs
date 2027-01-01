@@ -121,7 +121,7 @@ test('a garment drawn by hand takes pockets and whatever else fits it', () => {
 });
 
 test('every bank item on every drafted block is placed by the Lab launcher, pockets laid on the cloth', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1'), L = await import('../../site/lab-launch.mjs');
+  const Bl = await import('../../site/lab-blocks.mjs?v=2'), L = await import('../../site/lab-launch.mjs');
   for (const id of Bl.BLOCKS.map(b => b.id || b)) {
     const pr0 = Bl.draftBlock(id, { size: 'M' });
     for (const it of B.ITEMS) {
@@ -139,7 +139,7 @@ test('every bank item on every drafted block is placed by the Lab launcher, pock
 });
 
 test('on a drafted block the right sleeve is cut turned over like the drafted one, and a bishop sleeve is gathered into a cuff', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tee = Bl.draftBlock('tshirt', { size: 'M' });
+  const Bl = await import('../../site/lab-blocks.mjs?v=2'), tee = Bl.draftBlock('tshirt', { size: 'M' });
   // Which side of the sleeve its front edge runs to, from the top of the cap: + or -.
   const frontSide = s => { const i = s.edgeNames.findIndex(n => /^attach-\w+-front$/.test(n)), a = s.points[i], b = s.points[(i + 1) % s.points.length]; return Math.sign(a.y > b.y ? b.x : a.x); };
   const drafted = Object.fromEntries(tee.pieces.filter(p => p.part === 'sleeve').map(s => [s.stockPlacement.side, frontSide(s)]));
@@ -157,7 +157,7 @@ test('on a drafted block the right sleeve is cut turned over like the drafted on
 });
 
 test('on a drafted block bank bands are placed like the block\'s own (Form meshes them as finely), and a square neck is faced', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tee = Bl.draftBlock('tshirt', { size: 'M' });
+  const Bl = await import('../../site/lab-blocks.mjs?v=2'), tee = Bl.draftBlock('tshirt', { size: 'M' });
   let pr = B.item('neck-v').apply(structuredClone(tee), F).project;
   const rib = pr.pieces.find(p => p.part === 'neckband');
   assert.ok(rib?.bank, 'a V-neck keeps a rib, recut by the bank');
@@ -177,7 +177,7 @@ test('on a drafted block bank bands are placed like the block\'s own (Form meshe
 });
 
 test('sleeve lengths are measured from the shoulder, so a sleeve is as long on a T-shirt as on a cuffed crewneck', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tee = Bl.draftBlock('tshirt', { size: 'M' }), crew = Bl.draftBlock('crewneck', { size: 'M' });
+  const Bl = await import('../../site/lab-blocks.mjs?v=2'), tee = Bl.draftBlock('tshirt', { size: 'M' }), crew = Bl.draftBlock('crewneck', { size: 'M' });
   const span = p => { const ys = p.points.map(q => q.y); return Math.max(...ys) - Math.min(...ys); };
   // Cap top to the end of the cuff, if there is one (a cuff is sewn on the sleeve's hem and adds its height).
   const length = pr => { const s = pr.pieces.find(p => p.part === 'sleeve'), c = pr.pieces.find(p => p.part === 'cuff' && p.stockPlacement?.side === s.stockPlacement?.side); return span(s) + (c ? span(c) : 0); };
@@ -192,7 +192,7 @@ test('sleeve lengths are measured from the shoulder, so a sleeve is as long on a
 });
 
 test('a tapered or wide leg is shaped at the knee as well as the hem, and back again', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1'), tr = Bl.draftBlock('trousers', { size: 'M' });
+  const Bl = await import('../../site/lab-blocks.mjs?v=2'), tr = Bl.draftBlock('trousers', { size: 'M' });
   const knee = pr => { const p = pr.pieces.find(x => x.part === 'leg-front'), a = p.points[p.edgeNames.findIndex(e => /inseam-lower$/.test(e))], b = p.points[p.edgeNames.findIndex(e => /outseam-middle$/.test(e))]; return Math.abs(b.x - a.x); };
   const k0 = knee(tr), taper = B.item('leg-tapered').apply(structuredClone(tr), F).project, wide = B.item('leg-wide').apply(structuredClone(taper), F).project;
   assert.ok(knee(taper) < k0 * .9, 'tapered: narrower at the knee');
@@ -201,7 +201,7 @@ test('a tapered or wide leg is shaped at the knee as well as the hem, and back a
 });
 
 test('body shapes work on the drafted tops, move pockets and recut a drafted hem band; sleeveless cuts the armholes in', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1');
+  const Bl = await import('../../site/lab-blocks.mjs?v=2');
   const front = pr => pr.pieces.find(p => p.role === 'front' && p.part === 'front'), low = p => Math.min(...p.points.map(q => q.y)), wide = p => Math.max(...p.points.map(q => q.x)) - Math.min(...p.points.map(q => q.x));
   for (const k of ['tshirt', 'hoodie', 'crewneck', 'dress']) for (const id of ['body-boxy', 'body-fitted', 'body-swing', 'body-cropped', 'body-longline']) {
     const b = Bl.draftBlock(k, { size: 'M' }), it = B.item(id); if (k === 'dress' && /cropped|longline/.test(id)) continue;
@@ -229,7 +229,7 @@ test('body shapes work on the drafted tops, move pockets and recut a drafted hem
 });
 
 test('the newer presets: wide and fitted sleeves, U and wide necks, funnel neck, pointed pocket, curved and high-low hems', async () => {
-  const Bl = await import('../../site/lab-blocks.mjs?v=1');
+  const Bl = await import('../../site/lab-blocks.mjs?v=2');
   const tee = Bl.draftBlock('tshirt', { size: 'M' });
   for (const id of ['sleeve-wide', 'sleeve-fitted', 'neck-u', 'neck-wide', 'collar-funnel', 'pocket-pointed', 'hem-curved', 'hem-highlow']) {
     const it = B.item(id); assert.ok(it, id); assert.equal(it.check(tee), null, `${id} is offered on a T-shirt`);

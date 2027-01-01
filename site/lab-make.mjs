@@ -4,20 +4,20 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=17';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=104';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=105';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=6';
-import * as B from './lab-blocks.mjs?v=1';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=7';
+import * as B from './lab-blocks.mjs?v=2';
 const $ = id => document.getElementById(id);
-import * as Bank from './lab-pattern-bank.mjs?v=25';
-import * as Mirror from './lab-mirror.mjs?v=1';
+import * as Bank from './lab-pattern-bank.mjs?v=26';
+import * as Mirror from './lab-mirror.mjs?v=2';
 import * as T from './lab-techpack.mjs?v=1';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
-import { madeFacts, MADE_GARMENTS } from '/labkit/made.mjs';
+import { madeFacts, MADE_GARMENTS, isCotton } from '/labkit/made.mjs';
 import { OFFERINGS } from '/labkit/catalog.mjs';
 import { cart, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -99,6 +99,8 @@ async function newProject(kind, { standard = false, keep = false } = {}) {
   project.graphics = carryGraphics(before, project);
   userView = null; pendingSew = null; block = kind === 'custom' ? '' : kind; origin = null;
   selected = project.pieces[0]?.id || null; selGraphic = null; tool = kind === 'custom' ? 'draw' : 'select'; renderArtDrawer();
+  // Another garment is seen whole, from the front: the last one's close-up would fill the view with cloth.
+  room?.resetView?.('front'); wantLook = null;
   changed();
 }
 /** Refit the same pattern to a different body: Form grades every piece to the new measurements. */
@@ -391,7 +393,7 @@ function onPointerDown(e) {
   }
   const target = e.target;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') history.pop(); dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') { if (dragging.moved) revert(); else history.pop(); syncHistory(); } dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
   if (tool === 'sew' && target.dataset.edge != null) { sewClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'curve' && target.dataset.edge != null) { curveClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'dart' && target.dataset.edge != null) { const p = piece(target.dataset.piece); dartClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
@@ -510,6 +512,15 @@ function toggleMirror() {
   status(symmetric ? 'Mirror on: both halves of a piece, and a left piece and its right twin, change together.' : 'Mirror off: each piece, and each side of it, is shaped on its own.');
 }
 /** A drag on a piece with a twin carries the twin and the piece as they were, to copy each step through. */
+/** With Mirror on, the point facing `i` across a symmetric piece's centre line (within 3 mm, as a drag finds it) moves
+ *  with it, turned over: `next` is `before` with point `i` moved. */
+function mirrorHalf(before, next, i) {
+  if (!symmetric) return next;
+  const xs = before.points.map(q => q.x), axis = (Math.min(...xs) + Math.max(...xs)) / 2, me = before.points[i];
+  let best = -1, dist = 3; before.points.forEach((q, k) => { const d = Math.hypot(q.x - (2 * axis - me.x), q.y - me.y); if (d < dist) { dist = d; best = k; } });
+  if (best < 0 || best === i) return next;
+  const t = next.points[i]; return F.movePatternPoint(next, best, { x: Math.round(2 * axis - t.x), y: t.y });
+}
 function withTwinOf(d) { const p = piece(d.piece), tw = twinFor(p); return tw ? { ...d, before: structuredClone(p), twin: tw } : d; }
 /** One step of a point or handle drag: kept only if the outline stays valid, so a drag stops at the last good shape. */
 function tryStep(next) {
@@ -538,7 +549,8 @@ function onPointerUp(e) {
     if (d.twin && !mirrorSaid) { mirrorSaid = true; status(`${d.twin.piece.name} changed with ${piece(d.piece)?.name} (Mirror is on; turn it off in the toolbar to shape one alone).`); }
   } else if (d.kind === 'graphic' || d.kind === 'gresize' || d.kind === 'grotate') { if (!d.moved) { revert(); return; } changed(); }
   else if (d.kind === 'patch') { if (!d.moved) { history.pop(); syncHistory(); return; } changed(); status(`${piece(d.piece)?.name || 'Pocket'} moved on the ${piece(d.host)?.name || 'piece'}.`); }
-  else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
+  // A piece moved on the table: its own undo step (it changes no shape, so the drape stays).
+  else { if (!d.moved) { history.pop(); syncHistory(); return; } changed({ drape: false }); }
 }
 // Double-click an edge to add a point there; double-click a point to remove it (a piece keeps at least three).
 function onDoubleClick(e) {
@@ -1504,7 +1516,10 @@ function renderFabric() {
   const row = $('make-swatches'); row.replaceChildren();
   for (const c of SWATCHES) { const b = h('button', { type: 'button', className: 'mk-swatch', title: c, ariaLabel: 'Fabric colour ' + c }); b.style.setProperty('background', c, 'important'); b.onclick = () => setColor(c); row.append(b); }
   const pick = h('input', { type: 'color', value: project?.fabric.color || '#1b1a18', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick); markSwatch();
-  const fabrics = $('make-fabric'); fabrics.replaceChildren(...FABRICS.map(f => h('option', { value: f.id, textContent: f.name })));
+  const fabrics = $('make-fabric'); // Only cotton is cut and sewn to order: the others say so before they are picked (their patterns go for a quote).
+  const buy = FABRICS.filter(f => isCotton(f.name)), quote = FABRICS.filter(f => !isCotton(f.name));
+  fabrics.replaceChildren(h('optgroup', { label: 'Made to order' }, ...buy.map(f => h('option', { value: f.id, textContent: f.name }))),
+    ...(quote.length ? [h('optgroup', { label: 'For a quote from the studio' }, ...quote.map(f => h('option', { value: f.id, textContent: f.name + ' · quote' })))] : []));
   if (project?.fabric?.id && !FABRICS.some(f => f.id === project.fabric.id)) fabrics.append(h('option', { value: project.fabric.id, textContent: project.fabric.name || project.fabric.id }));
   fabrics.onchange = () => { remember(); const f = FABRICS.find(x => x.id === fabrics.value); if (!f) return; project.fabric = { ...structuredClone(f), color: project.fabric.color }; room?.refabric(project.fabric); changed(); };
 }
@@ -1764,8 +1779,10 @@ export async function mountMake() {
     if (sp && !selGraphic && e.key.startsWith('Arrow')) {
       e.preventDefault(); const step = selPoint != null ? (e.shiftKey ? 10 : 1) : (e.shiftKey ? 50 : 5), dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
       if (selPoint != null) {
-        const q = sp.points[selPoint]; let next; try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); F.updatePatternPiece(project, next); } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
-        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern(); follow(sp.id);
+        // Mirror: the twin piece and the other half of a symmetric piece follow a nudge as they follow a drag.
+        const q = sp.points[selPoint], tw = twinFor(sp); let next, t = null;
+        try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); next = mirrorHalf(sp, next, selPoint); F.updatePatternPiece(project, next); if (tw) { t = Mirror.follow(sp, next, tw.piece, tw); F.updatePatternPiece(project, t); } } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
+        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : t && x.id === t.id ? t : x) }; drawPattern(); follow(sp.id);
         clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { changed({ soon: true }); announcePoint(); }, 400); return;
       }
       if (!e.repeat) remember(); sp.position = { x: sp.position.x + dx, y: sp.position.y + dy }; drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed({ drape: false }), 400); return;

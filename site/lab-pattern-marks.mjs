@@ -30,6 +30,13 @@ function lineX(a, da, b, db) {
 }
 /** The cutting line: every edge offset outward by its own allowance, corners mitred (bevelled past 4× the allowance). */
 export function cutLine(F, p) {
+  // An edge with no length (two points on one spot) has no way out to offset along: it is left out, and the allowance
+  // goes round the corner from the edges either side of it.
+  const n0 = p.points.length, gone = new Set(p.points.map((q, i) => { const r = p.points[(i + 1) % n0]; return Math.hypot(q.x - r.x, q.y - r.y) < .5 && !(p.curves || []).some(c => c.edgeIndex === i) ? i : -1; }).filter(i => i >= 0));
+  if (gone.size && n0 - gone.size >= 3) {
+    const keep = p.points.map((_, i) => i).filter(i => !gone.has(i)), at = new Map(keep.map((i, k) => [i, k]));
+    return cutLine(F, { ...p, points: keep.map(i => p.points[i]), edgeNames: keep.map(i => p.edgeNames?.[i]), curves: (p.curves || []).filter(c => at.has(c.edgeIndex)).map(c => ({ ...c, edgeIndex: at.get(c.edgeIndex) })), edgeAllowance: p.edgeAllowance ? keep.map(i => p.edgeAllowance[i]) : p.edgeAllowance });
+  }
   const E = edges(F, p), outline = E.flatMap(e => e.slice(0, -1)), sign = area(outline.length >= 3 ? outline : p.points) >= 0 ? 1 : -1;
   const off = E.map((pts, i) => {
     const d = allowanceOf(p, i);

@@ -11,7 +11,7 @@ test('the spec has every size, a code and tolerance on every row, and a grade be
   const chest = s.rows.find(r => r.key === 'chest');
   assert.equal(chest.code, 'A'); assert.equal(chest.tol, 10); assert.equal(chest.steps.length, 5);
   assert.ok(s.sizes.every((z, i) => !i || chest.values[z] > chest.values[s.sizes[i - 1]]), 'chest grows with size');
-  const csv = T.specCsv(s, 'Tee'); assert.match(csv, /^Style: Tee\nPOM,Measurement/); assert.match(csv, /\nA,Chest,"flat, at the underarm",1\.0,/);
+  const csv = T.specCsv(s, 'Tee'); assert.match(csv, /^Style: Tee\nPOM,Measurement/); assert.match(csv, /\nA,½ Chest,"flat, at the underarm",1\.0,/);
 });
 
 test('knits are sewn with stretch stitches, wovens with a lockstitch and a finished edge', () => {

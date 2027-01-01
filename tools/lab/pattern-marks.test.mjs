@@ -124,3 +124,9 @@ test('a hem corner is the side seam reflected across the fold: a tapered leg fla
   // Straight sides keep a square corner.
   const sq = M.cutLine(F, rect('S', 200, 300)), b = box(sq); near(b.x1, 110); near(b.y0, -175);
 });
+
+test('an edge with no length does not take the seam allowance off its corner', () => {
+  const p = { id: 'z', name: 'Z', role: 'free', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], edgeNames: ['a', 'b', 'c', 'd', 'e'], seamAllowance: 10, position: { x: 0, y: 0 } };
+  const c = M.cutLine(F, p), xs = c.map(q => q.x), ys = c.map(q => q.y);
+  assert.ok(Math.max(...xs) >= 109.5 && Math.min(...ys) <= -9.5, 'the allowance goes all the way round');
+});
