@@ -69,7 +69,7 @@ function render(view = cart.view()) {
   checkout.disabled = checkingOut || !view.lines.length;
   if (!view.lines.length) { list.replaceChildren(h('li', { className: 'cart-empty' }, h('p', { textContent: 'Your cart is empty.' }), h('a', { href: '/lab', className: 'ghost', textContent: 'Build a garment' }))); return; }
   list.replaceChildren(...view.lines.map(l => {
-    const art = h('div', { className: 'cart-art' }); if(l.item.product==='studio-product'||l.item.productDesign){const p=l.item.product==='studio-product'?STUDIO_PRODUCTS[l.item.productId]:PRODUCT_DESIGNS[l.item.productDesign.id],front=p.core&&FW27_GRAPHICS.includes(l.item.productDesign.graphic)&&l.item.productDesign.graphic;art.append(h('img',{src:front?'/images/breakthyrule/graphics/thumb/'+front+'.webp':p.poster,alt:l.describe.title,loading:'lazy',style:'width:100%;height:100%;object-fit:contain'+(front?';background:#cfc9b8'+(FW27_TURN[front]?';transform:rotate('+FW27_TURN[front]+'deg)':''):'')}));}else art.innerHTML = itemSketch(l.item, l.describe, 'cart-' + l.id);
+    const art = h('div', { className: 'cart-art' }); if(l.item.product==='studio-product'||l.item.productDesign){const p=l.item.product==='studio-product'?STUDIO_PRODUCTS[l.item.productId]:PRODUCT_DESIGNS[l.item.productDesign.id],front=p.core&&FW27_GRAPHICS.includes(l.item.productDesign.graphic)&&l.item.productDesign.graphic;art.append(h('img',{src:l.item.productDesign?.archive?'/archive-01/stills/'+l.item.productDesign.archive+'.webp':front?'/images/breakthyrule/graphics/thumb/'+front+'.webp':p.poster,alt:l.describe.title,loading:'lazy',style:'width:100%;height:100%;object-fit:contain'+(front?';background:#cfc9b8'+(FW27_TURN[front]?';transform:rotate('+FW27_TURN[front]+'deg)':''):'')}));}else art.innerHTML = itemSketch(l.item, l.describe, 'cart-' + l.id);
     const single = (l.item.product === 'garment' && l.item.construction === 'cut-sew') || l.item.product === 'made';
     const pack = l.item.product === 'studio-product' && STUDIO_PRODUCTS[l.item.productId]?.packSize;
     const minus = h('button', { type: 'button', textContent: '−', disabled: single || l.item.quantity <= 1 }); minus.setAttribute('aria-label', pack ? 'One fewer pack' : 'One fewer');
@@ -81,7 +81,7 @@ function render(view = cart.view()) {
     const referenceId=l.item.sourceDesign||l.item.productDesign?.id;
     const collectionRef=Object.hasOwn(PRODUCT_DESIGNS,referenceId)&&PRODUCT_DESIGNS[referenceId].garment===l.item.garment?referenceId:null;
     const editHref=l.item.product==='made'?'/lab?edit='+encodeURIComponent(l.id)+'#make='+encodeURIComponent(l.item.design):l.item.product==='studio-product'?'/product?item='+encodeURIComponent(l.item.productId)+'&edit='+encodeURIComponent(l.id):collectionRef?'/product?item='+encodeURIComponent(collectionRef)+'&edit='+encodeURIComponent(l.id)+'&nocover=1':'/lab?edit='+encodeURIComponent(l.id)+(l.item.product==='mystery-pack'?'#packages':'#build');
-    const edit = editable ? h('a', { className: 'link', href: editHref, textContent: 'Edit' }) : null;
+    const edit = l.item.productDesign?.archive ? h('a',{className:'link',href:'/archive-01/'+l.item.productDesign.archive+'/',textContent:'View'}) : editable ? h('a', { className: 'link', href: editHref, textContent: 'Edit' }) : null;
     return h('li', { className: 'cart-line' }, art,
       h('div', { className: 'cart-info' },
         h('strong', { textContent: l.describe.title }),

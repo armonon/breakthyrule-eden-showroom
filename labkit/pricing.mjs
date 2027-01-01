@@ -1,3 +1,4 @@
+import {archivePiece, archiveItem} from './archive-01.mjs';
 import { FW27_GRAPHICS, FW27_FIRST, EYE_BACKS, FW27_KINDS, FW27_INKS } from './fw27.mjs';
 import { normalizeGraphicLayout, layoutSummary } from './graphic-layout.mjs';
 import { PRODUCT_DESIGNS, designName, STUDIO_PRODUCTS, GRAPHIC_COLORS, secondPrintCents, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
@@ -67,6 +68,13 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
       const ref = Object.hasOwn(PRODUCT_DESIGNS,raw.productDesign?.id) ? PRODUCT_DESIGNS[raw.productDesign.id] : null;
       if (!ref || ref.available === false) errors.push('Choose an available collection design.');
       else if (ref.only && labMode !== ref.only) errors.push('This piece is made Cut & Sew only.'); // the FW27 thermal (owner's choice)
+      else if(raw.productDesign.archive != null){
+        const key=raw.productDesign.archive, piece=archivePiece(key);
+        if(!piece || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
+          || archiveItem(key,labMode).color!==color || raw.productDesign.graphic || raw.productDesign.ink || !isDefaultPrint(normalizePrint(raw.print)))
+          errors.push('Choose a valid Archive 01 piece.');
+        else productDesign={id:ref.id,archive:key};
+      }
       else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[FW27_KINDS[ref.id]] : 'Red', ...(ref.core && typeof raw.productDesign?.ink === 'string' && Object.hasOwn(FW27_INKS, raw.productDesign.ink) && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? { ink: raw.productDesign.ink } : {}) };
     }
     const maxQ = construction === 'cut-sew' ? 1 : MAX_QUANTITY;
@@ -151,7 +159,7 @@ export function priceItem(item) {
     lines.push({ kind: 'garment', label: `${o.name} base`, cents: parts.baseCents });
     lines.push({ kind: 'construction', label: { random: 'Random — studio selected', blank: 'Blank', 'cut-sew': 'Cut & Sew' }[parts.labMode], cents: parts.constructionCents });
     const c = COLORS[item.color];
-    lines.push({ kind: 'color', label: item.color === 'custom' ? `Custom color: ${item.customColor}` : `${c.name}`, cents: c.addCents });
+    lines.push({ kind: 'color', label: archivePiece(item.productDesign?.archive)?.color || (item.color === 'custom' ? `Custom color: ${item.customColor}` : `${c.name}`), cents: c.addCents });
     lines.push({ kind: 'artwork', label: `Artwork: ${ARTWORK[item.artwork].name}`, cents: ARTWORK[item.artwork].addCents });
     const second = item.productDesign ? secondPrintCents(item.productDesign.id, item.garment, parts.labMode) : 0;
     if (second) lines.push({ kind: 'print', label: 'Printed front and back', cents: second });
@@ -186,6 +194,13 @@ export function describeItem(item) {
   if (item.product === 'made') return describeMade(item);
   if (item.product === 'garment') {
     const o = offeringFor(item);
+    const piece=archivePiece(item.productDesign?.archive);
+    if(piece)return {title:piece.name,silhouette:GARMENT_TYPES[item.garment].silhouette,spec:[
+      'Archive 01 · '+item.productDesign.archive,
+      'Construction: '+(item.construction==='canvas'?'Blank':'Cut & Sew'),
+      'Size: '+item.size+' · '+FITS[item.construction].find(f=>f.id===item.fit).name,
+      'Color: '+piece.color+' '+piece.cloth,'Artwork: Archive 01 front and back'
+    ]};
     const spec = [
       ...(item.productDesign ? [`Design: ${designName(item.productDesign.id, item.garment)}`, ...(PRODUCT_DESIGNS[item.productDesign.id].core ? GRAPHIC_COLORS.includes(item.productDesign.graphic) ? [`Graphic color: ${item.productDesign.graphic}`, 'Complete logo chest embroidery · Eye back print 16 × 19 in'] : [`Front: ${graphicName(item.productDesign.graphic)}`, ...(item.productDesign.ink ? [`Front printed in one color: ${FW27_INKS[item.productDesign.ink][0]}`] : []), 'Back: Eye sun in red'] : EYE_BACKS.has(item.productDesign.id) ? ['Back: Eye sun, in the hue of the piece'] : [])] : []),
       `Construction: ${item.labMode === 'random' ? 'Random base — studio selected' : item.productDesign && item.construction === 'canvas' ? 'Blank' : CONSTRUCTIONS[item.construction].name}`,
