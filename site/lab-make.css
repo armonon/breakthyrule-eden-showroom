@@ -332,20 +332,21 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .mk-finished dt,.mk-finished dd{margin:0}.mk-finished dd{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Pattern bank: category tabs over a row of picture cards (site/lab-pattern-bank.mjs). */
-.mk-bank{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px;padding:10px;border:2px solid var(--mk-line);background:#101710;box-shadow:4px 4px 0 #000}
+.mk-bank{display:flex;flex-direction:column;gap:6px;margin:8px 0 6px;padding:10px;border:2px solid var(--mk-line);background:#101710;box-shadow:4px 4px 0 #000}
 .mk-bank-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .mk-bank-head .field-label{color:var(--mk-acid)!important;margin:0}
 .mk-bank-cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
 .make-panel .mk-bank-cats button{min-height:32px;padding:5px 10px;font-size:12px;white-space:nowrap;flex:none;box-shadow:none}
 .make-panel .mk-bank-cats button[aria-selected=true]{background:var(--mk-bone);border-color:var(--mk-bone);color:var(--mk-ink)}
 .mk-bank-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,128px);gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:thin}
-.make-panel .mk-bank-item{scroll-snap-align:start;display:grid;grid-template-rows:auto auto 1fr;justify-items:center;text-align:center;gap:3px;padding:8px 6px;min-height:118px;background:var(--mk-green);cursor:pointer}
+.make-panel .mk-bank-item{scroll-snap-align:start;display:grid;grid-template-rows:auto auto 1fr;justify-items:center;text-align:center;gap:2px;padding:6px 6px;min-height:92px;background:var(--mk-green);cursor:pointer}
+.make-panel .mk-bank-item small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .make-panel .mk-bank-item[draggable=true]{cursor:grab}
 .make-panel .mk-bank-item strong{font-size:12px;line-height:1.15}
 .make-panel .mk-bank-item small{font:400 11px/1.2 var(--mk-font);color:color-mix(in srgb,var(--mk-bone) 70%,transparent)}
 .make-panel .mk-bank-item[aria-pressed=true] small{color:var(--mk-ink)}
 .make-panel .mk-bank-item.is-off{opacity:.5}
-.mk-bank-icon{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mk-bank-icon{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .mk-patch{fill:color-mix(in srgb,var(--mk-acid) 30%,transparent);stroke:#1b291b;stroke-width:calc(var(--u,1) * 1.8px);stroke-dasharray:calc(var(--u,1) * 7px) calc(var(--u,1) * 4px);cursor:move}
 .mk-patch.is-selected{stroke:#0b100b;stroke-width:calc(var(--u,1) * 3px);fill:color-mix(in srgb,var(--mk-acid) 55%,transparent)}
 .mk-piece polygon.is-loose{stroke-dasharray:calc(var(--u,1) * 10px) calc(var(--u,1) * 6px);fill-opacity:.55}
@@ -366,7 +367,7 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .make-panel .mk-bank-tip{color:color-mix(in srgb,var(--mk-bone) 60%,transparent)!important}
 
 /* How to move round the model, quietly beside the stage buttons; touch says it its own way. */
-.make-3d-tip{margin-left:auto;align-self:center;opacity:.7;font-size:12px;white-space:nowrap}
+.make-3d-tip{margin-left:auto;align-self:center;opacity:1;font-size:12px;white-space:nowrap}
 @media (pointer:coarse){.make-3d-tip{display:none}}
 @media (max-width:720px){.make-3d-tip{display:none}}
 .mk-piece.is-twin polygon{stroke:#0b100b;stroke-width:calc(var(--u,1) * 2px);stroke-dasharray:calc(var(--u,1) * 8px) calc(var(--u,1) * 5px)}
@@ -375,3 +376,9 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .make-panel .mk-starters .fine{flex-basis:100%;margin:0;color:color-mix(in srgb,var(--mk-bone) 78%,transparent)!important}
 .make-panel .mk-starters .mk-starter{min-height:44px;padding:8px 20px;background:var(--mk-acid,#d8f26a)!important;color:#0b100b!important;border:1px solid #0b100b;font:inherit;font-weight:700;cursor:pointer}
 .make-panel .mk-starters .mk-starter:hover,.make-panel .mk-starters .mk-starter:focus-visible{filter:brightness(1.08);outline:2px solid var(--mk-bone,#e9e4d2);outline-offset:2px}
+
+/* The bank's row: a fade at the end that has more cards */
+.mk-bank-row.more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.mk-bank-row.more-left{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
+.mk-bank-row.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+.make-3d-tip{color:color-mix(in srgb,var(--mk-bone) 62%,transparent)!important}

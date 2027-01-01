@@ -325,7 +325,10 @@ function startBody(id) {
   drawing = bodyOutline(project.avatar, st[2]); closeDrawing({ quiet: true }); symmetric = was;
   const f = project.pieces.find(p => p.role === 'front'), b = project.pieces.find(p => p.role === 'back');
   if (f) { f.name = st[1] === 'Dress' ? 'Dress front' : 'Front'; if (b) b.name = st[1] === 'Dress' ? 'Dress back' : 'Back'; }
-  project.name = st[1]; fitView(); changed();
+  // A body starts with a crew neck (the outline's own neck is a plain V), in the same undo step.
+  const crew = Bank.item('neck-crew');
+  if (crew && !crew.check(project)) try { project = crew.apply(structuredClone(project), F).project; } catch { /* keeps the drawn neck */ }
+  project.name = st[1]; bankCat = 'sleeves'; fitView(); changed();
   status(`${st[1]} cut to your model: front and back, sewn at the shoulders and sides. Add sleeves, a neckline or pockets from the pattern bank, or drag any point to reshape it (Mirror keeps both sides alike).`);
 }
 const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'pleat', 'notch']);
@@ -1388,7 +1391,7 @@ function renderBank() {
   cats.replaceChildren(...Bank.CATEGORIES.map(([c, label]) => {
     const b = h('button', { type: 'button', className: 'mk-bank-cat', textContent: label, disabled: !count(c) });
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(c === bankCat)); b.setAttribute('aria-controls', 'make-bank-row');
-    b.onclick = () => { bankCat = c; renderBank(); }; return b;
+    b.onclick = () => { bankCat = c; renderBank(); $('make-bank-row').scrollLeft = 0; }; return b;
   }));
   row.replaceChildren(...Bank.ITEMS.filter(it => it.cat === bankCat).map(it => {
     const why = it.check(project), on = !!it.current?.(project), off = !!why && !on;
@@ -1673,6 +1676,21 @@ export async function mountMake() {
   // The piece under the pointer on the pattern glows on the 3D garment, so a flat piece is easy to find on the body.
   $('make-svg').addEventListener('pointerover', e => { if (e.pointerType === 'touch' || dragging) return; const id = e.target.dataset?.piece || e.target.closest?.('g.mk-piece')?.querySelector('polygon')?.dataset.piece || e.target.dataset?.patch || null; room?.highlight?.(id); });
   $('make-svg').addEventListener('pointerleave', () => room?.highlight?.(null));
+  // The pattern table takes the room left in the side column, so the whole pattern is in view without scrolling
+  // (a fixed height left its foot under the fold on a laptop). Phones keep the stylesheet's height.
+  const side = document.querySelector('#make .make-side'), tableFit = () => {
+    const svg = $('make-svg'); if (!side || !svg || matchMedia('(max-width: 900px)').matches) { if (svg) svg.style.height = ''; return; }
+    const top = svg.getBoundingClientRect().top - side.getBoundingClientRect().top + side.scrollTop;
+    svg.style.height = Math.round(Math.max(330, Math.min(760, side.clientHeight - top - 18))) + 'px';
+  };
+  if (side) { new ResizeObserver(tableFit).observe(side); for (const x of side.children) if (!x.contains($('make-svg'))) new ResizeObserver(tableFit).observe(x); }
+  addEventListener('resize', tableFit); tableFit();
+  // The bank's row scrolls sideways: the wheel does it too, and a fade says which end has more.
+  const bankRow = $('make-bank-row'), bankEnds = () => { const r = bankRow; r.classList.toggle('more-right', r.scrollLeft + r.clientWidth < r.scrollWidth - 4); r.classList.toggle('more-left', r.scrollLeft > 4); };
+  if (bankRow) {
+    bankRow.addEventListener('wheel', e => { const r = bankRow, room = e.deltaY > 0 ? r.scrollLeft + r.clientWidth < r.scrollWidth - 2 : r.scrollLeft > 2; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && room && !e.ctrlKey) { r.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    bankRow.addEventListener('scroll', bankEnds, { passive: true }); new ResizeObserver(bankEnds).observe(bankRow); new MutationObserver(bankEnds).observe(bankRow, { childList: true });
+  }
   $('make-svg').addEventListener('dragover', e => { if ([...e.dataTransfer.types].some(t => t === 'Files' || t === 'text/x-btr-art' || t === 'text/x-btr-bank')) e.preventDefault(); });
   $('make-svg').addEventListener('drop', e => {
     e.preventDefault();
