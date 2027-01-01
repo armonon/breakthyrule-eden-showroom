@@ -1,3 +1,4 @@
+import {bookLink} from './archive-links.mjs';
 // Any book opens inside the site. A search result, a shelf book or a starred book goes to openBook(record):
 // a Project Gutenberg text and the 24 reading-room books open in the reader (site/reader.mjs); an Internet Archive
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
@@ -216,6 +217,7 @@ function openView(record, way) {
   const show = now => {
     tools.replaceChildren(starControl(record, { label: true }));
     if (now.kind === 'ia') {
+      if(bookLink(now.id))tools.append(h('a', {className:'bkv-btn',href:bookLink(now.id),title:'Shop the artwork',ariaLabel:'Shop the artwork in five cuts'},icon('shirt',17)));
       tools.append(button('Read as text', { icon: 'book', className: 'bkv-btn bkv-solid', title: 'The same book as plain text in our reader: highlights, notes, read aloud', onclick: () => { hint(now.slug, record); box.close(); openFromPage(now.slug); } }));
       const made = lay({ ...record, url: 'https://archive.org/details/' + now.id }, now.id, false), page = scanPages(now.id);
       const first = titleOf(now.id); // asked at the same moment as the page count

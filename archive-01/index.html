@@ -1,9 +1,10 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="description" content="Thirty historic plates on five garment cuts, with front and back 3D views.">
+<base href="/archive-01/">
+<meta name="description" content="Thirty historic plates on five garment cuts, with front and back 3D views.">
 <title>Archive Collection 01 · Break Thy Rule</title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="collection.css"></head><body>
-<header><a href="./">Break Thy Rule</a><span>Archive Collection 01</span><b>Local preview</b></header>
+<link rel="stylesheet" href="/site/commerce.css"><link rel="stylesheet" href="/archive-01/collection.css"></head><body>
+<header class="site-top"><a href="/">Break Thy Rule</a><span>Archive Collection 01</span><i hidden></i></header>
 <main id="index" hidden><h1>Archive Collection <em>01</em></h1><p>30 illustrations · 5 cuts · 150 pieces</p>
 <div class="browse"><div id="filters" role="group" aria-label="Filter by cut"></div>
 <input id="search" type="search" placeholder="Print, artist or book" aria-label="Search by print, artist or book"></div>
@@ -14,7 +15,11 @@
 <div id="status" role="status">Loading 3D…</div></section>
 <article><nav><a id="return" href="./">← Collection</a><span><a id="prev" aria-label="Previous piece">←</a><a id="next" aria-label="Next piece">→</a></span></nav>
 <b id="folio"></b><h1 id="name"></h1><div id="dye"><i></i><span></span></div>
-<p id="copy"></p><h2>Choose a cut</h2><div id="cuts"></div><small>Local fitting preview · Drag to turn or use ← →</small>
-<aside><h2>From the archive</h2><a id="source" target="_blank" rel="noopener"></a><p id="credit"></p></aside>
+<p id="copy"></p><h2>Choose a cut</h2><div id="cuts"></div><form id="buy">
+<label>Construction<select name="mode"><option value="blank">Blank</option><option value="cut-sew">Cut &amp; Sew</option></select></label>
+<label hidden>Fit<select name="fit"><option value="oversized">Oversized</option><option value="regular">Regular</option></select></label>
+<label>Size<select name="size" required></select></label>
+<button name="add" disabled>Checking availability…</button><output role="status"></output></form>
+<aside><h2>From the archive</h2><a id="source" target="_blank" rel="noopener"></a><p id="credit"></p><a id="book" target="_blank" rel="noopener">Read the original book ↗</a></aside>
 </article></main>
-<script type="module" src="collection.mjs"></script></body></html>
+<script type="module" src="/site/cart-ui.js"></script><script type="module" src="/archive-01/collection.mjs"></script></body></html>

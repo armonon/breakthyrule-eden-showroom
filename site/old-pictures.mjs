@@ -1,3 +1,4 @@
+import {pictureLink} from './archive-links.mjs';
 // The Gallery tab of the reading room (archive.html): a wall of pictures from old books. The pictures and captions are in
 // site/data/old-pictures.json and images/old-pictures/ (tools/site/build-old-pictures.py); the plates of our own shelf join them here.
 // A picture opens large (#gallery/<book>-<leaf>), and from there the book opens inside the site at that very page.
@@ -122,6 +123,7 @@ function open(first, set) {
     };
     actions.replaceChildren(look,
       button('Open the book', { icon: 'book', className: 'gal-btn gal-main', title: 'Open the book here, at this page', onclick: readSource }),
+      ...(pictureLink(item.id) ? [h('a', {className:'gal-btn',href:pictureLink(item.id),title:'Shop the artwork',ariaLabel:'Shop the artwork in five cuts'},icon('shirt',17))] : []),
       button('Wear it', { icon: 'shirt', className: 'gal-btn', title: 'Take this picture to the Garment Lab as a print', onclick: () => wearPicture(item.full, `${item.cap}, ${item.title}`) }),
       want.book !== item.key && button('More from this book', { icon: 'image', className: 'gal-btn', onclick: () => { stay = false; want.book = item.key; want.theme = ''; want.query = ui.find.value = ''; box.close(); fresh(); } }),
       h('a', { className: 'gal-btn', href: '/images/archive-posters/' + item.id + '.jpg?v=plate90', target: '_blank', rel: 'noopener', textContent: 'View poster' }),

@@ -42,3 +42,18 @@ aside{margin-top:28px;border-top:1px solid #aba593;padding-top:14px}#source{font
 #shelf a:hover img{filter:brightness(.96)}
 @media(min-width:1050px){#shelf{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}#shelf strong{font-size:18px}}
 @media(max-width:800px){#shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#shelf strong{font-size:16px}#search{width:100%}#filters{gap:2px}#filters button{padding:8px}.count{font-size:11px}}
+:root{--line:#756959;--muted:#c5bcae;--ink:#efe6d4;--paper:#16120f;--red:#dd6254;--gold:#d9ba85;--wash:#241e18;--paper-2:#201c17}
+.site-top .cart-button{color:inherit;border-color:#aea99b;background:transparent}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cart-drawer button{color:inherit;background:transparent}
+.cart-drawer .solid,#buy button{background:#943922;color:white;border:0;min-height:48px}
+.cart-drawer .solid:hover,#buy button:hover{background:#702613}
+#buy{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;font:14px Courier,monospace}
+#buy label{flex:1}
+#buy select{display:block;width:100%;min-height:44px;color:inherit;background:#fbfaf6;border:1px solid #aea99b;font:inherit;margin-top:5px;padding:6px}
+#buy button{width:100%;font-size:16px}
+#buy button:disabled{opacity:.65;cursor:wait}
+#buy output:empty{display:none}
+#book{border-bottom:1px solid}
+#credit{margin:6px 0 12px}
+@media(min-width:801px){#studio{position:sticky;top:3vh}nav{margin-bottom:10px}}

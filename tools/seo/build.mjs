@@ -182,6 +182,7 @@ for (const [key, name] of pictures.themes) {
     images: figs.map(f => [f.src, f.cap]), ld: [{ '@type': 'ImageGallery', name, url: SITE + url }] });
   themeCards.push({ url, img: figs[0].src, name, note: figs.length + ' pictures', w: 600, h: 600 });
 }
+import {archiveProducts,shirt,writeArchive} from './archive-products.mjs';
 const prints = [...illustrations.values()];
 const printBooks = [...new Set(prints.map(p=>p.title))].sort();
 const opening = ['haeckel-0046','jones-0136','flamsteed-0096','blackwell-0215','fludd-0191','haeckel-0490','job-0014','jones-0034','stukeley-0086','hermeticum-0370'];
@@ -205,7 +206,7 @@ page('/library/illustrations/', {
   <figcaption><div><span>${esc(p.subject)}</span><time>${esc(p.year)}</time></div>
   <a class="print-name" href="${p.url}&amp;nosplash=1">${esc(p.caption)}</a>
   <small>${esc(p.title)} · ${esc(p.author)}</small>
-  <a href="${p.url}&amp;nosplash=1">Open print ↗</a> <a href="${esc(p.original)}">Original scan ↗</a></figcaption></figure>`).join('')}</div>
+  <a href="${p.url}&amp;nosplash=1">Open print ↗</a> <a href="${esc(p.original)}">Original scan ↗</a> ${shirt(p.id)}</figcaption></figure>`).join('')}</div>
   <p id="empty-print" hidden>No matching prints. Try another word or reset the filters.</p>
   <script>{
     const el=id=>document.getElementById(id), search=el('find-print'),book=el('print-book'),topic=el('print-topic'),wall=document.querySelector('.print-grid'), cards=[...wall.children];
@@ -330,11 +331,12 @@ export function galleryHTML(source){
   return source.replace(/<!--gallery-index-->[\s\S]*?<!--end-gallery-index-->/g,'')
     .replace('</main>',()=>`<!--gallery-index--><script type="application/ld+json">${JSON.stringify(graph).replace(/</g,'\\u003c')}</script><noscript>${fallback}</noscript><!--end-gallery-index--></main>`);
 }
-export const addresses = () => [...new Set([...FIXED, ...prints.map(p=>p.url), ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
+export const addresses = () => [...new Set([...FIXED, ...archiveProducts.map(p=>p.path), ...prints.map(p=>p.url), ...pages.keys(), ...items.map(id => '/product?item=' + id), ...editions.map(p=>p.path), ...knowledge()])];
 export const booksSitemap = () => sitemap(livingBooks.map(b=>b.url));
 export function sitemap(urls=addresses()) {
   const pic = ([src, cap]) => `<image:image><image:loc>${esc(SITE + src.split('?')[0])}</image:loc></image:image>`;
   const own = new Map(items.map(id => ['/product?item=' + id, [[products[id].image, '']]]));
+  for(const p of archiveProducts) own.set(p.path,[[p.image,'']]);
   own.set('/gallery',galleryPhotos.map(p=>[p.src,p.alt]));
   for(const p of prints) own.set(p.url,[[p.src,p.caption],[p.poster,p.caption]]);
   for(const p of editions) own.set(p.path,[[p.image,p.name]]);
@@ -345,6 +347,7 @@ export function sitemap(urls=addresses()) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const library = existingPages();
   if (!process.argv.includes('--check')) {
+    writeArchive();
     fs.writeFileSync(path.join(root,'gallery.html'),galleryHTML(read('gallery.html')));
     for (const [url, html] of library) fs.writeFileSync(path.join(root,url,url.endsWith('/')?'index.html':''),html);
     for (const [url, p] of pages) { const dir = path.join(root, url); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), p.html); }

@@ -1,6 +1,7 @@
+import {buy} from './buy.mjs'
 const el=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
-const url=p=>'?piece='+encodeURIComponent(p.id)+'&filter='+filter+'&q='+encodeURIComponent(query)
+const url=p=>'/archive-01/'+p.id+'/'+(query||filter!==p.cut?'?filter='+filter+'&q='+encodeURIComponent(query):'')
 let query=params.get('q')||''
 let filter=params.get('filter')||'hoodie'
 const label={tee:'Tee',long:'Long sleeve',crewneck:'Crewneck',hoodie:'Hoodie',thermal:'Waffle thermal'}
@@ -64,9 +65,12 @@ async function detail(p,list){
   el('copy').textContent=p.description.split('. From ')[0].replace(/\.$/,'')+'.'
   el('dye').firstElementChild.style.background=p.cloth
   el('dye').lastElementChild.textContent=p.color
+  buy(p)
+  el('book').href=p.original
   el('source').href=p.url
   el('source').textContent=p.book+' ↗'
   el('credit').textContent=p.author+' · '+p.year
+  el('cuts').replaceChildren()
   for(const [cut,text] of Object.entries(label)){
     const target=list.find(x=>x.picture===p.picture&&x.cut===cut)
     if(!target)throw Error('Missing '+cut+' for '+p.picture)
@@ -117,7 +121,7 @@ async function detail(p,list){
 }
 try{
   const pieces=Object.values(await (await fetch('pieces.json')).json())
-  const current=pieces.find(p=>p.id===new URLSearchParams(location.search).get('piece'))
+  const current=pieces.find(p=>p.id===(location.pathname.split('/')[2]||params.get('piece')))
   if(current)await detail(current,pieces)
   else if(params.has('piece')){
     index(pieces)
