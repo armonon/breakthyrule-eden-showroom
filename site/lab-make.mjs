@@ -4,20 +4,20 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=17';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=112';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=114';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded, openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=11';
 import * as B from './lab-blocks.mjs?v=3';
 const $ = id => document.getElementById(id);
 import * as Bank from './lab-pattern-bank.mjs?v=31';
 import * as Mirror from './lab-mirror.mjs?v=2';
-import * as T from './lab-techpack.mjs?v=5';
+import * as T from './lab-techpack.mjs?v=6';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
-import { madeFacts, MADE_GARMENTS, isCotton } from '/labkit/made.mjs';
+import { madeFacts, MADE_GARMENTS, isCotton, ZIP_PULLS, PULL_FINISHES, TRIM_PRICES, zipPull, pullCents } from '/labkit/made.mjs';
 import { OFFERINGS } from '/labkit/catalog.mjs';
 import { cart, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -143,7 +143,7 @@ let saveTimer = 0;
 function changed({ drape = true, soon = false } = {}) {
   // Bands from the pattern bank (collars, cuffs, hem bands, waistbands) follow their edges' lengths.
   if (drape && project?.pieces?.some(p => p.bank)) { try { project = Bank.refresh(F, project); } catch (err) { console.warn('Lab bank refresh:', err?.message); } }
-  drawPattern(); renderBank(); renderPiecePanel(); renderFit(); renderAudit(); renderCheck(); renderBuy(); markSwatch();
+  drawPattern(); renderBank(); renderPiecePanel(); renderFit(); renderTrims(); renderAudit(); renderCheck(); renderBuy(); markSwatch();
   // Start from shows the block this pattern is, however it got here (a new block, Design, a saved link, a draft, undo).
   for (const b of $('make-bases').children) if (b.dataset.kind) b.setAttribute('aria-pressed', String(b.dataset.kind === (project.block || project.kind)));
   if (drafted) { clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 600); }
@@ -683,6 +683,27 @@ function renderFit() {
   const made = $('make-finished'); if (!made) return;
   const list = B.finishedMeasurements(project); made.hidden = !list.length;
   made.lastElementChild.replaceChildren(...list.map(x => h('div', { title: x.how }, h('dt', { textContent: x.label }), h('dd', { textContent: (x.mm / 10).toFixed(1) + ' cm' }))));
+}
+/** Buttons and zips: what they cost, and the zip's pull (a plain tab, a ring, or the brand's centaur cast as a pendant,
+ *  from 3 to 12 cm tall, in four finishes). The pull is kept on every opened piece's `bank.opening.pull`. */
+const money2 = c => '$' + (c / 100).toFixed(c % 100 ? 2 : 0);
+function renderTrims() {
+  const box = $('make-trims'); if (!box || !project?.pieces) return;
+  const opens = project.pieces.filter(p => p.bank?.opening), kind = opens[0]?.bank.opening.kind;
+  box.hidden = !kind; if (!kind) return;
+  const zip = kind === 'zip', facts = madeFacts(project), pull = zipPull(opens[0].bank.opening.pull), t = ZIP_PULLS[pull.shape];
+  $('make-trims-title').textContent = zip ? 'Zip pull' : 'Buttons';
+  for (const id of ['make-pull-shape', 'make-pull-size-row', 'make-pull-finish']) $(id).hidden = !zip;
+  if (!zip) { const n = facts.trims?.buttons || 0; $('make-trims-price').textContent = `${n} button${n === 1 ? '' : 's'} down the front, ${money2(TRIM_PRICES.buttonCents)} each with its hole: ${money2(n * TRIM_PRICES.buttonCents)}.`; return; }
+  const set = next => { remember(); const p2 = zipPull({ ...pull, ...next }); for (const p of project.pieces) if (p.bank?.opening) p.bank = { ...p.bank, opening: { ...p.bank.opening, pull: p2 } }; changed(); };
+  const seg = (host, list, now, pick) => $(host).replaceChildren(...Object.entries(list).map(([k, v]) => { const b = h('button', { type: 'button', textContent: typeof v === 'string' ? v : v.name }); b.setAttribute('aria-pressed', String(k === now)); b.onclick = () => pick(k); return b; }));
+  seg('make-pull-shape', ZIP_PULLS, pull.shape, shape => set({ shape, size: Math.max(ZIP_PULLS[shape].minMm, Math.min(ZIP_PULLS[shape].maxMm, shape === 'centaur' && pull.shape !== 'centaur' ? 90 : pull.size)) }));
+  seg('make-pull-finish', PULL_FINISHES, pull.finish, finish => set({ finish }));
+  const r = $('make-pull-size'); Object.assign(r, { min: t.minMm, max: t.maxMm }); r.value = pull.size; $('make-pull-size-out').textContent = (pull.size / 10).toFixed(1) + ' cm';
+  r.oninput = () => { $('make-pull-size-out').textContent = (r.value / 10).toFixed(1) + ' cm'; $('make-trims-price').textContent = priceLine(zipPull({ ...pull, size: +r.value })); };
+  r.onchange = () => set({ size: +r.value });
+  const priceLine = q => `Zip ${money2(TRIM_PRICES.zipCents)} · pull ${pullCents(q) ? money2(pullCents(q)) : 'included'}${ZIP_PULLS[q.shape].perMm && q.size > ZIP_PULLS[q.shape].freeMm ? ` (${money2(ZIP_PULLS[q.shape].perMm)} a mm over ${ZIP_PULLS[q.shape].freeMm / 10} cm)` : ''}`;
+  $('make-trims-price').textContent = priceLine(pull);
 }
 function savedDraft(key = DRAFT_KEY) { try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d?.project ? d : null; } catch { return null; } }
 /**

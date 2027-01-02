@@ -11,7 +11,7 @@ const loadEngine = () => engine ||= import('/site/form/form-fabric.mjs?v=6').cat
 /** The production pattern sheet (site/lab-pattern-marks.mjs): the same file the customer downloads from Make. */
 const marks = () => import('./lab-pattern-marks.mjs?v=11');
 export async function patternSvg(project) { const F = await loadEngine(), M = await marks(); return M.patternSvg(F, project, { size: project.size || '' }); }
-async function patternFile(project, kind) { const F = await loadEngine(), M = await marks(); return kind === 'dxf' ? M.patternDxf(F, project, { size: project.size || '' }) : M.patternPdf(F, project, { size: project.size || '', paper: kind, sheets: await import('./lab-techpack.mjs?v=5').then(async T => T.sheetsFor(project, await import('./lab-blocks.mjs?v=3'), project.size || '', { cloth: M.fabricNeeded(F, project) })).catch(() => []) }); }
+async function patternFile(project, kind) { const F = await loadEngine(), M = await marks(); return kind === 'dxf' ? M.patternDxf(F, project, { size: project.size || '' }) : M.patternPdf(F, project, { size: project.size || '', paper: kind, sheets: await import('./lab-techpack.mjs?v=6').then(async T => T.sheetsFor(project, await import('./lab-blocks.mjs?v=3'), project.size || '', { cloth: M.fabricNeeded(F, project) })).catch(() => []) }); }
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type })); const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

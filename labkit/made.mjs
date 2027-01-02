@@ -103,6 +103,40 @@ function kindOf(project, pieces) {
   if (typeof block !== 'string' || !Object.hasOwn(BLOCK_OF, block) || BLOCK_OF[block] !== kind) return Object.hasOwn(BLOCK_OF, kind) ? BLOCK_OF[kind] : kind;
   return block === 'crewneck' && pieces.some(p => p?.stockPlacement?.region === 'hood' || p?.part === 'hood' || /hood/i.test(String(p?.name || ''))) ? 'hoodie' : block;
 }
+// ---------------------------------------------------------------- trims: buttons, zips and the zip's pull
+/** What trims cost (owner's choice, January 2027). A button is the button, its hole and sewing it on; a zip is the
+ *  separating zip set into the front; the plain tab pull comes with the zip. A pendant pull (the brand's centaur, a ring)
+ *  is cast to the height chosen: `cents` up to `freeMm`, then `perMm` for every millimetre above. */
+export const TRIM_PRICES = { buttonCents: 200, zipCents: 1500 };
+export const ZIP_PULLS = {
+  tab: { name: 'Plain tab', cents: 0, freeMm: 30, perMm: 50, minMm: 20, maxMm: 60 },
+  ring: { name: 'Ring', cents: 800, freeMm: 30, perMm: 50, minMm: 20, maxMm: 90 },
+  centaur: { name: 'Centaur pendant', cents: 2000, freeMm: 40, perMm: 50, minMm: 30, maxMm: 120 }
+};
+export const PULL_FINISHES = { silver: 'Polished silver', gold: 'Gold', black: 'Black', red: 'Red enamel' };
+/** The pull a zip front asks for, made safe: an unknown shape is the plain tab, the height kept within what is cast. */
+export function zipPull(raw) {
+  const shape = Object.hasOwn(ZIP_PULLS, raw?.shape) ? raw.shape : 'tab', t = ZIP_PULLS[shape];
+  const size = Math.round(Math.min(t.maxMm, Math.max(t.minMm, Number(raw?.size) || t.freeMm)));
+  return { shape, size, finish: Object.hasOwn(PULL_FINISHES, raw?.finish) ? raw.finish : 'silver' };
+}
+export const pullCents = pull => { const t = ZIP_PULLS[pull.shape]; return t.cents + Math.max(0, pull.size - t.freeMm) * t.perMm; };
+/** How long the centre front runs down a piece that opens (from where the outline crosses x = 0). */
+function openingLength(piece) {
+  const line = outline(piece), ys = [];
+  for (let i = 0; i < line.length; i++) { const a = line[i], b = line[(i + 1) % line.length]; if ((a.x <= 0) !== (b.x <= 0) && a.x !== b.x) ys.push(a.y + (b.y - a.y) * (0 - a.x) / (b.x - a.x)); else if (a.x === 0) ys.push(a.y); }
+  return ys.length < 2 ? 0 : Math.max(...ys) - Math.min(...ys);
+}
+/** The trims a pattern carries, counted the way the cutting pattern places them (lab-pattern-marks.mjs buttonsOn): a
+ *  button 15 mm below the neck (70 under a collar stand, which has its own), about every 95 mm, the last 90 mm above the hem. */
+function trimsOf(pieces) {
+  const opens = pieces.filter(p => Array.isArray(p?.points) && (p.bank?.opening?.kind === 'button' || p.bank?.opening?.kind === 'zip'));
+  if (!opens.length) return null;
+  const kind = opens[0].bank.opening.kind, stand = pieces.some(p => p?.bank?.style === 'shirt' && p?.bank?.open);
+  if (kind === 'zip') return { zipCm: Math.ceil(opens.reduce((t, p) => t + openingLength(p), 0) / 50) * 5, pull: zipPull(opens[0].bank.opening.pull) };
+  const buttons = opens.reduce((t, p, i) => { const L = openingLength(p), top = i === 0 && stand ? 70 : 15, run = L - top - 90; return t + (run <= 0 ? 1 : Math.max(1, Math.round(run / 95)) + 1); }, 0) + (stand ? 1 : 0);
+  return { buttons: Math.min(40, buttons) };
+}
 /** What the studio needs to know about a Form project, worked out the same way on both sides. */
 export function madeFacts(project) {
   const pieces = Array.isArray(project?.pieces) ? project.pieces : [];
@@ -124,7 +158,8 @@ export function madeFacts(project) {
     graphics: Array.isArray(project?.graphics) ? project.graphics.length : 0,
     areaM2: Math.round(mm2 / 1e4) / 100,
     fabric: clean(project?.fabric?.name, 60) || 'Cotton',
-    color
+    color,
+    ...(trimsOf(pieces) ? { trims: trimsOf(pieces) } : {})
   };
 }
 
@@ -147,11 +182,13 @@ export function normalizeMade(raw) {
   const clean = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
   const thumb = typeof raw.thumb === 'string' && raw.thumb.length <= MADE_THUMB_MAX && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(raw.thumb) ? raw.thumb : '';
   const priced = pricedAs(raw.kind, areaM2);
+  // Trims come from the saved pattern (the server reads the design again), only ever within what can be made.
+  const t = raw.trims, trims = !t || typeof t !== 'object' ? null : int(t.buttons, 1, 40) ? { buttons: t.buttons } : int(t.zipCm, 5, 200) ? { zipCm: t.zipCm, pull: zipPull(t.pull) } : null;
   return { ok: true, item: {
     product: 'made', design: raw.design, kind: raw.kind, priced, name: clean(raw.name, 80), size: raw.size,
     pieces: raw.pieces, seams: raw.seams, graphics: raw.graphics ?? 0, areaM2: Math.round(areaM2 * 100) / 100,
     fabric: clean(raw.fabric, 60), color: typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color) ? raw.color.toLowerCase() : '#f2efe6',
-    quantity: 1, ...(thumb ? { thumb } : {})
+    quantity: 1, ...(thumb ? { thumb } : {}), ...(trims ? { trims } : {})
   } };
 }
 export function priceMade(item) {
@@ -160,6 +197,13 @@ export function priceMade(item) {
   const lines = [{ kind: 'garment', label: `Made to your pattern — priced as a Cut & Sew ${o.name.toLowerCase()}`, cents: o.priceCents }];
   const dye = colourCharge(item.color);
   if (dye) lines.push({ kind: 'color', label: `Custom colour ${item.color}`, cents: dye });
+  const t = item.trims;
+  if (t?.buttons) lines.push({ kind: 'trim', label: `${t.buttons} button${t.buttons > 1 ? 's' : ''}, sewn with their holes`, cents: t.buttons * TRIM_PRICES.buttonCents });
+  if (t?.zipCm) {
+    lines.push({ kind: 'trim', label: `Separating zip, ${t.zipCm} cm, set into the front`, cents: TRIM_PRICES.zipCents });
+    const pull = zipPull(t.pull), cents = pullCents(pull);
+    lines.push({ kind: 'trim', label: `Zip pull: ${ZIP_PULLS[pull.shape].name.toLowerCase()}, ${pull.size} mm, ${PULL_FINISHES[pull.finish].toLowerCase()}`, cents });
+  }
   if (item.graphics) lines.push({ kind: 'artwork', label: `${item.graphics} graphic${item.graphics > 1 ? 's' : ''} printed where you placed ${item.graphics > 1 ? 'them' : 'it'}`, cents: 0 });
   const unitCents = lines.reduce((s, l) => s + l.cents, 0);
   return { unitCents, lines, totalCents: unitCents * item.quantity };
@@ -174,6 +218,8 @@ export function describeMade(item) {
       `Fabric: ${item.fabric} · ${colourCharge(item.color) ? 'custom colour ' : ''}${item.color}`,
       `Pattern: ${item.name ? '“' + item.name.replace(/\s+(XS|S|M|L|XL|XXL)$/, '') + '”, ' : ''}${item.pieces} piece${item.pieces > 1 ? 's' : ''}, ${item.seams} seam${item.seams > 1 ? 's' : ''}, ${item.areaM2.toFixed(2)} m² of cloth`,
       item.graphics ? `Graphics: ${item.graphics} placed on the pattern` : 'Graphics: none',
+      ...(item.trims?.buttons ? [`Buttons: ${item.trims.buttons}, 4-hole 11.5 mm, colour matched`] : []),
+      ...(item.trims?.zipCm ? [`Zip: separating #5, ${item.trims.zipCm} cm · pull: ${ZIP_PULLS[zipPull(item.trims.pull).shape].name}, ${zipPull(item.trims.pull).size} mm tall, ${PULL_FINISHES[zipPull(item.trims.pull).finish]}`] : []),
       `Pattern file: /lab#make=${item.design}`
     ],
     silhouette: g.silhouette
