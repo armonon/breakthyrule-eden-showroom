@@ -7,6 +7,13 @@ import {hasAvailability} from '/site/availability.mjs'
 export async function buy(piece,chosen){
   const form=document.querySelector('#buy')
   const {size,fit,add,hue,saturation}=form.elements
+  const quick=document.getElementById('bar-action')
+  size.onchange=()=>{quick.textContent=size.value?'Add to cart':'Choose size'}
+  quick.onclick=()=>{
+    if(size.value&&!add.disabled){form.requestSubmit();return}
+    form.scrollIntoView({block:'center'})
+    size.focus({preventScroll:true})
+  }
   const notice=form.querySelector('output')
   const item=()=>archiveItem(piece.id,'cut-sew',size.value,fit.value,chosen().color,Number(hue.value),Number(saturation.value))
 
@@ -25,6 +32,8 @@ export async function buy(piece,chosen){
     const available=hasAvailability(status?.slots?.[config.construction+':'+config.garment])
     add.disabled=!available||!status?.checkout?.available
     document.getElementById('amount').textContent=money(priceItem(config).unitCents)
+    document.getElementById('bar-price').textContent=money(priceItem(config).unitCents)
+    size.onchange()
     add.textContent='Add to cart · '+money(priceItem(config).unitCents)
     notice.textContent=status===undefined?'Checking availability…':!status?.checkout?.available?'Checkout unavailable. Reload to retry.':!available?'This construction is sold out.':''
   }
@@ -41,6 +50,7 @@ export async function buy(piece,chosen){
   refresh()
   const requested=params.get('size')
   if(garmentSizes(item()).includes(requested))size.value=requested
+  size.onchange()
   status=await labStatus()
   refresh()
 }

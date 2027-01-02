@@ -1,3 +1,6 @@
+import {scanRecord} from '../../site/archive-reader.mjs'
+import pictures from '../../site/data/old-pictures.json' with {type:'json'}
+import shelf from '../../site/data/reading/plates.json' with {type:'json'}
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {archiveProducts} from './archive-products.mjs'
@@ -15,7 +18,13 @@ test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
   for(const {html,path} of archiveProducts){
     const p=pieces[path.split('/')[2]]
     assert.ok(html.includes('rel="canonical" href="https://breakthyrule.com'+path+'"'))
-    assert.ok(html.includes(p.original))
+    assert.ok(html.includes('id="book" href="/archive?picture='+p.picture+'&amp;nosplash=1&amp;reader=1"'))
+    const key=p.picture.slice(0,-5), leaf=Number(p.picture.slice(-4))
+    const book=pictures.books[key]
+    if(book)assert.ok(book.items.some(row=>row[0]===leaf))
+    const source=shelf.plates.find(i=>i.full.endsWith('/'+p.picture+'.webp'))?.src
+    const scan=scanRecord({source,scan:book?.scan,leaf})
+    assert.equal(scan.url+'/page/n'+(scan.page-1)+'/mode/1up',p.original)
     assert.ok(bookLink(p.original.split('/')[4]))
     assert.ok(archiveProducts.some(a=>a.path===pictureLink(p.picture)))
     for(const cut in cuts)assert.equal(html.includes('href="/archive-01/'+p.picture+'-'+cut+'/"'),listed(p.picture+'-'+cut))
@@ -89,5 +98,12 @@ test('Archive custom colors, fit and ink survive both cart and server validation
   assert.ok(cart.view().lines[0].describe.spec.join(' ').includes('-47°'))
   for(const invalid of [{hue:181},{saturation:-1},{dye:'#xxff00'},{hue:0.5}])
     assert.ok(!priceCart([{...cfg,productDesign:{...cfg.productDesign,...invalid}}]).ok)
+ }
+})
+
+test('Archive product pages share store navigation, fit guide and mobile buy bar',()=>{
+ for(const {html} of archiveProducts){
+  for(const part of ['shared-header.js','brand-logo.css','product-studio.css','studio-process','class="buybar"','id="bar-action"','id="cloth"','name="hue"','name="saturation"','value="slim"'])assert.ok(html.includes(part),part)
+  assert.ok(!html.includes('name="mode"'))
  }
 })

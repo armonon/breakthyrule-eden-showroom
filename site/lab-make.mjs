@@ -4,14 +4,14 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=17';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=108';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=110';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded, openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=9';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded, openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=10';
 import * as B from './lab-blocks.mjs?v=3';
 const $ = id => document.getElementById(id);
-import * as Bank from './lab-pattern-bank.mjs?v=27';
+import * as Bank from './lab-pattern-bank.mjs?v=28';
 import * as Mirror from './lab-mirror.mjs?v=2';
-import * as T from './lab-techpack.mjs?v=3';
+import * as T from './lab-techpack.mjs?v=4';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));

@@ -1,13 +1,14 @@
+import { scanRecord } from './archive-reader.mjs';
 import {pictureLink} from './archive-links.mjs';
 // The Gallery tab of the reading room (archive.html): a wall of pictures from old books. The pictures and captions are in
 // site/data/old-pictures.json and images/old-pictures/ (tools/site/build-old-pictures.py); the plates of our own shelf join them here.
 // A picture opens large (#gallery/<book>-<leaf>), and from there the book opens inside the site at that very page.
 // window.btrGallery: open(id), theme(id), shuffle(), state().
-import { books, plates } from '/site/reading-data.mjs?v=rr6306692662';
-import { h, button, icon, toast } from '/site/reading-ui.mjs?v=rr6306692662';
-import { openBook } from '/site/book-view.mjs?v=rr6306692662';
-import { openFromPage } from '/site/reader.mjs?v=rr6306692662';
-import { wearPicture } from '/site/quote-card.mjs?v=rr6306692662';
+import { books, plates } from '/site/reading-data.mjs?v=rrab0d4e74d3';
+import { h, button, icon, toast } from '/site/reading-ui.mjs?v=rrab0d4e74d3';
+import { openBook } from '/site/book-view.mjs?v=rrab0d4e74d3';
+import { openFromPage } from '/site/reader.mjs?v=rrab0d4e74d3';
+import { wearPicture } from '/site/quote-card.mjs?v=rrab0d4e74d3';
 
 const mount = document.getElementById('gallery');
 const phone = matchMedia('(max-width:700px)');
@@ -161,7 +162,17 @@ async function arrive() {
   if (!location.hash.startsWith('#gallery')) return;
   if (themes.some(([theme]) => theme === id)) { if (want.theme !== id) setTheme(id); return; }
   const item = id && all.find(picture => picture.id === id);
-  if (item && !view) { const set = shown(); open(item, set.includes(item) ? set : order); }
+  if (item && !view) {
+    const url = new URL(location.href);
+    const scan = url.searchParams.get('reader') === '1' && scanRecord(item);
+    if (scan) {
+      url.searchParams.delete('reader');
+      history.replaceState(history.state, '', url);
+    }
+    const set = shown();
+    open(item, set.includes(item) ? set : order);
+    if (scan) openBook(scan);
+  }
 }
 document.addEventListener('btr:reading-view', arrive);
 arrive();
