@@ -68,6 +68,27 @@
   },
   {
    "terms": [
+    "infantry",
+    "slaughter",
+    "steep"
+   ],
+   "slug": "ll-pg-10657",
+   "c": 17,
+   "b": 34,
+   "from": "…Arno was at that time low enough to be fordable, yet the water reached to the shoulders of the infantrymen and to the saddles of the horsemen. On the morning of 10 June 1328, the Florentines commenced the battle by ordering forward a number of c…",
+   "to": "…the same time, on the left wing, the entire cavalry of Publius Attius, and several light-armed infantry intermixed with them, were perceived descending into the valley. Against them Curio detached his cavalry and two cohorts of the Marrucini, wh…",
+   "origin": {
+    "c": 31,
+    "b": 21,
+    "terms": [
+     "infantry",
+     "slaughter",
+     "steep"
+    ]
+   }
+  },
+  {
+   "terms": [
     "discipline",
     "respected",
     "peace"
@@ -147,27 +168,6 @@
      "stature",
      "prudent",
      "companions"
-    ]
-   }
-  },
-  {
-   "terms": [
-    "physicians",
-    "romans",
-    "medicine"
-   ],
-   "slug": "ll-pg-1705",
-   "c": 32,
-   "b": 2,
-   "from": "…e is no longer in time because the malady has become incurable; for it happens in this, as the physicians say it happens in hectic fever, that in the beginning of the malady it is easy to cure but difficult to detect, but in the course of time, …",
-   "to": "…f the scientific discoveries of the Greeks than did the discoverers themselves. The practising physicians in early Rome were mostly men of Greek origin, who came to the capital after the overthrow of the Greeks by the Romans. Many of them were s…",
-   "origin": {
-    "c": 6,
-    "b": 11,
-    "terms": [
-     "physicians",
-     "romans",
-     "medicine"
     ]
    }
   }

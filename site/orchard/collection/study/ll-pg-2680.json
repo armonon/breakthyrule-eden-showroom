@@ -110,6 +110,27 @@
   },
   {
    "terms": [
+    "lucius",
+    "marcus",
+    "favour"
+   ],
+   "slug": "ll-pg-10657",
+   "c": 15,
+   "b": 53,
+   "from": "…om Antoninus had adopted as a younger son at the same time with Marcus, giving him the name of Lucius Aurelius Verus. Henceforth the two are colleagues in the empire, the junior being trained as it were to succeed. No sooner was Marcus settled u…",
+   "to": "…ur in his suit for the consulate the ensuing year. For his adversaries arrogantly boasted that Lucius Lentulus and Caius Marcellus had been appointed consuls, who would strip Caesar of all honour and dignity: and that the consulate had been inju…",
+   "origin": {
+    "c": 3,
+    "b": 3,
+    "terms": [
+     "lucius",
+     "marcus",
+     "favour"
+    ]
+   }
+  },
+  {
+   "terms": [
     "appointed",
     "justice",
     "pleased"
@@ -147,27 +168,6 @@
      "faculties",
      "inferior",
      "creatures"
-    ]
-   }
-  },
-  {
-   "terms": [
-    "praise",
-    "immortal",
-    "reputation"
-   ],
-   "slug": "ll-pg-1658",
-   "c": 1,
-   "b": 29,
-   "from": "…that to thee? I will not say to thee after thou art dead; but even to thee living, what is thy praise? But only for a secret and politic consideration, which we call οἰκονομίαν, or dispensation. For as for that, that it is the gift of nature, wh…",
-   "to": "… thing: to have the reputation of being one, when men have passed out of the sphere of earthly praise or blame, is hardly worthy of consideration. The memory of a great man, so far from being immortal, is really limited to his own generation:--s…",
-   "origin": {
-    "c": 8,
-    "b": 16,
-    "terms": [
-     "praise",
-     "immortal",
-     "reputation"
     ]
    }
   }

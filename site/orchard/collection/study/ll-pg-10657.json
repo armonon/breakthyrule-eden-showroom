@@ -1,0 +1,255 @@
+{
+ "notes": [
+  {
+   "excerpt": "to class such a man with the race of furious destroyers exulting in the desolations they spread is to err not by an individual trait, but by the whole genus",
+   "finding": "Thomas de Quincey claims that Lucan's portrayal of Caesar as a destroyer who rejoices in ruin is a falsification of Caesar's true character, which was marked by sobriety and moderation.",
+   "reasoning": "Quincey contrasts Lucan's poetic line 'Gaudensque viam fecisse ruina' with Cato's historical assessment that Caesar was the only revolutionary who acted with sobriety, arguing that Lucan's rhetoric distorts the reality of Caesar's polished and humane nature.",
+   "limit": "The note relies on Quincey's subjective literary interpretation and does not verify the historical accuracy of Cato's remark or the extent of Lucan's intent to falsify.",
+   "question": "How does Cato's characterization of Caesar's sobriety compare to other contemporary accounts of Caesar's psychological state during the civil war?",
+   "c": 5,
+   "b": 2
+  },
+  {
+   "excerpt": "The staff of authority does not annihilate their sex; and scruples of female delicacy interfere for ever to unnerve and emasculate in their hands the sceptre however otherwise potent.",
+   "finding": "The narrator claims that Caesar's early emancipation from paternal control contributed to his 'infinite superiority' and that his mother's 'female ambition' and 'feminine anxieties' were central to their dynamic, contrasting her with the 'merest boys' put forward in noble families.",
+   "reasoning": "The text explicitly links Caesar's intellectual supremacy to his early independence and uses gendered language to argue that female authority is inherently weakened by 'scruples of female delicacy,' thereby complicating the view of his mother as a neutral or purely supportive figure by framing her influence through the lens of gendered weakness and ambition.",
+   "limit": "The narrator's assertion that female delicacy inherently emasculates authority is a subjective interpretation and not a proven historical fact, and the specific emotional state of Caesar's mother is inferred from limited ancient sources.",
+   "question": "How do Plutarch and Suetonius specifically describe the conversation between Caesar and his mother regarding his election, and do they support the narrator's characterization of her 'female ambition'?",
+   "c": 5,
+   "b": 5
+  },
+  {
+   "excerpt": "not only did the centurions of every legion severally maintain a horse soldier, but even the privates volunteered to serve without pay",
+   "finding": "The narrator asserts that Caesar's troops exhibited extreme military attachment by volunteering to serve without pay or rations during the Civil War, funded by internal subscriptions.",
+   "reasoning": "The text supports this claim by detailing that centurions maintained horse soldiers and privates volunteered without sustenance, a feat the narrator compares favorably to Wallenstein to highlight the 'disinterested love' for Caesar.",
+   "limit": "The account relies on 'traditionary anecdote' and the narrator's interpretation of 'disinterested love', which may be biased or apocryphal as noted regarding other instances of munificence.",
+   "question": "What primary sources corroborate the specific claim that Roman legionaries funded their own rations through subscriptions during the Civil War?",
+   "c": 5,
+   "b": 8
+  },
+  {
+   "excerpt": "Caesar's debts, far from being stimulants and exciting causes of his political ambition, stood in an inverse relation to the ambition",
+   "finding": "The author claims that Caesar's debts were the result of his political ambition rather than its cause, and that his revolutionary plans were a consistent, long-term objective from the start of his public life.",
+   "reasoning": "The text argues that historians erred by viewing Caesar's financial distress as the origin of his ambition, instead asserting that the debts were 'ministerial' to his patriotic goals and that he participated in multiple conspiracies to achieve revolution.",
+   "limit": "The author's interpretation of Caesar's motives as purely patriotic and the characterization of the Republic's collapse as inevitable are subjective historical arguments, not established facts.",
+   "question": "How do modern historians evaluate the relationship between Caesar's financial obligations and his political strategies compared to this 19th-century interpretation?",
+   "c": 5,
+   "b": 9
+  },
+  {
+   "excerpt": "soon after his first entrance upon his government in Gaul, he had raised, equipped, disciplined, and maintained, from his own private funds",
+   "finding": "The author asserts that Caesar maintained a private legion, the Alauda, funded by his own resources and owing no allegiance to the state, which was not denounced by his political enemies.",
+   "reasoning": "The text presents this as a 'private anecdote' that emerged after Caesar's death, highlighting the irony that vigilant enemies like Cato or Marcellus failed to detect this significant military buildup during his command.",
+   "limit": "The existence and specific characteristics of this private legion are presented as posthumous revelations rather than contemporary historical records, leaving their precise scale and operational role unproven by the text.",
+   "question": "What primary sources or later historians first recorded the existence of the Alauda legion and its lack of formal state obligation?",
+   "c": 5,
+   "b": 12
+  },
+  {
+   "excerpt": "He was told of the disgust which he had given; and we are bound to believe his apology",
+   "finding": "The narrator asserts that Caesar's failure to rise for the Senate was likely due to sickness, not arrogance, and that his general character was kind and merciful.",
+   "reasoning": "The narrator contrasts the alleged ceremonial offense with anecdotes of courtesy, such as sparing a host's feelings over lamp-oil, to argue that the Senate's alienation stemmed from a misunderstanding of Caesar's nature rather than genuine disrespect.",
+   "limit": "The narrator's interpretation of Caesar's intent and the historical accuracy of the 'lamp-oil' anecdote remain unproven and are presented as the narrator's opinion.",
+   "question": "How do primary sources like Plutarch or Suetonius corroborate or contradict the specific anecdote regarding the lamp-oil and the Senate's reaction to Caesar's seating?",
+   "c": 5,
+   "b": 16
+  },
+  {
+   "excerpt": "it was the private opinion of Cicero that the Latin had the advantage",
+   "finding": "The text asserts that Cicero held the private opinion that Latin had the natural advantage over Greek, while Caesar may have agreed only under certain limitations.",
+   "reasoning": "The passage explicitly attributes the view of Latin's superiority to Cicero's private opinion, contrasting it with Caesar's more cautious stance, which the narrator suggests should have been more extensive.",
+   "limit": "The text does not provide primary source evidence for Caesar's specific internal reasoning or the exact nature of the 'limitations' he applied to Cicero's view.",
+   "question": "What specific arguments did Cicero use to support his claim that Latin possessed a natural advantage over Greek?",
+   "c": 5,
+   "b": 19
+  },
+  {
+   "excerpt": "Orgetorix died; and there is not wanting a suspicion, as the Helvetii think, of his having committed suicide.",
+   "finding": "Caesar claims that Orgetorix died by suicide after failing to escape his trial through force.",
+   "reasoning": "The text explicitly states that Orgetorix gathered ten thousand vassals to rescue him from pleading his cause, but then notes that he died while the state was mustering forces, with a suspicion of suicide among the Helvetii. This complicates the narrative by introducing ambiguity regarding the cause of death and the extent of the political crisis.",
+   "limit": "The actual cause of Orgetorix's death remains unproven, as the text only reports a suspicion held by the Helvetii.",
+   "question": "What evidence exists outside of Caesar's account to corroborate or refute the claim that Orgetorix committed suicide?",
+   "c": 7,
+   "b": 4
+  },
+  {
+   "excerpt": "Caesar, inasmuch as he kept in remembrance that Lucius Cassius, the consul, had been slain",
+   "finding": "Caesar claims that the Helvetii's request to pass through the Province was denied because he remembered the death of Consul Lucius Cassius and the rout of his army by the Helvetii.",
+   "reasoning": "The text explicitly links Caesar's refusal to the historical precedent of Cassius's defeat, suggesting that his decision was driven by a specific memory of past hostility rather than a general policy, though the text notes this was also a pretext to delay until reinforcements arrived.",
+   "limit": "The text presents Caesar's stated reason for the delay, but it does not prove that the memory of Cassius was the sole or primary motivation, as the passage also notes the need for time to assemble soldiers.",
+   "question": "Did the memory of Lucius Cassius's death genuinely influence Caesar's strategic decision, or was it merely a rhetorical justification for the delay required to gather troops?",
+   "c": 7,
+   "b": 7
+  }
+ ],
+ "complete": false,
+ "art": [],
+ "links": [
+  {
+   "terms": [
+    "engaged",
+    "justice",
+    "private"
+   ],
+   "slug": "layard-discoveries-at-nineveh",
+   "c": 10,
+   "b": 95,
+   "from": "…had been designed; and starting from this beginning, in order that he might not appear to have engaged in so dishonourable an affair without effecting something, he promulgated a law, that all debts should be discharged in six equal payments, of…",
+   "to": "…rence the Cadi. The tents had greatly increased in numbers, as the relatives of those who were engaged in the excavations came to Nimroud and swelled the encampment; for although they received no pay, they managed to live upon the gains of their…",
+   "origin": {
+    "c": 18,
+    "b": 20,
+    "terms": [
+     "engaged",
+     "justice",
+     "private"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "magistrate",
+    "commonwealth",
+    "measures"
+   ],
+   "slug": "ll-pg-7370",
+   "c": 13,
+   "b": 11,
+   "from": "…and report from his neighbours anything concerning the commonwealth, he shall convey it to the magistrate and not impart it to any other; because it has been discovered that inconsiderate and inexperienced men were often alarmed by false reports…",
+   "to": "… or more, an absolute arbitrary power over their persons and estates, and put a force into the magistrate’s hand to execute his unlimited will arbitrarily upon them. This were to put themselves into a worse condition than the state of nature, wh…",
+   "origin": {
+    "c": 12,
+    "b": 19,
+    "terms": [
+     "magistrate",
+     "commonwealth",
+     "measures"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "druids",
+    "immortal",
+    "learning"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 41,
+   "b": 14,
+   "from": "XIV.--The Druids do not go to war, nor pay tribute together with the rest; they have an exemption from military service and a dispensation in all matters. Induc…",
+   "to": "The Druids were the teachers of morality as well as of religion. Of their ethical teaching a valuable specimen is preserved in the Triads of the Welsh Bar…",
+   "origin": {
+    "c": 12,
+    "b": 13,
+    "terms": [
+     "druids",
+     "immortal",
+     "learning"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "attacks",
+    "thickness",
+    "build"
+   ],
+   "slug": "ditchfield-vanishing-england",
+   "c": 2,
+   "b": 4,
+   "from": "…t and place of refuge, which they at first built low and small, [to guard them] against sudden attacks. To it they retreated, and from it they made defence if any superior force attacked them; and from it they sallied out either to repel or purs…",
+   "to": "… some of these triumphs of medieval engineering skill, so strong, so massive, able to defy the attacks of lance and arrow, ram or catapult, and to withstand ages of neglect and the storms of a tempestuous clime. Towers and bastions stood at inte…",
+   "origin": {
+    "c": 17,
+    "b": 8,
+    "terms": [
+     "attacks",
+     "thickness",
+     "build"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "infantry",
+    "slaughter",
+    "steep"
+   ],
+   "slug": "ll-pg-1232",
+   "c": 31,
+   "b": 21,
+   "from": "…the same time, on the left wing, the entire cavalry of Publius Attius, and several light-armed infantry intermixed with them, were perceived descending into the valley. Against them Curio detached his cavalry and two cohorts of the Marrucini, wh…",
+   "to": "…Arno was at that time low enough to be fordable, yet the water reached to the shoulders of the infantrymen and to the saddles of the horsemen. On the morning of 10 June 1328, the Florentines commenced the battle by ordering forward a number of c…",
+   "origin": {
+    "c": 17,
+    "b": 34,
+    "terms": [
+     "infantry",
+     "slaughter",
+     "steep"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "lucius",
+    "marcus",
+    "favour"
+   ],
+   "slug": "ll-pg-2680",
+   "c": 3,
+   "b": 3,
+   "from": "…ur in his suit for the consulate the ensuing year. For his adversaries arrogantly boasted that Lucius Lentulus and Caius Marcellus had been appointed consuls, who would strip Caesar of all honour and dignity: and that the consulate had been inju…",
+   "to": "…om Antoninus had adopted as a younger son at the same time with Marcus, giving him the name of Lucius Aurelius Verus. Henceforth the two are colleagues in the empire, the junior being trained as it were to succeed. No sooner was Marcus settled u…",
+   "origin": {
+    "c": 15,
+    "b": 53,
+    "terms": [
+     "lucius",
+     "marcus",
+     "favour"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "lengthwise",
+    "alternate",
+    "intervals"
+   ],
+   "slug": "vitruvius-ten-books-on-architecture",
+   "c": 17,
+   "b": 8,
+   "from": "XXIII.--But this is usually the form of all the Gallic walls. Straight beams, connected lengthwise and two feet distant from each other at equal intervals, are placed together on the ground; these are mortised on the inside, and covered w…",
+   "to": "…Greeks, however, do not build so; but laying their stones level and building every other stone lengthwise into the thickness, they do not fill the space between, but construct the thickness of their walls in one solid and unbroken mass from the …",
+   "origin": {
+    "c": 13,
+    "b": 24,
+    "terms": [
+     "lengthwise",
+     "alternate",
+     "intervals"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "aethiopia",
+    "aegyptus"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 17,
+   "b": 122,
+   "from": "…st by the Sinus Arabicus, and a line drawn from Arsino[)e] to Rhinocolura, and on the south by Aethiopia. Egypt, properly so called, may be described as consisting of the long and narrow valley which follows the course of the Nile from Syene (_A…",
+   "to": "…-la'-pe-us), 177. AEson (ee'-son), 213. AEetes (ee-ee'-teez), 215, 222. AEther (ee'-ther), 12. AEthiopia (e-thi-o'-pe-ah), 207. AEthra (ee'-thrah), 259, 267, 288. AEtna, Mount (et'-nah), 100. Agamemnon (ag-[)a]-mem'-non), 94, 286, 305. Agave ([)…",
+   "origin": {
+    "c": 19,
+    "b": 10,
+    "terms": [
+     "aethiopia",
+     "aegyptus"
+    ]
+   }
+  }
+ ]
+}

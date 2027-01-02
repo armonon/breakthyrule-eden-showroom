@@ -1,6 +1,142 @@
 {
- "notes": [],
- "complete": false,
+ "notes": [
+  {
+   "excerpt": "The Apology of Plato is not the report of what Socrates said, but an elaborate composition",
+   "finding": "The editor Benjamin Jowett claims that Plato's 'Apology' is an idealized literary composition rather than a literal historical record of Socrates' actual defense.",
+   "reasoning": "Jowett argues that Plato, unlike Xenophon, did not aim for literal accuracy and that the text represents Plato's conception of Socrates, making it impossible to prove that any single sentence was actually spoken by Socrates.",
+   "limit": "It remains unproven whether specific phrases or the general tone accurately reflect Socrates' actual words or behavior during the trial.",
+   "question": "To what extent can the 'Apology' be considered a reliable source for Socrates' philosophical views despite its status as a literary idealization?",
+   "c": 2,
+   "b": 2
+  },
+  {
+   "excerpt": "Of natural philosophy he knows nothing; not that he despises such pursuits, but the fact is that he is ignorant of them",
+   "finding": "The text asserts that Socrates' defense relies on the claim that he is ignorant of natural philosophy and does not teach for pay, distinguishing him from Sophists and natural philosophers.",
+   "reasoning": "The passage notes that Socrates professes respect for these groups in court, contrasting with his private views, and explicitly states he has 'nothing to teach' and is 'ignorant' of natural philosophy, which complicates the accusation of him being a paid teacher or a natural philosopher.",
+   "limit": "The text assumes the accuracy of the narrator's interpretation of Socrates' intent and the distinction between his public and private views, which remains unproven by the text itself.",
+   "question": "How does the narrator's distinction between Socrates' public respect and private criticism of Sophists and natural philosophers affect the interpretation of his defense strategy?",
+   "c": 2,
+   "b": 6
+  },
+  {
+   "excerpt": "Fresh in the memory of the Athenians, and detestable as they deserved to be to the newly restored democracy, were the names of Alcibiades, Critias, Charmides.",
+   "finding": "The editor asserts that Socrates' defense regarding the corruption of his disciples is unsatisfactory because it ignores the political context of the restored democracy and the specific reputations of Alcibiades, Critias, and Charmides.",
+   "reasoning": "The text argues that while Socrates' logical claim that he did not teach them is sound in substance, it is insufficient in form because it fails to address the 'detestable' nature of these figures to the Athenian public, creating a disconnect between philosophical truth and political reality.",
+   "limit": "It remains unproven whether Socrates actually intended to ignore the political implications or if the editor is interpreting the text through a modern lens that prioritizes political prudence over philosophical consistency.",
+   "question": "How does the editor's critique of Socrates' defense regarding his disciples reflect the tension between philosophical idealism and political realism in the post-300 BC Athenian context?",
+   "c": 2,
+   "b": 23
+  },
+  {
+   "excerpt": "his hope of immortality is uncertain;—he also conceives of death as a long sleep",
+   "finding": "The editor asserts that Socrates' hope of immortality is uncertain and that he conceives of death as a long sleep, differing from the Phaedo.",
+   "reasoning": "This claim is supported by the editor's explicit comparison to the Phaedo and the statement that Socrates falls back on resignation to the divine will rather than positive assertion of afterlife.",
+   "limit": "It remains unproven whether this interpretation accurately reflects Socrates' actual beliefs or is merely the editor's philosophical reconstruction.",
+   "question": "How does the editor's characterization of Socrates' view on death in the Apology contrast with the specific arguments presented in the Phaedo?",
+   "c": 2,
+   "b": 26
+  },
+  {
+   "excerpt": "For, although these or similar words may have been spoken by Socrates himself, we cannot exclude the possibility, that like so much else, _e.g._ the wisdom of Critias, the poem of Solon, the virtues of Charmides, they may have been due only to the imagination of Plato.",
+   "finding": "The editor asserts that the specific content of the Apology, including references to the wisdom of Critias and the poem of Solon, may be entirely the product of Plato's imagination rather than historical fact.",
+   "reasoning": "The editor explicitly states that while Socrates may have spoken similar words, it is impossible to exclude the possibility that these details were invented by Plato, thereby separating the historical Socrates from the Platonic character.",
+   "limit": "It remains unproven whether the specific anecdotes cited by the editor were historically accurate or literary inventions by Plato.",
+   "question": "What evidence exists outside of the Platonic dialogues to verify the historical existence of the poem of Solon mentioned in the text?",
+   "c": 2,
+   "b": 28
+  },
+  {
+   "excerpt": "There is Gorgias of Leontium, and Prodicus of Ceos, and Hippias of Elis, who go the round of the cities",
+   "finding": "Socrates claims that the charge of being a teacher who takes money is false, contrasting himself with paid Sophists like Gorgias, Prodicus, Hippias, and Evenus.",
+   "reasoning": "Socrates argues that if he possessed the ability to instruct mankind, accepting payment would be an honor, but he explicitly denies having such knowledge, thereby distinguishing his unpaid philosophical practice from the commercial activities of the named Sophists.",
+   "limit": "The text does not provide independent verification of Socrates' financial practices or the specific charges of the named Sophists, relying solely on Socrates' self-reporting.",
+   "question": "How does Socrates' distinction between 'human and political virtue' and 'physical speculations' function to separate his defense from the accusations of natural philosophy?",
+   "c": 2,
+   "b": 34
+  },
+  {
+   "excerpt": "not by wisdom do poets write poetry, but by a sort of genius and inspiration",
+   "finding": "Socrates claims that poets write through 'genius and inspiration' rather than wisdom, comparing them to diviners who do not understand the meaning of their own words.",
+   "reasoning": "This assertion complicates the standard view of artistic creation by attributing it to a non-rational source, supported by Socrates' observation that poets could not explain their own elaborate passages when questioned.",
+   "limit": "The text does not provide external evidence for the nature of this 'genius' or verify Socrates' interpretation of the poets' lack of understanding.",
+   "question": "How does Socrates' comparison of poets to diviners and soothsayers function within his broader argument regarding the limits of human knowledge?",
+   "c": 2,
+   "b": 37
+  },
+  {
+   "excerpt": "young men of the richer classes, who have not much to do, come about me of their own accord",
+   "finding": "Socrates claims that the young men of the richer classes imitate his examination of pretenders, leading to anger directed at him rather than the examined individuals.",
+   "reasoning": "The text specifies that these young men 'like to hear the pretenders examined' and 'proceed to examine others,' which creates a causal link between their imitation and the resulting accusations against Socrates.",
+   "limit": "The passage does not provide evidence that these young men actually succeeded in corrupting others or that their examinations were effective.",
+   "question": "How does Socrates' characterization of the 'richer classes' as having 'not much to do' influence the jury's perception of the accusers' motives?",
+   "c": 2,
+   "b": 40
+  },
+  {
+   "excerpt": "the demigods or spirits are gods, and you say first that I do not believe in gods, and then again that I do believe in gods",
+   "finding": "Socrates claims that Meletus's indictment contains a logical contradiction regarding the belief in divine agencies versus gods.",
+   "reasoning": "Socrates argues that if Meletus admits Socrates believes in 'spiritual agencies' (demigods), and demigods are defined as sons of gods, then Socrates must logically believe in gods, contradicting the charge of atheism.",
+   "limit": "The argument assumes that the audience accepts the premise that demigods are necessarily the offspring of gods, which may not be universally accepted.",
+   "question": "How does Socrates's use of the 'riddle' metaphor function to delegitimize Meletus's legal standing in the eyes of the jury?",
+   "c": 2,
+   "b": 82
+  },
+  {
+   "excerpt": "I shall obey God rather than you, and while I have life and strength I shall never cease from the practice and teaching of philosophy",
+   "finding": "Socrates claims that he will never cease from the practice and teaching of philosophy, even if the jury conditions his release on his silence.",
+   "reasoning": "This assertion is supported by his explicit statement that he will obey God rather than the Athenians, framing his philosophical mission as a divine command that supersedes human legal authority or the threat of death.",
+   "limit": "The text presents Socrates' internal conviction and rhetorical strategy, but it does not provide external verification of the divine command or the actual outcome of the trial.",
+   "question": "How does Socrates' reference to the 'oracle' and 'God' function rhetorically to justify his refusal to accept the jury's proposed compromise?",
+   "c": 2,
+   "b": 85
+  },
+  {
+   "excerpt": "And I have a sufficient witness to the truth of what I say—my poverty.",
+   "finding": "Plato's Socrates claims that his poverty serves as sufficient witness to the truth of his assertion that he never sought or exacted payment for his philosophical exhortations.",
+   "reasoning": "The text explicitly links the absence of financial gain to the integrity of his mission, arguing that if he had profited, his behavior would be explicable by human nature, but his lack of wealth proves his motives were not mercenary.",
+   "limit": "The argument assumes that poverty is a reliable and exclusive indicator of non-mercenary intent, ignoring other potential motivations or the possibility that Socrates' financial status was not as absolute as claimed.",
+   "question": "How does the concept of 'poverty' function as a rhetorical device in Athenian legal and philosophical discourse to establish moral credibility?",
+   "c": 2,
+   "b": 87
+  },
+  {
+   "excerpt": "There is Crito, who is of the same age and of the same deme with myself, and there is Critobulus his son",
+   "finding": "Socrates claims that the presence of his former students and their relatives in the court, who are not accusing him, serves as evidence that he did not corrupt the youth.",
+   "reasoning": "The specific naming of individuals like Crito, Critobulus, and Plato functions as a concrete counter-argument to the charge of corruption, implying that these men's continued support and presence contradict the idea that Socrates gave them bad advice.",
+   "limit": "The text assumes that the presence of these individuals in the court is motivated by a desire to testify in Socrates' favor or that their silence implies innocence, which is an interpretation of their intent rather than a proven fact.",
+   "question": "Did the specific individuals named by Socrates, such as Crito or Plato, actually provide testimony or intervene in the trial as Socrates suggests, or were they merely present as spectators?",
+   "c": 2,
+   "b": 91
+  },
+  {
+   "excerpt": "daily to discourse about virtue, and of those other things about which you hear me examining myself and others, is the greatest good of man",
+   "finding": "Socrates claims that the unexamined life is not worth living, which he asserts is the greatest good for man.",
+   "reasoning": "This statement serves as the philosophical justification for his refusal to accept exile or silence, as he argues that his mission to examine others is essential to human well-being, even if it leads to his death.",
+   "limit": "The text does not provide empirical evidence for the claim that an unexamined life is objectively worthless, nor does it prove that Socrates' specific method of examination is the only valid form of such inquiry.",
+   "question": "How does Socrates' definition of the 'greatest good' relate to his earlier arguments about the care of the soul versus the care of the body?",
+   "c": 2,
+   "b": 97
+  },
+  {
+   "excerpt": "I had not the boldness or impudence or inclination to address you as you would have liked me to do, weeping and wailing and lamenting",
+   "finding": "Socrates claims that his conviction resulted not from a lack of rhetorical skill, but from his refusal to engage in emotional manipulation or performative grief during his defense.",
+   "reasoning": "The text explicitly contrasts the 'boldness or impudence' of weeping and lamenting, which Socrates deems unworthy, with his chosen 'manner' of speaking, asserting that he would prefer death over adopting the style expected by the jury.",
+   "limit": "It remains unproven whether the jury's decision was actually influenced by Socrates' demeanor or if other factors, such as political tensions or the specific charges, were the primary determinants.",
+   "question": "How did contemporary Athenian legal norms regarding emotional display in courtrooms differ from Socrates' philosophical stance on dignity in the face of death?",
+   "c": 2,
+   "b": 98
+  },
+  {
+   "excerpt": "What would not a man give if he might converse with Orpheus and Musaeus and Hesiod and Homer?",
+   "finding": "Plato's Socrates claims that if death is a migration to another world, it offers the opportunity to converse with historical and mythological figures such as Orpheus, Homer, and Odysseus.",
+   "reasoning": "The text explicitly lists these figures as potential interlocutors in the afterlife, framing this prospect as a 'wonderful interest' and 'infinite delight' that justifies the journey to the underworld.",
+   "limit": "The passage presents this as a hypothetical scenario ('if this be true') and does not provide evidence that these figures actually exist or can be met after death.",
+   "question": "How does Socrates' desire to question the dead relate to his earlier description of his philosophical mission in life?",
+   "c": 2,
+   "b": 101
+  }
+ ],
+ "complete": true,
  "art": [],
  "links": [
   {

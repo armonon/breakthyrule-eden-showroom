@@ -1063,6 +1063,27 @@
   },
   {
    "terms": [
+    "attacks",
+    "thickness",
+    "build"
+   ],
+   "slug": "ll-pg-10657",
+   "c": 17,
+   "b": 8,
+   "from": "… some of these triumphs of medieval engineering skill, so strong, so massive, able to defy the attacks of lance and arrow, ram or catapult, and to withstand ages of neglect and the storms of a tempestuous clime. Towers and bastions stood at inte…",
+   "to": "…t and place of refuge, which they at first built low and small, [to guard them] against sudden attacks. To it they retreated, and from it they made defence if any superior force attacked them; and from it they sallied out either to repel or purs…",
+   "origin": {
+    "c": 2,
+    "b": 4,
+    "terms": [
+     "attacks",
+     "thickness",
+     "build"
+    ]
+   }
+  },
+  {
+   "terms": [
     "woodstock",
     "collins",
     "commissioners"
@@ -1140,27 +1161,6 @@
      "thatch",
      "thatched",
      "cottages"
-    ]
-   }
-  },
-  {
-   "terms": [
-    "martha",
-    "guildford",
-    "friday"
-   ],
-   "slug": "matthews-mazes-and-labyrinths",
-   "c": 11,
-   "b": 47,
-   "from": "… day at Brighton is, I expect, now extinct. Sussex boys play marbles, Guildford folk climb St. Martha’s Hill, and poor widows pick up sixpences from a tomb in the churchyard of St. Bartholomew the Great, London, on the same Holy Day.",
-   "to": "…n Guildford and Farnham. It may be that the earth-rings of which traces are yet visible on St. Martha’s Hill, on the other side of Guildford, constitute the remains of a similar work. It is said that the youths and maidens of the town used to co…",
-   "origin": {
-    "c": 17,
-    "b": 15,
-    "terms": [
-     "martha",
-     "guildford",
-     "friday"
     ]
    }
   }

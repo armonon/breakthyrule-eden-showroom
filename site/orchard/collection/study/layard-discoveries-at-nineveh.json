@@ -671,6 +671,27 @@
   },
   {
    "terms": [
+    "engaged",
+    "justice",
+    "private"
+   ],
+   "slug": "ll-pg-10657",
+   "c": 18,
+   "b": 20,
+   "from": "…rence the Cadi. The tents had greatly increased in numbers, as the relatives of those who were engaged in the excavations came to Nimroud and swelled the encampment; for although they received no pay, they managed to live upon the gains of their…",
+   "to": "…had been designed; and starting from this beginning, in order that he might not appear to have engaged in so dishonourable an affair without effecting something, he promulgated a law, that all debts should be discharged in six equal payments, of…",
+   "origin": {
+    "c": 10,
+    "b": 95,
+    "terms": [
+     "engaged",
+     "justice",
+     "private"
+    ]
+   }
+  },
+  {
+   "terms": [
     "nineveh",
     "babylonia",
     "assyria"
@@ -727,27 +748,6 @@
     "terms": [
      "battering",
      "siege"
-    ]
-   }
-  },
-  {
-   "terms": [
-    "raising",
-    "labor",
-    "engaged"
-   ],
-   "slug": "ll-pg-205",
-   "c": 4,
-   "b": 73,
-   "from": "… summer. They already began to prepare water-courses, and machines for irrigation. The mode of raising water in Mesopotamia is very simple. In the first place a high bank, which is never completely deserted by the river, is chosen, and a broad r…",
-   "to": "…oundation a door, a window, a cellar, a garret, have in the nature of man, and perchance never raising any superstructure until we found a better reason for it than our temporal necessities even. There is some of the same fitness in a man’s buil…",
-   "origin": {
-    "c": 10,
-    "b": 95,
-    "terms": [
-     "raising",
-     "labor",
-     "engaged"
     ]
    }
   }

@@ -68,6 +68,27 @@
   },
   {
    "terms": [
+    "banners",
+    "panic",
+    "fortifications"
+   ],
+   "slug": "ll-pg-10657",
+   "c": 12,
+   "b": 8,
+   "from": "…se. This must be the sign for you to rush in, pluck down the Chao standards and set up the red banners of Han in their stead.\" Turning then to his other officers, he remarked: \"Our adversary holds a strong position, and is not likely to come out…",
+   "to": "…ion, they saw those whom they believed to be retreating, advance towards them with threatening banners, were not able to sustain even the charge, and, being put to flight at the first onslaught, sought the nearest woods: Labienus pursuing them w…",
+   "origin": {
+    "c": 16,
+    "b": 30,
+    "terms": [
+     "banners",
+     "panic",
+     "fortifications"
+    ]
+   }
+  },
+  {
+   "terms": [
     "dynasty",
     "older",
     "chinese"

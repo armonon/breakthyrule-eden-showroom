@@ -26,9 +26,54 @@
    "question": "How does Allen define 'mental harmony' in relation to external circumstances, and does he provide specific examples of how this harmony manifests in daily life?",
    "c": 5,
    "b": 24
+  },
+  {
+   "excerpt": "Bestial thoughts crystallize into habits of drunkenness and sensuality, which solidify into circumstances of destitution and disease",
+   "finding": "James Allen asserts that specific categories of thoughts (e.g., bestial, fearful, lazy) mechanically crystallize into corresponding habits and then solidify into specific material circumstances (e.g., destitution, failure, beggary).",
+   "reasoning": "The text presents a deterministic causal chain where internal mental states directly produce external physical and social realities, claiming that 'thought can be kept secret, but it cannot' remain hidden from its material consequences.",
+   "limit": "The passage assumes a direct, universal metaphysical link between subjective thought patterns and objective material outcomes without providing empirical evidence or accounting for external socioeconomic factors.",
+   "question": "How does the text's concept of 'crystallization' and 'solidification' function as a metaphor for the relationship between psychology and material reality?",
+   "c": 5,
+   "b": 28
+  },
+  {
+   "excerpt": "a strong body and a bright, happy, or serene countenance can only result from the free admittance into the mind of thoughts of joy and goodwill and serenity",
+   "finding": "James Allen claims that a strong body and a bright, happy, or serene countenance result exclusively from the free admittance of thoughts of joy, goodwill, and serenity into the mind.",
+   "reasoning": "The text uses a domestic analogy regarding air and sunshine to argue that physical and facial vitality are direct consequences of internal mental states, implying a causal link between thought content and physiological appearance.",
+   "limit": "The text asserts a deterministic relationship between thought and physical health without providing empirical evidence or accounting for genetic, environmental, or medical factors that influence bodily condition.",
+   "question": "Does modern medical science support the claim that specific mental states like joy and goodwill are the sole determinants of physical health and facial appearance?",
+   "c": 6,
+   "b": 9
+  },
+  {
+   "excerpt": "oppressor and slave are co-operators in ignorance, and, while seeming to afflict each other, are in reality afflicting themselves",
+   "finding": "The author asserts that oppressors and the oppressed are co-operators in ignorance who ultimately afflict themselves rather than each other.",
+   "reasoning": "This claim is supported by the assertion that perfect knowledge perceives the law acting in the weakness of the oppressed and the misapplied power of the oppressor, suggesting a shared spiritual condition rather than a binary of victim and villain.",
+   "limit": "The text assumes a metaphysical framework where 'perfect Knowledge' and 'perfect Love' exist as objective realities, which is not empirically verifiable.",
+   "question": "How does the concept of 'co-operation in ignorance' function within the broader argument regarding the relationship between thought and external circumstance?",
+   "c": 8,
+   "b": 4
+  },
+  {
+   "excerpt": "Very soon so altered has his mind become that the workshop can no longer hold him.",
+   "finding": "James Allen asserts that a youth's internal idealization of a better life causes his external circumstances to change, specifically allowing him to leave an unhealthy workshop and eventually wield 'worldwide influence.'",
+   "reasoning": "The text presents a deterministic causal link where mental 'unrest' and the 'development of latent powers' mechanically result in the workshop falling out of his life 'as a garment is cast aside,' implying that internal thought alone is sufficient to alter material reality without external intervention.",
+   "limit": "The passage assumes that the 'latent powers' and 'resources' required to leave the workshop are accessible and sufficient, ignoring potential structural barriers or the possibility that the youth's success is contingent on unmentioned external factors or luck.",
+   "question": "Does the text provide any evidence that the youth's success was due to external opportunities rather than solely his internal mental state?",
+   "c": 9,
+   "b": 8
+  },
+  {
+   "excerpt": "Self-control is strength; Right Thought is mastery; Calmness is power. Say unto your heart, \"Peace, be still!",
+   "finding": "The text asserts that self-control, right thought, and calmness constitute strength, mastery, and power respectively, and that the 'Master' within the soul can be awakened to govern emotional turmoil.",
+   "reasoning": "The passage explicitly links the act of waking the internal 'Master' to the ability to command the 'winds and storms of the soul,' thereby equating internal mental discipline with external mastery over one's condition.",
+   "limit": "The text does not provide empirical evidence that these mental states actually result in the claimed mastery or that the 'Master' is a distinct entity rather than a metaphor.",
+   "question": "How does the text define the mechanism by which 'Right Thought' achieves 'mastery' over the 'tempest-tossed souls' mentioned in the preceding paragraph?",
+   "c": 9,
+   "b": 20
   }
  ],
- "complete": false,
+ "complete": true,
  "art": [],
  "links": [
   {

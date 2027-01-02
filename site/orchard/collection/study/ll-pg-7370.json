@@ -110,6 +110,27 @@
   },
   {
    "terms": [
+    "magistrate",
+    "commonwealth",
+    "measures"
+   ],
+   "slug": "ll-pg-10657",
+   "c": 12,
+   "b": 19,
+   "from": "… or more, an absolute arbitrary power over their persons and estates, and put a force into the magistrate’s hand to execute his unlimited will arbitrarily upon them. This were to put themselves into a worse condition than the state of nature, wh…",
+   "to": "…and report from his neighbours anything concerning the commonwealth, he shall convey it to the magistrate and not impart it to any other; because it has been discovered that inconsiderate and inexperienced men were often alarmed by false reports…",
+   "origin": {
+    "c": 13,
+    "b": 11,
+    "terms": [
+     "magistrate",
+     "commonwealth",
+     "measures"
+    ]
+   }
+  },
+  {
+   "terms": [
     "prescribe",
     "acting",
     "freedom"
@@ -147,27 +168,6 @@
      "invasion",
      "constituted",
      "community"
-    ]
-   }
-  },
-  {
-   "terms": [
-    "faculties",
-    "inferior",
-    "creatures"
-   ],
-   "slug": "ll-pg-2680",
-   "c": 11,
-   "b": 31,
-   "from": "…p they are, made to last during his, not one another’s pleasure: and being furnished with like faculties, sharing all in one community of nature, there cannot be supposed any such subordination among us, that may authorize us to destroy one anot…",
-   "to": "…tive faculty, that she can so bound herself, as that neither the sensitive, nor the appetitive faculties, may not anyways prevail upon her. For both these are brutish. And therefore over both she challengeth mastery, and cannot anyways endure, i…",
-   "origin": {
-    "c": 4,
-    "b": 7,
-    "terms": [
-     "faculties",
-     "inferior",
-     "creatures"
     ]
    }
   }

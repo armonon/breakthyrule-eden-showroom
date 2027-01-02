@@ -1,5 +1,141 @@
 {
- "notes": [],
+ "notes": [
+  {
+   "excerpt": "Society is produced by our wants, and government by our wickedness; the former promotes our happiness positively by uniting our affections",
+   "finding": "The author asserts that government is a 'necessary evil' arising from human wickedness, distinct from society which arises from human wants.",
+   "reasoning": "This claim is supported by the concrete distinction drawn between the positive function of society (uniting affections) and the negative function of government (restraining vices), framing political authority as a pragmatic concession to human imperfection rather than a natural good.",
+   "limit": "The text assumes a universal human nature characterized by 'wickedness' that necessitates government, without proving that all societies require such a structure or that this specific definition of wickedness is empirically verifiable.",
+   "question": "How does Paine's characterization of government as a 'necessary evil' contrast with contemporary social contract theories that view government as a positive expression of collective will?",
+   "c": 1,
+   "b": 10
+  },
+  {
+   "excerpt": "it again supposes that the king is wiser than those whom it has already supposed to be wiser than him",
+   "finding": "Paine claims that the English constitution is a 'farcical' contradiction because it simultaneously assumes the King is untrustworthy and wiser than the Commons.",
+   "reasoning": "Paine argues that the system of checks and balances is logically incoherent because the same constitution that empowers the Commons to check the King by withholding supplies also empowers the King to check the Commons by rejecting bills, thereby creating a circular assumption of relative wisdom.",
+   "limit": "The argument assumes that logical consistency in constitutional design is the sole criterion for validity, ignoring potential functional benefits of such checks.",
+   "question": "How did contemporary political theorists respond to Paine's claim that the English constitution was a 'flat contradiction'?",
+   "c": 1,
+   "b": 28
+  },
+  {
+   "excerpt": "the crown in possession of the key",
+   "finding": "Thomas Paine asserts that the English constitutional provision for checking royal power is ineffective because the Crown holds the 'giver of places and pensions,' making it the dominant force that eventually governs despite other checks.",
+   "reasoning": "Paine uses the mechanical metaphor of a machine where the 'greater weight' carries up the less to argue that the Crown's control over patronage ensures its ultimate dominance, rendering the checks by peers and commons ineffectual over time.",
+   "limit": "The claim that the Crown's control over patronage inevitably leads to its governance over other branches assumes a deterministic mechanical model of political power that ignores potential shifts in public opinion or legislative resistance.",
+   "question": "How did the historical practice of royal patronage in 18th-century Britain actually influence the independence of the House of Commons?",
+   "c": 1,
+   "b": 32
+  },
+  {
+   "excerpt": "they have not rejected thee, but they have rejected me, THAT I SHOULD NOT REIGN OVER THEM",
+   "finding": "Paine asserts that the biblical narrative explicitly condemns monarchy as a rejection of divine sovereignty, citing the Israelites' request for a king as a sin against God.",
+   "reasoning": "Paine interprets the Lord's statement 'they have rejected me' as a direct theological prohibition against human kingship, arguing that the subsequent description of royal burdens proves the inherent oppression of the system.",
+   "limit": "The argument assumes that Paine's theological interpretation of the text is the only valid one and ignores historical or scholarly debates regarding the context of the monarchy's establishment.",
+   "question": "How do modern biblical scholars interpret the phrase 'they have rejected me' in 1 Samuel 8:7 compared to Paine's revolutionary reading?",
+   "c": 1,
+   "b": 45
+  },
+  {
+   "excerpt": "that William the Conqueror was an usurper is a fact not to be contradicted",
+   "finding": "Paine asserts that William the Conqueror was an usurper and that the antiquity of English monarchy is not worth investigating.",
+   "reasoning": "This claim is supported by Paine's characterization of the Conqueror as a 'French bastard' who established rule against native consent, framing the origin of the monarchy as illegitimate and 'paltry' rather than honorable.",
+   "limit": "The text presents this as Paine's rhetorical argument and personal opinion, not as an established historical fact, and does not provide external evidence to verify the claim.",
+   "question": "How do modern historians evaluate the legitimacy of William the Conqueror's claim to the English throne compared to Paine's characterization?",
+   "c": 1,
+   "b": 51
+  },
+  {
+   "excerpt": "Thirty kings and two minors have reigned in that distracted kingdom since the conquest",
+   "finding": "Thomas Paine asserts that hereditary succession in England has caused more conflict than peace, citing specific historical counts of civil wars and rebellions.",
+   "reasoning": "Paine supports this claim by providing a precise statistical summary of English history since the conquest, arguing that the frequency of internal conflict disproves the notion that monarchy preserves national stability.",
+   "limit": "The accuracy of Paine's specific counts of civil wars and rebellions is not verified by the text and relies on his interpretation of historical events.",
+   "question": "How do modern historians categorize the events Paine lists as 'civil wars' and 'rebellions' in the context of English succession disputes?",
+   "c": 1,
+   "b": 54
+  },
+  {
+   "excerpt": "the phrase parent or mother country hath been jesuitically adopted by the king and his parasites",
+   "finding": "Paine asserts that the phrase 'parent or mother country' is a deceptive rhetorical device used by the king and his supporters to manipulate public sentiment, rather than a factual description of the relationship between England and America.",
+   "reasoning": "Paine complicates the emotional appeal of familial ties by arguing that England's historical role was one of tyranny that drove emigrants away, and that the term is 'jesuitically adopted' to exploit the 'credulous weakness' of the colonists' minds.",
+   "limit": "The text does not provide evidence that the British government officially mandated this terminology, nor does it prove that all colonists were deceived by it.",
+   "question": "How did contemporary British political discourse use familial metaphors to justify imperial authority, and how did American colonists respond to these specific rhetorical strategies?",
+   "c": 1,
+   "b": 72
+  },
+  {
+   "excerpt": "Even the distance at which the Almighty hath placed England and America, is a strong and natural proof",
+   "finding": "Paine asserts that the distance between England and America is a natural proof that British authority over the continent was not the design of Heaven.",
+   "reasoning": "The text links geographical separation to divine intent, arguing that physical distance serves as evidence against the legitimacy of transatlantic political control.",
+   "limit": "The argument assumes that geographical distance inherently negates political authority, which is a philosophical premise rather than an empirical fact.",
+   "question": "How does Paine’s use of natural theology in this passage relate to Enlightenment concepts of natural rights and sovereignty?",
+   "c": 1,
+   "b": 80
+  },
+  {
+   "excerpt": "The removal of North, or the whole detestable junto, is a matter unworthy the millions we have expended.",
+   "finding": "Paine asserts that the removal of Lord North or his political allies is an insufficient justification for the military and financial costs of the war.",
+   "reasoning": "Paine argues that the expense of war must be proportional to the objective, claiming that merely repealing acts or removing a ministry is not worth the 'Bunker-hill price' paid in blood and treasure.",
+   "limit": "The text assumes that the removal of North or his allies is the only alternative to full independence, ignoring potential constitutional compromises that might retain the monarchy while granting legislative autonomy.",
+   "question": "Did Paine believe that the removal of Lord North was genuinely impossible without full separation, or was this a rhetorical strategy to dismiss moderate solutions?",
+   "c": 1,
+   "b": 93
+  },
+  {
+   "excerpt": "it would be policy in the king at this time, to repeal the acts for the sake of reinstating himself",
+   "finding": "Thomas Paine asserts that a reconciliation with Britain is dangerous because it would allow the king to use craft and subtlety to regain control over the provinces in the long run, rather than force in the short term.",
+   "reasoning": "Paine argues that the king's interest in suppressing American growth makes immediate reconciliation a strategic trap, implying that the king would exploit the pause to achieve through deception what military force could not accomplish immediately.",
+   "limit": "The claim assumes the king's intent is to use deception for long-term control, which is an interpretation of political strategy rather than a proven historical fact.",
+   "question": "Did subsequent historical events demonstrate that British policy aimed to use diplomatic pauses to regain colonial control through subtle means rather than immediate force?",
+   "c": 1,
+   "b": 97
+  },
+  {
+   "excerpt": "A committee of twenty-six members of Congress, viz. two for each colony. Two members from each House of Assembly",
+   "finding": "Thomas Paine proposes a specific structural composition for a Continental Conference, consisting of 26 members from Congress, two from each House of Assembly or Provincial Convention, and five representatives of the people at large chosen in capital cities or populous parts of provinces.",
+   "reasoning": "Paine argues that this specific intermediate body unites 'knowledge and power' by combining the experience of existing national bodies with the legal authority derived directly from the people, thereby creating a truly legal authority for framing a charter.",
+   "limit": "The proposal assumes that such a conference can be convened and that the resulting charter will be accepted by all colonies, which remains unproven and dependent on political cooperation not guaranteed by the text.",
+   "question": "How did the actual structure of the Continental Congress or subsequent state constitutions compare to Paine's proposed ratio of representatives from Congress, Assemblies, and the people?",
+   "c": 1,
+   "b": 107
+  },
+  {
+   "excerpt": "The navy of England is not worth, at this time, more than three millions and an half sterling",
+   "finding": "Paine claims that the British navy's total value is approximately 3.5 million sterling, derived from a specific calculation of ship costs and quantities from 1757.",
+   "reasoning": "The text presents a detailed tabular breakdown of ship costs and quantities to substantiate the claim that America could build a larger navy for a fraction of Britain's debt, explicitly citing Mr. Burchett and Entic's naval history as sources for the figures.",
+   "limit": "The accuracy of the 1757 data and its applicability to the current cost of naval construction in 1776 remains unproven within the text.",
+   "question": "How did the cost of naval construction change between 1757 and 1776, and does Paine's estimate account for inflation or technological advancements?",
+   "c": 1,
+   "b": 123
+  },
+  {
+   "excerpt": "not a tenth part of them are at any one time fit for service, numbers of them not in being",
+   "finding": "Thomas Paine claims that the English list of warships is inflated, with not a tenth part fit for service, and that America would be an overmatch for Britain with only a twentieth part of its naval force.",
+   "reasoning": "Paine argues that Britain's global commitments dilute its naval strength, whereas America's focus on its own coast provides a strategic advantage despite having fewer ships.",
+   "limit": "The specific proportions of ships fit for service and the comparative effectiveness of a smaller American fleet are asserted without providing verifiable data or accounting for potential technological or tactical disparities.",
+   "question": "What were the actual operational readiness rates of the British Royal Navy during the American Revolutionary War?",
+   "c": 2,
+   "b": 7
+  },
+  {
+   "excerpt": "For trade being the consequence of population, men become too much absorbed thereby to attend to anything else",
+   "finding": "Paine asserts that the current 'infant' state of the colonies is an argument in favor of independence because increased population and commerce diminish military spirit and patriotism.",
+   "reasoning": "The text links demographic growth to a loss of martial vigor, arguing that trade absorbs men's attention and that historical bravery is associated with a nation's youth, thereby complicating the view that numerical strength equates to military readiness.",
+   "limit": "The claim that commerce inherently diminishes patriotism and military defense is a normative assertion by Paine, not an established historical fact, and ignores potential counter-examples of commercial societies maintaining strong military traditions.",
+   "question": "How did contemporary political theorists of the 1770s respond to Paine's correlation between commercial prosperity and the decline of civic virtue?",
+   "c": 2,
+   "b": 11
+  },
+  {
+   "excerpt": "it is very unfair in you to withhold them from that prince, by whose nod alone they were permitted to do any thing",
+   "finding": "Paine asserts that Sir John Dalrymple's 'Address' explicitly attributes political authority to the King's sole will, thereby exposing the text as an act of idolatry.",
+   "reasoning": "Paine quotes Dalrymple to demonstrate that the argument for monarchy relies on the premise that the King's permission is the sole source of administrative action, which Paine characterizes as irrational and dehumanizing.",
+   "limit": "The text does not verify whether Dalrymple actually authored the 'Address' or if Paine’s characterization of his intent is historically accurate.",
+   "question": "Did Sir John Dalrymple actually author the 'Address of the people of England to the inhabitants of America' as Paine claims?",
+   "c": 3,
+   "b": 3
+  }
+ ],
  "complete": false,
  "art": [],
  "links": [
@@ -152,22 +288,22 @@
   },
   {
    "terms": [
-    "pompously",
-    "ships",
-    "trade"
+    "continent",
+    "britain",
+    "ships"
    ],
-   "slug": "mackay-extraordinary-popular-delusions",
-   "c": 2,
-   "b": 13,
-   "from": "…of them are at any one time fit for service, numbers of them not in being; yet their names are pompously continued in the list, if only a plank be left of the ship: and not a fifth part, of such as are fit for service, can be spared on any one s…",
-   "to": "…first year; and a list was published, in which all the ports and harbours of these coasts were pompously set forth as open to the trade of Great Pritain. The first voyage of the annual ship was not made till the year 1717, and in the following y…",
+   "slug": "ll-pg-10657",
+   "c": 10,
+   "b": 28,
+   "from": "…s large a one over her trade to the West- Indies, which, by laying in the neighbourhood of the Continent, is entirely at its mercy.",
+   "to": "…etting filled with water, put out to sea through necessity in a stormy night, and made for the continent.",
    "origin": {
     "c": 2,
     "b": 7,
     "terms": [
-     "pompously",
-     "ships",
-     "trade"
+     "continent",
+     "britain",
+     "ships"
     ]
    }
   }

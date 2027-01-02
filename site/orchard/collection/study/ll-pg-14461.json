@@ -35,6 +35,429 @@
    "question": "How did the captain's method of private observation influence the mate's acceptance of the rational explanation?",
    "c": 3,
    "b": 10
+  },
+  {
+   "excerpt": "he beheld an individual cavalier, named Francisco de Morla, mounted on a chestnut horse, and fighting strenuously",
+   "finding": "Walter Scott claims that Francisco de Morla, riding a chestnut horse, was the actual figure seen by Bernal Diaz del Castillo, whom others mistook for Saint James on a white horse.",
+   "reasoning": "The text contrasts the reported miraculous vision of a white horse with Diaz's specific observation of a chestnut horse ridden by Morla, suggesting the supernatural event was a misidentification of a human combatant.",
+   "limit": "It remains unproven whether Diaz's account of Morla's horse color is factually accurate or if the confusion was purely psychological among the witnesses.",
+   "question": "Did Francisco de Morla actually ride a chestnut horse during the battle in question, or is this detail a later editorial insertion by Scott?",
+   "c": 3,
+   "b": 14
+  },
+  {
+   "excerpt": "the narrator, Peter Walker, though an enthusiast, was a man of credit, and does not even affect to have seen the wonders",
+   "finding": "Walter Scott asserts that Peter Walker, despite being a man of credit, did not personally witness the martial apparitions but adopted their reality based on the testimony of others.",
+   "reasoning": "The text explicitly states that Walker 'does not even affect to have seen the wonders' and trusted the eyes of others rather than his own, which supports Scott's argument regarding the infectious nature of superstition through second-hand evidence.",
+   "limit": "It remains unproven whether Walker's lack of personal visual confirmation was due to genuine skepticism, physical impairment, or a deliberate rhetorical strategy to emphasize the collective hysteria of the crowd.",
+   "question": "Did Peter Walker's original 1686 account explicitly state that he saw nothing, or is this detail an interpretation added by Scott or later editors?",
+   "c": 3,
+   "b": 15
+  },
+  {
+   "excerpt": "no sooner had the furniture of the London drawing-room been placed in order in the gallery of the old manor-house, than the former delusion returned in full force",
+   "finding": "Walter Scott claims that a patient's hallucinations of green figures were triggered by the relocation of specific furniture from London to a country house, rather than by the patient's physical state alone.",
+   "reasoning": "The narrative details that the 'green figurantés' returned immediately after the London furniture was placed in the manor house, suggesting a psychological association between the objects and the delusion that persisted despite the change in environment.",
+   "limit": "The account relies on a second-hand report from a gentleman connected to the sufferer, and Scott admits uncertainty regarding the exact words of the vision with the phrase 'if I recollect right'.",
+   "question": "Did the patient's association of the hallucinations with the furniture represent a specific case of conditioned response, or was it a narrative device used by Scott to illustrate the persistence of mental disorder?",
+   "c": 3,
+   "b": 22
+  },
+  {
+   "excerpt": "The learned and acute Dr. Ferriar of Manchester was the first who brought before the English public the leading case",
+   "finding": "Walter Scott asserts that Dr. Ferriar of Manchester was the first to present the case of the Berlin bookseller Nicolai to the English public.",
+   "reasoning": "The text explicitly credits Ferriar with introducing this specific case to the English audience, while noting that other figures like Dr. Hibbert also discussed the subject of demonology.",
+   "limit": "The text does not provide primary source evidence to verify Ferriar's priority or the exact timeline of his publication relative to other contemporaries.",
+   "question": "What specific publication by Dr. Ferriar first introduced the case of Nicolai to the English public?",
+   "c": 3,
+   "b": 25
+  },
+  {
+   "excerpt": "frequently related in society by the late learned and accomplished Dr. Gregory of Edinburgh",
+   "finding": "Walter Scott attributes the narrative of the patient's spectral visitation to Dr. Gregory of Edinburgh, who allegedly recounted it in lectures.",
+   "reasoning": "The text explicitly states that the story was 'frequently related in society by the late learned and accomplished Dr. Gregory' and 'quoted by him in his lectures', establishing Gregory as the primary source of the anecdote within Scott's account.",
+   "limit": "The authenticity of Dr. Gregory's original account and the medical accuracy of the apoplexy diagnosis remain unverified by the text itself.",
+   "question": "Did Dr. Gregory of Edinburgh actually include this specific anecdote in his published or delivered lectures on medicine?",
+   "c": 3,
+   "b": 29
+  },
+  {
+   "excerpt": "But until you plainly tell me your symptoms of complaint, it is impossible for either of us to say what may or may not be in my power, or within that of medicine.\"--\"I may answer you,\" replied the patient, \"that my case is not a singular one, since we read of it in the famous novel of Le Sage.",
+   "finding": "The patient claims to be dying from an imaginary haunting, explicitly comparing his condition to the Duke d'Olivarez in Le Sage's novel.",
+   "reasoning": "The patient's self-diagnosis as a victim of 'morbid imagination' complicates the medical narrative by framing the physical symptoms as psychosomatic, yet the physician's subsequent inquiry into the specific nature of the apparition suggests a clinical attempt to validate or understand the sensory experience rather than dismiss it outright.",
+   "limit": "It remains unproven whether the patient's condition was a genuine hallucination, a delusion, or a metaphorical expression of guilt, as the text presents only his subjective account.",
+   "question": "How does the physician's decision to avoid contradicting the patient's 'preconceived fancy' reflect contemporary medical attitudes toward psychological distress versus physical pathology?",
+   "c": 3,
+   "b": 33
+  },
+  {
+   "excerpt": "because your person is betwixt him and me; but I observe his skull peering above your shoulder",
+   "finding": "The physician's attempt to disprove the patient's hallucination by physically occupying the space where the skeleton was perceived failed, as the patient reported seeing the skull above the doctor's shoulder.",
+   "reasoning": "The specific detail of the skull 'peering above your shoulder' complicates the physician's rationalist approach, demonstrating that the patient's sensory experience was not easily overridden by physical presence or logical contradiction.",
+   "limit": "It remains unproven whether the patient's report was a genuine perceptual anomaly or a narrative embellishment by the author to illustrate the power of imagination.",
+   "question": "How does the physician's reaction to the patient's response reflect contemporary medical attitudes toward the relationship between sensory perception and rational intellect?",
+   "c": 3,
+   "b": 36
+  },
+  {
+   "excerpt": "The professor of natural philosophy was too well acquainted with physical science to suppose that his late president",
+   "finding": "Walter Scott asserts that a specific apparition of Maupertuis was witnessed by Professor Gleditsch in Berlin, which Scott interprets as a psychological delusion rather than a supernatural event.",
+   "reasoning": "Scott supports this by detailing Gleditsch's rational response, noting that the professor recognized the impossibility of Maupertuis's physical return from Basel and attributed the vision to a derangement of his own organs.",
+   "limit": "The account relies on secondary reporting by M. Thiebault and Scott's own interpretation, leaving the subjective reality of Gleditsch's experience unverified by independent contemporary medical or scientific analysis.",
+   "question": "Did M. Thiebault's 'Recollections of Frederick the Great' provide any additional sensory details or corroborating witnesses to Gleditsch's claim that the apparition was 'as defined and perfect as the actual person of Maupertuis'?",
+   "c": 3,
+   "b": 42
+  },
+  {
+   "excerpt": "These were merely a screen, occupied by great-coats, shawls, plaids, and such other articles",
+   "finding": "Walter Scott asserts that a literary friend of a deceased poet experienced a visual hallucination of the poet's figure in an entrance hall, which resolved into a screen of coats and shawls upon approach.",
+   "reasoning": "The narrative details the specific composition of the 'apparition' as domestic items like great-coats and plaids, supporting Scott's argument that such visions are optical illusions caused by the mind's excited state rather than supernatural events.",
+   "limit": "The identity of the 'late illustrious poet' and the 'literary friend' remains unproven as Scott explicitly withholds their names.",
+   "question": "Which specific historical poet and literary friend does Scott allude to in this anecdote?",
+   "c": 3,
+   "b": 47
+  },
+  {
+   "excerpt": "the highly imaginative superstition of the Wild Huntsman in Germany seems to have had its origin in strong fancy",
+   "finding": "Walter Scott claims that the auditory phenomenon of the 'Wild Huntsman' in Germany and the kindred Scottish belief originated from strong fancy operating on natural auricular deceptions in dark forests.",
+   "reasoning": "Scott supports this by citing the poem 'Albania' to illustrate how natural sounds like wind or animals can be misinterpreted as supernatural hunts, thereby reducing the supernatural to psychological and environmental causes.",
+   "limit": "The text assumes that the 'strong fancy' and 'auricular deceptions' are the sole or primary origins of these beliefs, without proving that cultural or spiritual factors were not also involved.",
+   "question": "How does Scott's naturalistic explanation of the Wild Huntsman compare to contemporary folklore studies that emphasize social or psychological functions of such legends?",
+   "c": 3,
+   "b": 53
+  },
+  {
+   "excerpt": "He awaked in horror, and still felt the cold dead grasp of a corpse's hand on his right wrist.",
+   "finding": "Walter Scott reports a specific anecdote involving a nobleman who experienced a tactile hallucination of a dead man's hand gripping his wrist, which was later identified as his own numb left hand encircling his right arm.",
+   "reasoning": "The concrete detail of the nobleman's physical state (indigestion and numbness) provides a naturalistic explanation for the sensory illusion, supporting Scott's broader argument that corporeal organs can impose false impressions on the mind.",
+   "limit": "The account relies on the unverified testimony of a 'late nobleman' and does not establish whether the sensation was purely physiological or involved other factors.",
+   "question": "What specific medical or physiological conditions related to indigestion and sleep paralysis might explain the sensation of a 'cold dead grasp' described in the anecdote?",
+   "c": 3,
+   "b": 59
+  },
+  {
+   "excerpt": "has occasioned much cruelty and bloodshed, either from its tenor being misunderstood",
+   "finding": "Walter Scott asserts that the biblical text regarding witchcraft, when interpreted literally and inserted into Christian criminal codes, caused significant cruelty and bloodshed.",
+   "reasoning": "The author links the historical suffering directly to a legal and interpretive error, suggesting that the Mosaic law was either misunderstood or inappropriately applied outside its original context for the Israelites.",
+   "limit": "The specific mechanisms by which this text was misunderstood or the precise legal history of its abrogation are not detailed in this passage.",
+   "question": "Which specific Christian nations or legal codes are implied to have incorporated this Mosaic text into their criminal statutes?",
+   "c": 4,
+   "b": 4
+  },
+  {
+   "excerpt": "There was no contract of subjection to a diabolic power, no infernal stamp or sign of such a fatal league",
+   "finding": "Walter Scott asserts that the Old Testament concept of witchcraft was fundamentally distinct from later European witchcraft, lacking any diabolic contract or physical harm, and was instead a form of idolatry or apostasy.",
+   "reasoning": "Scott contrasts the Mosaic law's prohibition against consulting spirits with the later 'contract of subjection to a diabolic power,' arguing that the biblical crime was spiritual rebellion rather than the physical mischief or demonic alliance associated with later witch trials.",
+   "limit": "The argument assumes that the absence of explicit textual evidence for demonic contracts in the Old Testament proves their non-existence, ignoring potential theological interpretations that might infer such connections implicitly.",
+   "question": "How do modern biblical scholars interpret the relationship between the 'familiar spirits' mentioned in Deuteronomy and the later theological concept of demonic possession?",
+   "c": 4,
+   "b": 5
+  },
+  {
+   "excerpt": "we are left ignorant of the minutiæ attending the apparition, which perhaps we ought to accept as a sure sign that there was no utility in our being made acquainted with them",
+   "finding": "Walter Scott posits that the biblical account of Saul and the Witch of Endor is intentionally sparse regarding the apparition's details, suggesting this omission implies a lack of utility for the reader rather than a historical gap.",
+   "reasoning": "Scott argues that the absence of specific descriptions serves a moral purpose, leaving the nature of the event ambiguous to allow for multiple theological interpretations, such as divine intervention replacing witchcraft.",
+   "limit": "The claim that the biblical omission was a deliberate editorial choice to convey a moral lesson rather than a reflection of historical uncertainty or limited source material remains unproven.",
+   "question": "How do other biblical scholars interpret the brevity of the 1 Samuel 28 narrative compared to Scott's moralistic reading?",
+   "c": 4,
+   "b": 9
+  },
+  {
+   "excerpt": "The Witch of Endor was a mere fortune-teller, to whom, in despair of all aid or answer from the Almighty",
+   "finding": "Walter Scott asserts that the Witch of Endor was a mere fortune-teller and not a witch capable of the supernatural feats attributed to later European witches.",
+   "reasoning": "Scott distinguishes the biblical figure from later concepts by limiting her role to predicting the king's defeat, thereby arguing that her existence does not prove the possibility of the more complex, diabolical witchcraft system later prosecuted in Europe.",
+   "limit": "The text assumes the historical and theological accuracy of the biblical narrative regarding the Witch of Endor without providing independent empirical verification of the event itself.",
+   "question": "How do modern historians of religion evaluate the distinction between ancient Near Eastern divination practices and later European witchcraft accusations?",
+   "c": 4,
+   "b": 12
+  },
+  {
+   "excerpt": "the part of the tree burned in the fire for domestic purposes is treated as of the same power",
+   "finding": "Walter Scott asserts that the majority of heathen idols were impotent artifacts created by artisans, lacking supernatural power or demonic habitation.",
+   "reasoning": "Scott supports this by citing Isaiah 44, which equates the wood used for fuel with that carved into images, arguing that common sense forbids believing these senseless blocks possessed strength or demoniacal influence.",
+   "limit": "The text does not prove that no specific idol ever possessed supernatural power, only that the general system was likely juggling by impostors.",
+   "question": "How did early Christian fathers reconcile the biblical text of Isaiah 44 with the widespread historical belief in the efficacy of pagan oracles?",
+   "c": 4,
+   "b": 16
+  },
+  {
+   "excerpt": "the oracles silenced, and those demons who had aped the Divinity of the place were driven from their abode on earth",
+   "finding": "Walter Scott asserts that the Incarnation of Christ silenced heathen oracles and banished pagan deities, a view he attributes to 'many wise and learned men' and Milton, while noting that demoniacal possession continued afterward.",
+   "reasoning": "Scott supports this by quoting Milton’s *Lycidas* to illustrate the poetic tradition of divine displacement, then contrasts it with Gospel accounts where demons remain active in possession but do not cite witches as their agents, thereby distinguishing between the cessation of oracle-delivery and the persistence of demonic torment.",
+   "limit": "Scott presents the silencing of oracles as a theological proposition supported by authority and poetry, not as a historically verified event, and explicitly states that the exact sense of 'possession' is impossible to discover.",
+   "question": "Which specific 'authorities of no mean weight' does Scott refer to when claiming the identification of pagan deities with demoniac power was asserted in simple prose?",
+   "c": 4,
+   "b": 25
+  },
+  {
+   "excerpt": "the _witch_ of the Old Testament was not capable of anything beyond the administration of baleful drugs",
+   "finding": "Walter Scott asserts that the Old Testament witch was limited to administering drugs or imposture, lacking the supernatural powers attributed to later medieval witches.",
+   "reasoning": "This distinction allows Scott to argue that denying modern witchcraft does not contradict Mosaic law, as the ancient figure did not possess the 'unnatural leagues' with demons required for the capital crimes prosecuted in later centuries.",
+   "limit": "The text assumes a clear historical and theological discontinuity between ancient and medieval conceptions of witchcraft, which remains a matter of scholarly debate regarding the continuity of folk practices.",
+   "question": "How do historians reconcile Scott's claim of discontinuity with evidence suggesting that ancient Near Eastern practices of sorcery involved similar concepts of demonic pacts?",
+   "c": 4,
+   "b": 29
+  },
+  {
+   "excerpt": "like other romances, it was written in what the author designed to be the style of true history",
+   "finding": "Walter Scott asserts that the legend of Richard I and Saladin's enchanted horse was written in a style designed to be true history, serving as proof of what the age esteemed credible.",
+   "reasoning": "Scott uses this specific romance to illustrate the 'extreme grossness' of medieval legends, arguing that because the text was presented as factual narrative rather than fiction, it reflects the genuine beliefs of the period regarding supernatural aid in warfare.",
+   "limit": "The note assumes that the author's design to write as history accurately reflects the general credulity of the age, without proving that all readers accepted the narrative as fact.",
+   "question": "How did contemporary medieval audiences distinguish between historical chronicles and romances that claimed to be true narratives?",
+   "c": 4,
+   "b": 32
+  },
+  {
+   "excerpt": "The latter only desired to elude the necessity of his practices being brought under the observant eye of an European",
+   "finding": "Walter Scott claims that the North American powah's refusal to help an Englishman was a strategic elusion to avoid European scrutiny, not a genuine theological limitation.",
+   "reasoning": "Scott interprets the powah's statement about serving a 'god subservient to' the English deity as an 'ingenious apology' to conceal his practices, contradicting Cotton Mather's presentation of the event as evidence of demonic hierarchy.",
+   "limit": "Scott's interpretation of the powah's internal intent is speculative and cannot be verified from the historical record.",
+   "question": "How does Scott's rationalization of the powah's behavior compare to other contemporary European interpretations of Indigenous spiritual practices?",
+   "c": 4,
+   "b": 39
+  },
+  {
+   "excerpt": "the pretensions of the natives to supernatural communication could not be of a high class",
+   "finding": "Walter Scott asserts that North American natives honored John Gibb as superior to their own sorcerers, implying European wizards were considered more powerful.",
+   "reasoning": "Scott uses the anecdote of Gibb's admiration by 'heathen' to argue that native supernatural communication was of a lower class, thereby supporting his broader claim about the hierarchy of magical power.",
+   "limit": "The source of the claim that Gibb was admired by natives is unverified within the text, relying on an external assertion.",
+   "question": "What specific evidence does Patrick Walker provide in 'Biographia Presbyteriana' regarding John Gibb's interactions with Native Americans?",
+   "c": 4,
+   "b": 41
+  },
+  {
+   "excerpt": "the Church published an ordinance against it as an impious and blasphemous usage",
+   "finding": "Walter Scott asserts that the 'gudeman's croft' was a parcel of land left uncultivated as an offering to an evil being, a practice the Church condemned as blasphemous.",
+   "reasoning": "The text links this specific agricultural custom to the broader Celtic tendency to propitiate malignant principles, noting that the Church's ordinance against it confirms its widespread nature before its decline in the seventeenth century.",
+   "limit": "The passage does not provide the specific text or date of the Church ordinance, nor does it verify if the custom was uniformly interpreted as demonic across all Scottish parishes.",
+   "question": "Which specific Church ordinance or session record from the seventeenth century explicitly addresses the 'gudeman's croft' as a blasphemous usage?",
+   "c": 5,
+   "b": 6
+  },
+  {
+   "excerpt": "the converts who thronged into the fold must have, many of them, entered because Christianity was the prevailing faith",
+   "finding": "Walter Scott argues that the persistence of heathen superstitions among early Christians was due to the mass, unselected nature of conversions after Christianity became the state religion, unlike the selective, miracle-validated conversions of the apostolic era.",
+   "reasoning": "Scott contrasts the 'elect' early converts with later masses who joined for social promotion or loyalty to chiefs, suggesting these 'hasty converts' retained old rituals because they lacked the rigorous instruction and miraculous authentication present in the infant church.",
+   "limit": "The argument assumes a direct causal link between the political status of the church and the theological purity of its adherents, without accounting for individual agency or alternative transmission methods.",
+   "question": "To what extent did the administrative structures of the post-Constantinian church actually facilitate the retention of pagan rituals compared to the informal networks of the pre-Constantinian period?",
+   "c": 5,
+   "b": 9
+  },
+  {
+   "excerpt": "This custom was universal in Rome, where it was observed as keeping in memory the rape of the Sabines",
+   "finding": "Scott asserts that the custom of lifting a bride over the threshold in southern Scotland is a survival of a Roman rite commemorating the rape of the Sabines.",
+   "reasoning": "The text explicitly links the local Scottish practice to a specific historical event in Rome, claiming the custom was observed there to keep in memory the violent peopling of the city, thereby establishing a direct lineage of pagan ritual into Christian Scotland.",
+   "limit": "The claim that the Scottish custom directly derives from the Roman Sabine rite is presented as historical fact by Scott, but the text does not provide independent archaeological or documentary proof of this specific transmission, relying instead on the author's interpretive framework of cultural continuity.",
+   "question": "What independent historical evidence exists to confirm that the Scottish threshold-lifting custom was specifically adopted from Roman practice rather than arising independently or through other Germanic influences?",
+   "c": 5,
+   "b": 16
+  },
+  {
+   "excerpt": "[Footnote 16: It may be worth while to notice that the word Haxa is still used in Scotland in its sense of a druidess, or chief priestess, to distinguish the places where such females exercised their ritual.",
+   "finding": "Walter Scott asserts that the northern term 'Haxa' (chief priestess) is the etymological origin of the modern word 'Hexe' (witch), linking high-status prophetesses to later negative connotations.",
+   "reasoning": "The text explicitly connects the Germanic title for a high-ranking female religious figure to the modern German word for witch, suggesting a semantic shift from respected priestess to feared sorceress following Christian conversion.",
+   "limit": "The etymological claim that 'Hexe' derives directly from 'Haxa' is presented as fact by the narrator but is not independently verified within the passage, nor is the universality of this linguistic shift proven.",
+   "question": "Does modern linguistic scholarship support Walter Scott's claim that the German word 'Hexe' derives directly from the Old Norse/Germanic 'Haxa'?",
+   "c": 5,
+   "b": 28
+  },
+  {
+   "excerpt": "I believe neither in idols nor demons. I have travelled through various strange countries",
+   "finding": "Scott asserts that Norse warriors' high opinion of their human prowess led them to view their deities with indifference, a sentiment exemplified by the quote from Kiartan in Bartholsine.",
+   "reasoning": "The text links the warriors' boastful confidence in their own strength to their lack of devotional character, using Kiartan's explicit rejection of idols and demons in favor of personal courage as concrete evidence of this cultural attitude.",
+   "limit": "It remains unproven whether Kiartan's statement represents a widespread Norse sentiment or is a specific literary construct within Bartholsine's narrative.",
+   "question": "Does Bartholsine's account of Kiartan reflect historical Norse attitudes toward divinity or serve a specific rhetorical purpose in the text?",
+   "c": 5,
+   "b": 30
+  },
+  {
+   "excerpt": "the trial by jury, of which we here can trace the origin, obtained a triumph unknown to any of the great writers",
+   "finding": "Walter Scott asserts that the Icelandic legal process described in the Eyrbiggia Saga, where ghosts were cited and dismissed by a jury, provides the origin of the trial by jury.",
+   "reasoning": "Scott explicitly links the spectral legal proceeding to the institution of trial by jury, claiming it obtained a triumph unknown to other writers, thereby presenting a mythological narrative as a historical legal precedent.",
+   "limit": "The text presents this as a literary derivation or etymological curiosity rather than established legal history, and the source is a saga, not a legal code.",
+   "question": "Does modern legal scholarship accept the Eyrbiggia Saga's ghost trial as a genuine historical precedent for the trial by jury, or is it viewed as a symbolic narrative?",
+   "c": 5,
+   "b": 40
+  },
+  {
+   "excerpt": "The Icelanders abandoned Odin, Freya, Thor, and their whole pagan mythology, in consideration of a single disputation",
+   "finding": "Walter Scott asserts that the Icelandic conversion to Christianity was precipitated by a single disputation where Snorro refuted the heathen priests' threat of volcanic vengeance.",
+   "reasoning": "The text explicitly links the abandonment of Odin and Thor to this specific rhetorical victory, suggesting that logical argument regarding natural causes superseded religious fear in the national estimation of deities.",
+   "limit": "The passage presents this as a historical fact but does not provide external verification of the event's actual occurrence or its sole causal role in the broader cultural shift.",
+   "question": "Did the historical conversion of Iceland to Christianity in 1000 AD actually hinge on a single debate involving Snorri Sturluson, or was it a complex political and social process?",
+   "c": 5,
+   "b": 43
+  },
+  {
+   "excerpt": "the miller, desiring to get rid of this meddling spirit, who injured the machinery by setting the water on the wheel",
+   "finding": "Walter Scott claims that a Scottish miller defeated a goblin named Ourisk by using the name 'Myself', a trick he links to the character Outis in Homer's Odyssey.",
+   "reasoning": "Scott uses this specific anecdote to argue for a cultural connection between remote Scottish Highlands and ancient Greek literature, while simultaneously acknowledging the uncertainty by suggesting a learned churchman might have transferred the legend from Sicily to Scotland.",
+   "limit": "The actual historical or folkloric transmission of the 'Outis' trick from Homer to the Scottish Highlands remains unproven and is presented by Scott as a speculative possibility rather than an established fact.",
+   "question": "What is the specific linguistic or cultural mechanism Scott suggests might have allowed the 'Outis' legend to travel from the Mediterranean to Loch Lomond?",
+   "c": 5,
+   "b": 47
+  },
+  {
+   "excerpt": "These oppressed yet dreaded fugitives obtained, naturally enough, the character of the German spirits called Kobold",
+   "finding": "Walter Scott asserts that the German spirits called Kobold, from which the English goblin and Scottish bogle are derived, were originally the diminutive natives of Lappish, Lettish, and Finnish nations who fled the Asæ.",
+   "reasoning": "The text links the etymological derivation of 'goblin' and 'bogle' to 'Kobold' and identifies these entities with the 'duergar' or dwarfs, whom Scott speculates were real small-statured peoples hiding from invaders, thereby connecting linguistic folklore to a specific historical migration theory.",
+   "limit": "The text presents the identification of duergar with Lappish/Lettish/Finnish peoples as a plausible supposition rather than an established historical fact, and the etymological link between Kobold and goblin/bogle is offered as an evident derivation without definitive proof.",
+   "question": "What specific linguistic or historical evidence does Dr. Leyden provide in the 'Minstrelsy of the Scottish Border' to support the connection between the duergar and the Northern Laps?",
+   "c": 6,
+   "b": 7
+  },
+  {
+   "excerpt": "assigned to the Men of Peace, Good Neighbours, or by whatever other names they called these sylvan pigmies, more social habits",
+   "finding": "Walter Scott asserts that the Celtic conception of fairies involved social habits and a gay course of existence, contrasting with the sullen toils of the Gothic Duergar.",
+   "reasoning": "The text explicitly contrasts the 'sylvan pigmies' of Celtic tribes, who did not avoid human society, with the 'sullen and heavy toils' of the Duergar, highlighting a cultural divergence in supernatural belief.",
+   "limit": "The text presents this as a generalization of national character and belief systems, not as a verified historical fact about actual interactions between humans and supernatural entities.",
+   "question": "How did the specific linguistic terms used for fairies in Celtic versus Gothic traditions reflect broader differences in their perceived social roles?",
+   "c": 6,
+   "b": 12
+  },
+  {
+   "excerpt": "Only he did not bear witness to the passage which seems to call the purchase of cards an unlawful errand.",
+   "finding": "Scott reports that Lord Orrery confirmed the narrative of the butler being raised into the air by invisible beings but explicitly declined to witness to the claim that purchasing cards was an unlawful errand.",
+   "reasoning": "The distinction between the physical event and the moral judgment highlights a discrepancy in the source material, as the original account by Glanville links the supernatural encounter to the butler's 'unlawful business,' a detail the nobleman did not endorse.",
+   "limit": "It remains unproven whether Lord Orrery’s refusal to confirm the 'unlawful' nature of the errand stems from personal knowledge of the butler's innocence or merely a lack of evidence regarding the specific moral transgression.",
+   "question": "Did Joseph Glanville’s original 'Eighteenth Relation' explicitly label the purchase of cards as unlawful, or was this interpretation added by later editors or Scott?",
+   "c": 6,
+   "b": 16
+  },
+  {
+   "excerpt": "circumstances which originally belonged to the history of this famous bard, said to be the son of the Demon",
+   "finding": "Walter Scott asserts that the legend of Thomas of Erceldoune was transferred from the history of Merlin, who was said to be the son of the Demon.",
+   "reasoning": "Scott explicitly links the two figures by stating that circumstances originally belonging to Merlin's history were transferred to Thomas, suggesting a shared narrative origin involving fairy abduction or magical transformation.",
+   "limit": "The text does not provide external historical proof that the Thomas of Erceldoune legend was actually derived from Merlin traditions, only that Scott observes this transfer.",
+   "question": "What specific textual or oral evidence did Scott rely on to claim that Merlin's legend was transferred to Thomas of Erceldoune?",
+   "c": 6,
+   "b": 25
+  },
+  {
+   "excerpt": "a similar story appears to have been current during the reign of Queen Elizabeth, which is given by Reginald Scot",
+   "finding": "Walter Scott asserts that a version of the Thomas of Erceldoune legend involving a horse-dealer and a horn was current during the reign of Queen Elizabeth, as recorded by Reginald Scot.",
+   "reasoning": "Scott cites Reginald Scot's account to demonstrate the tale's antiquity, contrasting it with the 1715 Sheriffmoor version, while noting Scot's skepticism regarding witchcraft and his belief in tutelary spirits.",
+   "limit": "The text does not provide the specific text of Reginald Scot's narrative, only Scott's summary and interpretation of its context.",
+   "question": "What specific details does Reginald Scot's original account of the Elizabethan version of the Thomas of Erceldoune legend contain?",
+   "c": 6,
+   "b": 31
+  },
+  {
+   "excerpt": "having specimens of the fairy coin, of a quality more permanent than usual, had not favoured us with an account",
+   "finding": "Scott asserts that the horse-dealer's fairy coin was of a 'quality more permanent than usual' and that the dealer possessed physical specimens (ninepennies, thirteen pence-halfpennies) to show.",
+   "reasoning": "Scott uses the alleged physical evidence of the coin to mock the story's credibility, implying that the lack of a detailed description of the coin's impress is a significant omission that undermines the tale's value to medalists.",
+   "limit": "It remains unproven whether the horse-dealer actually possessed such coins or if the claim of physical evidence is part of the original Reginald Scot narrative rather than a verified historical fact.",
+   "question": "Does Reginald Scot's original 'Discovery of Witchcraft' provide a specific description of the physical characteristics or impress of the ninepennies and pence-halfpennies mentioned in the Thomas the Rhymer legend?",
+   "c": 6,
+   "b": 36
+  },
+  {
+   "excerpt": "the pretence of communicating with Elfland, and not with the actual demon, was the manner in which the persons accused of witchcraft most frequently endeavoured to excuse themselves",
+   "finding": "Walter Scott claims that accused witches in Scotland frequently attributed their powers to fairies rather than Satan to avoid the severe legal consequences of admitting a pact with the devil.",
+   "reasoning": "Scott argues that confessing to a 'less disgusting intercourse' with neutral spirits was a strategic evasion, as Scottish law did not acquit even those who performed beneficial acts like cures, making the fairy defense a desperate attempt to mitigate charges of sorcery.",
+   "limit": "It remains unproven whether this was a widespread legal strategy or merely a narrative construction by Scott based on specific trial records.",
+   "question": "Did Scottish witchcraft statutes explicitly distinguish between offenses involving demonic pacts and those involving neutral spirits like fairies?",
+   "c": 7,
+   "b": 3
+  },
+  {
+   "excerpt": "I tell thee, thy child shall die ere thou get home; thy two sheep shall also die",
+   "finding": "Elizabeth Dunlop claimed that a spirit identified as Thome Reid, who died at the Battle of Pinkie, appeared to her and predicted the death of her child and sheep, but the recovery of her husband.",
+   "reasoning": "The specific details of the prophecy, including the fate of the livestock and the husband's recovery, serve as the core evidence for her alleged supernatural consultation, while her physical description of the spirit anchors the claim in a specific historical and cultural context.",
+   "limit": "The account relies entirely on Dunlop's testimony and Scott's editorial framing, leaving unproven whether the events were actual supernatural occurrences, psychological hallucinations induced by stress and illness, or fabricated narratives constructed for the trial.",
+   "question": "How does the specific description of Thome Reid's attire, such as the 'Lombard sleeves' and 'white wand', reflect contemporary Scottish perceptions of military or spiritual authority in the mid-sixteenth century?",
+   "c": 7,
+   "b": 8
+  },
+  {
+   "excerpt": "She was also taught by her (literally ghostly) adviser how to watch the operation of the ointments he gave her",
+   "finding": "Bessie Dunlop claimed that Thome Reid, a deceased officer, instructed her to predict the recovery or death of patients by observing the operation of ointments he provided.",
+   "reasoning": "The text details specific medical interventions, such as curing John Jack's bairn and Wilson's of the Townhead, and diagnosing Lady Stanlie's condition as 'a cauld blood that came about her heart,' which supports the claim of a structured, albeit supernatural, medical practice.",
+   "limit": "The account relies entirely on Bessie Dunlop's testimony and Scott's interpretation; there is no independent verification of the ointments' efficacy or the existence of Thome Reid's post-mortem agency.",
+   "question": "What historical records exist regarding Thome Reid's service to the Laird of Blair and his death at the Battle of Pinkie?",
+   "c": 7,
+   "b": 9
+  },
+  {
+   "excerpt": "Against this poor woman her own confession, as in the case of Bessie Dunlop, was the principal evidence.",
+   "finding": "Walter Scott asserts that Alison Pearson's confession was the principal evidence against her, similar to the case of Bessie Dunlop.",
+   "reasoning": "The text explicitly links the evidentiary basis for Pearson's trial to her own admissions, noting that her confession regarding William Sympson and the 'green man' served as the primary proof, mirroring the procedural reliance on self-incrimination in previous cases.",
+   "limit": "It remains unproven whether Pearson's confession was extracted under torture or coercion, as the text does not specify the conditions of her interrogation.",
+   "question": "What specific legal procedures or torture methods were standard in 1588 Scottish witch trials to secure confessions from accused women?",
+   "c": 7,
+   "b": 14
+  },
+  {
+   "excerpt": "Hector Munro was carried to his grave and laid therein, the earth being filled in on him",
+   "finding": "Walter Scott reports that Hector Munro was buried alive in January 1588 as part of a ritual to transfer his impending death to his half-brother George Munro, who died twelve months later.",
+   "reasoning": "The narrative details the specific mechanics of the ritual, including the digging of a grave sized for Hector and the subsequent recovery of Hector, which Scott explicitly contrasts with the later death of George to illustrate the perceived efficacy of the sorcery.",
+   "limit": "The account relies on historical trial records and Scott’s interpretation, leaving unproven whether the ritual actually caused George’s death or if the temporal gap between the ritual and the death was coincidental.",
+   "question": "How did the composition of the jury in the Fowlis witchcraft trials influence the acquittal of Lady Katharine and Hector Munro?",
+   "c": 7,
+   "b": 19
+  },
+  {
+   "excerpt": "These wounds, he says, he has himself observed in beasts, and felt the fatal lacerations which he could not see.",
+   "finding": "Walter Scott asserts that Reverend Robert Kirke personally observed elf-arrow wounds in beasts and felt fatal lacerations he could not see.",
+   "reasoning": "Scott presents Kirke’s first-person testimony as evidence for the physical reality of fairy attacks, linking the invisible wounds to the mythological properties of elf-arrows described in Kirke’s essay.",
+   "limit": "The text does not verify whether Kirke actually experienced these events or if Scott is interpreting Kirke’s claims as established fact rather than reported belief.",
+   "question": "Did Robert Kirke’s original 1691 essay explicitly claim personal experience of elf-arrow wounds, or did Scott add this detail in his retelling?",
+   "c": 7,
+   "b": 23
+  },
+  {
+   "excerpt": "His successor, the Rev. Dr. Grahame, has informed us of the general belief that, as Mr. Kirke was walking one evening",
+   "finding": "Walter Scott reports a local belief that Rev. Robert Kirke was captured by fairies after investigating their mysteries, and that his successor, Rev. Dr. Grahame, provided this account.",
+   "reasoning": "The text explicitly attributes the narrative of Kirke's abduction and the failed rescue attempt to the 'general belief' informed by Grahame, distinguishing it from historical fact by framing it as superstition and noting the 'unenlightened' versus 'more understanding' interpretations of the event.",
+   "limit": "The text presents this as a reported local belief and a literary anecdote, not as a verified historical event; the actual fate of Robert Kirke remains unproven by this source.",
+   "question": "What specific details does Rev. Dr. Grahame's 'Sketches of Perthshire' provide regarding the circumstances of Robert Kirke's disappearance that differ from Scott's retelling?",
+   "c": 7,
+   "b": 25
+  },
+  {
+   "excerpt": "you must have the fleetest runner of the parish (naming a man famed for swiftness) to pursue me",
+   "finding": "The widower's dream involved a specific ritual to retrieve his wife from Elfland, requiring a runner and a smith to capture her after she fled the coffin.",
+   "reasoning": "The narrative details the precise physical actions prescribed by the apparition, such as the need for a 'fleetest runner' and a strong smith, which grounds the supernatural claim in concrete, observable community roles rather than abstract magic.",
+   "limit": "It remains unproven whether the widower's dream was a genuine supernatural event or a psychological manifestation of grief and social pressure.",
+   "question": "How did the specific physical requirements of the dream influence the widower's decision to seek the clergyman's intervention?",
+   "c": 7,
+   "b": 30
+  },
+  {
+   "excerpt": "so the affair rested when I left the country",
+   "finding": "Walter Scott asserts that the 'poor visionary' in Breadalbane kept his word with the spectre, but the account ends with the affair resting when Scott left the country, leaving the outcome of the assignation unrecorded.",
+   "reasoning": "The text explicitly states that the visionary promised an assignation and later met the floating spectre, yet the narrative concludes with the phrase 'so the affair rested when I left the country,' indicating that Scott did not witness or record the final resolution of the encounter.",
+   "limit": "It remains unproven whether the assignation was fulfilled, what transpired during the meeting, or if the 'elf-locks' and loss of speech were permanent or temporary conditions.",
+   "question": "Did Walter Scott later obtain further information regarding the outcome of the Breadalbane visionary's encounter with the female sprite?",
+   "c": 7,
+   "b": 33
+  },
+  {
+   "excerpt": "Chaucer, therefore, could not be serious in averring that the fairy superstitions were obsolete in his day",
+   "finding": "Walter Scott asserts that Chaucer's claim regarding the obsolescence of fairy superstitions was likely ironic, as such beliefs persisted into the seventeenth century.",
+   "reasoning": "Scott supports this by citing Dr. Corbett's poem, which attributes the fairies' departure to the Reformation rather than medieval clerical zeal, and by noting that William Chourne still believed in fairies three centuries after Chaucer.",
+   "limit": "The text does not prove Chaucer's actual intent, only that Scott interprets it as ironic based on later evidence.",
+   "question": "What specific textual evidence in Chaucer's other tales does Scott consider indicative of irony regarding the regular clergy?",
+   "c": 8,
+   "b": 20
+  },
+  {
+   "excerpt": "this wretched and cowardly infidelity, since the preaching of the Gospel, is in part forgotten",
+   "finding": "Reginald Scot claims that the widespread preaching of the Gospel in Elizabethan England caused traditional superstitions and fears of supernatural entities to gradually vanish.",
+   "reasoning": "Scott supports this claim by quoting Scot's assertion that these 'illusions' were 'in part forgotten' due to religious instruction, though Scott himself notes that explaining the specific obsolete entities listed remains difficult for modern scholars.",
+   "limit": "It remains unproven whether the decline in superstition was actually caused by preaching or by other social and cultural shifts, as Scot's causal link is an assertion rather than a demonstrated fact.",
+   "question": "To what extent did the 'splendid miracles' of the Church of Rome and Protestant preaching actually influence the persistence or disappearance of local folklore in Elizabethan England?",
+   "c": 8,
+   "b": 22
+  },
+  {
+   "excerpt": "Robin Goodfellow ceaseth now to be much feared, and Popery is sufficiently discovered",
+   "finding": "Walter Scott claims that Reginald Scot's writings affirm that belief in Robin Goodfellow had ceased, while belief in witchcraft persisted due to scriptural and legal arguments.",
+   "reasoning": "Scott contrasts Scot's assertion that Robin Goodfellow is no longer feared with the continued efficacy of witchcraft beliefs, which he argues were sustained by the literal interpretation of the Bible and existing statutes, creating a disparity in the decline of these two superstitions.",
+   "limit": "The text assumes that the cessation of fear regarding Robin Goodfellow is equivalent to the total disappearance of belief in his existence, which may not account for residual or transformed folk traditions.",
+   "question": "How did the specific translation choices regarding the word 'witch' in the Bible influence the legal prosecution of witchcraft in early modern Europe?",
+   "c": 8,
+   "b": 31
   }
  ],
  "complete": false,

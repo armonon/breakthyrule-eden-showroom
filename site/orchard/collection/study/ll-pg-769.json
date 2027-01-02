@@ -1,6 +1,160 @@
 {
- "notes": [],
- "complete": false,
+ "notes": [
+  {
+   "excerpt": "He was wont to regard Japan as barbarous while she indulged in the gentle arts of peace",
+   "finding": "Okakura claims that the Western perception of Japan shifted from viewing it as 'barbarous' during its peaceful period to 'civilised' only after it engaged in warfare on Manchurian battlefields.",
+   "reasoning": "This assertion complicates the standard narrative of cultural progress by suggesting that Western definitions of civilization are contingent upon military aggression rather than the 'gentle arts of peace' Okakura values. It highlights a perceived hypocrisy in Western judgment where violence is rewarded with status.",
+   "limit": "The text presents this as Okakura's subjective interpretation of Western attitudes rather than an established historical consensus, and the specific timing of the 'Manchurian battlefields' reference is not contextualized within the passage.",
+   "question": "How did contemporary Western diplomatic and military reports from the early 20th century characterize Japanese culture prior to and during the Russo-Japanese War?",
+   "c": 1,
+   "b": 5
+  },
+  {
+   "excerpt": "The white man has scoffed at our religion and our morals, but has accepted the brown beverage without hesitation.",
+   "finding": "Okakura claims that the 'Worship of Tea' is established in Western society, evidenced by the universal acceptance of the beverage despite the rejection of Asian religion and morals.",
+   "reasoning": "The text contrasts the Western 'scoffing' at Asian spiritual and moral systems with their unhesitating adoption of tea, using the ritual of afternoon tea to argue that the 'Oriental spirit' reigns supreme in this specific cultural instance.",
+   "limit": "The claim that Western acceptance of tea equates to the establishment of an 'Oriental spirit' or 'Worship' is a subjective interpretation by the author and not an objective historical fact.",
+   "question": "How did Western perceptions of Asian 'religion and morals' influence the specific ways tea was consumed or ritualized in Europe during the 17th and 18th centuries?",
+   "c": 1,
+   "b": 11
+  },
+  {
+   "excerpt": "Thus began the dualism of love--two souls rolling through space and never at rest until they join together to complete the universe.",
+   "finding": "Okakura asserts that the dualism of love originated from the Taoist myth of Niuka forgetting to fill two crevices in the firmament.",
+   "reasoning": "The text explicitly links the mythological oversight of the divine queen to the philosophical concept of two souls seeking union, using this narrative to explain a universal human condition.",
+   "limit": "The text presents this as a Taoist relation or telling, not as a historical or scientific fact, and the connection between the myth and the concept of love is interpretive.",
+   "question": "How does Okakura use the Niuka myth to frame the subsequent discussion of tea as a means of spiritual repair?",
+   "c": 1,
+   "b": 16
+  },
+  {
+   "excerpt": "Luwuh considered the blue as the ideal colour for the tea-cup, as it lent additional greenness to the beverage",
+   "finding": "Okakura attributes the preference for blue glaze in Tang dynasty tea cups to Luwuh's use of cake-tea, which he believed lent additional greenness to the beverage.",
+   "reasoning": "The text explicitly links the color preference to the specific preparation method (cake-tea) and the visual effect on the liquid, distinguishing it from the white glaze which made the tea look pinkish.",
+   "limit": "The text presents Luwuh's aesthetic preference as a historical fact but does not provide independent verification of whether this was a widespread standard or merely a personal predilection.",
+   "question": "Did other Tang dynasty tea practitioners share Luwuh's preference for blue glaze, or was this a unique aspect of his specific school?",
+   "c": 2,
+   "b": 7
+  },
+  {
+   "excerpt": "Tea with us became more than an idealisation of the form of drinking; it is a religion of the art of life.",
+   "finding": "Okakura claims that the Japanese tea ceremony represents the culmination of tea ideals, specifically as a 'religion of the art of life' that survived the Mongol invasion which disrupted similar movements in China.",
+   "reasoning": "The text contrasts the 'disenchanted' modern Chinese attitude with the Japanese preservation of the 'Sung movement,' arguing that Japan's successful resistance to the Mongol invasion allowed the tea ritual to develop into a sacred function rather than remaining a mere beverage.",
+   "limit": "The assertion that the tea ceremony constitutes a 'religion' is a subjective interpretation by Okakura and does not necessarily reflect the self-identification of historical participants or the sociological reality of the practice.",
+   "question": "How did the political context of the Mongol invasion specifically influence the institutionalization of the tea ceremony in Japan compared to its decline in China?",
+   "c": 2,
+   "b": 16
+  },
+  {
+   "excerpt": "Taoism accepts the mundane as it is and, unlike the Confucians or the Buddhists, tries to find beauty in our world of woe and worry.",
+   "finding": "Okakura claims that Taoism's primary contribution to Asian life was in the realm of aesthetics, specifically by accepting the mundane world as it is to find beauty within it.",
+   "reasoning": "The text supports this by contrasting Taoism with Confucianism and Buddhism, arguing that while others reject or moralize the world, Taoism seeks adjustment and art in the present moment, illustrated by the allegory of the Three Vinegar Tasters.",
+   "limit": "The claim that Taoism is the sole or chief source of aesthetic acceptance in Asian life is a subjective interpretation by Okakura and not an established historical fact.",
+   "question": "How do other Asian philosophical traditions, such as Shinto or specific schools of Buddhism, address the concept of finding beauty in the mundane, potentially contradicting Okakura's exclusive attribution to Taoism?",
+   "c": 3,
+   "b": 9
+  },
+  {
+   "excerpt": "There is much uncertainty about the history of these patriarchs and their doctrines.",
+   "finding": "Okakura asserts that the history of Zen patriarchs and their doctrines is characterized by significant uncertainty.",
+   "reasoning": "The text explicitly states that there is much uncertainty regarding the historical lineage, which complicates the subsequent detailed enumeration of specific patriarchs and dates as established facts.",
+   "limit": "The specific dates and names of the patriarchs listed are presented as traditional accounts rather than verified historical certainties.",
+   "question": "What specific historical sources or archaeological evidence have modern scholars used to verify or dispute the lineage of the early Zen patriarchs?",
+   "c": 3,
+   "b": 13
+  },
+  {
+   "excerpt": "an atom possessing equal possibilities with the universe",
+   "finding": "Okakura claims that Zen philosophy equates the mundane with the spiritual, asserting that an atom possesses equal possibilities with the universe.",
+   "reasoning": "This abstract metaphysical claim is concretized by the description of Zen monastic discipline, where advanced monks perform menial tasks like weeding or paring turnips with the same perfection as weighty discussions.",
+   "limit": "The text presents this as a historical and philosophical assertion by Okakura, but does not provide empirical proof of the metaphysical equivalence of atoms and universes.",
+   "question": "How did the specific labor assignments in Zen monasteries influence the development of the Tea ceremony's aesthetic principles?",
+   "c": 3,
+   "b": 16
+  },
+  {
+   "excerpt": "The size of the orthodox tea-room, which is four mats and a half, or ten feet square, is determined by a passage in the Sutra of Vikramadytia.",
+   "finding": "Okakura claims that the size of the orthodox tea-room (four and a half mats) is determined by a passage in the Sutra of Vikramadytia, which allegorically welcomes Buddha and disciples in such a small space.",
+   "reasoning": "The text explicitly links the physical dimension of the tea-room to a specific Buddhist scripture, using the allegory of non-existence of space to justify the architectural constraint as a spiritual necessity rather than a practical one.",
+   "limit": "The text asserts this connection as fact but does not provide the original Sanskrit or Chinese source text, nor does it verify if this interpretation was universally accepted by all Zen schools or tea masters at the time.",
+   "question": "Does the Sutra of Vikramadytia actually contain a passage describing a room of four and a half mats, or is this a later apocryphal attribution by Okakura?",
+   "c": 4,
+   "b": 6
+  },
+  {
+   "excerpt": "Rikiu stepped into the garden, shook a tree and scattered over the garden gold and crimson leaves",
+   "finding": "Okakura asserts that Rikiu demanded beauty and naturalness, not just cleanliness, by scattering autumn leaves on a swept path.",
+   "reasoning": "The anecdote complicates the definition of cleanliness by showing that Rikiu rejected a spotless state in favor of a natural aesthetic, using the act of scattering leaves to illustrate that 'the beautiful and the natural' supersede mere hygiene.",
+   "limit": "The historical accuracy of the Rikiu anecdote and its representation of actual tea-master practice remain unproven.",
+   "question": "How does the concept of 'naturalness' in tea aesthetics conflict with or complement the strict hygiene standards mentioned in the preceding paragraph?",
+   "c": 4,
+   "b": 13
+  },
+  {
+   "excerpt": "the latter being present in the person of the beholder himself",
+   "finding": "Okakura claims that in the tea-room, the human figure is absent from depictions because the human figure is present in the person of the beholder.",
+   "reasoning": "The text argues that uniformity and repetition are fatal to imagination, leading artists to favor landscapes and nature over human figures to avoid the monotony of self-regard, thereby leaving the completion of the aesthetic experience to the guest.",
+   "limit": "It remains unproven whether this philosophical justification fully accounts for all historical instances of human absence in Japanese art or if other socio-political factors were primary.",
+   "question": "To what extent did the practical constraints of tea-room size and the specific rules of 'wabi-sabi' influence the exclusion of human figures compared to the philosophical argument of avoiding repetition?",
+   "c": 4,
+   "b": 18
+  },
+  {
+   "excerpt": "he slashes open his body with his sword, wraps his torn sleeve about the Sesson",
+   "finding": "Okakura asserts that a samurai preserved a painting by Sesson by wrapping it in his own torn flesh after slashing his body open during a fire.",
+   "reasoning": "The narrative describes a specific dramatic anecdote involving Lord Hosokawa's palace and the Dharuma painting, using the visceral detail of the samurai's self-mutilation to illustrate the extreme value placed on art in the Taiko era.",
+   "limit": "The historical accuracy of this specific incident involving the Sesson Dharuma and the samurai's death is not verified by the text, which presents it as a dramatic illustration rather than a confirmed historical record.",
+   "question": "Does historical evidence confirm that a samurai actually died preserving Sesson's Dharuma painting in this specific manner, or is this a fictionalized anecdote from a drama?",
+   "c": 5,
+   "b": 10
+  },
+  {
+   "excerpt": "The great Rikiu dared to love only those objects which personally appealed to him",
+   "finding": "Okakura asserts that Kobori-Enshiu admitted his collection was commonplace because it catered to the majority, whereas Rikiu loved only objects that personally appealed to him.",
+   "reasoning": "The anecdote contrasts Enshiu's self-described lack of exclusivity with Rikiu's singular taste, using Enshiu's own words to define the difference between popular appeal and individual aesthetic discernment.",
+   "limit": "The authenticity of the reported dialogue between Enshiu and his disciples is unverified and relies on Okakura's narrative framing.",
+   "question": "Did Kobori-Enshiu actually make this specific comparison to Rikiu, or is it a constructed illustration by Okakura?",
+   "c": 5,
+   "b": 12
+  },
+  {
+   "excerpt": "The wanton waste of flowers among Western communities is even more appalling than the way they are treated by Eastern Flower Masters",
+   "finding": "Okakura asserts that Western flower waste is more appalling than Eastern treatment, claiming Eastern masters respect nature's economy while Westerners treat flowers as fleeting pageantry of wealth.",
+   "reasoning": "The text contrasts the 'careful foresight' and post-mortem honor of the Eastern Flower-Master with the 'utter carelessness' of Western ballrooms, where flowers are 'remorselessly flung upon a dung heap' after brief use.",
+   "limit": "The claim relies on Okakura's subjective moral valuation of 'economy' and 'honor' rather than verifiable ecological or cultural data, and generalizes 'Western communities' without specifying time or place.",
+   "question": "How does Okakura's characterization of Western floral practices as 'pageantry of wealth' reflect broader Orientalist assumptions about Western materialism versus Eastern spiritualism?",
+   "c": 6,
+   "b": 6
+  },
+  {
+   "excerpt": "The adoration of the flower for its own sake begins with the rise of \"Flower-Masters,\" toward the middle of the seventeenth century.",
+   "finding": "Okakura claims that the adoration of flowers for their own sake, independent of the tea-room, began with the rise of 'Flower-Masters' in the mid-seventeenth century.",
+   "reasoning": "This claim is supported by the text's assertion that this new phase allowed for new conceptions and methods, leading to over one hundred different schools, which contrasts with the earlier subordination of flower arrangement to the total scheme of tea-room decoration.",
+   "limit": "The text does not provide specific dates or names of the initial 'Flower-Masters' beyond the general timeframe, leaving the exact transition point unproven.",
+   "question": "Which specific individuals or schools are identified in historical records as the first to establish flower arrangement as an independent art form in the mid-seventeenth century?",
+   "c": 6,
+   "b": 17
+  },
+  {
+   "excerpt": "The tea-master deems his duty ended with the selection of the flowers, and leaves them to tell their own story.",
+   "finding": "Okakura asserts that the tea-master's approach to flower arrangement is superior to the flower-master's because it prioritizes 'true intimacy with life' and allows flowers to 'tell their own story' without formal constraint.",
+   "reasoning": "The text contrasts the 'Natural' school of the tea-master, which relies on minimal selection and seasonal context (like a single lily in summer), with the 'Formalistic' school that imposes rigid principles like the Leading, Subordinate, and Reconciling Principles, thereby complicating the idea of natural beauty through structured composition.",
+   "limit": "The claim that the tea-master's method is inherently more 'natural' or superior is a subjective aesthetic judgment by Okakura, not an objective historical fact, and the text does not provide empirical evidence for the superiority of one school over the other.",
+   "question": "How did the specific seasonal and spatial constraints of the tea-room influence the development of the 'Natural' school of flower arrangement compared to the more formal arrangements of the flower-masters?",
+   "c": 6,
+   "b": 19
+  },
+  {
+   "excerpt": "Not only in the usages of polite society, but also in the arrangement of all our domestic details, do we feel the presence of the tea-masters.",
+   "finding": "Okakura claims that tea-masters influenced domestic details and conduct of life more than they did art, specifically inventing delicate dishes and teaching simplicity.",
+   "reasoning": "The text explicitly contrasts the influence on art with that on life, listing specific domestic and aesthetic contributions such as food service and garment colors to support the assertion that tea entered the life of the people.",
+   "limit": "The claim that tea-masters invented specific dishes or established the practice of sober colors is presented as historical fact by the narrator but lacks external verification within the provided text.",
+   "question": "Which specific culinary practices or garment styles are historically documented as originating from tea-master influence rather than pre-existing cultural norms?",
+   "c": 7,
+   "b": 3
+  }
+ ],
+ "complete": true,
  "art": [],
  "links": [
   {
