@@ -3,9 +3,9 @@ import {pictureLink} from './archive-links.mjs';
 // site/data/reading/<slug>.json (pictures in images/book-pictures/); an outside book's are asked for once its text is
 // open (netlify/functions/book-pictures.mjs). A picture is drawn as ink on the page: the scan's paper turns clear and
 // what was printed stays. Styles: `.rdr-fig`, `.rdr-large` in site/reading-room.css.
-import { h, button, icon } from '/site/reading-ui.mjs?v=rrab0d4e74d3';
-import { wearPicture } from '/site/quote-card.mjs?v=rrab0d4e74d3';
-import { placePictures } from '/site/reading-places.mjs?v=rrab0d4e74d3';
+import { h, button, icon } from '/site/reading-ui.mjs?v=rrd19adb065e';
+import { wearPicture } from '/site/quote-card.mjs?v=rrd19adb065e';
+import { placePictures } from '/site/reading-places.mjs?v=rrd19adb065e';
 
 export async function picturesOf(data) {
   if (data.pics || !data.outside) return data.pics || null;
