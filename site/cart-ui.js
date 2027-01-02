@@ -81,7 +81,7 @@ function render(view = cart.view()) {
     const referenceId=l.item.sourceDesign||l.item.productDesign?.id;
     const collectionRef=Object.hasOwn(PRODUCT_DESIGNS,referenceId)&&PRODUCT_DESIGNS[referenceId].garment===l.item.garment?referenceId:null;
     const editHref=l.item.product==='made'?'/lab?edit='+encodeURIComponent(l.id)+'#make='+encodeURIComponent(l.item.design):l.item.product==='studio-product'?'/product?item='+encodeURIComponent(l.item.productId)+'&edit='+encodeURIComponent(l.id):collectionRef?'/product?item='+encodeURIComponent(collectionRef)+'&edit='+encodeURIComponent(l.id)+'&nocover=1':'/lab?edit='+encodeURIComponent(l.id)+(l.item.product==='mystery-pack'?'#packages':'#build');
-    const edit = l.item.productDesign?.archive ? h('a',{className:'link',href:'/archive-01/'+l.item.productDesign.archive+'/?dye='+encodeURIComponent(l.item.productDesign.dye),textContent:'View'}) : editable ? h('a', { className: 'link', href: editHref, textContent: 'Edit' }) : null;
+    const edit = l.item.productDesign?.archive ? h('a',{className:'link',href:'/archive-01/'+l.item.productDesign.archive+'/?dye='+encodeURIComponent(l.item.productDesign.dye)+'&fit='+l.item.fit+'&size='+l.item.size+'&hue='+l.item.productDesign.hue+'&saturation='+l.item.productDesign.saturation,textContent:'View'}) : editable ? h('a', { className: 'link', href: editHref, textContent: 'Edit' }) : null;
     return h('li', { className: 'cart-line' }, art,
       h('div', { className: 'cart-info' },
         h('strong', { textContent: l.describe.title }),

@@ -26,10 +26,10 @@ export function archiveFeed(status) {
         availability:available?'in_stock':'out_of_stock',price,condition:'new',gender:'unisex',age_group:'adult',
         size,size_system:'US',color:p.color,product_type:'Clothing > Archive 01 > '+cuts[p.cut],
         google_product_category:'Apparel & Accessories > Clothing > Shirts & Tops'};
-      const title=p.name+' - '+p.color+' - Cut & Sew - '+size+' | Break Thy Rule';
+      const title=p.name+' - '+p.color+' - '+size+' | Break Thy Rule';
       const other=p.cut==='hoodie'?'front':'back';
       const detail=p[other+'Alt'].split('printed with ').at(-1);
-      const description=p.description+' Source credit: '+p.author+'. '+'The '+other+' features '+detail+' Cut and sewn to order in size '+size+'.';
+      const description=p.description+' Source credit: '+p.author+'. '+'The '+other+' features '+detail+' Made to order in size '+size+'.';
       return '<item>'+copy('title',title)+copy('description',description)+
         Object.entries(fields).map(([k,v])=>field(k,v)).join('')+shipping+'</item>';
     });

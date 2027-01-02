@@ -2,9 +2,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/archive-01/">
 <meta name="description" content="Historic illustrations printed on clothing, with front and back 3D views.">
-<title>Archive Collection 01 · Break Thy Rule</title><link rel="icon" href="data:,">
+<title>Archive Collection 01 · Break Thy Rule</title><link rel="icon" href="/assets/centaur-icon-32.png">
 <link rel="stylesheet" href="/site/commerce.css"><link rel="stylesheet" href="/archive-01/collection.css"></head><body>
-<header class="site-top"><a href="/">Break Thy Rule</a><span><a href="/?nocover=1">Products</a>　<a href="/gallery">Gallery</a>　<a href="/archive">Archive</a></span><i hidden></i></header>
+<header class="site-top"><a href="/?nocover=1" class="brand"><img src="/assets/brand/logo-night-480.webp" alt="Break Thy Rule" width="240" height="65"></a><span><a href="/?nocover=1">Products</a>　<a href="/gallery">Gallery</a>　<a href="/archive">Archive</a></span><i hidden></i></header>
 <main id="index" hidden><h1>Archive Collection <em>01</em></h1><p><span id="summary"></span></p>
 <div class="browse"><div id="filters" role="group" aria-label="Filter by cut"></div>
 <input id="search" type="search" placeholder="Print, artist or book" aria-label="Search by print, artist or book"></div>
@@ -14,10 +14,13 @@
 <div class="tools" role="group" aria-label="Garment view"><button id="front">Front</button><button id="back">Back</button><button id="turn">Spin</button><button id="zoom">Enlarge</button></div>
 <div id="status" role="status">Loading 3D…</div></section>
 <article><nav><a id="return" href="./">← Collection</a><span><a id="prev" aria-label="Previous piece">←</a><a id="next" aria-label="Next piece">→</a></span></nav>
-<b id="folio"></b><h1 id="name"></h1><div id="amount"></div><div id="swatches" role="group" aria-label="Garment color"></div><div id="dye"><i></i><span></span></div>
+<b id="folio"></b><h1 id="name"></h1><div id="amount"></div><div id="swatches" role="group" aria-label="Garment color"></div><label id="wheel" title="Custom garment color"><input type="color" id="cloth" aria-label="Custom garment color"></label><div id="dye"><i></i><span></span></div>
 <p id="copy"></p><h2>Garment</h2><div id="cuts"></div><form id="buy">
-<label>Construction<select name="mode"><option value="cut-sew">Cut &amp; Sew</option><option value="blank">Blank</option></select></label>
-<label hidden>Fit<select name="fit"><option value="oversized">Oversized</option><option value="regular">Regular</option></select></label>
+<details class="ink"><summary>Artwork color</summary>
+<label>Hue <span id="degrees">0°</span><input name="hue" type="range" min="-180" max="180" value="0"></label>
+<label>Saturation <span id="intensity">100%</span><input name="saturation" type="range" min="0" max="200" value="100"></label>
+<button type="button" id="original">Reset artwork</button></details>
+<label>Fit<select name="fit"><option value="oversized">Oversized</option><option value="regular">Regular</option><option value="slim">Slim</option></select></label>
 <label>Size<select name="size" required></select></label>
 <button name="add" disabled>Checking availability…</button><output role="status"></output></form>
 <aside><h2>From the archive</h2><a id="source" target="_blank" rel="noopener"></a><p id="credit"></p><a id="book" target="_blank" rel="noopener">Read the original book ↗</a></aside>

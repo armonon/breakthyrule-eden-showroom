@@ -6,16 +6,18 @@ import {hasAvailability} from '/site/availability.mjs'
 
 export async function buy(piece,chosen){
   const form=document.querySelector('#buy')
-  const {mode,size,fit,add}=form.elements
+  const {size,fit,add,hue,saturation}=form.elements
   const notice=form.querySelector('output')
-  const item=()=>archiveItem(piece.id,mode.value,size.value,fit.value,chosen().color)
-  if(piece.cut==='thermal')mode.options[1].remove()
+  const item=()=>archiveItem(piece.id,'cut-sew',size.value,fit.value,chosen().color,Number(hue.value),Number(saturation.value))
+
   const params=new URLSearchParams(location.search)
-  if(params.get('mode')==='cut-sew')mode.value='cut-sew'
+  if(['slim','regular','oversized'].includes(params.get('fit')))fit.value=params.get('fit')
+  if(params.has('hue'))hue.value=params.get('hue')
+  if(params.has('saturation'))saturation.value=params.get('saturation')
   let status
   function refresh(){
     const config=item()
-    fit.parentElement.hidden=mode.value==='blank'
+
     const sizes=garmentSizes(config)
     const previous=size.value
     size.replaceChildren(new Option('Select',''),...sizes.map(v=>new Option(v,v)))
@@ -26,7 +28,7 @@ export async function buy(piece,chosen){
     add.textContent='Add to cart · '+money(priceItem(config).unitCents)
     notice.textContent=status===undefined?'Checking availability…':!status?.checkout?.available?'Checkout unavailable. Reload to retry.':!available?'This construction is sold out.':''
   }
-  mode.onchange=refresh
+
   form.onsubmit=e=>{
     e.preventDefault()
     if(add.disabled)return

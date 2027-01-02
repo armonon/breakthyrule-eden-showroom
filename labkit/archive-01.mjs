@@ -6,12 +6,12 @@ export function archivePiece(id){
   const garment=['long','thermal'].includes(cut)?'longsleeve':cut
   return {...records[id],garment,core:'core-'+(cut==='long'?garment:cut),cut}
 }
-export function archiveItem(id,mode,size,fit,dye){
+export function archiveItem(id,mode,size,fit,dye,hue=0,saturation=100){
   const p=archivePiece(id)
   return {product:'garment',garment:p.garment,construction:mode==='blank'?'canvas':'cut-sew',
     labMode:mode,fit:mode==='blank'?'blank':fit,size,quantity:1,
     color:['Oatmeal','Bone'].includes(p.color)?'white':'black',
-    artwork:'product-design',sourceDesign:p.core,productDesign:{id:p.core,archive:id,...(dye?{dye}:{})}}
+    artwork:'product-design',sourceDesign:p.core,productDesign:{id:p.core,archive:id,hue,saturation,...(dye?{dye}:{})}}
 }
 
 export const prices={tee:4500,long:5500,thermal:6500,hoodie:8000,crewneck:6500}
@@ -27,5 +27,6 @@ export function palette(p){
 }
 export function archiveDye(id,color){
   const p=archivePiece(id)
+  if(p&&typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))return {color:color.toLowerCase(),cloth:color.toLowerCase()}
   return p&&palette({...p,id}).find(d=>d.color===(color??p.color))
 }

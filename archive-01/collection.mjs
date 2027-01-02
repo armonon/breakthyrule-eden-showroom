@@ -1,4 +1,5 @@
-import {palette,listed,prices,availableCuts} from '/labkit/archive-01.mjs'
+import {inkControls} from './ink.mjs'
+import {palette,listed,prices,availableCuts,archiveDye} from '/labkit/archive-01.mjs'
 import {buy} from './buy.mjs'
 const el=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -86,16 +87,17 @@ async function detail(p,list){
   el('dye').firstElementChild.style.background=p.cloth
   el('dye').lastElementChild.textContent=p.color
   const colors=palette(p)
-  let selected=colors.find(c=>c.color===params.get('dye'))||colors[0],wearer
+  let selected=archiveDye(p.id,params.get('dye'))||colors[0],wearer
   let stageLabel=()=>{}
   function choose(c){
+    el('cloth').value=c.cloth
     selected=c
     stageLabel()
     wearer?.tint('custom',c.cloth)
     el('dye').firstElementChild.style.background=c.cloth
     el('dye').lastElementChild.textContent=c.color
     for(const b of el('swatches').children)b.setAttribute('aria-pressed',String(b.title===c.color))
-    el('copy').textContent=p.description.split('. From ')[0].replace(p.color,c.color).replace(/\.$/,'')+'.'
+    el('copy').textContent=p.description.split('. From ')[0].replace(p.color+' oversized ', '').replace(/^./,c=>c.toUpperCase()).replace(/\.$/,'')+'.'
   }
   for(const c of colors){
     const b=document.createElement('button')
@@ -106,6 +108,7 @@ async function detail(p,list){
     el('swatches').append(b)
   }
   choose(selected)
+  el('cloth').oninput=e=>choose({cloth:e.target.value,color:e.target.value})
   buy(p,()=>selected)
   el('book').href=p.original
   el('source').href=p.url
@@ -130,10 +133,11 @@ async function detail(p,list){
   await script('/asset-loader.js')
   await script('/site/garment-stage.js')
   const {LOOK,createWearer}=await import('/site/recreations.mjs')
-  const viewer=window.createGarmentViewer(stage,LOOK)
+  const viewer=window.createGarmentViewer(stage,{...LOOK,spin:.36+Math.random()*.4})
   if(!viewer)throw Error('WebGL unavailable')
   wearer=createWearer(viewer)
   if(!await wearer.show(p))throw Error('Could not display '+p.id)
+  inkControls(viewer,el('buy'))
   choose(selected)
   let large=false
   function fit(){

@@ -29,7 +29,7 @@ export function wall(){
     last=t
     for(const [canvas,s] of active){
       if(!s.ready||paused&&s.drawn)continue
-      if(!paused)s.angle+=dt*.64
+      if(!paused)s.angle+=dt*s.speed*(1+.14*Math.sin(s.angle+s.phase))
       const turn=Math.floor(s.angle/(2*Math.PI))
       const dye=s.colors[turn%s.colors.length]
       if(s.dye!==dye){
@@ -42,7 +42,7 @@ export function wall(){
       }
       scene.add(s.model)
       studio.stand(s.model)
-      s.model.rotation.y=s.angle+s.start-.23*Math.sin(2*s.angle)
+      s.model.rotation.y=s.start+s.direction*(s.angle-.2*Math.sin(2*s.angle))
       camera.zoom=s.wearer.zoom(440,440)*1.055
       camera.updateProjectionMatrix()
       renderer.render(scene,camera)
@@ -63,7 +63,7 @@ export function wall(){
   }
   async function show(canvas){
     const p=canvas.piece
-    const s={ctx:canvas.getContext('2d'),colors:palette(p),start:p.cut==='hoodie'?Math.PI:0,angle:0}
+    const s={ctx:canvas.getContext('2d'),colors:palette(p),start:p.cut==='hoodie'?Math.PI:0,angle:paused?0:Math.random()*.42,speed:.42+Math.random()*.44,phase:Math.random()*Math.PI*2,direction:Math.random()<.35?-1:1}
     if(p.cut==='hoodie'&&/^(blackwell|jones|haeckel-0322)/.test(p.picture)){
       const start=p.picture==='blackwell-0593'?3:1+Number(p.picture.slice(-2))%4
       s.colors.push(...s.colors.splice(0,start))
