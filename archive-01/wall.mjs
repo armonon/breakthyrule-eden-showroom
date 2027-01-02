@@ -1,3 +1,4 @@
+import {backlight} from './backlight.mjs'
 // One renderer, with geometry shared by cut. Off-screen cards keep their stills.
 import {createWearer,LOOK} from '/site/recreations.mjs'
 import {palette} from '/labkit/archive-01.mjs'
@@ -35,6 +36,7 @@ export function wall(){
       if(s.dye!==dye){
         s.wearer.tint('custom',dye.cloth)
         s.dye=dye
+        backlight(canvas.parentElement,dye.cloth)
         const a=canvas.closest('a'),href=new URL(a.href)
         href.searchParams.set('dye',dye.color)
         a.href=href
@@ -49,7 +51,7 @@ export function wall(){
       scene.remove(s.model)
       s.ctx.clearRect(0,0,440,440)
       s.ctx.drawImage(renderer.domElement,0,0)
-      canvas.style.opacity=1
+      canvas.parentElement.classList.add('live')
       s.drawn=true
     }
     if(!paused)request()
@@ -95,7 +97,8 @@ export function wall(){
     if(!s)return
     active.delete(c)
     if(s.ready)release(s)
-    c.style.opacity=0
+    c.parentElement.classList.remove('live')
+    backlight(c.parentElement,c.piece.cloth)
     const a=c.closest('a'),href=new URL(a.href)
     href.searchParams.delete('dye')
     a.href=href

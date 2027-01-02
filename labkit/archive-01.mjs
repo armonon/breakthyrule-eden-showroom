@@ -15,7 +15,9 @@ export function archiveItem(id,mode,size,fit,dye,hue=0,saturation=100){
 }
 
 export const prices={tee:4500,long:5500,thermal:6500,hoodie:8000,crewneck:6500}
-const removed=new Set(['wither-0276-tee','wither-0276-long','olcott-sun-lore-of-all-ages-0404-long','olcott-sun-lore-of-all-ages-0404-hoodie'])
+const removed=new Set([
+  ...Object.keys(cuts).map(cut=>'carceri-0013-'+cut),
+  'wither-0276-tee','wither-0276-long','olcott-sun-lore-of-all-ages-0404-long','olcott-sun-lore-of-all-ages-0404-hoodie'])
 export const listed=id=>Object.hasOwn(records,id)&&!removed.has(id)
 export const availableCuts=picture=>Object.entries(cuts).filter(([cut])=>listed(picture+'-'+cut))
 const pastels=[['Soft yellow','#f6e39d'],['Lilac','#cdbce3'],['Cream','#f4e8cb'],['Sage green','#b7cba5']]

@@ -604,7 +604,7 @@ async function start(){
   if(b){book(b);let n=b.ch.findIndex(x=>x.u==='books/'+deep);open(n<0?marks[b.u]?.n||0:n,n<0)}
  }
 }
-start().catch(console.error)
+start().then(()=>window.edenReveal?.()).catch(error=>{console.error(error);const link=document.querySelector('#eden-loader a');if(link)link.hidden=false})
 
 // Move saved passage positions only for editions whose text order was checked during resectioning.
 function restoreLocations(tables){

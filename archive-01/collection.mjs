@@ -1,3 +1,4 @@
+import {backlight} from './backlight.mjs'
 import {inkControls} from './ink.mjs'
 import {palette,listed,prices,availableCuts,archiveDye} from '/labkit/archive-01.mjs'
 import {buy} from './buy.mjs'
@@ -18,7 +19,7 @@ function index(list){
   el('index').hidden=false
   let refreshWall
   el('search').value=query
-  const choices={hoodie:label.hoodie,crewneck:label.crewneck,thermal:label.thermal,tee:label.tee,long:label.long,all:'All cuts'}
+  const choices={all:'All',hoodie:label.hoodie,crewneck:'Crew',thermal:'Thermal',tee:label.tee,long:label.long}
   for(const [key,title] of Object.entries(choices)){
     if(key!=='all'&&!list.some(x=>x.cut===key))continue
     const button=document.createElement('button')
@@ -27,6 +28,8 @@ function index(list){
     button.onclick=()=>{filter=key;render()}
     el('filters').append(button)
   }
+  const order=Object.keys(choices)
+  const design=p=>p.name.replace(/ (Crewneck Sweatshirt|T-Shirt|Long Sleeve|Pullover Hoodie|Waffle Thermal)$/,'')
   function render(){
     if(location.protocol!=='file:'){
       const next=new URL(location.href)
@@ -35,29 +38,58 @@ function index(list){
     }
     const matches=list.filter(p=>(filter==='all'||p.cut===filter)&&
       [p.name,p.author,p.book,p.year,p.color].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    el('reset').hidden=!query&&filter==='all'
     el('shelf').replaceChildren()
     for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter))
     el('total').textContent=matches.length?'':'No matches. Try a different title or cut.'
+    const grouped=filter==='all'
+    const groups=new Map()
     for(const p of matches){
-      const card=document.createElement('a'),photo=new Image(),title=document.createElement('strong'),line=document.createElement('small')
-      card.href=url(p)
-      photo.alt=alt(p,main(p))
-      photo.loading='lazy'
-      photo.src='stills/'+p.id+'.webp'
-      title.textContent=p.name
-      line.textContent=p.color
-      const frame=document.createElement('div'),canvas=document.createElement('canvas'),price=document.createElement('span')
-      canvas.width=canvas.height=440
-      canvas.piece=p
-      canvas.setAttribute('aria-hidden','true')
-      frame.className='turntable'
-      frame.append(photo,canvas)
-      price.textContent='$'+prices[p.cut]/100
-      price.className='price'
-      card.append(frame,price,title,line)
-      el('shelf').append(card)
+      const key=grouped?p.picture:filter
+      if(!groups.has(key))groups.set(key,[])
+      groups.get(key).push(p)
+    }
+    for(const group of groups.values()){
+      const row=document.createElement('section')
+      row.className='rack'
+      if(grouped){
+        group.sort((a,b)=>order.indexOf(a.cut)-order.indexOf(b.cut))
+        const first=group[0],head=document.createElement('h2'),year=document.createElement('span')
+        head.id='print-'+first.picture
+        head.textContent=design(first)
+        year.textContent=first.year
+        head.append(year)
+        row.append(head)
+        row.setAttribute('aria-labelledby',head.id)
+        row.dataset.count=group.length
+      }else row.setAttribute('aria-label',label[filter])
+      el('shelf').append(row)
+      for(const p of group)row.append(makeCard(p))
     }
     refreshWall?.()
+  }
+  function makeCard(p){
+    const card=document.createElement('a'),photo=new Image(),title=document.createElement('strong'),line=document.createElement('small')
+    card.href=url(p)
+    photo.alt=alt(p,main(p))
+    photo.loading='lazy'
+    photo.src='stills/'+p.id+'.webp'
+    card.setAttribute('aria-label',p.name+' · $'+prices[p.cut]/100)
+    title.textContent=filter==='all'?label[p.cut]:design(p)
+    line.textContent=p.color
+    line.id='color-'+p.id
+    card.setAttribute('aria-describedby',line.id)
+    const frame=document.createElement('div'),canvas=document.createElement('canvas'),price=document.createElement('span')
+    canvas.width=canvas.height=440
+    canvas.piece=p
+    canvas.setAttribute('aria-hidden','true')
+    frame.className='turntable'
+    frame.append(photo,canvas)
+    price.textContent='$'+prices[p.cut]/100
+    price.className='price'
+    card.append(frame,title,price,line)
+    backlight(frame,p.cloth)
+    return card
   }
   el('reset').onclick=()=>{el('search').value=query='';filter='all';render()}
   el('search').oninput=e=>{query=e.target.value;render()}
