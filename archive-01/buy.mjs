@@ -10,6 +10,8 @@ export async function buy(piece){
   const notice=form.querySelector('output')
   const item=()=>archiveItem(piece.id,mode.value,size.value,fit.value)
   if(piece.cut==='thermal')mode.options[0].remove()
+  const params=new URLSearchParams(location.search)
+  if(params.get('mode')==='cut-sew')mode.value='cut-sew'
   let status
   function refresh(){
     const config=item()
@@ -33,6 +35,8 @@ export async function buy(piece){
     document.querySelector('.cart-button').click()
   }
   refresh()
+  const requested=params.get('size')
+  if(garmentSizes(item()).includes(requested))size.value=requested
   status=await labStatus()
   refresh()
 }

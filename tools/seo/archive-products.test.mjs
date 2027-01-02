@@ -45,3 +45,22 @@ test('Archive 01 cart survives reload, matches FW27 in every size and rejects mi
     assert.ok(!priceCart([cfg]).ok)
   }
 })
+
+import {archiveFeed} from '../../netlify/edge-lib/archive-store.mjs'
+import fs from 'node:fs'
+test('Shopping variants match all archive cuts, sizes, images and stock',()=>{
+  const slots=Object.fromEntries(Object.keys(cuts).map(c=>['cut-sew:'+(['long','thermal'].includes(c)?'longsleeve':c),{unlimited:true}]))
+  const xml=archiveFeed({checkout:{available:true},slots})
+  for(const tag of ['id','link','structured_title','structured_description','item_group_id']){
+    const values=[...xml.matchAll(new RegExp('<g:'+tag+'>(.*?)</g:'+tag+'>','g'))].map(m=>m[1])
+    assert.equal(values.length,900)
+    assert.equal(new Set(values).size,tag==='item_group_id'?150:900)
+  }
+  assert.equal(xml.match(/>in_stock</g).length,900)
+  for(const p of Object.values(pieces)){
+    assert.ok(fs.existsSync(new URL('../../archive-01/social/'+p.id+'.jpg',import.meta.url)))
+    for(const size of garmentSizes(archiveItem(p.id,'cut-sew','M','oversized')))
+      assert.ok(xml.includes('/archive-01/'+p.id+'/?mode=cut-sew&amp;size='+size+'</g:link>'))
+  }
+  assert.equal(archiveFeed({checkout:{available:false},slots}).match(/>out_of_stock</g).length,900)
+})
