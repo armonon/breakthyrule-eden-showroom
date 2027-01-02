@@ -91,3 +91,10 @@ test('Archive custom colors, fit and ink survive both cart and server validation
     assert.ok(!priceCart([{...cfg,productDesign:{...cfg.productDesign,...invalid}}]).ok)
  }
 })
+
+test('Archive product pages share store navigation, fit guide and mobile buy bar',()=>{
+ for(const {html} of archiveProducts){
+  for(const part of ['shared-header.js','brand-logo.css','product-studio.css','studio-process','class="buybar"','id="bar-action"','id="cloth"','name="hue"','name="saturation"','value="slim"'])assert.ok(html.includes(part),part)
+  assert.ok(!html.includes('name="mode"'))
+ }
+})

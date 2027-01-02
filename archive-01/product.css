@@ -1,0 +1,68 @@
+/* Use the store's shared masthead, process card and studio palette. */
+body{width:100%;margin:0}
+#btr-site-header .tabs{margin:0}
+#btr-site-header a{letter-spacing:normal}
+#btr-site-header .tabs a{padding:0}
+#btr-site-header .brand img{height:100%}
+html body #btr-site-header.btr-about-header[data-shared-header="about"],#index,.tail,#detail:not([hidden]){width:92%!important;margin-inline:auto!important}
+body.silkroad-product{background:#f2ebdd!important;color:#e5e4cf;font:14px/1.5 'Courier New',monospace}
+body.silkroad-product:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.9' d='M0 0h130v130H0z'/%3E%3C/svg%3E")}
+#detail:not([hidden]){display:block;margin:0 auto}
+#detail .piece-nav,#detail .studio-trail{width:100%!important;margin:0 auto!important;color:#424a35!important;max-width:none;padding:0}
+#detail .studio-trail{padding-bottom:16px}
+#detail .studio-trail a,#detail .piece-nav a{color:inherit!important}
+#detail .studio-postcard-stack{width:100%!important;max-width:none!important;margin:0 auto 22px}
+#detail .studio-process-head{text-transform:none;border:0;letter-spacing:0;padding:0}
+#detail .studio-process-head a{flex:none}
+#detail .studio-process{border-top:0}
+.piece-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(350px,.9fr);gap:26px;align-items:start}
+#studio,.options{box-shadow:5px 5px 0 #0008}
+#studio{min-width:0;height:clamp(520px,75vh,760px);border:1px solid #6e7950;background:radial-gradient(at 50% 40%,#44543b45,transparent 70%);box-shadow:inset 0 0 0 5px #192319,5px 5px #0008;top:20px}
+#stage{inset:7px 7px 62px}
+.hint{position:absolute;top:18px;left:22px;color:#635d50;font:italic 15px Georgia;pointer-events:none}
+#detail .options{padding:26px;background:#131d12;border:1px solid #66764a;align-self:start;min-width:0;color:#e5e4cf}
+.options .kicker,.options h2,#detail #folio{font:12px/1.5 'Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#c4cca5}
+.options h2{margin:14px 0 6px}
+#name{font:700 clamp(30px,3.1vw,50px)/1.08 'Arial Narrow','DM Sans',sans-serif;letter-spacing:-.04em;color:#eeefdc;overflow-wrap:anywhere}
+#amount{font:bold 24px 'Courier New',monospace;color:#d5db80;margin-bottom:14px}
+#amount:after{content:' USD'}
+#detail #copy,#detail #credit,#detail #dye{font:13px/1.55 'Courier New',monospace;color:#ccd3b6}
+.options h3{border-top:1px solid #47543b;padding-top:16px;font:bold 18px Courier,monospace;margin-bottom:12px}
+#cuts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+#cuts a{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;background:#1e2b19;color:#d7ddc7;border:1px solid #566344;font:12px/1.3 Arial,sans-serif;padding:6px 3px;min-width:0}
+#cuts img{display:block;width:100%;object-fit:contain;aspect-ratio:1}
+#cuts a:hover,#cuts [aria-current]{background:#394725;border-color:#cad66d;box-shadow:inset 0 0 0 1px #cad66d;color:#fff}
+#swatches{margin:2px 3px 8px}
+#buy select,#detail #original{background:#1e2b19;color:#d7ddc7;border:1px solid #66764a}
+#buy .ink,#detail aside{border-color:#526144}
+#detail summary,#detail #source,#detail #book{color:#d4db89}
+#source{font:18px/1.4 'Courier New',monospace}
+#buy [name=add],.buybar button{background:#bec869;color:#15210f;border:1px solid #d8df6b;font:bold 14px Courier,monospace;min-height:46px}
+#buy [name=add]:hover,.buybar button:hover{background:#d8df85;color:#142012}
+.silkroad-product .tail{color:#383e30;border-color:#787c68}
+.buybar{display:none}
+@media(max-width:850px){
+ .piece-grid{grid-template-columns:100%;gap:18px}
+ #studio{position:relative;top:auto;height:clamp(380px,105vw,580px)}
+ #detail .options{padding:17px}
+ #detail .piece-nav{display:flex}
+ #detail .piece-nav span{display:flex}
+ .silkroad-product .tail{padding-bottom:110px}
+ #detail .buybar{display:flex;position:fixed;inset:auto 0 0;z-index:6;background:#11120f;color:#eeefdc;align-items:center;justify-content:space-between;gap:12px;padding:10px 4% calc(10px + env(safe-area-inset-bottom));border-top:1px solid #758153;font:bold 13px/1.3 Arial,sans-serif}
+ .buybar span{display:block;color:#d8df85;font:bold 15px Courier,monospace}
+ .buybar button{flex:none;padding-inline:16px}
+ body:has(.cart-drawer[open]) .buybar{display:none!important}
+ #cuts a{font-size:11px}
+ #detail .studio-process p strong{display:inline;margin-right:6px}
+ #detail .studio-process{gap:8px}
+}
+@media(max-width:430px){.tools button{padding:10px 8px}.tools{gap:4px}}
+#detail .studio-trail{justify-content:flex-start;gap:11px}
+#detail .studio-process strong{font-size:13px;line-height:1.5}
+#detail .studio-process-head{padding-bottom:12px;border-bottom:1px solid #42463c}
+#detail .piece-nav a:hover,#detail .studio-trail a:hover{color:#172316!important;text-decoration:underline}
+#detail #buy{scroll-margin-block:100px}
+#detail #cuts a[aria-current]{background:#d7ddb0;color:#172316}
+#detail .options h2,#detail .kicker{font-size:11px}
+#detail .studio-process p{overflow-wrap:anywhere}
+@media(max-width:850px){#detail .studio-process-head{padding-bottom:8px}.buybar strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
