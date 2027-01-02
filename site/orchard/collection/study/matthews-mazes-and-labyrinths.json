@@ -1,0 +1,1070 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "b60e0a447aa2d1cbeb77c2b6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "446a9c9a7fecb2b586d45814.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.9",
+   "order": 0
+  },
+  {
+   "file": "1e0baeb8794154e72b88b15d.webp",
+   "caption": "Fig. 2. Egyptian Labyrinth. Shrine of Amenemhat III. (Flinders Petrie)",
+   "annotation": "",
+   "locator": "§4.18",
+   "order": 0
+  },
+  {
+   "file": "9be45391a760ded2d73abe3e.webp",
+   "caption": "Fig. 3. Egyptian Labyrinth. Restored Plan. (Canina.)",
+   "annotation": "",
+   "locator": "§4.23",
+   "order": 0
+  },
+  {
+   "file": "0e75050137fa406d4486381f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.32",
+   "order": 0
+  },
+  {
+   "file": "0ea7b4630cc57f45389ac566.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.17",
+   "order": 0
+  },
+  {
+   "file": "054dd17aa1402245dbfbaa0c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.17",
+   "order": 0
+  },
+  {
+   "file": "5e141772f83a9d0b3b1926c0.webp",
+   "caption": "Fig. 6. Cretan Labyrinth. (Italian Engraving.)",
+   "annotation": "",
+   "locator": "§5.29",
+   "order": 0
+  },
+  {
+   "file": "25911f48997109db7bd34f0c.webp",
+   "caption": "Fig. 7. Cavern of Gortyna. (Sieber)",
+   "annotation": "",
+   "locator": "§6.21",
+   "order": 0
+  },
+  {
+   "file": "8c69d616baba41d3ec2915d1.webp",
+   "caption": "Fig. 9. Double Axe and Stepped Steatite Socket from Dictaean Cave. (Psychro)",
+   "annotation": "",
+   "locator": "§7.9",
+   "order": 0
+  },
+  {
+   "file": "505d7e9cfb7bc9bf8f6b44fe.webp",
+   "caption": "(From Archaologia, by kind permission of the Society of Antiquaries, and Sir Arthur Evans)",
+   "annotation": "",
+   "locator": "§7.9",
+   "order": 0
+  },
+  {
+   "file": "1429c1e6c2346897dfc671f2.webp",
+   "caption": "Fig. 10. Knossos. Plan of Tomb of Double Axes.",
+   "annotation": "",
+   "locator": "§7.26",
+   "order": 0
+  },
+  {
+   "file": "bc8adabe38d723de76b14058.webp",
+   "caption": "Fig. 13. Tomb of Lars Porsena at Clusium. Conjectural restoration by Quatremere de Quincy after Varro’s description.",
+   "annotation": "",
+   "locator": "§8.7",
+   "order": 0
+  },
+  {
+   "file": "9167364f895d05ccca6cf2bf.webp",
+   "caption": "Fig. 14. Poggio Cajella. Labyrinthine Cemetery. (Dennis)",
+   "annotation": "",
+   "locator": "§8.14",
+   "order": 0
+  },
+  {
+   "file": "10f543748d5588e551c17f08.webp",
+   "caption": "Fig. 1. 2. Bronze Double Axe from Tomb of the Double Axes. (From Airhieologta, by kind permission of the Society of Antiquaries and Sir Arthur Evans)",
+   "annotation": "",
+   "locator": "§9.3",
+   "order": 0
+  },
+  {
+   "file": "733ef2488ef036468b641714.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.3",
+   "order": 0
+  },
+  {
+   "file": "09a84411dff08b701d33c85e.webp",
+   "caption": "Figs. 15, 16, 17, 18. Early Egyptian Seals and Plaques. (British Museum)",
+   "annotation": "",
+   "locator": "§9.3",
+   "order": 0
+  },
+  {
+   "file": "6e0f691b85447ff9697398d6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.3",
+   "order": 0
+  },
+  {
+   "file": "0ac834dd979fdf6ed3c6379a.webp",
+   "caption": "Fig. 19. Early Egyptian Plaque or Amulet. (Prof. Petrie's Collection, University College, London.)",
+   "annotation": "",
+   "locator": "§9.4",
+   "order": 0
+  },
+  {
+   "file": "ae27560f9289076e7191aede.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.20",
+   "order": 0
+  },
+  {
+   "file": "f1135ca24ecf7deb2a83bb5d.webp",
+   "caption": "Fig. 32. Graffito at Pompeii. (Museo Borbonico.)",
+   "annotation": "",
+   "locator": "§9.36",
+   "order": 0
+  },
+  {
+   "file": "bee8299c0423b3d68183886c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.39",
+   "order": 0
+  },
+  {
+   "file": "b5aaf8b294d85fa9ee06a625.webp",
+   "caption": "Fig. 33. Mosaic at Salzburg. (Kreuzer.)",
+   "annotation": "",
+   "locator": "§9.39",
+   "order": 0
+  },
+  {
+   "file": "56d06e28050a9eedafe364e8.webp",
+   "caption": "Fig. 34. Mosaic at Caerleon, Mon. (O Morgan, in Proc. Mon. and Caerleon Ant. Ass’n, 1866)",
+   "annotation": "",
+   "locator": "§9.51",
+   "order": 0
+  },
+  {
+   "file": "c7c3822facdac87234e8d0d7.webp",
+   "caption": "Fig. 36. Mosaic at Cormerod, Switzerland. (Mitt. Ant. Ges. Zurich, XVI.)",
+   "annotation": "",
+   "locator": "§9.51",
+   "order": 0
+  },
+  {
+   "file": "0993f4c2e3c9110d633a7800.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.51",
+   "order": 0
+  },
+  {
+   "file": "e083ae329953bd7aa0b7caee.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.56",
+   "order": 0
+  },
+  {
+   "file": "2db7c8cec70fe34d42b7a2f1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.67",
+   "order": 0
+  },
+  {
+   "file": "54c7d361dab75470ad19406e.webp",
+   "caption": "Fig. 40. Labyrinth engraved on an ancient gem. (Maflei.)",
+   "annotation": "",
+   "locator": "§9.71",
+   "order": 0
+  },
+  {
+   "file": "fb39061b89cdb9adfa08fd07.webp",
+   "caption": "Fig. 43. Labyrinth in Lucca Cathedral. (Durand.)",
+   "annotation": "",
+   "locator": "§10.10",
+   "order": 0
+  },
+  {
+   "file": "a724ea465cbfd1e7e7d35dc2.webp",
+   "caption": "Fig. 44. Labyrinth in S. Michele, Pavia. (Ciampini.)",
+   "annotation": "",
+   "locator": "§10.14",
+   "order": 0
+  },
+  {
+   "file": "9f68b5454c43a4c538e44c27.webp",
+   "caption": "Fig. 45. Labyrinth in S. Maria-di-Trastavera, Rome. (Durand)",
+   "annotation": "",
+   "locator": "§10.19",
+   "order": 0
+  },
+  {
+   "file": "c284ec3a406cff6aee68d6cd.webp",
+   "caption": "Fig. 46. Labyrinth in S. Vitale, Ravenna. (Durand)",
+   "annotation": "",
+   "locator": "§10.19",
+   "order": 0
+  },
+  {
+   "file": "50a0ccf5d5ee27e00a6d28c7.webp",
+   "caption": "Fig. 47. Labyrinth in Chartres Cathedral. (Gailhabaud.)",
+   "annotation": "",
+   "locator": "§10.30",
+   "order": 0
+  },
+  {
+   "file": "50d02108bd8c09664c6180f2.webp",
+   "caption": "Fig. 48. Labyrinth in Amiens Cathedral. (Gailhabaud.)",
+   "annotation": "",
+   "locator": "§10.33",
+   "order": 0
+  },
+  {
+   "file": "6c8309f98fd78cefd48d835b.webp",
+   "caption": "Fig. 49. Labyrinth in Parish Church, St. Quentin. (Gailhabaud).",
+   "annotation": "",
+   "locator": "§10.37",
+   "order": 0
+  },
+  {
+   "file": "306cd2dfa2c3df09d51680bf.webp",
+   "caption": "Fig. 41. Bronze Plaquette, Italian, XVIth Century. (British Museum",
+   "annotation": "",
+   "locator": "§10.40",
+   "order": 0
+  },
+  {
+   "file": "125336cec880c490f339a374.webp",
+   "caption": "Fig. 50. Labyrinth in Rheims Cathedral. (Gailhabaud)",
+   "annotation": "",
+   "locator": "§10.40",
+   "order": 0
+  },
+  {
+   "file": "231d7e1c16def338ff1e9d2d.webp",
+   "caption": "Fig. 53. Labyrinth in Sens Cathedral. (Gailhabaud.)",
+   "annotation": "",
+   "locator": "§10.48",
+   "order": 0
+  },
+  {
+   "file": "4f6f78b31595157d2c9c5468.webp",
+   "caption": "Fig. 51. Amiens. Central Plate of Labyrinth. (Gailhabaud)",
+   "annotation": "",
+   "locator": "§10.48",
+   "order": 0
+  },
+  {
+   "file": "e90f267cdd2c7f16955870ee.webp",
+   "caption": "Fig. 52. Labyrinth in Bayeux Cathedral. (Ame)",
+   "annotation": "",
+   "locator": "§10.48",
+   "order": 0
+  },
+  {
+   "file": "37becae1ffd3b4ddbfb60bbe.webp",
+   "caption": "Fig. 54. Labyrinth in Abbey of St. Bertin, St. Omer. (Wallet.)",
+   "annotation": "",
+   "locator": "§10.50",
+   "order": 0
+  },
+  {
+   "file": "cfe4d738bb27ad81833e5d2e.webp",
+   "caption": "Fig. 55. Labyrinth in Poitiers Cathedral. (Auber.)",
+   "annotation": "",
+   "locator": "§10.56",
+   "order": 0
+  },
+  {
+   "file": "59a406ab22d958a6b3dc0706.webp",
+   "caption": "Fig. 57. Labyrinth in Ely Cathedral. (W. H. M.)",
+   "annotation": "",
+   "locator": "§10.64",
+   "order": 0
+  },
+  {
+   "file": "d2e471fec34901f7e17db309.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.83",
+   "order": 0
+  },
+  {
+   "file": "7530daa56f82e181c18577a4.webp",
+   "caption": "Fig. 59. \"Julian's Bower,\" Alkborough, Lincs. (From a litho. supplied by Rev. G. Yorke.)",
+   "annotation": "",
+   "locator": "§11.6",
+   "order": 0
+  },
+  {
+   "file": "c48666a37bd8071b05f26dc6.webp",
+   "caption": "Fig. 56",
+   "annotation": "",
+   "locator": "§11.13",
+   "order": 0
+  },
+  {
+   "file": "afcd2a8dceee4545dc9bc8b7.webp",
+   "caption": "Fig. 60. Turf- Labyrinth at Wing, Rutland. (Photo, W.J. Stocks. By permission of Rev. E. A. Irons)",
+   "annotation": "",
+   "locator": "§11.13",
+   "order": 0
+  },
+  {
+   "file": "5a3e4432c367b4a4ddb035fa.webp",
+   "caption": "Fig. 61. \"Shepherd's Race,\" Boughton Green, Northants.",
+   "annotation": "",
+   "locator": "§11.22",
+   "order": 0
+  },
+  {
+   "file": "084ef650a58f85d5cabea07e.webp",
+   "caption": "Fig. 62. \"Mizmaze,\" St. Catherine's Hill, Winchester. (W. H. M.)",
+   "annotation": "",
+   "locator": "§12.3",
+   "order": 0
+  },
+  {
+   "file": "c0150ae0c634d2c6eff6580d.webp",
+   "caption": "Fig. 63. \"Troy-town,\" Pimperne, Dorset. (Hutchins.)",
+   "annotation": "",
+   "locator": "§12.6",
+   "order": 0
+  },
+  {
+   "file": "897c23499b148430a1336c8b.webp",
+   "caption": "Fig. 64. Turf Labyrinth, Saffron Walden, Essex. (W. H. M.)",
+   "annotation": "",
+   "locator": "§12.13",
+   "order": 0
+  },
+  {
+   "file": "c97826e1c8350d5b17942203.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.23",
+   "order": 0
+  },
+  {
+   "file": "be72003a887d194af98149f0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.23",
+   "order": 0
+  },
+  {
+   "file": "85c6fddd33810f6a81118884.webp",
+   "caption": "Fig. 66. Turf Labyrinth, Hilton, Hunts. (W. H. M.)",
+   "annotation": "",
+   "locator": "§12.29",
+   "order": 0
+  },
+  {
+   "file": "4f53bff53579a6d1ba1b9b4f.webp",
+   "caption": "Fig. 68. \"Walls of Troy,\" Rockcliffe Marsh, Cumberland.",
+   "annotation": "",
+   "locator": "§12.36",
+   "order": 0
+  },
+  {
+   "file": "31465fd6e4f581fa91766f53.webp",
+   "caption": "Fig. 69. \"Troy-town,\" Somerton, Oxon. (From sketch by O. W. Godwin.)",
+   "annotation": "",
+   "locator": "§12.43",
+   "order": 0
+  },
+  {
+   "file": "bcf1cd8bae4e80eacf92d212.webp",
+   "caption": "Fig. 70. \"Caerdroia.\"",
+   "annotation": "",
+   "locator": "§13.7",
+   "order": 0
+  },
+  {
+   "file": "54250add1e5d6f232a419205.webp",
+   "caption": "Fig. 71. Labyrinth Device of Archbishop of Embrun.",
+   "annotation": "",
+   "locator": "§13.23",
+   "order": 0
+  },
+  {
+   "file": "5750835b31c0aa8fc68f69cf.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.6",
+   "order": 0
+  },
+  {
+   "file": "ed60b3e996e3d6c5a804ee7f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.6",
+   "order": 0
+  },
+  {
+   "file": "5ac6f212a716ceccff855ae6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.10",
+   "order": 0
+  },
+  {
+   "file": "c4d869cd77b110ca5f6ee03f.webp",
+   "caption": "Fig. 75. Herbal Labyrinth. (T. Hill, 1579.)",
+   "annotation": "",
+   "locator": "§14.15",
+   "order": 0
+  },
+  {
+   "file": "de761c3003ea275a581ee73f.webp",
+   "caption": "Fig. 76. Herbal Labyrinth. (T. Hill, 1579.)",
+   "annotation": "",
+   "locator": "§14.15",
+   "order": 0
+  },
+  {
+   "file": "cfb8cde6611e5a034a46ac54.webp",
+   "caption": "Figs. 77, 78.—Maze Designs in Seventeenth Century Manuscript.",
+   "annotation": "",
+   "locator": "§14.22",
+   "order": 0
+  },
+  {
+   "file": "1f443c6500faa8f66f800d5c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.22",
+   "order": 0
+  },
+  {
+   "file": "4e165df1afab3914134b4753.webp",
+   "caption": "Fig. 79. Maze Design by Adam Islip, 1602.",
+   "annotation": "",
+   "locator": "§14.28",
+   "order": 0
+  },
+  {
+   "file": "7707698062fd74106f01d26b.webp",
+   "caption": "Fig. 80. Maze Design by J. Commelyn, 1676.",
+   "annotation": "",
+   "locator": "§14.31",
+   "order": 0
+  },
+  {
+   "file": "149596e02a7dada4a81db6e5.webp",
+   "caption": "Fig. 81. Maze Design by J. Serlio (Sixteenth Century).",
+   "annotation": "",
+   "locator": "§15.18",
+   "order": 0
+  },
+  {
+   "file": "3ec26bc2dd7fd7ac589abe71.webp",
+   "caption": "Fig. 82. Maze at Charleval. (After Du Cerceau.)",
+   "annotation": "",
+   "locator": "§15.22",
+   "order": 0
+  },
+  {
+   "file": "2caad9686c1a190d8b49aefa.webp",
+   "caption": "Figs. 83 and 84.—Mazes at Gaillon. (After Du Cerceau.)",
+   "annotation": "",
+   "locator": "§15.22",
+   "order": 0
+  },
+  {
+   "file": "fb6e7836cd0bd26e35aa3b6f.webp",
+   "caption": "Fig. 89. Labyrinth of Versailles. Fable Group: “The Hare and the",
+   "annotation": "",
+   "locator": "§15.38",
+   "order": 0
+  },
+  {
+   "file": "38b84b1405f4c458ab517312.webp",
+   "caption": "Fig. 88. Labyrinth of Versailles. (Perrault)",
+   "annotation": "",
+   "locator": "§15.45",
+   "order": 0
+  },
+  {
+   "file": "288c66e5067c7c2b70ac600f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.47",
+   "order": 0
+  },
+  {
+   "file": "c4aa1fd89d573be6223e4356.webp",
+   "caption": "Fig. 91. Labyrinth of Versailles.",
+   "annotation": "",
+   "locator": "§15.52",
+   "order": 0
+  },
+  {
+   "file": "064f70374e397d571fc46961.webp",
+   "caption": "Fig. 93. Labyrinth at Choisy-le-Roi. (Blondel)",
+   "annotation": "",
+   "locator": "§15.52",
+   "order": 0
+  },
+  {
+   "file": "708e7e3ccab818625f0eeab2.webp",
+   "caption": "Fig. 94. Labyrinth at Chantilly. (Blondel)",
+   "annotation": "",
+   "locator": "§15.52",
+   "order": 0
+  },
+  {
+   "file": "e5427dad42c90316b06b521a.webp",
+   "caption": "Fig. 92. Labyrinth at the Tuileries. (After Du Cerceau.)",
+   "annotation": "",
+   "locator": "§15.62",
+   "order": 0
+  },
+  {
+   "file": "11fbc7e3be4594b792fb5655.webp",
+   "caption": "Figs. 97 and 98.—Mazes by G. A. Boeckler, 1664.",
+   "annotation": "",
+   "locator": "§15.68",
+   "order": 0
+  },
+  {
+   "file": "1cd1e33f1c7105b5fff82ca7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.72",
+   "order": 0
+  },
+  {
+   "file": "08857862eecc2e9962037263.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.72",
+   "order": 0
+  },
+  {
+   "file": "39f884e3e212da125205d614.webp",
+   "caption": "Figs. 99 and 100.—Mazes by G. A. Boeckler, 1664.",
+   "annotation": "",
+   "locator": "§15.74",
+   "order": 0
+  },
+  {
+   "file": "22fbdf9ef823b5de62110866.webp",
+   "caption": "Figs, ioi and 102.—Mazes by G. A. Boeckler, 1664.",
+   "annotation": "",
+   "locator": "§15.77",
+   "order": 0
+  },
+  {
+   "file": "35111a6d2287a6b84539e093.webp",
+   "caption": "Figs. 103 and 104.—Mazes by G. A. Boeckler, 1664.",
+   "annotation": "",
+   "locator": "§15.79",
+   "order": 0
+  },
+  {
+   "file": "956401d1769c20e430d333c5.webp",
+   "caption": "Figs. 105 and 106.—Mazes by G. A. Boeckler, 1664.",
+   "annotation": "",
+   "locator": "§15.81",
+   "order": 0
+  },
+  {
+   "file": "f65bc63c127e2af1b35a14d3.webp",
+   "caption": "Fig. 107. Maze at Gunterstein, Holland. (N. Visscher, 1719)",
+   "annotation": "",
+   "locator": "§15.88",
+   "order": 0
+  },
+  {
+   "file": "23f43dc79c530e61829cdd78.webp",
+   "caption": "Fig. 108. Gunterstein. Plan of Gardens, showing Maze. (N. Visscher. 1719)",
+   "annotation": "",
+   "locator": "§15.88",
+   "order": 0
+  },
+  {
+   "file": "84bb445717c9f399921785b9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.88",
+   "order": 0
+  },
+  {
+   "file": "051f1022730f54fa86565461.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.9",
+   "order": 0
+  },
+  {
+   "file": "fe914e9b6bc789ef91878819.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.9",
+   "order": 0
+  },
+  {
+   "file": "e18a0860d3b06ac914138713.webp",
+   "caption": "Fig. 111. Maze at Hampton Court. Plan. (W. H. M.)",
+   "annotation": "",
+   "locator": "§16.10",
+   "order": 0
+  },
+  {
+   "file": "1c1c397041c6121d790c369d.webp",
+   "caption": "Fig. 112. Hampton Court. The \"Wilderness,\" with Maze and \"Plan-de-Troy,\" in Eighteenth Century. (Engraving by J. Rocque, 1736.)",
+   "annotation": "",
+   "locator": "§16.15",
+   "order": 0
+  },
+  {
+   "file": "2e07cf126eaf1540008bef5f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.44",
+   "order": 0
+  },
+  {
+   "file": "a667566b0916aa79a4f67efe.webp",
+   "caption": "Fig. 115. Maze Design by Batty Langley.",
+   "annotation": "",
+   "locator": "§16.44",
+   "order": 0
+  },
+  {
+   "file": "a5fcff476f15c9423769ead9.webp",
+   "caption": "Fig. 114. Labyrinth Design by L. Liger (circ. 1700).",
+   "annotation": "",
+   "locator": "§16.51",
+   "order": 0
+  },
+  {
+   "file": "4d61db7c6847a3b6fb604884.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.58",
+   "order": 0
+  },
+  {
+   "file": "265cd04056f8c4467e2880ba.webp",
+   "caption": "Fig. 119. Maze Design by S. Switzer (1742).",
+   "annotation": "",
+   "locator": "§16.65",
+   "order": 0
+  },
+  {
+   "file": "83daa1f5c0c49e06bcb35b15.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.72",
+   "order": 0
+  },
+  {
+   "file": "0e78ca001dd7bf8db2346c77.webp",
+   "caption": "Fig. 120. Maze by W. H. Nesfield, in R.H.S. Gardens, South Kensington, circ. 1862. (From R.H.S. Guide.)",
+   "annotation": "",
+   "locator": "§17.14",
+   "order": 0
+  },
+  {
+   "file": "f411f6d11a8b158b2a50aa04.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.24",
+   "order": 0
+  },
+  {
+   "file": "6aafe84bc808b1b1f1a6e364.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.25",
+   "order": 0
+  },
+  {
+   "file": "b35c14720093f8e3f43e0e12.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.27",
+   "order": 0
+  },
+  {
+   "file": "03e023eb0df61e9ca872b417.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.6",
+   "order": 0
+  },
+  {
+   "file": "e0b8847641553e4890b0c7d3.webp",
+   "caption": "Fig. 125. Stone Labyrinth on Coast of Finland. (After Aspelin.)",
+   "annotation": "",
+   "locator": "§18.14",
+   "order": 0
+  },
+  {
+   "file": "d3cbc2ca343072b3275c7a10.webp",
+   "caption": "Fig. 126. Stone Labyrinth at Wisby, Gothland. (Aspelin.)",
+   "annotation": "",
+   "locator": "§18.18",
+   "order": 0
+  },
+  {
+   "file": "d885a1b0bfa39e552c04c636.webp",
+   "caption": "Fig. 127. Scandinavian Stone Labyrinth. (O. Rudbeck, 1695.)",
+   "annotation": "",
+   "locator": "§18.24",
+   "order": 0
+  },
+  {
+   "file": "f241ae2ab72dc42f32aae2f6.webp",
+   "caption": "Fig. 128. Danish Runic Stone Cross, with Labyrinth Figure. (O. Worm, 1 65 1.)",
+   "annotation": "",
+   "locator": "§18.28",
+   "order": 0
+  },
+  {
+   "file": "3cb485e439e970ef548117ee.webp",
+   "caption": "Fig. 129. Rock Engravings, Routing Linn, Northumberland. (G. Tate in Proc. Berwick Naturalists' Club, 1864)",
+   "annotation": "",
+   "locator": "§18.28",
+   "order": 0
+  },
+  {
+   "file": "917aeaec99bfe511ef327703.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.28",
+   "order": 0
+  },
+  {
+   "file": "3803150be4f7769fcf05850f.webp",
+   "caption": "Fig. 131. Indian Labyrinth Figure from Eighteenth-century Spanish Manuscript. (After Cotton.)",
+   "annotation": "",
+   "locator": "§18.43",
+   "order": 0
+  },
+  {
+   "file": "5ca55f6d7157562fb9295f57.webp",
+   "caption": "Fig. 132. Labyrinthine Pictograph from Mesa Verde. (After Fewkes.)",
+   "annotation": "",
+   "locator": "§18.46",
+   "order": 0
+  },
+  {
+   "file": "77d9f88daa5d7dcb3d27ec15.webp",
+   "caption": "Fig. 133. Etruscan Wine-vase from Tragliatella. (Deecke.)",
+   "annotation": "",
+   "locator": "§19.5",
+   "order": 0
+  },
+  {
+   "file": "846ef462605dde9907c7472b.webp",
+   "caption": "Fig. 134. Etruscan Vase. “Troy Dance” Details. (Deecke.)",
+   "annotation": "",
+   "locator": "§19.9",
+   "order": 0
+  },
+  {
+   "file": "b5e19774d905365f0e792789.webp",
+   "caption": "Fig. 135. Etruscan Vase. Details, showing Labyrinth and “retroscript” label—-“TRUIA.” (Deecke.)",
+   "annotation": "",
+   "locator": "§19.13",
+   "order": 0
+  },
+  {
+   "file": "bfc98285473c0a0cdbdf4410.webp",
+   "caption": "Figs. 138 and 139. Derivation of Labyrinth Types from Rock-engraving Figures. (After Krause.)",
+   "annotation": "",
+   "locator": "§22.32",
+   "order": 0
+  },
+  {
+   "file": "5986f7c537df667f59f69d24.webp",
+   "caption": "Fig. 138. and 139. — Derivation of Labyrinth Types from Rockengraving Figures. (After Krause.)",
+   "annotation": "",
+   "locator": "§22.32",
+   "order": 0
+  },
+  {
+   "file": "01b86c59223fbd0900f9429e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§23.16",
+   "order": 0
+  },
+  {
+   "file": "aabe3115149bc07081dc694e.webp",
+   "caption": "Fig. 142. Sea-Side Sand Maze.",
+   "annotation": "",
+   "locator": "§24.13",
+   "order": 0
+  },
+  {
+   "file": "61b432d567553fb5c2e77116.webp",
+   "caption": "Fig. 144. Maze Toy by A. Brentano. (After Patent Specification.)",
+   "annotation": "",
+   "locator": "§24.32",
+   "order": 0
+  },
+  {
+   "file": "bddf2d1d86395836ff8a3a5d.webp",
+   "caption": "Fig. 145. Maze Toy by S. D. Nix. (After Patent Specification.)",
+   "annotation": "",
+   "locator": "§24.37",
+   "order": 0
+  },
+  {
+   "file": "491c386d6d04886ec2be02a8.webp",
+   "caption": "Fig. 146. Maze Toy by J. M. Arnot. (After Patent Specification.)",
+   "annotation": "",
+   "locator": "§24.41",
+   "order": 0
+  },
+  {
+   "file": "574600fce877c8d109162939.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.41",
+   "order": 0
+  },
+  {
+   "file": "5cb12d14b345be8168e42b1a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.46",
+   "order": 0
+  },
+  {
+   "file": "36601f715619c3bcbec3d2a4.webp",
+   "caption": "Fig. 148. Maze Toy by H. Bridge. (After Patent Specification.)",
+   "annotation": "",
+   "locator": "§24.46",
+   "order": 0
+  },
+  {
+   "file": "c43ee294f4cece99775ad0eb.webp",
+   "caption": "Fig. 148. Maze Toy by H. Bridge. (After Patent Specification.)",
+   "annotation": "",
+   "locator": "§24.46",
+   "order": 0
+  },
+  {
+   "file": "5127391dee9644b33f9f3108.webp",
+   "caption": "Fig. 149. 150 and 151. — Path of Rat in Labyrinth; three stages.",
+   "annotation": "",
+   "locator": "§24.51",
+   "order": 0
+  },
+  {
+   "file": "a29bf77c759754601c250a59.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.51",
+   "order": 0
+  },
+  {
+   "file": "30c7df9f935d7b650ab40724.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.51",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "minotaurus",
+    "habitat",
+    "labyrinthus"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 8,
+   "b": 14,
+   "from": "… overwhelmed by Vesuvius in a.d. 79) and is accompanied by the words “labyrinthus. hic habitat minotaurus,” possibly in waggish reference to the owner or occupier of the premises.",
+   "to": "…ex in the form of a centaur. That at Pompeii had written against it, ' Labyrinthus hie habitat Minotaurus! Those on the Greek coins belong to the town founded by Minos himself, where the labyrinth was said to have been built; and the reverses of…",
+   "origin": {
+    "c": 8,
+    "b": 32,
+    "terms": [
+     "minotaurus",
+     "habitat",
+     "labyrinthus"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "androgeos",
+    "aegeus",
+    "treacherously"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 16,
+   "b": 1,
+   "from": "…hat was then c 17 the most powerful maritime state in the Mediterranean. Minos had a son named Androgeos, who, during his travels in Attica, was treacherously set upon and slain, or so his father was informed. In consequence of this Minos impose…",
+   "to": "The origin of this barbarous tribute was as follows: Androgeos, the youthful son of Minos, king of Crete, having been treacherously murdered by the Athenians, his father, anxious to avenge the death of h…",
+   "origin": {
+    "c": 4,
+    "b": 6,
+    "terms": [
+     "androgeos",
+     "aegeus",
+     "treacherously"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "minotaur",
+    "tribute",
+    "minos"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 20,
+   "b": 7,
+   "from": "…igned as a dwelling for, or at any rate was inhabited by, a hideous and cruel being called the Minotaur, a monstrous offspring of Queen Pasiphae, wife of Minos. The Minotaur is described as being half man and half bull, or a man with a bull’s he…",
+   "to": "…te consisted of seven youths and seven maidens, who were sent every year to be devoured by the Minotaur, a monster with a bull’s body and a human head. It was exceedingly strong and fierce, and was kept in a labyrinth constructed by Dcedalus, so…",
+   "origin": {
+    "c": 4,
+    "b": 8,
+    "terms": [
+     "minotaur",
+     "tribute",
+     "minos"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "acceptance",
+    "herodotus",
+    "historian"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 8,
+   "b": 3,
+   "from": "…ents or matters with which he was personally acquainted are apt to find a rather too credulous acceptance of the wonderful. No doubt the poetical instinct in Herodotus was stronger than the critical spirit of the true historian, but, so far as t…",
+   "to": "…hen he visited the wonderful capital. Unfortunately, Herodotus was not a scholar in the proper acceptance of the term. He probably had no inkling of the Babylonian language, so the voluminous records of its literature were entirely shut off from…",
+   "origin": {
+    "c": 2,
+    "b": 7,
+    "terms": [
+     "acceptance",
+     "herodotus",
+     "historian"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "martha",
+    "guildford",
+    "friday"
+   ],
+   "slug": "ditchfield-vanishing-england",
+   "c": 17,
+   "b": 15,
+   "from": "…n Guildford and Farnham. It may be that the earth-rings of which traces are yet visible on St. Martha’s Hill, on the other side of Guildford, constitute the remains of a similar work. It is said that the youths and maidens of the town used to co…",
+   "to": "… day at Brighton is, I expect, now extinct. Sussex boys play marbles, Guildford folk climb St. Martha’s Hill, and poor widows pick up sixpences from a tomb in the churchyard of St. Bartholomew the Great, London, on the same Holy Day.",
+   "origin": {
+    "c": 11,
+    "b": 47,
+    "terms": [
+     "martha",
+     "guildford",
+     "friday"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "tholos",
+    "concentric",
+    "foundations"
+   ],
+   "slug": "hamilton-incubation",
+   "c": 2,
+   "b": 9,
+   "from": "…as the Argolid, are architectural labyrinths, used for ritual purposes. The foundations of the tholos, or rotunda, of the sanctuary of Aesculapius at Epidaurus, which was excavated by P. Kabbadias, Director of the Greek Archaeological Society, i…",
+   "to": "… itself, of which only the foundations remain. Behind it are the porticos, and to the left the Tholos. This is a circular building attributed to Polykleitos the younger. The purpose for which it was used is a debated question. One sees a maze of…",
+   "origin": {
+    "c": 8,
+    "b": 59,
+    "terms": [
+     "tholos",
+     "concentric",
+     "foundations"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "vauxhall",
+    "fashionable",
+    "gardens"
+   ],
+   "slug": "ll-pg-20203",
+   "c": 16,
+   "b": 31,
+   "from": "“Pleasure gardens” of the Ranelagh and Vauxhall type were then greatly in vogue, not only in the metropolis but in most of the fashionable health resorts, and, although it is only in compar…",
+   "to": "[91] Vauxhall Gardens, once a popular and fashionable London resort, situated on the Thames above Lambeth. The Gardens were closed in 1859, but they will a…",
+   "origin": {
+    "c": 16,
+    "b": 4,
+    "terms": [
+     "vauxhall",
+     "fashionable",
+     "gardens"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "slugs",
+    "harbours"
+   ],
+   "slug": "earle-home-life-in-colonial-days",
+   "c": 17,
+   "b": 29,
+   "from": "… long waiting period before the hedges attain a presentable height and thickness. Box harbours slugs; juniper, holly, and the various thorn-bushes present inhospitable asperities which outweigh their other merits — in short, we may be certain th…",
+   "to": "…country gardens, with paths of crude earth. Nowadays, it has been discovered that box harbours slugs, and we are beginning to have beds with tiled borders, while the walks are of asphalt. For a pleasure-ground in Dante’s Inferno such materials m…",
+   "origin": {
+    "c": 16,
+    "b": 53,
+    "terms": [
+     "slugs",
+     "harbours"
+    ]
+   }
+  }
+ ]
+}

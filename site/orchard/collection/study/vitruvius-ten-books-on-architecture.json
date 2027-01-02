@@ -1,0 +1,715 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "e78061375a9053c0cba33da4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.7",
+   "order": 0
+  },
+  {
+   "file": "c128f15f5435ad860185e138.webp",
+   "caption": "Caryatides (From the edition of Vitruvius by Fra Giocondo, Venice, 1511)",
+   "annotation": "",
+   "locator": "§3.9",
+   "order": 0
+  },
+  {
+   "file": "9e603cfaa0568b28df7be3e3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.13",
+   "order": 0
+  },
+  {
+   "file": "7a7257a11509e3b71331d7d0.webp",
+   "caption": "Construction of City Walls (From the edition of Vitruvius by Fra Giocondo, Venice, 1511)",
+   "annotation": "",
+   "locator": "§7.8",
+   "order": 0
+  },
+  {
+   "file": "34c8090d87644fce663d3a56.webp",
+   "caption": "The Tower of the Winds at Athens",
+   "annotation": "",
+   "locator": "§8.8",
+   "order": 0
+  },
+  {
+   "file": "c6bc3b5934a8ce733ba8aa5d.webp",
+   "caption": "Diagram of the Winds (From the edition of Vitruvius by Fra Giocondo, Venice, 1511)",
+   "annotation": "",
+   "locator": "§8.16",
+   "order": 0
+  },
+  {
+   "file": "1ba7452185090c70946e8053.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.20",
+   "order": 0
+  },
+  {
+   "file": "d21690b602f2f7a0f2d96ce7.webp",
+   "caption": "Travertine Quarries on the Roman Campagna",
+   "annotation": "",
+   "locator": "§16.10",
+   "order": 0
+  },
+  {
+   "file": "0957200e94c14bec70b924bb.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.7",
+   "order": 0
+  },
+  {
+   "file": "d16783c2f151baffce04a476.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.9",
+   "order": 0
+  },
+  {
+   "file": "2469369cc6c38d9eba1a34fd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.9",
+   "order": 0
+  },
+  {
+   "file": "96a487a7355d981b17ac866d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.15",
+   "order": 0
+  },
+  {
+   "file": "15e63576ce6c017bb9b7ccb8.webp",
+   "caption": "Dipteral",
+   "annotation": "",
+   "locator": "§23.7",
+   "order": 0
+  },
+  {
+   "file": "8e9e9d636bd3d1e52287d891.webp",
+   "caption": "Pseudodipteral",
+   "annotation": "",
+   "locator": "§23.7",
+   "order": 0
+  },
+  {
+   "file": "5a96757cdfa9d7ed5f1e00c1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§23.7",
+   "order": 0
+  },
+  {
+   "file": "e1f08ebe30ad792197332bf2.webp",
+   "caption": "The Hypaethral Temple",
+   "annotation": "",
+   "locator": "§23.15",
+   "order": 0
+  },
+  {
+   "file": "d459b9395904222cc5e6cffe.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§23.15",
+   "order": 0
+  },
+  {
+   "file": "a3b5e1b80ff3b51f0bf7686b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.4",
+   "order": 0
+  },
+  {
+   "file": "218e69e71b0412acf7dbd76b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.4",
+   "order": 0
+  },
+  {
+   "file": "b66916ee1d317db1080738ec.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.4",
+   "order": 0
+  },
+  {
+   "file": "5c24390518a159f54cf6a828.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.4",
+   "order": 0
+  },
+  {
+   "file": "391bf337d88ad9dd8e4641a5.webp",
+   "caption": "Araeostyle",
+   "annotation": "",
+   "locator": "§24.4",
+   "order": 0
+  },
+  {
+   "file": "47359456a650b8b5df843225.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.16",
+   "order": 0
+  },
+  {
+   "file": "466fff8411af0170b9c7749e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.16",
+   "order": 0
+  },
+  {
+   "file": "13cc42fa45e02a603b678fd5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§25.3",
+   "order": 0
+  },
+  {
+   "file": "1dd95afc75ad1a1ff65816bd.webp",
+   "caption": "Fra Giocondo's Idea of the \"Scamilli Impares\" (From his edition of Vitruvius, Venice, 1511)",
+   "annotation": "",
+   "locator": "§25.7",
+   "order": 0
+  },
+  {
+   "file": "8f918f46c947fbc4263ac746.webp",
+   "caption": "The Ionic Order According to Vitruvius Compared with the Order of the Mausoleum at Halicarnassus",
+   "annotation": "",
+   "locator": "§26.7",
+   "order": 0
+  },
+  {
+   "file": "f806781c6d9e86147750d210.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§26.17",
+   "order": 0
+  },
+  {
+   "file": "d4655e363de539d8bcfc740d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§28.13",
+   "order": 0
+  },
+  {
+   "file": "1168f09c06bb5c038372abe5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§28.13",
+   "order": 0
+  },
+  {
+   "file": "26c330c113062f58f070fba8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§28.13",
+   "order": 0
+  },
+  {
+   "file": "90ffc6542701e2d9b1fd16fb.webp",
+   "caption": "From the Temple of Minerva at Assisi",
+   "annotation": "",
+   "locator": "§28.19",
+   "order": 0
+  },
+  {
+   "file": "6cea07d6006569912a8fcdce.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§28.19",
+   "order": 0
+  },
+  {
+   "file": "3b76f2fc5fb2f69cad69f35e.webp",
+   "caption": "From the Temple of Vesta at Rome.",
+   "annotation": "",
+   "locator": "§28.19",
+   "order": 0
+  },
+  {
+   "file": "64439f1a280fe146b93fde67.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§28.19",
+   "order": 0
+  },
+  {
+   "file": "23839052627814294f7c9a48.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.7",
+   "order": 0
+  },
+  {
+   "file": "16353daaf747b1c9c05f4cd2.webp",
+   "caption": "Corinthian Temple at Labranda",
+   "annotation": "",
+   "locator": "§31.5",
+   "order": 0
+  },
+  {
+   "file": "3024af967d8e5a76ddd8897f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§31.5",
+   "order": 0
+  },
+  {
+   "file": "748f5d22fcc4faeb5084abfd.webp",
+   "caption": "Vitruvius' Ionic Doorway",
+   "annotation": "",
+   "locator": "§33.9",
+   "order": 0
+  },
+  {
+   "file": "8f75f22bb99590e632dfe15d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§33.9",
+   "order": 0
+  },
+  {
+   "file": "b91fdbd1237b9ee192f8d7d1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§34.4",
+   "order": 0
+  },
+  {
+   "file": "5641662eecee2e9ee9db845d.webp",
+   "caption": "The Circular Temple at Tivoli",
+   "annotation": "",
+   "locator": "§35.3",
+   "order": 0
+  },
+  {
+   "file": "32bd77d46daeb38afe30bfcc.webp",
+   "caption": "The Maison Carrée at Nîmes, a Pseudo-peripteral Temple",
+   "annotation": "",
+   "locator": "§35.3",
+   "order": 0
+  },
+  {
+   "file": "1c489dc090f198342955db56.webp",
+   "caption": "Plan of the Temple of Vesta at Rome",
+   "annotation": "",
+   "locator": "§35.6",
+   "order": 0
+  },
+  {
+   "file": "f64787e05baf750cf9d57d47.webp",
+   "caption": "The Circular Temple According to Vitruvius",
+   "annotation": "",
+   "locator": "§35.10",
+   "order": 0
+  },
+  {
+   "file": "30185f5c899bba53fec9bbbd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§38.4",
+   "order": 0
+  },
+  {
+   "file": "d9129770cf929d592ed25feb.webp",
+   "caption": "Forum at Pompeii",
+   "annotation": "",
+   "locator": "§38.11",
+   "order": 0
+  },
+  {
+   "file": "8f71f45eda401ab476bf5c55.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§38.19",
+   "order": 0
+  },
+  {
+   "file": "6aa1657056455342a0feae81.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§38.19",
+   "order": 0
+  },
+  {
+   "file": "d9dab395b4d7135362efce3d.webp",
+   "caption": "Plan",
+   "annotation": "",
+   "locator": "§43.5",
+   "order": 0
+  },
+  {
+   "file": "8d51cde23e73d229b95680b7.webp",
+   "caption": "Section",
+   "annotation": "",
+   "locator": "§43.5",
+   "order": 0
+  },
+  {
+   "file": "7b0bc003f77c84eb42e47985.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§43.13",
+   "order": 0
+  },
+  {
+   "file": "ca198165c50e62666982ddd1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§43.13",
+   "order": 0
+  },
+  {
+   "file": "54f1af0e44a64ec7a10ad712.webp",
+   "caption": "The Theatre Portico",
+   "annotation": "",
+   "locator": "§44.4",
+   "order": 0
+  },
+  {
+   "file": "13308e08b8d26a8c281c94d2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§46.11",
+   "order": 0
+  },
+  {
+   "file": "073afc51433ad696ad7ab215.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§46.12",
+   "order": 0
+  },
+  {
+   "file": "709e1c817a4171be2573d83f.webp",
+   "caption": "The Stabian Baths at Pompeii",
+   "annotation": "",
+   "locator": "§47.5",
+   "order": 0
+  },
+  {
+   "file": "6cb3839383099cf043b2f4a8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§48.7",
+   "order": 0
+  },
+  {
+   "file": "e020cdcc15697056d542d668.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§48.7",
+   "order": 0
+  },
+  {
+   "file": "ff159bd4189f553fe90a3c85.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§51.8",
+   "order": 0
+  },
+  {
+   "file": "5e2af355a02ebf82b3fc2edc.webp",
+   "caption": "House of Epidius Rufus",
+   "annotation": "",
+   "locator": "§53.6",
+   "order": 0
+  },
+  {
+   "file": "b6cf27aa7fb917ba9c942942.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§53.6",
+   "order": 0
+  },
+  {
+   "file": "4b46b0dfbe7fcb899ac7433e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§53.16",
+   "order": 0
+  },
+  {
+   "file": "ac4b3f6ac3bf7e023cfaf8cb.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§53.28",
+   "order": 0
+  },
+  {
+   "file": "4ada55d1a3081e943ad2a640.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§53.29",
+   "order": 0
+  },
+  {
+   "file": "d25c2b7f1cc503edd39ae5d0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§53.35",
+   "order": 0
+  },
+  {
+   "file": "b8cf5045a6390d6c34908e9d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§56.3",
+   "order": 0
+  },
+  {
+   "file": "20a85a3d5fc8c748e05c2d3f.webp",
+   "caption": "Plan of Vitruvius' Greek House According to Becker",
+   "annotation": "",
+   "locator": "§57.3",
+   "order": 0
+  },
+  {
+   "file": "c50b7b653527984a722327b8.webp",
+   "caption": "Greek House at Delos",
+   "annotation": "",
+   "locator": "§57.8",
+   "order": 0
+  },
+  {
+   "file": "0a690871a0235198311e711a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§57.11",
+   "order": 0
+  },
+  {
+   "file": "2560ebcf575204e9ca0bbf80.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§57.11",
+   "order": 0
+  },
+  {
+   "file": "42fdb56582c2e465241e63da.webp",
+   "caption": "Retaining Walls (From the edition of Vitruvius by Fra Giocondo, Venice, 1511)",
+   "annotation": "",
+   "locator": "§58.10",
+   "order": 0
+  },
+  {
+   "file": "3982822c2ed544d2acdc6995.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§88.5",
+   "order": 0
+  },
+  {
+   "file": "c6495b48c22a2b1b613de536.webp",
+   "caption": "Construction of the Water Screw",
+   "annotation": "",
+   "locator": "§96.3",
+   "order": 0
+  },
+  {
+   "file": "9f4c78c2f953e56c887605d8.webp",
+   "caption": "The Water Screw (From the edition of Vitruvius by Fra Giocondo, Venice, 1511)",
+   "annotation": "",
+   "locator": "§96.6",
+   "order": 0
+  },
+  {
+   "file": "38e8062b9b93ab29617c5577.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§105.2",
+   "order": 0
+  },
+  {
+   "file": "acc41e5582b538ae2d913cc5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§105.2",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "units",
+    "cubit",
+    "eleven"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 12,
+   "b": 7,
+   "from": "… palms, Plato also held that this number was perfect because ten is composed of the individual units, called by the Greeks /ioi/oSe?. But as soon as eleven or twelve is reached, the numbers, being excessive, cannot be perfect until they come to …",
+   "to": "…en a perfect number; for nature having formed the hands with ten fingers, a number composed of units, called monades in Greek, that number advancing beyond ten as to eleven, twelve, etc., is not perfect until another ten is completed.',",
+   "origin": {
+    "c": 21,
+    "b": 6,
+    "terms": [
+     "units",
+     "cubit",
+     "eleven"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "hiero",
+    "syracuse",
+    "archimedes"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 25,
+   "b": 15,
+   "from": "…, the following, which I shall relate, seems to have been the result of a boundless ingenuity. Hiero, after gaining the royal power in Syracuse, resolved, as a consequence of his successful exploits, to place in a certain temple a golden crown w…",
+   "to": "…himedes as a scientific discoverer, was the one made familiar through the tale of the crown of Hiero. This crown, so the story goes, was supposed to be made of solid gold, but King Hiero for some reason suspected the honesty of the jeweller, and…",
+   "origin": {
+    "c": 80,
+    "b": 14,
+    "terms": [
+     "hiero",
+     "syracuse",
+     "archimedes"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "completes",
+    "venus",
+    "revolution"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 22,
+   "b": 60,
+   "from": "…akes good the required amount by delaying in one sign when she comes to a pause. Therefore she completes her total revolution in heaven in four hundred and eighty-five days, and once more enters the sign from which she previously began to move.",
+   "to": "…plicity); hence Venus goes in 584 × 365∕949 days as far as the earth in 365 days, _i.e._ Venus completes a revolution in 584 × 365∕949 or 225 days. This is therefore the sidereal period of Venus. The process used by Coppernicus was different, as…",
+   "origin": {
+    "c": 81,
+    "b": 10,
+    "terms": [
+     "completes",
+     "venus",
+     "revolution"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "wither",
+    "performs",
+    "indispensable"
+   ],
+   "slug": "ll-pg-19347",
+   "c": 17,
+   "b": 7,
+   "from": "…re, living creatures will be bloodless and, having the liquid element sucked out of them, will wither away. Accordingly the divine intelligence has not made what is really indispensable for man either hard to get or costly, like pearls, gold, si…",
+   "to": "…eds the plant, and when withheld the seed perishes in the ground and forests and flowers alike wither away; as the fountain, the river, and the lake, it enriches the valley, offers safe retreats, and provides store of fishes; as the ocean, it pr…",
+   "origin": {
+    "c": 73,
+    "b": 5,
+    "terms": [
+     "wither",
+     "performs",
+     "indispensable"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "moisture",
+    "springs",
+    "quantity"
+   ],
+   "slug": "ll-pg-1408",
+   "c": 76,
+   "b": 11,
+   "from": "…t up there, for the reason that hot vapour always pushes upwards. At first it does not let the moisture go, for the quantity is small; but as soon as it has collected a considerable amount, it cannot hold it up, on account of the weight, but spr…",
+   "to": "…nce we see that water, by its coolness, is enabled to assimilate to itself a large quantity of moisture nightly by condensation; and that the air, when loaded with fogs and vapours, and even with copious dews, can alone advance a considerable an…",
+   "origin": {
+    "c": 75,
+    "b": 5,
+    "terms": [
+     "moisture",
+     "springs",
+     "quantity"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "isthmian",
+    "nemean",
+    "pythian"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 20,
+   "b": 19,
+   "from": "…ointed such great honours for the famous athletes who are victorious at the Olympian, Pythian, Isthmian, and Nemean games, that they are not only greeted with applause as they stand with palm and crown at the meeting itself, but even on returnin…",
+   "to": "…nding with the year 776 B. C. The Pythian games were celebrated in the vicinity of Delphi, the Isthmian u*i the Corinthian isthmus, the Nemean at Nemea, a city of Argolis.",
+   "origin": {
+    "c": 80,
+    "b": 3,
+    "terms": [
+     "isthmian",
+     "nemean",
+     "pythian"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "corinthian",
+    "ionic",
+    "doric"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 12,
+   "b": 81,
+   "from": "The laws which should govern the design of temples built in the Doric, Ionic, and Corinthian styles, have now, so far as I could arrive at them, been set forth according to what may be called the accepted methods. I shall next speak…",
+   "to": "…re was sacred to Zeus, Ares, and Heracles; the Ionic to Apollo, Artemis, and Dionysus; and the Corinthian to Hestia.",
+   "origin": {
+    "c": 32,
+    "b": 18,
+    "terms": [
+     "corinthian",
+     "ionic",
+     "doric"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "taurus",
+    "vernal",
+    "equinox"
+   ],
+   "slug": "lockyer-dawn-of-astronomy",
+   "c": 37,
+   "b": 21,
+   "from": "…s and passing through one eighth of it, determines the vernal equinox. On reaching the tail of Taurus and the constellation of the Pleiades, from which the front half of Taurus projects, he advances into a space greater than half the firmament, …",
+   "to": "…a?'duk, the god of light, and vanquisher of Tiamat, i.e. the ocean, has for a s^nnbol the Bull Taurus, into which he entered in spring. This leads almost necessarily to the supposition that both the Bull and the Scorpion were located in the heav…",
+   "origin": {
+    "c": 83,
+    "b": 2,
+    "terms": [
+     "taurus",
+     "vernal",
+     "equinox"
+    ]
+   }
+  }
+ ]
+}

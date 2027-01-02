@@ -23,6 +23,7 @@ export function inkControls(viewer,form){
   function apply(){
     inkHue.value=Number(hue.value)*Math.PI/180
     inkSat.value=Number(saturation.value)/100
+    saturation.style.setProperty('--tone',hue.value)
     document.getElementById('degrees').textContent=hue.value+'°'
     document.getElementById('intensity').textContent=saturation.value+'%'
     model.scale.x=original*({oversized:1,regular:.95,slim:.89}[fit.value]||1)

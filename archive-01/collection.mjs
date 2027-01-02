@@ -16,7 +16,6 @@ const script=src=>new Promise((ok,no)=>{
 })
 function index(list){
   el('index').hidden=false
-  el('summary').textContent=new Set(list.map(p=>p.picture)).size+' illustrations · '+list.length+' garments'
   let refreshWall
   el('search').value=query
   const choices={hoodie:label.hoodie,crewneck:label.crewneck,thermal:label.thermal,tee:label.tee,long:label.long,all:'All cuts'}
@@ -38,7 +37,7 @@ function index(list){
       [p.name,p.author,p.book,p.year,p.color].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     el('shelf').replaceChildren()
     for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter))
-    el('total').textContent=matches.length?matches.length+' '+(matches.length===1?'piece':'pieces')+' · Select to choose a color':'No matches. Try a different title or cut.'
+    el('total').textContent=matches.length?'':'No matches. Try a different title or cut.'
     for(const p of matches){
       const card=document.createElement('a'),photo=new Image(),title=document.createElement('strong'),line=document.createElement('small')
       card.href=url(p)
@@ -113,7 +112,7 @@ async function detail(p,list){
   choose(selected)
   el('cloth').oninput=e=>choose({cloth:e.target.value,color:e.target.value})
   buy(p,()=>selected)
-  el('book').href=p.original
+  el('book').href=p.url.replace('https://breakthyrule.com','')+'&reader=1'
   el('source').href=p.url
   el('source').textContent=p.book+' ↗'
   el('credit').textContent=p.author+' · '+p.year

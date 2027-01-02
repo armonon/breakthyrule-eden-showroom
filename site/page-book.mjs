@@ -3,8 +3,8 @@
 // is a leaf of paper that bends. Used by site/book-view.mjs. Look: `.pb-*` at the end of site/reading-room.css.
 //   createPageBook({ record, place, cover, tools, onError }) -> { el, open({ count, ratio, page, first }), state() }
 //   page(i, px) gives page i (from 0) as { url, ratio?, free? }, about px pixels wide.
-import { h, icon, button, toast, reduced } from '/site/reading-ui.mjs?v=rr6306692662';
-import * as store from '/site/reading-store.mjs?v=rr6306692662';
+import { h, icon, button, toast, reduced } from '/site/reading-ui.mjs?v=rrd19adb065e';
+import * as store from '/site/reading-store.mjs?v=rrd19adb065e';
 
 const STRIPS = 13, KEEP = 9, ZOOMS = [1, 1.4, 1.9, 2.5, 3.2];
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n)), ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;

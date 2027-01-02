@@ -1,0 +1,421 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "067063b3169ca747812e27be.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "35c7dc1b36d3f57be7ecf49c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.8",
+   "order": 0
+  },
+  {
+   "file": "f769206b0928a2af788e8b2b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.8",
+   "order": 0
+  },
+  {
+   "file": "baab85ef8df5801a0e84d82a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.8",
+   "order": 0
+  },
+  {
+   "file": "e41202b14251fe776ec633d3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.22",
+   "order": 0
+  },
+  {
+   "file": "32df4161d644bf476d90b1a1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.22",
+   "order": 0
+  },
+  {
+   "file": "064f8a5fde2bc81ad4a69b26.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.22",
+   "order": 0
+  },
+  {
+   "file": "d17b4e502d8bcc2a0557a704.webp",
+   "caption": "The Nimbus-Crowned Figure (Mithras)",
+   "annotation": "",
+   "locator": "§3.45",
+   "order": 0
+  },
+  {
+   "file": "e0cc1bb2b1fd3ba71353bdf3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.21",
+   "order": 0
+  },
+  {
+   "file": "370238e0442fe86bf13eee9f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.51",
+   "order": 0
+  },
+  {
+   "file": "0e513327e74ebe89763e21f2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.59",
+   "order": 0
+  },
+  {
+   "file": "59a91ce0dc705704c6c49c13.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.97",
+   "order": 0
+  },
+  {
+   "file": "9028f1891e525e6d45586327.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.18",
+   "order": 0
+  },
+  {
+   "file": "263d2037eaa34dfe4d173812.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.32",
+   "order": 0
+  },
+  {
+   "file": "901ca812a14b37ae20c0b442.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.45",
+   "order": 0
+  },
+  {
+   "file": "aeb0a065ef4f419b9361521a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.54",
+   "order": 0
+  },
+  {
+   "file": "b273f3e972eb886746c8a216.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.24",
+   "order": 0
+  },
+  {
+   "file": "389fe0d1532fd8a9b59c299e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.36",
+   "order": 0
+  },
+  {
+   "file": "70d5eaff18ca478c547550cd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.63",
+   "order": 0
+  },
+  {
+   "file": "deaeaf043e1ff7823230b667.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.83",
+   "order": 0
+  },
+  {
+   "file": "e0b1d54b6d13b940c87c731e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.91",
+   "order": 0
+  },
+  {
+   "file": "de6ec7265d1bb5e6fc5620d6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.101",
+   "order": 0
+  },
+  {
+   "file": "bc77061c18f4375334a040ae.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.141",
+   "order": 0
+  },
+  {
+   "file": "fae715b74f663931ef3ea262.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.33",
+   "order": 0
+  },
+  {
+   "file": "7c9b5398f3daa71d107d4e87.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.40",
+   "order": 0
+  },
+  {
+   "file": "9739de72552a8953a7ec9ab6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.19",
+   "order": 0
+  },
+  {
+   "file": "075c336b2fdc446ea3bb015a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.25",
+   "order": 0
+  },
+  {
+   "file": "bbdf3859096939cb6af9bb4b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.30",
+   "order": 0
+  },
+  {
+   "file": "a7e4e00f8bd98719a4d1043f.webp",
+   "caption": "The Gateway of Ptolemy, Karnak",
+   "annotation": "",
+   "locator": "§13.20",
+   "order": 0
+  },
+  {
+   "file": "df4ca31f43bdbd5745d439b1.webp",
+   "caption": "The Aztec Calendar Stone",
+   "annotation": "",
+   "locator": "§13.35",
+   "order": 0
+  },
+  {
+   "file": "a46b68902567ccd27ff20613.webp",
+   "caption": "Royal Arms of England",
+   "annotation": "",
+   "locator": "§13.49",
+   "order": 0
+  },
+  {
+   "file": "474196c9cb76014ca7d033fa.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.57",
+   "order": 0
+  },
+  {
+   "file": "744b03664568ca4e7bbfd34f.webp",
+   "caption": "Greek-Letter Fraternity Escutcheon",
+   "annotation": "",
+   "locator": "§13.57",
+   "order": 0
+  },
+  {
+   "file": "08d21bf6cfa8b9c22b546e06.webp",
+   "caption": "Sun's Disk, Showing Spots and Granulation, July 30, 1906",
+   "annotation": "",
+   "locator": "§14.38",
+   "order": 0
+  },
+  {
+   "file": "51fd95ad35c2abadbdfbafa1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.56",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "quadriporticus",
+    "basilica",
+    "vernal"
+   ],
+   "slug": "lockyer-dawn-of-astronomy",
+   "c": 9,
+   "b": 87,
+   "from": "…east and west was the Basilica, that on the vernal equinox the great doors of the porch of the quadriporticus were thrown open at sunrise, and also the eastern doors of the church itself, and as the sun rose, its rays passed through the outer do…",
+   "to": "…ast and west was the Basilica that, on the vernal equinox, the great doors of the porch of the quadriporticus were thrown oven at sunrise, and also the eastern doors of the church itself, and as the. sun rose, its rays passed through the outer",
+   "origin": {
+    "c": 11,
+    "b": 41,
+    "terms": [
+     "quadriporticus",
+     "basilica",
+     "vernal"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "swans",
+    "delos",
+    "birth"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 7,
+   "b": 81,
+   "from": "At the birth of the Sun-God on the seventh day of the month, we are told that sacred swans made the circuit of the island seven times, and all the attendant goddesses gave a shout, and Delos was radiant in golden light. We have here, i…",
+   "to": "… exultant at the honour thus conferred upon her, that she covered herself with golden flowers; swans surrounded the island, and the Delian nymphs celebrated his birth with songs of joy.",
+   "origin": {
+    "c": 7,
+    "b": 30,
+    "terms": [
+     "swans",
+     "delos",
+     "birth"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "aldebaran",
+    "brighter",
+    "magnitude"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 44,
+   "b": 74,
+   "from": "…cond -magnitude star. Sirius, the brightest star in the heavens, has a magnitude of — 1.4, and Aldebaran, the ruddy star in the eye of the Bull, has a magnitude of 1.1. The sun’s magnitude is calculated to be — 26.5 and gives the earth ninety bi…",
+   "to": "A star brighter than Aldebaran has a magnitude less than 1, while the magnitude of Sirius, which is about nine times as bright as Aldebaran, is a _negative_ quantity,-1·4,…",
+   "origin": {
+    "c": 13,
+    "b": 55,
+    "terms": [
+     "aldebaran",
+     "brighter",
+     "magnitude"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "noose",
+    "ropes",
+    "pulled"
+   ],
+   "slug": "clodd-myths-and-dreams",
+   "c": 3,
+   "b": 3,
+   "from": "…preading far and wide over the mountains and forests. He rises up, his head passes through the noose, and it takes in more and more of his body until his fore-paws pass through, then are pulled tight the ropes, and the monster began to struggle …",
+   "to": "…nd taking them to the opening through which Ra climbed up from the nether world, he laid a slipnoose for him, placing the other ropes at intervals along his path. Lying in wait as Ra neared, he pulled the first rope, but the noose only caught Ra…",
+   "origin": {
+    "c": 8,
+    "b": 16,
+    "terms": [
+     "noose",
+     "ropes",
+     "pulled"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "athapascas",
+    "cherokees",
+    "feminine"
+   ],
+   "slug": "ll-pg-19347",
+   "c": 17,
+   "b": 41,
+   "from": "Other Indian tribes, such as the Iroquois, Athapascas, and Cherokees, regarded the Sun as feminine, and, as a whole, the North American myths represented the Sun and Moon more frequently as bro…",
+   "to": "… their languages merely as the \"night sun;\" and that in such important stocks as the Iroquois, Athapascas, Cherokees, and Tupis, the sun is said to be a feminine noun; while the myths represent them more frequently as brother and sister than as …",
+   "origin": {
+    "c": 2,
+    "b": 10,
+    "terms": [
+     "athapascas",
+     "cherokees",
+     "feminine"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "quoits",
+    "hyacinthus",
+    "flower"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 8,
+   "b": 36,
+   "from": "…nting trip in which Apollo was accompanied by his friend Hyacinthus. They engaged in a game of quoits, and Apollo cast a quoit which rebounded and struck Hyacinthus a fatal blow. Filled with remorse at the untimely death of his friend by his han…",
+   "to": "…in the mountains, and neglected for him his lyre and his arrows. One day they played a game of quoits together, and Apollo, heaving aloft the discus, with strength mingled with skill, sent it high and far. Hyacinthus watched it as it fell, and e…",
+   "origin": {
+    "c": 3,
+    "b": 47,
+    "terms": [
+     "quoits",
+     "hyacinthus",
+     "flower"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "cuzco",
+    "thrones",
+    "solstices"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 9,
+   "b": 39,
+   "from": "…laced golden thrones upon them for the Sun- God’s further convenience. Surrounding the city of Cuzco there were twelve stone columns dedicated to the sun, which represented the twelve months in the year.",
+   "to": "…o we get exactly the same interpretation of the universal thought. At the goldplated temple of Cuzco ' the doors opened to the east, and at the far end was the golden disc of the sun, placed so as to reflect the first rays of the morning on its …",
+   "origin": {
+    "c": 7,
+    "b": 88,
+    "terms": [
+     "cuzco",
+     "thrones",
+     "solstices"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "pasht",
+    "lioness",
+    "deity"
+   ],
+   "slug": "ll-pg-4701",
+   "c": 16,
+   "b": 107,
+   "from": "…ays referred to as the sons of the Sun-God. The sun’s rays, personified in the deity Sekhet or Pasht, had a feminine significance. This goddess was figured with the head of a lioness, and it is said she was at once feared and loved. Her name Pas…",
+   "to": "Pasht (p. 27, line 9) is connected with the Greek Artemis, especially in her offices of judgment and vengeance. She is usually lioness headed, sometim…",
+   "origin": {
+    "c": 6,
+    "b": 61,
+    "terms": [
+     "pasht",
+     "lioness",
+     "deity"
+    ]
+   }
+  }
+ ]
+}
