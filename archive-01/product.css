@@ -99,3 +99,49 @@ body.silkroad-product:before{content:'';position:fixed;inset:0;pointer-events:no
 #buy .ink input::-moz-range-thumb{appearance:none;box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:#fffde9;border:3px solid #243121;box-shadow:0 0 0 1px #fffde9;margin-top:0}
 #index .count{margin-block:12px 20px}
 body.silkroad-product #detail #name{font-family:"DM Sans",sans-serif!important}
+
+/* Archive collection and its product pages share a compact masthead. */
+html body header#btr-site-header.btr-about-header[data-shared-header="about"] .tabs{display:none!important}
+html body header#btr-site-header.btr-about-header[data-shared-header="about"] .brand{margin-right:auto!important}
+@media(max-width:760px){
+  html body header#btr-site-header.btr-about-header[data-shared-header="about"]{grid-template-rows:52px!important;height:52px!important;min-height:52px!important}
+}
+#index{container-type:inline-size}
+#index h1{font-size:14cqi;line-height:1.42;word-spacing:.24em;margin:2cqi auto 3cqi;white-space:nowrap}
+#index .browse{border:0;gap:14px;justify-content:center;padding:0;margin:0 auto clamp(24px,4vw,64px)}
+#filters,.find,#index .count button{border:1px solid #ffffff21;background:#ffffff0c;border-radius:28px}
+#filters{padding:4px;gap:1px;flex-wrap:nowrap}
+#filters button,#search,#index .count button{font:500 14px/1.2 'DM Sans',sans-serif;letter-spacing:-.015em;min-height:38px;padding:0 16px;color:#dadbd5;white-space:nowrap;text-decoration:none;transition:background .2s,color .2s}
+#filters button{border:0;border-radius:24px}
+#filters button:hover,#index .count button:hover{background:#ffffff15;color:white}
+#filters button[aria-pressed=true]{background:#f5f4ed;color:#151613;box-shadow:0 1px 5px #0003}
+.find{display:flex;align-items:center;gap:9px;padding:0 16px;width:clamp(260px,22vw,340px);height:48px;color:#aeafa8}
+.find svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;width:18px;flex:none}
+#search{width:100%;border:none;padding:0;min-width:0;outline:none;color:#fff}
+.find:focus-within,#index button:focus-visible{outline:2px solid #e7e4cd;outline-offset:3px}
+#index .count{gap:6px;margin:0;flex-wrap:nowrap}
+#index .count button{min-height:46px}
+#total:not(:empty){display:block;text-align:center;margin:32px auto}
+#shelf .turntable,#shelf .turntable img,#shelf .turntable canvas{background:transparent}
+#shelf .turntable{isolation:isolate}
+.turntable:before{position:absolute;content:"";inset:-8%;z-index:-1;background:radial-gradient(closest-side,#dfdfd4 12%,#bfc1b693 65%,#adb3ac36 83%,transparent);opacity:var(--light);transition:opacity .35s}
+#shelf .turntable.live img{opacity:0}
+#shelf .turntable.live canvas{opacity:1}
+#shelf .turntable :is(img,canvas){transition:opacity .18s}
+#shelf strong,#shelf .price,#shelf small{font-family:'DM Sans',sans-serif}
+#shelf strong{font-weight:500;letter-spacing:-.025em}
+#shelf .price{color:#e2e1d8;font-size:15px}
+#shelf small{color:#aaa9a2}
+@container(max-width:1010px){
+  #filters{flex-basis:100%;max-width:605px}
+  #filters button{flex:1;padding-inline:6px}
+  .find{width:auto;flex:1;min-width:0;max-width:435px}
+  #index .browse{max-width:605px}
+}
+@container(max-width:530px){
+  #index .browse{gap:10px 6px}
+  #filters{display:grid;grid-template-columns:repeat(3,1fr);border-radius:23px;gap:2px}
+  #filters button,#index .count button,#search{font-size:13px}
+  .find,#index .count button{padding-inline:10px;height:42px;min-height:42px}
+  #shelf .price{display:block;font-size:13px;margin-bottom:4px}
+}

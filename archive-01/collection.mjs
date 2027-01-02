@@ -1,3 +1,4 @@
+import {backlight} from './backlight.mjs'
 import {inkControls} from './ink.mjs'
 import {palette,listed,prices,availableCuts,archiveDye} from '/labkit/archive-01.mjs'
 import {buy} from './buy.mjs'
@@ -18,7 +19,7 @@ function index(list){
   el('index').hidden=false
   let refreshWall
   el('search').value=query
-  const choices={hoodie:label.hoodie,crewneck:label.crewneck,thermal:label.thermal,tee:label.tee,long:label.long,all:'All cuts'}
+  const choices={all:'All',hoodie:label.hoodie,crewneck:'Crew',thermal:'Thermal',tee:label.tee,long:label.long}
   for(const [key,title] of Object.entries(choices)){
     if(key!=='all'&&!list.some(x=>x.cut===key))continue
     const button=document.createElement('button')
@@ -35,6 +36,7 @@ function index(list){
     }
     const matches=list.filter(p=>(filter==='all'||p.cut===filter)&&
       [p.name,p.author,p.book,p.year,p.color].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    el('reset').hidden=!query&&filter==='all'
     el('shelf').replaceChildren()
     for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter))
     el('total').textContent=matches.length?'':'No matches. Try a different title or cut.'
@@ -52,6 +54,7 @@ function index(list){
       canvas.setAttribute('aria-hidden','true')
       frame.className='turntable'
       frame.append(photo,canvas)
+      backlight(frame,p.cloth)
       price.textContent='$'+prices[p.cut]/100
       price.className='price'
       card.append(frame,price,title,line)
