@@ -13,7 +13,10 @@ import {garmentSizes} from '../../labkit/sizing.mjs'
 
 const live=Object.values(pieces).filter(p=>listed(p.id))
 test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
-  assert.equal(archiveProducts.length,146)
+  assert.equal(archiveProducts.length,141)
+  assert.equal(pictureLink('carceri-0013'),null)
+  assert.equal(bookLink('gri_33125010859573'),null)
+  for(const cut in cuts)assert.equal(listed('carceri-0013-'+cut),false)
   for(const key of ['title','description'])assert.equal(new Set(Object.values(pieces).map(p=>p[key])).size,150)
   for(const {html,path} of archiveProducts){
     const p=pieces[path.split('/')[2]]
@@ -61,6 +64,7 @@ import fs from 'node:fs'
 test('Shopping variants match all archive cuts, sizes, images and stock',()=>{
   const slots=Object.fromEntries(Object.keys(cuts).map(c=>['cut-sew:'+(['long','thermal'].includes(c)?'longsleeve':c),{unlimited:true}]))
   const xml=archiveFeed({checkout:{available:true},slots})
+  assert.ok(!xml.includes('carceri-0013'))
   for(const tag of ['id','link','structured_title','structured_description','item_group_id']){
     const values=[...xml.matchAll(new RegExp('<g:'+tag+'>(.*?)</g:'+tag+'>','g'))].map(m=>m[1])
     assert.equal(values.length,live.length*6)
