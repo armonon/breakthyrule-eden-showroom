@@ -2,6 +2,7 @@
 // on every seam and the order the garment is sewn in. Pure (no DOM, no engine), so the page, the studio and the tests share it.
 // The spec is built from `finishedMeasurements` over every size (`gradedSet` in lab-blocks.mjs), passed in by the caller.
 import { openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=11';
+import { zipPull, ZIP_PULLS, PULL_FINISHES } from '../labkit/made.mjs';
 
 /** Points of measure: code, and the tolerance a finished garment may be off by, in mm (as a QC sheet gives it). */
 export const POM = {
@@ -168,6 +169,7 @@ export function bom(project, { cloth = '' } = {}) {
     const line = openingLine(opened), along = opens.reduce((t, p) => t + openingLine(p).length, 0);
     if (line && opened.bank.opening.kind === 'button') { const n = opens.reduce((t, p, i) => t + buttonsOn(openingLine(p), i === 0 && collar.length > 0).length, 0) + (collar.length ? 1 : 0) + 1; add('Buttons', '4-hole, 11.5 mm (18 L), colour matched', `${n} (1 spare)`, `centre front${collar.length ? ' and collar stand' : ''}`); }
     if (line && opened.bank.opening.kind === 'zip') add('Zip', `separating, #5, ${Math.ceil(along / 50) * 5} cm, colour matched`, '1', 'centre front');
+    if (line && opened.bank.opening.kind === 'zip') { const pull = zipPull(opened.bank.opening.pull); add('Zip pull', pull.shape === 'tab' ? `plain tab, ${pull.size} mm, ${PULL_FINISHES[pull.finish].toLowerCase()}` : `${ZIP_PULLS[pull.shape].name.toLowerCase()}, cast ${pull.size} mm tall with a jump ring, ${PULL_FINISHES[pull.finish].toLowerCase()}${pull.shape === 'centaur' ? ' (the brand logo, site/data/zip-pulls.json)' : ''}`, '1', 'on the zip slider'); }
   }
   if (facings.length) add('Fusible interfacing', knit ? 'knit fusible, lightweight' : 'woven fusible, lightweight', count(facings), facings.map(p => p.name).join(', '));
   const codes = new Set((project.seams || []).filter(sm => sm.enabled !== false).map(sm => stitchFor(project, sm).code));

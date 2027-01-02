@@ -4,6 +4,29 @@
 // moves with it, standing off by the fullness it has when sewn. Drawing only: nothing here changes the drape.
 // A front that opens (button or zip, `bank.opening`) drapes as one piece; its buttons and zip are laid on it here.
 import { openingLine, buttonsOn, pocketGap } from './lab-pattern-marks.mjs?v=11';
+import { zipPull } from '../labkit/made.mjs';
+
+// The zip pulls' outlines (site/data/zip-pulls.json, from tools/lab/build-zip-pulls.py): fetched once; until they are
+// in (and in Node, where there is nothing to fetch) the pull is a plain tab.
+let PULLS = null;
+const pullsReady = (typeof fetch === 'function' && typeof location !== 'undefined' ? fetch(new URL('./data/zip-pulls.json?v=1', import.meta.url)).then(r => r.ok ? r.json() : null) : Promise.resolve(null)).then(d => (PULLS = d)).catch(() => null);
+const FINISH = { silver: { color: 0xd6d6dc, metalness: .95, roughness: .2 }, gold: { color: 0xd8ac4c, metalness: .95, roughness: .26 }, black: { color: 0x1e1e22, metalness: .55, roughness: .38 }, red: { color: 0xa3121c, metalness: .15, roughness: .22 } };
+/** A pull cast from its outline: `size` mm tall, its top (the eye) at the origin, hanging down -y, face towards +z. */
+function pendantGeometry(T, pull) {
+  const d = PULLS?.[pull.shape]; if (!d) { const g = new T.BoxGeometry(.009, .022, .003); g.translate(0, -.011, .0015); return g; }
+  const ys = d.outline.map(q => q[1]), top = Math.max(...ys), k = pull.size / (top - Math.min(...ys)); // mm per unit
+  const v = q => new T.Vector2(q[0] * k, (q[1] - top) * k), shape = new T.Shape(d.outline.map(v));
+  for (const hole of d.holes) shape.holes.push(new T.Path(hole.map(v)));
+  const depth = Math.max(1.8, pull.size * .035), bevel = Math.min(.9, depth * .35);
+  const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * .8, bevelSegments: 2, curveSegments: 4 });
+  g.translate(0, -3.5, bevel); g.scale(.001, .001, .001); g.computeVertexNormals();
+  // The jump ring it hangs from, through the top of the casting.
+  const ring = new T.TorusGeometry(.0032, .0008, 8, 20); ring.rotateY(Math.PI / 2);
+  const all = [g.index ? g.toNonIndexed() : g, ring.index ? ring.toNonIndexed() : ring], out = new T.BufferGeometry(), n = all.reduce((t, x) => t + x.attributes.position.count, 0);
+  for (const name of ['position', 'normal']) { const arr = new Float32Array(n * 3); let o = 0; for (const x of all) { arr.set(x.attributes[name].array, o); o += x.attributes[name].array.length; } out.setAttribute(name, new T.BufferAttribute(arr, 3)); }
+  for (const x of new Set([g, ring, ...all])) x.dispose();
+  return out;
+}
 const outlineAt = (p, y) => { let lo = Infinity, hi = -Infinity; const n = p.points.length; for (let e = 0; e < n; e++) { const a = p.points[e], b = p.points[(e + 1) % n], c = p.curves?.find(x => x.edgeIndex === e), steps = c ? 16 : 1; let q = a; for (let i = 1; i <= steps; i++) { const t = i / steps, u = 1 - t, r = c ? { x: u * u * u * a.x + 3 * u * u * t * c.c1.x + 3 * u * t * t * c.c2.x + t * t * t * b.x, y: u * u * u * a.y + 3 * u * u * t * c.c1.y + 3 * u * t * t * c.c2.y + t * t * t * b.y } : b; if ((q.y - y) * (r.y - y) <= 0) { const k = r.y === q.y ? 0 : (y - q.y) / (r.y - q.y), x = q.x + (r.x - q.x) * k; lo = Math.min(lo, x); hi = Math.max(hi, x); } q = r; } } return lo <= hi ? [lo, hi] : null; };
 const bounds = p => { const x = p.points.map(q => q.x), y = p.points.map(q => q.y); return { x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) }; };
 /** Pieces drawn as patches on `cloth`, and what a patch may be sewn to. */
@@ -131,9 +154,21 @@ export function addClosures(T, cloth, { project, ranges, material, triangles }) 
     const many = new T.InstancedMesh(shape, mat, found.length); many.frustumCulled = false; many.raycast = () => {}; many.userData.closures = p.id;
     const parts = [many];
     // A zip's pull, at the top; a button's four holes, as a small dark cross on its face.
-    let pull = null; if (zip) { const g = new T.BoxGeometry(.009, .022, .003); g.translate(0, -.011, .002); pull = new T.Mesh(g, mat); pull.frustumCulled = false; pull.raycast = () => {}; parts.push(pull); }
+    let pull = null, slider = null;
+    if (zip) {
+      // The slider on the teeth, and the pull the visitor chose hanging from it (Pattern › Zip pull).
+      const choice = zipPull(p.bank.opening.pull), pm = new T.MeshStandardMaterial(FINISH[choice.finish]);
+      const sg = new T.BoxGeometry(.008, .014, .004); sg.translate(0, -.004, .002); slider = new T.Mesh(sg, mat);
+      pull = new T.Mesh(pendantGeometry(T, choice), pm); pull.userData.zipPull = choice;
+      // Where its foot rests: the cloth one pendant-length down the zip (it lies on the chest, not through it).
+      const line = openingLine(p); pull.userData.rest = at(0, Math.max(line.bottom.y + 2, line.top.y - 10 - choice.size));
+      for (const o of [slider, pull]) { o.frustumCulled = false; o.raycast = () => {}; parts.push(o); }
+      if (!PULLS) pullsReady.then(() => { if (!PULLS || !pull.parent) return; pull.geometry.dispose(); pull.geometry = pendantGeometry(T, choice); });
+      cloth.geometry.addEventListener('dispose', () => pm.dispose());
+    }
     const holes = zip ? null : new T.InstancedMesh(new T.CylinderGeometry(.0008, .0008, .0004, 6).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2a2620 }), found.length * 4);
     if (holes) { holes.frustumCulled = false; holes.raycast = () => {}; parts.push(holes); }
+    const down = new T.Vector3(), side = new T.Vector3(), basis = new T.Matrix4(), foot = new T.Vector3(), footN = new T.Vector3(), face = new T.Vector3(), hang = new T.Vector3();
     const parts0 = Array.isArray(cloth.material) ? cloth.material : [cloth.material], hostMat = parts0[k], m4 = new T.Matrix4(), q = new T.Quaternion(), z = new T.Vector3(0, 0, 1), up = new T.Vector3(), pos = new T.Vector3(), nrm = new T.Vector3(), one = new T.Vector3(1, 1, 1), hole = new T.Vector3();
     let seen = -1;
     const follow = () => {
@@ -144,7 +179,16 @@ export function addClosures(T, cloth, { project, ranges, material, triangles }) 
         for (let c = 0; c < 3; c++) { const v = f[c] * 3; pos.x += P.array[v] * w[c]; pos.y += P.array[v + 1] * w[c]; pos.z += P.array[v + 2] * w[c]; nrm.x += N.array[v] * w[c]; nrm.y += N.array[v + 1] * w[c]; nrm.z += N.array[v + 2] * w[c]; }
         nrm.normalize().multiplyScalar(way); pos.addScaledVector(nrm, lift); q.setFromUnitVectors(z, nrm); m4.compose(pos, q, one); many.setMatrixAt(i, m4);
         if (holes) for (let h = 0; h < 4; h++) { hole.set(h & 1 ? .0015 : -.0015, h & 2 ? .0015 : -.0015, .0012).applyQuaternion(q).add(pos); m4.compose(hole, q, one); holes.setMatrixAt(i * 4 + h, m4); }
-        if (pull && i === 0) { pull.position.copy(pos).addScaledVector(nrm, .001); pull.quaternion.copy(q); }
+        if (pull && i === 0) {
+          slider.position.copy(pos); slider.quaternion.copy(q);
+          // It hangs from the slider to where it rests on the cloth below, its face on the cloth.
+          const rest = pull.userData.rest; foot.copy(pos); footN.copy(nrm);
+          if (rest) { const [rf, rw] = rest; foot.set(0, 0, 0); footN.set(0, 0, 0); for (let c = 0; c < 3; c++) { const v = rf[c] * 3; foot.x += P.array[v] * rw[c]; foot.y += P.array[v + 1] * rw[c]; foot.z += P.array[v + 2] * rw[c]; footN.x += N.array[v] * rw[c]; footN.y += N.array[v + 1] * rw[c]; footN.z += N.array[v + 2] * rw[c]; } footN.normalize().multiplyScalar(way); }
+          const top = hang.copy(pos).addScaledVector(nrm, .004);
+          foot.addScaledVector(footN, .0055); down.subVectors(foot, top); if (down.lengthSq() < 1e-8) down.set(0, 0, -1); down.normalize();
+          face.addVectors(nrm, footN).normalize(); face.addScaledVector(down, -face.dot(down)).normalize(); side.crossVectors(face, down).normalize(); // x = up × face
+          basis.makeBasis(side, down.clone().negate(), face); pull.quaternion.setFromRotationMatrix(basis); pull.position.copy(top);
+        }
       });
       many.instanceMatrix.needsUpdate = true; if (holes) holes.instanceMatrix.needsUpdate = true;
     };
