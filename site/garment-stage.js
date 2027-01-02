@@ -157,6 +157,7 @@
    // A picture a frame onto the graphics chip, before anything wears it.
    async upload(textures){for(const t of textures){if(dead)return;try{renderer.initTexture(t);}catch{}await new Promise(r=>{const late=setTimeout(r,60);requestAnimationFrame(()=>{clearTimeout(late);r();});});}},
    setVisible(value){enabled=!!value;visibility();},
+   setSpinRate(rate){spin=rate;},
    setAuto(v){auto=!!v;if(!v&&goal!==null)yaw=goal;settle();last=0;request();return auto;},isAuto:()=>auto,
    view(side,now=false){auto=false;coast=0;const to=side==='back'?Math.PI:0;if(smooth&&!now&&!motion.matches&&!soft&&model)goal=to+Math.round((yaw-to)/(Math.PI*2))*Math.PI*2;else{goal=null;yaw=to;pitch=0;}request();},
    // The garment turned to an exact angle, and drawn at an exact size for a picture or a video: shoot(w,h) returns the

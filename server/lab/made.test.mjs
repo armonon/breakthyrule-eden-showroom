@@ -53,3 +53,26 @@ test('a missing or silk pattern is refused at checkout', async () => {
   const silk = await lab.designs.save({ project: JSON.stringify(project({ fabric: { name: 'Silk charmeuse', color: '#000000' } })) });
   await assert.rejects(() => lab.checkout({ items: [{ ...item, design: silk.id }], idempotencyKey: key(), origin: 'https://fixture.invalid' }), e => e.status === 400 && /cotton/.test(e.message));
 });
+
+test('trims are priced from the saved pattern: buttons each, a zip, and the pull chosen (the centaur cast by the millimetre)', async () => {
+  const front = (opening, h = 600) => ({ id: 'f', points: [{ x: -250, y: 0 }, { x: 250, y: 0 }, { x: 250, y: h }, { x: -250, y: h }], bank: { opening } });
+  const buttons = madeFacts(project({ pieces: [front({ kind: 'button' }), { id: 'b', points: sq(500, 600) }] }));
+  assert.deepEqual(buttons.trims, { buttons: 6 }, 'every ~95 mm from 15 mm under the neck to 90 mm above the hem');
+  const base = { design: 'D-ABCDEFGHJKLM', size: 'M', fabric: 'Cotton jersey', color: '#000000' };
+  const p1 = priceItem(normalizeItem({ product: 'made', ...base, ...buttons }).item);
+  assert.equal(p1.unitCents, 9000 + 6 * 200); assert.ok(p1.lines.some(l => /6 buttons/.test(l.label)));
+  const zip = pull => madeFacts(project({ pieces: [front({ kind: 'zip', pull }), { id: 'b', points: sq(500, 600) }] }));
+  assert.deepEqual(zip().trims, { zipCm: 60, pull: { shape: 'tab', size: 30, finish: 'silver' } }, 'a plain tab unless chosen');
+  assert.equal(priceItem(normalizeItem({ product: 'made', ...base, ...zip() }).item).unitCents, 9000 + 1500, 'the plain tab comes with the zip');
+  const big = zip({ shape: 'centaur', size: 110, finish: 'gold' });
+  assert.equal(priceItem(normalizeItem({ product: 'made', ...base, ...big }).item).unitCents, 9000 + 1500 + 2000 + 70 * 50);
+  assert.deepEqual(zip({ shape: 'centaur', size: 900, finish: 'plutonium' }).trims.pull, { shape: 'centaur', size: 120, finish: 'silver' }, 'kept to what can be cast');
+  // The server reads the design again: a browser that leaves the trims out (or lies about them) still pays for them.
+  const store = new MemoryStore(), lab = createLab({ store, env });
+  await store.set('capacity', { slots: { 'cut-sew:tee': { limit: 5, used: 0, reserved: 0, open: true } } });
+  const saved = await lab.designs.save({ project: JSON.stringify(project({ pieces: [front({ kind: 'zip', pull: { shape: 'centaur', size: 110, finish: 'red' } }), { id: 'b', points: sq(500, 600) }] })) });
+  const r = await lab.checkout({ items: [{ product: 'made', ...base, design: saved.id, kind: 'tshirt', pieces: 2, seams: 1, areaM2: .6, trims: { buttons: 1 } }], idempotencyKey: key(), origin: 'https://fixture.invalid' });
+  const it = (await lab.customerOrder(r.orderId, new URL(r.url).searchParams.get('key'))).items[0];
+  assert.equal(it.unitCents, 9000 + 1500 + 2000 + 70 * 50);
+  assert.ok(it.spec.some(s => /Centaur pendant, 110 mm tall, Red enamel/.test(s)), 'the studio sees the pull to cast');
+});

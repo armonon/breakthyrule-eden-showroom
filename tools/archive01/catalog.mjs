@@ -1,7 +1,15 @@
 import fs from 'node:fs'
-import {availableCuts} from '../../labkit/archive-01.mjs'
+import {zipFrom} from '../../archive-01/zip.mjs'
+import {listed,availableCuts} from '../../labkit/archive-01.mjs'
 import {illustrations} from '../../netlify/edge-lib/illustrations.mjs'
-const pieces=Object.values(JSON.parse(fs.readFileSync('archive-01/pieces.json')))
+const catalog=JSON.parse(fs.readFileSync('archive-01/pieces.json'))
+for(const p of Object.values(catalog)){
+  if(p.cut!=='hoodie'||!listed(p.id))continue
+  const zip=zipFrom(p)
+  catalog[zip.id]=zip
+}
+fs.writeFileSync('archive-01/pieces.json',JSON.stringify(catalog,null,2)+'\n')
+const pieces=Object.values(catalog)
 const records=pieces.map(({id,name,color,cloth,picture,cut,url})=>{
   const source=illustrations.get(picture)
   if(!source?.original || !url.includes('?picture='+picture+'&') || id!==picture+'-'+cut)throw Error(id)

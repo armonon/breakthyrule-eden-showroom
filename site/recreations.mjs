@@ -169,8 +169,8 @@ export async function changing(name) {
 }
 
 // One wearer per viewer. show(piece) resolves true once the garment stands there, false when a newer one took over.
-export function createWearer(viewer) {
-  let token = 0, prints = [], size = null, worn = null; const kept = {}, keep = (key, make) => kept[key] ||= make().catch(e => { delete kept[key]; throw e; });
+export function createWearer(viewer, kept = {}) {
+  let token = 0, prints = [], size = null, worn = null; const keep = (key, make) => kept[key] ||= make().catch(e => { delete kept[key]; throw e; });
   async function show(piece) {
     const my = ++token, T = window.THREE, body = (await bodies())[piece.body]; if (!body) throw new Error('No body ' + piece.body);
     const loading = viewer.preload(body.url + '?v=' + V); loading.catch(() => {}); // the body and its pictures come together

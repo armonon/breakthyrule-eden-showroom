@@ -385,3 +385,10 @@ html body #build .make-panel .mk-card>.field-label{color:#3c4334!important}
 .mk-bank-row.more-left{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
 .mk-bank-row.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
 .make-3d-tip{color:color-mix(in srgb,var(--mk-bone) 62%,transparent)!important}
+
+/* Zip pull / buttons card (renderTrims in lab-make.mjs) */
+#make .mk-trims{display:grid;gap:8px}
+#make .mk-pull-size{display:flex;align-items:center;gap:8px;font-size:13px}
+#make .mk-pull-size input{flex:1;min-width:0}
+#make .mk-pull-size output{min-width:4.5ch;text-align:right;font-variant-numeric:tabular-nums}
+#make .mk-trims[hidden],#make .mk-trims [hidden]{display:none}

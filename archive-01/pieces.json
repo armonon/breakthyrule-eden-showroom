@@ -3785,7 +3785,7 @@
         -0.6891891891891893,
         0,
         1.6891891891891893,
-        1.0
+        1
       ]
     },
     "front": {
@@ -3794,7 +3794,7 @@
         -0.6891891891891893,
         0,
         1.6891891891891893,
-        1.0
+        1
       ]
     },
     "original": "https://archive.org/details/grammarornament00Jone/page/n136/mode/1up"
@@ -3975,7 +3975,7 @@
         -0.6891891891891893,
         0,
         1.6891891891891893,
-        1.0
+        1
       ]
     },
     "front": {
@@ -3984,7 +3984,7 @@
         -0.6891891891891893,
         0,
         1.6891891891891893,
-        1.0
+        1
       ]
     },
     "original": "https://archive.org/details/grammarornament00Jone/page/n202/mode/1up"
@@ -4165,7 +4165,7 @@
         -0.6891891891891893,
         0,
         1.6891891891891893,
-        1.0
+        1
       ]
     },
     "front": {
@@ -4174,7 +4174,7 @@
         -0.6891891891891893,
         0,
         1.6891891891891893,
-        1.0
+        1
       ]
     },
     "original": "https://archive.org/details/grammarornament00Jone/page/n214/mode/1up"
@@ -5695,6 +5695,1070 @@
         0.18315289575289578,
         0.9101244101244101,
         0.8626895752895753
+      ]
+    },
+    "original": "https://archive.org/details/collectionofembl00withe/page/n276/mode/1up"
+  },
+  "blackwell-0521-zip": {
+    "id": "blackwell-0521-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "blackwell-0521",
+    "cut": "zip",
+    "name": "Artichoke Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "A Curious Herbal, volume 2",
+    "author": "Elizabeth Blackwell",
+    "year": "1737-1739",
+    "url": "https://breakthyrule.com/archive?picture=blackwell-0521&nosplash=1",
+    "title": "Artichoke Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the whole flowering artichoke in green, plum and blue. From A Curious Herbal, volume 2, 1737-1739.",
+    "frontAlt": "Front of Artichoke Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the whole flowering artichoke in green, plum and blue.",
+    "back": {
+      "art": "/archive-01/art/blackwell-0521-hoodie-back.webp",
+      "box": [
+        0.2275565964090554,
+        0.08617460317460321,
+        0.7724434035909447,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/blackwell-0521-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21692436256218905,
+        0.7925,
+        0.3730756374378109
+      ]
+    },
+    "original": "https://archive.org/details/mobot31753002620844/page/n521/mode/1up"
+  },
+  "blackwell-0593-zip": {
+    "id": "blackwell-0593-zip",
+    "body": "hood-up",
+    "cloth": "#e0d9c9",
+    "tall": null,
+    "photos": [],
+    "picture": "blackwell-0593",
+    "cut": "zip",
+    "name": "The Oak Zip-Up Hoodie",
+    "color": "Bone",
+    "book": "A Curious Herbal, volume 2",
+    "author": "Elizabeth Blackwell",
+    "year": "1737-1739",
+    "url": "https://breakthyrule.com/archive?picture=blackwell-0593&nosplash=1",
+    "title": "The Oak Zip-Up Hoodie, Bone | Break Thy Rule",
+    "description": "Bone oversized zip-up hoodie with a small left chest print and a full back print of the full oak branch with acorns. From A Curious Herbal, volume 2, 1737-1739.",
+    "frontAlt": "Front of The Oak Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a bone oversized zip-up hoodie laid flat on a warm grey floor, printed with the full oak branch with acorns.",
+    "back": {
+      "art": "/archive-01/art/blackwell-0593-hoodie-back.webp",
+      "box": [
+        0.19047619047619047,
+        0.08617460317460321,
+        0.8095238095238095,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/blackwell-0593-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21721460656753405,
+        0.7925,
+        0.3727853934324659
+      ]
+    },
+    "original": "https://archive.org/details/mobot31753002620844/page/n593/mode/1up"
+  },
+  "ditchfield-vanishing-england-0298-zip": {
+    "id": "ditchfield-vanishing-england-0298-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "ditchfield-vanishing-england-0298",
+    "cut": "zip",
+    "name": "Market House Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Vanishing England",
+    "author": "P. H. Ditchfield",
+    "year": "1910",
+    "url": "https://breakthyrule.com/archive?picture=ditchfield-vanishing-england-0298&nosplash=1",
+    "title": "Market House Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the whole Market House in ivory line. From Vanishing England, 1910.",
+    "frontAlt": "Front of Market House Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the whole Market House in ivory line.",
+    "back": {
+      "art": "/archive-01/art/ditchfield-vanishing-england-0298-hoodie-back.webp",
+      "box": [
+        0.15417642466822795,
+        0.08617460317460321,
+        0.845823575331772,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/ditchfield-vanishing-england-0298-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.22867901479133648,
+        0.7925,
+        0.3613209852086635
+      ]
+    },
+    "original": "https://archive.org/details/vanishingengland00ditcrich/page/n298/mode/1up"
+  },
+  "fair-0088-zip": {
+    "id": "fair-0088-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "fair-0088",
+    "cut": "zip",
+    "name": "Illuminations Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "The Dream City: Photographic Views of the World’s Columbian Exposition",
+    "author": "World’s Columbian Exposition",
+    "year": "1893-1894",
+    "url": "https://breakthyrule.com/archive?picture=fair-0088&nosplash=1",
+    "title": "Illuminations Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the lit building and its reflections. From The Dream City, 1893-1894.",
+    "frontAlt": "Front of Illuminations Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the lit building and its reflections.",
+    "back": {
+      "art": "/archive-01/art/fair-0088-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.23994444444444446,
+        0.919984387197502,
+        0.7260555555555556
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/fair-0088-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21764594886013555,
+        0.7925,
+        0.3723540511398644
+      ]
+    },
+    "original": "https://archive.org/details/dreamcityportfol00worl/page/n88/mode/1up"
+  },
+  "fair-0248-zip": {
+    "id": "fair-0248-zip",
+    "body": "hood-up",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "fair-0248",
+    "cut": "zip",
+    "name": "Quadriga Zip-Up Hoodie",
+    "color": "Graphite",
+    "book": "The Dream City: Photographic Views of the World’s Columbian Exposition",
+    "author": "World’s Columbian Exposition",
+    "year": "1893-1894",
+    "url": "https://breakthyrule.com/archive?picture=fair-0248&nosplash=1",
+    "title": "Quadriga Zip-Up Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized zip-up hoodie with a small left chest print and a full back print of the full row of horses and figures. From The Dream City, 1893-1894.",
+    "frontAlt": "Front of Quadriga Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a graphite oversized zip-up hoodie laid flat on a warm grey floor, printed with the full row of horses and figures.",
+    "back": {
+      "art": "/archive-01/art/fair-0248-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.2019153439153439,
+        0.919984387197502,
+        0.7640846560846561
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/fair-0248-hoodie-front.webp",
+      "box": [
+        0.6400442070362866,
+        0.2075,
+        0.7599557929637133,
+        0.38249999999999995
+      ]
+    },
+    "original": "https://archive.org/details/dreamcityportfol00worl/page/n248/mode/1up"
+  },
+  "flamsteed-0064-zip": {
+    "id": "flamsteed-0064-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "flamsteed-0064",
+    "cut": "zip",
+    "name": "Cetus Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Atlas Coelestis",
+    "author": "John Flamsteed",
+    "year": "1729",
+    "url": "https://breakthyrule.com/archive?picture=flamsteed-0064&nosplash=1",
+    "title": "Cetus Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the whole sea monster over its star grid. From Atlas Coelestis, 1729.",
+    "frontAlt": "Front of Cetus Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the whole sea monster over its star grid.",
+    "back": {
+      "art": "/archive-01/art/flamsteed-0064-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.1933174603174603,
+        0.919984387197502,
+        0.7726825396825397
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/flamsteed-0064-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.23806320861678001,
+        0.7925,
+        0.3519367913832199
+      ]
+    },
+    "original": "https://archive.org/details/atlascoelestis00flam/page/n64/mode/1up"
+  },
+  "flamsteed-0096-zip": {
+    "id": "flamsteed-0096-zip",
+    "body": "hood-up",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "flamsteed-0096",
+    "cut": "zip",
+    "name": "Ursa Major Zip-Up Hoodie",
+    "color": "Graphite",
+    "book": "Atlas Coelestis",
+    "author": "John Flamsteed",
+    "year": "1729",
+    "url": "https://breakthyrule.com/archive?picture=flamsteed-0096&nosplash=1",
+    "title": "Ursa Major Zip-Up Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized zip-up hoodie with a small left chest print and a full back print of the engraved bear in ivory over its full star grid. From Atlas Coelestis, 1729.",
+    "frontAlt": "Front of Ursa Major Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a graphite oversized zip-up hoodie laid flat on a warm grey floor, printed with the engraved bear in ivory over its full star grid.",
+    "back": {
+      "art": "/archive-01/art/flamsteed-0096-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.18075132275132275,
+        0.919984387197502,
+        0.7852486772486773
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/flamsteed-0096-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.2314969018715225,
+        0.7925,
+        0.35850309812847747
+      ]
+    },
+    "original": "https://archive.org/details/atlascoelestis00flam/page/n96/mode/1up"
+  },
+  "flamsteed-0124-zip": {
+    "id": "flamsteed-0124-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "flamsteed-0124",
+    "cut": "zip",
+    "name": "Half the Sky Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Atlas Coelestis",
+    "author": "John Flamsteed",
+    "year": "1729",
+    "url": "https://breakthyrule.com/archive?picture=flamsteed-0124&nosplash=1",
+    "title": "Half the Sky Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the complete circular star chart. From Atlas Coelestis, 1729.",
+    "frontAlt": "Front of Half the Sky Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the complete circular star chart.",
+    "back": {
+      "art": "/archive-01/art/flamsteed-0124-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.09378042328042327,
+        0.919984387197502,
+        0.8722195767195767
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/flamsteed-0124-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.2552200174271229,
+        0.7925,
+        0.33477998257287706
+      ]
+    },
+    "original": "https://archive.org/details/atlascoelestis00flam/page/n124/mode/1up"
+  },
+  "fludd-0056-zip": {
+    "id": "fludd-0056-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "fludd-0056",
+    "cut": "zip",
+    "name": "Fiat Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "Utriusque Cosmi Historia (History of the Two Worlds), volume 1",
+    "author": "Robert Fludd",
+    "year": "1617",
+    "url": "https://breakthyrule.com/archive?picture=fludd-0056&nosplash=1",
+    "title": "Fiat Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the ring of light issuing from the cloud marked FIAT. From Utriusque Cosmi Historia, 1617.",
+    "frontAlt": "Front of Fiat Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the ring of light issuing from the cloud marked FIAT.",
+    "back": {
+      "art": "/archive-01/art/fludd-0056-hoodie-back.webp",
+      "box": [
+        0.08743169398907102,
+        0.08617460317460321,
+        0.912568306010929,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/fludd-0056-hoodie-front.webp",
+      "box": [
+        0.6303739178485909,
+        0.2075,
+        0.769626082151409,
+        0.38249999999999995
+      ]
+    },
+    "original": "https://archive.org/details/utriusquecosmima01flud/page/n56/mode/1up"
+  },
+  "haeckel-0046-zip": {
+    "id": "haeckel-0046-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "haeckel-0046",
+    "cut": "zip",
+    "name": "Discomedusae Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "Kunstformen der Natur (Art Forms in Nature)",
+    "author": "Ernst Haeckel",
+    "year": "1904",
+    "url": "https://breakthyrule.com/archive?picture=haeckel-0046&nosplash=1",
+    "title": "Discomedusae Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of two jellyfish with copper tendrils sweeping from shoulder to hem. From Kunstformen der Natur, 1904.",
+    "frontAlt": "Front of Discomedusae Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with two jellyfish with copper tendrils sweeping from shoulder to hem.",
+    "back": {
+      "art": "/archive-01/art/haeckel-0046-hoodie-back.webp",
+      "box": [
+        0.18345042935206868,
+        0.08617460317460321,
+        0.8165495706479313,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/haeckel-0046-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21793086249232657,
+        0.7925,
+        0.3720691375076734
+      ]
+    },
+    "original": "https://archive.org/details/kunstformenderna00haec/page/n46/mode/1up"
+  },
+  "haeckel-0190-zip": {
+    "id": "haeckel-0190-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "haeckel-0190",
+    "cut": "zip",
+    "name": "Asteridea Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Kunstformen der Natur (Art Forms in Nature)",
+    "author": "Ernst Haeckel",
+    "year": "1904",
+    "url": "https://breakthyrule.com/archive?picture=haeckel-0190&nosplash=1",
+    "title": "Asteridea Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the central orange starfish with its tube feet spread. From Kunstformen der Natur, 1904.",
+    "frontAlt": "Front of Asteridea Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the central orange starfish with its tube feet spread.",
+    "back": {
+      "art": "/archive-01/art/haeckel-0190-hoodie-back.webp",
+      "box": [
+        0.14793130366900858,
+        0.08617460317460321,
+        0.8520686963309914,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/haeckel-0190-hoodie-front.webp",
+      "box": [
+        0.6261189906060047,
+        0.2075,
+        0.7738810093939952,
+        0.38249999999999995
+      ]
+    },
+    "original": "https://archive.org/details/kunstformenderna00haec/page/n190/mode/1up"
+  },
+  "haeckel-0226-zip": {
+    "id": "haeckel-0226-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "haeckel-0226",
+    "cut": "zip",
+    "name": "Aspidonia Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "Kunstformen der Natur (Art Forms in Nature)",
+    "author": "Ernst Haeckel",
+    "year": "1904",
+    "url": "https://breakthyrule.com/archive?picture=haeckel-0226&nosplash=1",
+    "title": "Aspidonia Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the full specimen plate of trilobites and horseshoe crabs. From Kunstformen der Natur, 1904.",
+    "frontAlt": "Front of Aspidonia Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the full specimen plate of trilobites and horseshoe crabs.",
+    "back": {
+      "art": "/archive-01/art/haeckel-0226-hoodie-back.webp",
+      "box": [
+        0.19633099141295862,
+        0.08617460317460321,
+        0.8036690085870414,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/haeckel-0226-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21180210404241218,
+        0.7925,
+        0.3781978959575878
+      ]
+    },
+    "original": "https://archive.org/details/kunstformenderna00haec/page/n226/mode/1up"
+  },
+  "haeckel-0262-zip": {
+    "id": "haeckel-0262-zip",
+    "body": "hood-up",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "haeckel-0262",
+    "cut": "zip",
+    "name": "Prosobranchia Zip-Up Hoodie",
+    "color": "Graphite",
+    "book": "Kunstformen der Natur (Art Forms in Nature)",
+    "author": "Ernst Haeckel",
+    "year": "1904",
+    "url": "https://breakthyrule.com/archive?picture=haeckel-0262&nosplash=1",
+    "title": "Prosobranchia Zip-Up Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized zip-up hoodie with a small left chest print and a full back print of the large branched murex shell. From Kunstformen der Natur, 1904.",
+    "frontAlt": "Front of Prosobranchia Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a graphite oversized zip-up hoodie laid flat on a warm grey floor, printed with the large branched murex shell.",
+    "back": {
+      "art": "/archive-01/art/haeckel-0262-hoodie-back.webp",
+      "box": [
+        0.19398907103825136,
+        0.08617460317460321,
+        0.8060109289617486,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/haeckel-0262-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21130291666666665,
+        0.7925,
+        0.3786970833333333
+      ]
+    },
+    "original": "https://archive.org/details/kunstformenderna00haec/page/n262/mode/1up"
+  },
+  "haeckel-0322-zip": {
+    "id": "haeckel-0322-zip",
+    "body": "hood-up",
+    "cloth": "#e0d9c9",
+    "tall": null,
+    "photos": [],
+    "picture": "haeckel-0322",
+    "cut": "zip",
+    "name": "Florideae Zip-Up Hoodie",
+    "color": "Bone",
+    "book": "Kunstformen der Natur (Art Forms in Nature)",
+    "author": "Ernst Haeckel",
+    "year": "1904",
+    "url": "https://breakthyrule.com/archive?picture=haeckel-0322&nosplash=1",
+    "title": "Florideae Zip-Up Hoodie, Bone | Break Thy Rule",
+    "description": "Bone oversized zip-up hoodie with a small left chest print and a full back print of the full plate of seaweeds in coral red. From Kunstformen der Natur, 1904.",
+    "frontAlt": "Front of Florideae Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a bone oversized zip-up hoodie laid flat on a warm grey floor, printed with the full plate of seaweeds in coral red.",
+    "back": {
+      "art": "/archive-01/art/haeckel-0322-hoodie-back.webp",
+      "box": [
+        0.1885245901639344,
+        0.08617460317460321,
+        0.8114754098360656,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/haeckel-0322-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21278282580222657,
+        0.7925,
+        0.3772171741977734
+      ]
+    },
+    "original": "https://archive.org/details/kunstformenderna00haec/page/n322/mode/1up"
+  },
+  "hermeticum-0370-zip": {
+    "id": "hermeticum-0370-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "hermeticum-0370",
+    "cut": "zip",
+    "name": "Sexta Figura Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "Musaeum Hermeticum",
+    "author": "Engravings by Matthäus Merian",
+    "year": "1678",
+    "url": "https://breakthyrule.com/archive?picture=hermeticum-0370&nosplash=1",
+    "title": "Sexta Figura Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the dragon in its woodland clearing. From Musaeum Hermeticum, 1678.",
+    "frontAlt": "Front of Sexta Figura Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the dragon in its woodland clearing.",
+    "back": {
+      "art": "/archive-01/art/hermeticum-0370-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.10006349206349205,
+        0.919984387197502,
+        0.865936507936508
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/hermeticum-0370-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.2312064913617886,
+        0.7925,
+        0.35879350863821136
+      ]
+    },
+    "original": "https://archive.org/details/musaeumhermeticu00meri/page/n370/mode/1up"
+  },
+  "jerusalem-0020-zip": {
+    "id": "jerusalem-0020-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "jerusalem-0020",
+    "cut": "zip",
+    "name": "Dark Moon Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Jerusalem: The Emanation of the Giant Albion",
+    "author": "William Blake",
+    "year": "1877",
+    "url": "https://breakthyrule.com/archive?picture=jerusalem-0020&nosplash=1",
+    "title": "Dark Moon Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the figure hauling the moon by a chain. From Jerusalem, 1877.",
+    "frontAlt": "Front of Dark Moon Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the figure hauling the moon by a chain.",
+    "back": {
+      "art": "/archive-01/art/jerusalem-0020-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.2435820105820106,
+        0.919984387197502,
+        0.7224179894179894
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jerusalem-0020-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.222971528973035,
+        0.7925,
+        0.367028471026965
+      ]
+    },
+    "original": "https://archive.org/details/jerusalememanati00blak/page/n20/mode/1up"
+  },
+  "job-0032-zip": {
+    "id": "job-0032-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "job-0032",
+    "cut": "zip",
+    "name": "Morning Stars Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "Illustrations of the Book of Job",
+    "author": "William Blake",
+    "year": "1903",
+    "url": "https://breakthyrule.com/archive?picture=job-0032&nosplash=1",
+    "title": "Morning Stars Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the three-tier scene framed as an arch. From Illustrations of the Book of Job, 1903.",
+    "frontAlt": "Front of Morning Stars Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the three-tier scene framed as an arch.",
+    "back": {
+      "art": "/archive-01/art/job-0032-hoodie-back.webp",
+      "box": [
+        0.21701795472287277,
+        0.08617460317460321,
+        0.7829820452771272,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/job-0032-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.24678739439324116,
+        0.7925,
+        0.3432126056067588
+      ]
+    },
+    "original": "https://archive.org/details/illustrationsofb00blakuoft/page/n32/mode/1up"
+  },
+  "jones-0126-zip": {
+    "id": "jones-0126-zip",
+    "body": "hood-up",
+    "cloth": "#e0d9c9",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0126",
+    "cut": "zip",
+    "name": "Turkish Dome Zip-Up Hoodie",
+    "color": "Bone",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0126&nosplash=1",
+    "title": "Turkish Dome Zip-Up Hoodie, Bone | Break Thy Rule",
+    "description": "Bone oversized zip-up hoodie with a small left chest print and a full back print of a tall oval of red arabesque decoration. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of Turkish Dome Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a bone oversized zip-up hoodie laid flat on a warm grey floor, printed with a tall oval of red arabesque decoration.",
+    "back": {
+      "art": "/archive-01/art/jones-0126-hoodie-back.webp",
+      "box": [
+        0.17837626854020294,
+        0.08617460317460321,
+        0.8216237314597971,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0126-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21663194444444445,
+        0.7925,
+        0.3733680555555555
+      ]
+    },
+    "original": "https://archive.org/details/grammarornament00Jone/page/n126/mode/1up"
+  },
+  "jones-0136-zip": {
+    "id": "jones-0136-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0136",
+    "cut": "zip",
+    "name": "Moresque Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0136&nosplash=1",
+    "title": "Moresque Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the tall interlaced panel in red, blue and ivory. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of Moresque Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the tall interlaced panel in red, blue and ivory.",
+    "back": {
+      "art": "/archive-01/art/jones-0136-hoodie-back.webp",
+      "box": [
+        0.23770491803278687,
+        0.08617460317460321,
+        0.7622950819672132,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0136-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.2669850789171109,
+        0.7925,
+        0.3230149210828891
+      ]
+    },
+    "original": "https://archive.org/details/grammarornament00Jone/page/n136/mode/1up"
+  },
+  "jones-0202-zip": {
+    "id": "jones-0202-zip",
+    "body": "hood-up",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0202",
+    "cut": "zip",
+    "name": "Celtic Cross Zip-Up Hoodie",
+    "color": "Graphite",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0202&nosplash=1",
+    "title": "Celtic Cross Zip-Up Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized zip-up hoodie with a small left chest print and a full back print of the full carved cross slab. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of Celtic Cross Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a graphite oversized zip-up hoodie laid flat on a warm grey floor, printed with the full carved cross slab.",
+    "back": {
+      "art": "/archive-01/art/jones-0202-hoodie-back.webp",
+      "box": [
+        0.23770491803278687,
+        0.08617460317460321,
+        0.7622950819672132,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0202-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21677842679127723,
+        0.7925,
+        0.37322157320872273
+      ]
+    },
+    "original": "https://archive.org/details/grammarornament00Jone/page/n202/mode/1up"
+  },
+  "jones-0214-zip": {
+    "id": "jones-0214-zip",
+    "body": "hood-up",
+    "cloth": "#cabda3",
+    "tall": null,
+    "photos": [],
+    "picture": "jones-0214",
+    "cut": "zip",
+    "name": "Field of Vines Zip-Up Hoodie",
+    "color": "Oatmeal",
+    "book": "The Grammar of Ornament",
+    "author": "Owen Jones",
+    "year": "1856",
+    "url": "https://breakthyrule.com/archive?picture=jones-0214&nosplash=1",
+    "title": "Field of Vines Zip-Up Hoodie, Oatmeal | Break Thy Rule",
+    "description": "Oatmeal oversized zip-up hoodie with a small left chest print and a full back print of an arched field of navy and red flowers. From The Grammar of Ornament, 1856.",
+    "frontAlt": "Front of Field of Vines Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a oatmeal oversized zip-up hoodie laid flat on a warm grey floor, printed with an arched field of navy and red flowers.",
+    "back": {
+      "art": "/archive-01/art/jones-0214-hoodie-back.webp",
+      "box": [
+        0.22911787665886024,
+        0.08617460317460321,
+        0.7708821233411398,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/jones-0214-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21467650351887396,
+        0.7925,
+        0.375323496481126
+      ]
+    },
+    "original": "https://archive.org/details/grammarornament00Jone/page/n214/mode/1up"
+  },
+  "layard-discoveries-at-nineveh-0091-zip": {
+    "id": "layard-discoveries-at-nineveh-0091-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "layard-discoveries-at-nineveh-0091",
+    "cut": "zip",
+    "name": "Winged Lion Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "A Popular Account of Discoveries at Nineveh",
+    "author": "Austen Henry Layard",
+    "year": "1851",
+    "url": "https://breakthyrule.com/archive?picture=layard-discoveries-at-nineveh-0091&nosplash=1",
+    "title": "Winged Lion Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the entire winged lion in ivory. From A Popular Account of Discoveries at Nineveh, 1851.",
+    "frontAlt": "Front of Winged Lion Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the entire winged lion in ivory.",
+    "back": {
+      "art": "/archive-01/art/layard-discoveries-at-nineveh-0091-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.13544708994708995,
+        0.919984387197502,
+        0.8305529100529101
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/layard-discoveries-at-nineveh-0091-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.25057479653220094,
+        0.7925,
+        0.33942520346779903
+      ]
+    },
+    "original": "https://archive.org/details/apopularaccount02layagoog/page/n91/mode/1up"
+  },
+  "lethaby-architecture-mysticism-and-myth-0170-zip": {
+    "id": "lethaby-architecture-mysticism-and-myth-0170-zip",
+    "body": "hood-up",
+    "cloth": "#e0d9c9",
+    "tall": null,
+    "photos": [],
+    "picture": "lethaby-architecture-mysticism-and-myth-0170",
+    "cut": "zip",
+    "name": "The Labyrinth Zip-Up Hoodie",
+    "color": "Bone",
+    "book": "Architecture, Mysticism and Myth",
+    "author": "W. R. Lethaby",
+    "year": "1892",
+    "url": "https://breakthyrule.com/archive?picture=lethaby-architecture-mysticism-and-myth-0170&nosplash=1",
+    "title": "The Labyrinth Zip-Up Hoodie, Bone | Break Thy Rule",
+    "description": "Bone oversized zip-up hoodie with a small left chest print and a full back print of the complete labyrinth in black. From Architecture, Mysticism and Myth, 1892.",
+    "frontAlt": "Front of The Labyrinth Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a bone oversized zip-up hoodie laid flat on a warm grey floor, printed with the complete labyrinth in black.",
+    "back": {
+      "art": "/archive-01/art/lethaby-architecture-mysticism-and-myth-0170-hoodie-back.webp",
+      "box": [
+        0.10967993754879002,
+        0.08617460317460321,
+        0.89032006245121,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/lethaby-architecture-mysticism-and-myth-0170-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.2164849124452783,
+        0.7925,
+        0.3735150875547217
+      ]
+    },
+    "original": "https://archive.org/details/cu31924008729349/page/n170/mode/1up"
+  },
+  "mackay-extraordinary-popular-delusions-0092-zip": {
+    "id": "mackay-extraordinary-popular-delusions-0092-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "mackay-extraordinary-popular-delusions-0092",
+    "cut": "zip",
+    "name": "Tower Hill Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Memoirs of Extraordinary Popular Delusions and the Madness of Crowds, Vol. 1",
+    "author": "Charles Mackay",
+    "year": "1869",
+    "url": "https://breakthyrule.com/archive?picture=mackay-extraordinary-popular-delusions-0092&nosplash=1",
+    "title": "Tower Hill Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the full bonfire scene in an oval. From Extraordinary Popular Delusions, 1869.",
+    "frontAlt": "Front of Tower Hill Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the full bonfire scene in an oval.",
+    "back": {
+      "art": "/archive-01/art/mackay-extraordinary-popular-delusions-0092-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.16752380952380955,
+        0.919984387197502,
+        0.7984761904761905
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/mackay-extraordinary-popular-delusions-0092-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.22209313298490127,
+        0.7925,
+        0.36790686701509867
+      ]
+    },
+    "original": "https://archive.org/details/memoirsofextraor01mack/page/n92/mode/1up"
+  },
+  "mexico-0160-zip": {
+    "id": "mexico-0160-zip",
+    "body": "hood-up",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "mexico-0160",
+    "cut": "zip",
+    "name": "Figures in Feathers Zip-Up Hoodie",
+    "color": "Graphite",
+    "book": "Antiquities of Mexico, volume 1",
+    "author": "Lord Kingsborough; copied by Agostino Aglio",
+    "year": "1831",
+    "url": "https://breakthyrule.com/archive?picture=mexico-0160&nosplash=1",
+    "title": "Figures in Feathers Zip-Up Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized zip-up hoodie with a small left chest print and a full back print of the kneeling figure with a blue shield. From Antiquities of Mexico, volume 1, 1831.",
+    "frontAlt": "Front of Figures in Feathers Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a graphite oversized zip-up hoodie laid flat on a warm grey floor, printed with the kneeling figure with a blue shield.",
+    "back": {
+      "art": "/archive-01/art/mexico-0160-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.13908465608465612,
+        0.919984387197502,
+        0.8269153439153439
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/mexico-0160-hoodie-front.webp",
+      "box": [
+        0.6074999999999999,
+        0.21932451778179624,
+        0.7925,
+        0.37067548221820373
+      ]
+    },
+    "original": "https://archive.org/details/AntiquitiesMexi1King/page/n160/mode/1up"
+  },
+  "stukeley-0098-zip": {
+    "id": "stukeley-0098-zip",
+    "body": "hood-up",
+    "cloth": "#212632",
+    "tall": null,
+    "photos": [],
+    "picture": "stukeley-0098",
+    "cut": "zip",
+    "name": "Stonehenge Zip-Up Hoodie",
+    "color": "Midnight",
+    "book": "Stonehenge: A Temple Restor’d to the British Druids",
+    "author": "William Stukeley",
+    "year": "1740",
+    "url": "https://breakthyrule.com/archive?picture=stukeley-0098&nosplash=1",
+    "title": "Stonehenge Zip-Up Hoodie, Midnight | Break Thy Rule",
+    "description": "Midnight oversized zip-up hoodie with a small left chest print and a full back print of the full line of stones with visitors. From Stonehenge, 1740.",
+    "frontAlt": "Front of Stonehenge Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a midnight oversized zip-up hoodie laid flat on a warm grey floor, printed with the full line of stones with visitors.",
+    "back": {
+      "art": "/archive-01/art/stukeley-0098-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.2835952380952381,
+        0.919984387197502,
+        0.682404761904762
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/stukeley-0098-hoodie-front.webp",
+      "box": [
+        0.6243783385522195,
+        0.2075,
+        0.7756216614477804,
+        0.38249999999999995
+      ]
+    },
+    "original": "https://archive.org/details/b30448554/page/n98/mode/1up"
+  },
+  "tarot-0132-zip": {
+    "id": "tarot-0132-zip",
+    "body": "hood-up",
+    "cloth": "#2f2d2c",
+    "tall": null,
+    "photos": [],
+    "picture": "tarot-0132",
+    "cut": "zip",
+    "name": "Three of Swords Zip-Up Hoodie",
+    "color": "Faded black",
+    "book": "The Illustrated Key to the Tarot",
+    "author": "L. W. de Laurence; cards drawn by Pamela Colman Smith",
+    "year": "1918",
+    "url": "https://breakthyrule.com/archive?picture=tarot-0132&nosplash=1",
+    "title": "Three of Swords Zip-Up Hoodie, Faded black | Break Thy Rule",
+    "description": "Faded black oversized zip-up hoodie with a small left chest print and a full back print of the pale heart and yellow swords under clouds. From The Illustrated Key to the Tarot, 1918.",
+    "frontAlt": "Front of Three of Swords Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a faded black oversized zip-up hoodie laid flat on a warm grey floor, printed with the pale heart and yellow swords under clouds.",
+    "back": {
+      "art": "/archive-01/art/tarot-0132-hoodie-back.webp",
+      "box": [
+        0.16549570647931305,
+        0.08617460317460321,
+        0.834504293520687,
+        0.8798253968253968
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/tarot-0132-hoodie-front.webp",
+      "box": [
+        0.6396573954687788,
+        0.2075,
+        0.7603426045312212,
+        0.38249999999999995
+      ]
+    },
+    "original": "https://archive.org/details/illustratedkeyto00dela/page/n132/mode/1up"
+  },
+  "wither-0276-zip": {
+    "id": "wither-0276-zip",
+    "body": "hood-up",
+    "cloth": "#444343",
+    "tall": null,
+    "photos": [],
+    "picture": "wither-0276",
+    "cut": "zip",
+    "name": "The Owl Zip-Up Hoodie",
+    "color": "Graphite",
+    "book": "A Collection of Emblemes, Ancient and Moderne",
+    "author": "George Wither",
+    "year": "1635",
+    "url": "https://breakthyrule.com/archive?picture=wither-0276&nosplash=1",
+    "title": "The Owl Zip-Up Hoodie, Graphite | Break Thy Rule",
+    "description": "Graphite oversized zip-up hoodie with a small left chest print and a full back print of the full emblem with its Latin ring. From A Collection of Emblemes, Ancient and Moderne, 1635.",
+    "frontAlt": "Front of The Owl Zip-Up Hoodie with a small left chest print and center zipper.",
+    "backAlt": "Back of a graphite oversized zip-up hoodie laid flat on a warm grey floor, printed with the full emblem with its Latin ring.",
+    "back": {
+      "art": "/archive-01/art/wither-0276-hoodie-back.webp",
+      "box": [
+        0.08001561280249803,
+        0.08882010582010583,
+        0.919984387197502,
+        0.8771798941798942
+      ]
+    },
+    "front": {
+      "art": "/archive-01/art/wither-0276-hoodie-front.webp",
+      "box": [
+        0.6224442807146804,
+        0.2075,
+        0.7775557192853195,
+        0.38249999999999995
       ]
     },
     "original": "https://archive.org/details/collectionofembl00withe/page/n276/mode/1up"
