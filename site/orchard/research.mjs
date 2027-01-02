@@ -1,3 +1,4 @@
+import {deskView,filterBox} from './desk.mjs'
 import deskStyle from './desk.css'
 import {keywords,commonTerms,markEvidence} from './context.mjs'
 import {pattern} from './lexicon.mjs'
@@ -92,7 +93,7 @@ export function research(catalog,flow){
  const top=()=>root.scrollIntoView({block:'start'})
  const actions=['Search','Compare','Projects']
  function updateTabs(){
-  header.querySelector('h2').textContent=mode==='Topic'?subject.name:mode==='Projects'?'My desk':connections&&mode==='Search'?'Connections':mode
+  header.querySelector('h2').textContent=mode==='Topic'?subject.name:mode==='Projects'?'My Desk':connections&&mode==='Search'?'Connections':mode
   for(const [i,b] of [...tabs.children].entries()){
    b.hidden=i!==1||!compare.length||mode==='Compare'
    b.textContent=actions[i]+(i===1&&compare.length?' · '+compare.length:'')
@@ -489,11 +490,14 @@ export function research(catalog,flow){
    onwards()
   }catch{status.textContent='Passages unavailable.';status.after(btn('Retry',()=>show('Topic')))}
  }
+ let drawer='Books'
  function projects(){
+  const booksPane=el('section'),notesPane=el('section'),mapsPane=el('section')
+  const bookRows=new Map(),noteRows=new Map()
   const d=desk(),project=d.projects[d.current],bar=el('div',null,'rs-row'),out=el('div',null,'rs-grid')
   const commit=()=>{if(!writeDesk(d))announce('Storage unavailable. Changes could not be saved.')}
-  const name=el('input');name.placeholder='Project name';name.maxLength=80;name.setAttribute('aria-label','Project name')
-  bar.append(select(d.projects.map((a,i)=>[i,a.name]),d.current,v=>{d.current=+v;commit()},'Current project'),name,btn('New project',()=>{if(!name.value.trim()){name.focus();return}const label=name.value.trim();if(d.projects.some(p=>p.name===label))return announce('Name already in use');d.current=d.projects.push({name:label,items:[]})-1;commit()}),btn('Export text',()=>{
+  const name=el('input');name.placeholder='Notebook name';name.maxLength=80;name.setAttribute('aria-label','Project name')
+  bar.append(select(d.projects.map((a,i)=>[i,a.name]),d.current,v=>{d.current=+v;commit()},'Current project'),name,btn('Create notebook',()=>{if(!name.value.trim()){name.focus();return}const label=name.value.trim();if(d.projects.some(p=>p.name===label))return announce('Name already in use');d.current=d.projects.push({name:label,items:[]})-1;commit()}),btn('Export text',()=>{
    const a=el('a');a.download=project.name+'.txt';a.href=URL.createObjectURL(new Blob([[project.name,...project.items.map(x=>citation(x)+'\n'+x.note)].join('\n\n')],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   }))
   const manage=el('details',null,'rs-manage'),selectProject=bar.firstChild
@@ -502,8 +506,13 @@ export function research(catalog,flow){
    if(!lines.length)return announce('No saved sources')
    const a=el('a');a.download=project.name+' – bibliography.txt';a.href=URL.createObjectURL(new Blob([lines.join('\n\n')],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   }))
-  manage.append(el('summary','Manage projects'),bar)
-  panel.replaceChildren(el('h3','Notebooks'),selectProject,manage,el('small',project.items.length+(project.items.length===1?' passage':' passages')+' · This browser only'),out)
+  manage.append(el('summary','New notebook & exports'),bar)
+  const settings=el('div',null,'desk-settings')
+  settings.append(el('label','Notebook'),selectProject,manage)
+  selectProject.id='desk-project';settings.firstChild.htmlFor=selectProject.id
+  notesPane.append(settings,el('h3','Saved passages · '+project.items.length))
+  if(project.items.length)filterBox(notesPane,noteRows,'Find a passage or note',el)
+  notesPane.append(out)
   const maps=el('div',null,'atlas at-actions desk-maps')
   for(const [i,m] of (project.maps||[]).entries()){
    const pin=btn('',()=>drawMap(m)),tile=el('article',null,'desk-tile'),stack=el('div',null,'desk-stack')
@@ -515,32 +524,60 @@ export function research(catalog,flow){
    pin.append(stack,el('small','Research map · '+sources.size+' books'),el('b',m.name))
    maps.append(tile);tile.append(pin,btn('Remove map',e=>{if(e.target.textContent==='Remove map'){e.target.textContent='Confirm removal';return}project.maps.splice(i,1);commit()}))
   }
-  if(maps.childElementCount)panel.prepend(maps)
-  queueView(panel,flow.topic)
-  const personal=el('div',null,'rs-personal')
+  const mapProject=select(d.projects.map((a,i)=>[i,a.name]),d.current,v=>{d.current=+v;commit()},'Map notebook')
+  const mapSettings=el('div',null,'desk-settings')
+  mapSettings.append(el('span','Notebook'),mapProject)
+  mapsPane.append(mapSettings,el('h3','Pinned maps'))
+  if(maps.childElementCount)mapsPane.append(maps)
+  else mapsPane.append(el('p','Open a subject, choose Research map, then tap Pin map.'),btn('Explore subjects →',()=>document.querySelector('[data-board]').click()))
   const collection=flow.personal(),current=collection.find(x=>x.chapter>=0)
-  const shelf=el('div',null,'rs-shelf')
-  for(const item of collection){
-   const line=el('div'),read=btn('',item.open)
-   read.append(cover(item.entry),el('b',item.name),el('small',item.by))
-   line.append(read,btn(item.saved?'Saved ✓':'Save book',()=>{item.star();projects()}))
-   if(item.saved)shelf.append(line)
-   if(item.chapter>=0)personal.append(btn(item.name+' · '+item.entry.chapters[item.chapter],item.open))
-  }
-  if(personal.children.length)panel.prepend(el('h3','Reading history'),personal)
-  if(shelf.children.length)panel.prepend(el('h3','Saved books'),shelf)
+  const shelf=el('div',null,'desk-volumes')
   if(current){
-   const resume=btn('',current.open);resume.className='rs-resume'
-   const copy=el('span')
-   copy.append(el('small','Continue reading'),el('b',current.name),el('span',current.entry.chapters[current.chapter]),el('em','Resume →'))
-   resume.append(cover(current.entry),copy);panel.prepend(resume)
+   const resume=btn('',current.open),copy=el('span')
+   resume.className='desk-resume'
+   const chapter=current.entry.chapters[current.chapter]
+   copy.append(el('small','Continue reading'),el('b',current.name),el('span',current.by),el('span',chapter||''),el('em','Resume →'))
+   resume.append(cover(current.entry),copy)
+   booksPane.append(resume)
+  }
+  const heading=el('div',null,'desk-heading')
+  heading.append(el('h3','My books'),btn('Browse library →',()=>jump(1)))
+  if(collection.length)booksPane.append(heading)
+  if(collection.length>3)filterBox(booksPane,bookRows,'Find a title or author',el)
+  const filters=el('div',null,'desk-filters')
+  const saved=collection.filter(x=>x.saved)
+  if(collection.length){
+   const all=btn('All · '+collection.length,()=>selectBooks(false)),favorites=btn('Saved · '+saved.length,()=>selectBooks(true))
+   const hint=el('p','Tap the star on a book to keep it here.')
+   function selectBooks(only){
+    all.setAttribute('aria-pressed',String(!only))
+    favorites.setAttribute('aria-pressed',String(only))
+    hint.hidden=!only||!!saved.length
+    shelf.classList.toggle('favorites',only)
+    booksPane.querySelector('input')?.dispatchEvent(new Event('input'))
+   }
+   filters.append(all,favorites);booksPane.append(filters,hint,shelf);selectBooks(false)
+  }
+  for(const item of collection){
+   const line=el('article'),read=btn('',item.open),copy=el('span')
+   copy.append(el('b',item.name),el('small',item.by))
+   read.append(cover(item.entry,'rr-cover-s'),copy)
+   const star=btn(item.saved?'★':'☆',()=>{
+    const only=shelf.classList.contains('favorites')
+    item.star();projects()
+    if(only)panel.querySelector('.desk-filters button:last-child')?.click()
+   })
+   star.setAttribute('aria-pressed',String(item.saved));star.setAttribute('aria-label',(item.saved?'Unsave ':'Save ')+item.name)
+   line.dataset.saved=String(item.saved)
+   line.append(read,star);shelf.append(line)
+   bookRows.set(line,()=>item.name+' '+item.by)
   }
   const recent=el('div',null,'desk-recent')
   for(const {q,subject} of (project.queries||(!d.current?recentQueries():[])).slice(0,10))recent.append(btn(q,()=>{
    newView('Explore','Projects')
    queryBox(panel,q,openFromPage,{subject,back:()=>show('Projects')})
   }))
-  if(recent.childElementCount)panel.prepend(el('h3','Recent searches'),recent)
+  if(recent.childElementCount)mapsPane.append(el('h3','Recent searches'),recent)
   const trips=journeys().filter(t=>t.project?t.project===project.name:!d.current)
   if(trips.length){
    const history=el('section',null,'rs-journeys')
@@ -559,41 +596,14 @@ export function research(catalog,flow){
    }
    const clear=btn('Clear trails',()=>{if(clear.textContent==='Clear trails'){clear.textContent='Confirm removal';return}forgetTrips(trips.map(t=>t.id));history.remove();document.dispatchEvent(new Event('btr:research'))})
    history.append(clear)
-   const resume=panel.querySelector('.rs-resume')
-   if(resume)resume.after(history);else panel.prepend(history)
+   mapsPane.append(history)
   }
-  const deskSide=el('aside',null,'desk-side'),deskMain=el('section',null,'desk-main'),deskLayout=el('div',null,'desk-layout')
-  const recentNodes=[...panel.children]
-  for(const node of recentNodes){
-   if(node.classList.contains('rs-resume')||node===maps||node===shelf||node===out||node===selectProject||node===manage||node.tagName==='SMALL'||['Saved books','Notebooks'].includes(node.textContent))deskMain.append(node)
-   else deskSide.append(node)
-  }
+  queueView(mapsPane,flow.topic)
   if(!project.items.length){
-   const empty=el('div',null,'dd-empty')
-   empty.append(el('b','Collect favorite passages'),el('p','Search for a word, then tap Save under a passage to keep it here.'),btn('Find a passage',()=>jump(2)))
-   out.append(empty)
+   out.append(el('p','Search for a word and tap Save under a passage to add your first note.'),btn('Find a passage →',()=>jump(2)))
   }
-  deskLayout.append(deskSide,deskMain);panel.replaceChildren(deskLayout)
-  const prints=album(openFromPage,i=>document.dispatchEvent(new CustomEvent('eden:trail',{detail:i})))
-  const resume=deskMain.querySelector('.rs-resume');if(resume)resume.after(prints);else deskMain.prepend(prints)
-  const overview=el('section',null,'ll-overview')
-  const count=new Set([...(project.maps||[]).flatMap(m=>[...m.steps.map(x=>x.slug),...(bySubject[m.subject]||[]).map(a=>a[0]),...(m.snapshot?.branches||[]).flatMap(a=>a.children.map(x=>x.slug))]),...trips.flatMap(t=>t.steps.map(s=>s.slug)),...project.items.map(x=>x.slug)])
-  const pics=project.items.filter(x=>x.picture).length
-  const tally=(n,unit)=>n+' '+unit+(n===1?'':'s')
-  overview.append(el('small','Notebook'),selectProject,manage,el('span',[tally(count.size,'book'),tally(project.items.length-pics,'passage'),tally(pics,'illustration'),tally((project.maps||[]).length,'map'),(project.queries||[]).length===1?'1 search':(project.queries||[]).length+' searches'].join(' · ')))
-  panel.prepend(overview)
-  if(!current&&!shelf.children.length&&!project.items.length&&!maps.children.length){
-   const start=el('div',null,'dd-start')
-   start.append(el('h3','Where would you like to start?'),tiles([
-    ['Explore','Pick a subject',flow.home,'tree'],
-    ['Library','Open a book',()=>jump(1),'book'],
-    ['Search','Find a passage',()=>jump(2),'search']
-   ]))
-   panel.prepend(start)
-  }
-  if(!shelf.children.length&&!maps.children.length&&!trips.length&&!personal.children.length&&!recent.children.length)deskLayout.classList.add('dd-new')
-  if(!current&&collection.length)deskSide.prepend(btn('Explore the tree',flow.home))
-  for(const title of deskMain.querySelectorAll('h3'))if(title.textContent==='Notebooks')title.textContent='Saved passages'
+  const pictures=album(openFromPage,i=>document.dispatchEvent(new CustomEvent('eden:trail',{detail:i})))
+  deskView({el,btn,panel,current,books:booksPane,notes:notesPane,maps:mapsPane,pictures,library:()=>jump(1),read:openFromPage,active:drawer,onChange:label=>drawer=label})
   project.items.forEach((x,i)=>{
    const box=card(x),note=el('textarea');note.value=x.note;note.placeholder='Private note';note.setAttribute('aria-label','Note on '+x.title)
    note.oninput=()=>{x.note=note.value;try{localStorage.setItem('btr-research-v1',JSON.stringify(d))}catch{announce('Note could not be stored')}}
@@ -601,6 +611,7 @@ export function research(catalog,flow){
    if(x.picture){
     const img=el('img');img.loading='lazy';img.alt=x.text;img.src=window.koPlates?.[x.picture]||x.picture;img.style.maxWidth='100%';box.prepend(img)
    }
+   noteRows.set(box,()=>[x.title,x.author,x.heading,x.text,note.value].join(' '))
    box.append(note,drop);out.append(box)
   })
  }

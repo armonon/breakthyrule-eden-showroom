@@ -3,7 +3,7 @@ import icons from './eden-icons.json'
 import css from './eden.css'
 
 // Lucide icons, see LUCIDE-LICENSE.txt. Only static paths are inserted as SVG.
-function icon(name){
+export function icon(name){
  const tags=icons[name].map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>')
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">'+tags.join('')+'</svg>'
 }
