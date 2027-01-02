@@ -37,6 +37,7 @@ export const archiveProducts=Object.values(pieces).filter(p=>listed(p.id)).map(p
 <script type="application/ld+json">${JSON.stringify(product).replaceAll('<','\\u003c')}</script>`)
     .replace('<body data-page="home">','<body data-page="home" class="silkroad-product">')
     .replace('id="detail" hidden','id="detail"')
+    .replace('id="volume">','id="volume">'+esc(p.book))
     .replace('id="name">','id="name">'+esc(p.name))
     .replace('id="copy">','id="copy">'+esc(p.description))
     .replace('id="cuts">','id="cuts">'+links)

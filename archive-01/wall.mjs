@@ -12,6 +12,7 @@ export function wall(){
   renderer.toneMappingExposure=LOOK.exposure
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,40)
   const studio=window.btrStudioLight(scene,renderer)
+  studio.pool.visible=false
   renderer.shadowMap.enabled=false
   camera.position.set(0,.1,4.4)
   camera.lookAt(0,0,0)

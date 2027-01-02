@@ -1,3 +1,4 @@
+import {captions} from '../../archive-01/captions.mjs'
 import {scanRecord} from '../../site/archive-reader.mjs'
 import pictures from '../../site/data/old-pictures.json' with {type:'json'}
 import shelf from '../../site/data/reading/plates.json' with {type:'json'}
@@ -26,6 +27,11 @@ test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
     const book=pictures.books[key]
     if(book)assert.ok(book.items.some(row=>row[0]===leaf))
     const source=shelf.plates.find(i=>i.full.endsWith('/'+p.picture+'.webp'))?.src
+    const caption=book?.items.find(row=>row[0]===leaf)?.[1]||shelf.plates.find(i=>i.src===source)?.cap
+    assert.ok(caption)
+    assert.equal(captions[p.picture],caption)
+    const volume=html.indexOf('id="volume">'+p.book.replaceAll('&','&amp;'))
+    assert.ok(volume>=0&&volume<html.indexOf('id="name">'))
     const scan=scanRecord({source,scan:book?.scan,leaf})
     assert.equal(scan.url+'/page/n'+(scan.page-1)+'/mode/1up',p.original)
     assert.ok(bookLink(p.original.split('/')[4]))
