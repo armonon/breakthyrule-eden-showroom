@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../../node_modules/three/build/three.module.js';
 globalThis.THREE = THREE; globalThis.window = globalThis;
 const F = await import('../../site/form/form-fabric.mjs');
-const Bl = await import('../../site/lab-blocks.mjs?v=1');
+const Bl = await import('../../site/lab-blocks.mjs?v=3');
 const Bank = await import('../../site/lab-pattern-bank.mjs?v=1');
 const M = await import('../../site/lab-mirror.mjs');
 

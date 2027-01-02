@@ -1,13 +1,14 @@
+import {bookLink} from './archive-links.mjs';
 // Any book opens inside the site. A search result, a shelf book or a starred book goes to openBook(record):
 // a Project Gutenberg text and the 24 reading-room books open in the reader (site/reader.mjs); an Internet Archive
 // scan, a Google preview or a PDF opens in a full-screen viewer here, with the scan's text one press away in the
 // reader; a catalogue entry with nothing to read first looks for a free scan of the same book. Stars (the reader's
 // collection) are kept by site/reading-store.mjs. window.btrBooks: open, how, starControl, stars, match.
-import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrc14a3e7d22';
-import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrc14a3e7d22';
-import * as store from '/site/reading-store.mjs?v=rrc14a3e7d22';
-import { openFromPage } from '/site/reader.mjs?v=rrc14a3e7d22';
-import { createPageBook } from '/site/page-book.mjs?v=rrc14a3e7d22';
+import { h, icon, button, toast } from '/site/reading-ui.mjs?v=rrd19adb065e';
+import { books, hint, fold, shelfJson } from '/site/reading-data.mjs?v=rrd19adb065e';
+import * as store from '/site/reading-store.mjs?v=rrd19adb065e';
+import { openFromPage } from '/site/reader.mjs?v=rrd19adb065e';
+import { createPageBook } from '/site/page-book.mjs?v=rrd19adb065e';
 
 let shelf = [];
 books().then(list => { shelf = list; document.dispatchEvent(new CustomEvent('btr:books-ready')); }).catch(() => {});
@@ -216,6 +217,7 @@ function openView(record, way) {
   const show = now => {
     tools.replaceChildren(starControl(record, { label: true }));
     if (now.kind === 'ia') {
+      if(bookLink(now.id))tools.append(h('a', {className:'bkv-btn',href:bookLink(now.id),title:'Shop the artwork',ariaLabel:'Shop the artwork'},icon('shirt',17)));
       tools.append(button('Read as text', { icon: 'book', className: 'bkv-btn bkv-solid', title: 'The same book as plain text in our reader: highlights, notes, read aloud', onclick: () => { hint(now.slug, record); box.close(); openFromPage(now.slug); } }));
       const made = lay({ ...record, url: 'https://archive.org/details/' + now.id }, now.id, false), page = scanPages(now.id);
       const first = titleOf(now.id); // asked at the same moment as the page count

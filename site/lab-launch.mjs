@@ -91,11 +91,32 @@ const topOf = p => Math.max(...p.points.map(q => q.y)), footOf = p => Math.min(.
 /** Where each point of each piece starts (metres): (piece, {x, y}) => [x, y, z]. */
 function placer(project, B) {
   const worn = project.pieces.filter(p => p.role !== 'facing'), get = part => worn.find(p => p.part === part), M = B.marks, how = new Map();
+  let below = null; // a skirt sewn to a bodice hangs in the bodice's frame
   const front = get('front'), back = get('back'), gap = .012;
-  if (front && back) {
+  // Raglan sleeves (lab-pattern-bank.mjs) are placed from the set-in garment they were cut from: bodices and the sleeve
+  // below the old cap as the set-in pieces hang, and each wedge the sleeve took from a bodice where it was on that bodice.
+  const rag = worn.filter(p => p.part === 'sleeve' && p.bank?.raglan?.setIn);
+  if (rag.length) {
+    const setIn = p => p.bank?.setIn ? { ...p, points: p.bank.setIn.points, edgeNames: p.bank.setIn.edgeNames, curves: p.bank.setIn.curves, bank: undefined } : p;
+    const V = placer({ ...project, pieces: worn.filter(p => ['front', 'back', 'sleeve', 'skirt-front', 'skirt-back', 'hood'].includes(p.part)).map(setIn), seams: [] }, B);
+    for (const p of worn) if (V.has(p.id) && p.part !== 'sleeve') how.set(p.id, V.get(p.id));
+    below = V.below ?? null;
+    const outline = p => p.points.flatMap((_, e) => edgeLine(p, e, 10).slice(0, -1)), inside = (poly, q) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > q.y) !== (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / ((b.y - a.y) || 1e-9) + a.x) c = !c; } return c; };
+    const inv = (m, v) => { const det = m[0] * m[3] - m[1] * m[2] || 1, x = v.x - m[4], y = v.y - m[5]; return { x: (m[3] * x - m[1] * y) / det, y: (-m[2] * x + m[0] * y) / det }; };
+    for (const s of worn.filter(p => p.part === 'sleeve')) {
+      const own = V.get(s.id); if (!own) continue; if (!s.bank?.raglan) { how.set(s.id, own); continue; }
+      const cap = outline(setIn(s)), parts = Object.values(s.bank.raglan.wedges || {}).map(w => ({ ...w, body: worn.find(p => p.id === w.bodice) })).filter(w => w.body && V.has(w.body.id)).map(w => ({ ...w, poly: outline(setIn(w.body)) }));
+      how.set(s.id, v => {
+        if (inside(cap, v)) return own(v);
+        let best = null; for (const w of parts) { const q = inv(w.m, v), hit = inside(w.poly, q), d = hit ? 0 : Math.min(...w.poly.map(r => Math.hypot(r.x - q.x, r.y - q.y))); if (!best || d < best.d) best = { d, q, w }; }
+        return best && best.d < 40 ? V.get(best.w.body.id)(best.q) : own(v);
+      });
+    }
+  }
+  if (front && back && !rag.length) {
     const nw = Math.abs(vertex(front, 'shoulder-left', true).x), S = vertex(front, 'shoulder-left'), sh = Math.abs(S.x), top = topOf(back), slope = (top - S.y) / Math.max(1, sh - nw), i = front.edgeNames.indexOf('attach-left-front'), U = front.points[i];
     // The garment hangs from the high point of its shoulder, set down on the body's.
-    const seat = B.topAt(nw / 1000), lift = seat.z + .012 - top / 1000, spans = [spanAt(front), spanAt(back)], rings = new Map(), ridge = seat.y;
+    const seat = B.topAt(nw / 1000), lift = seat.z + .012 - top / 1000; below = lift; const spans = [spanAt(front), spanAt(back)], rings = new Map(), ridge = seat.y;
     const ring = y => { const k = Math.round(Math.min(y, U.y) / 6); if (!rings.has(k)) { const v = Math.max(k * 6, footOf(front)), z = v / 1000 + lift, s = B.section(z), P = spans.reduce((t, f) => { const [a, b] = f(v); return t + b - a; }, 0) / 1000; rings.set(k, { ...ringOf(Math.max(P, .3), clamp((s.b + gap + .02) / (s.a + gap + .02), .45, 1)), cy: s.cy }); } return rings.get(k); };
     const line = x => x <= nw ? top : top - (x - nw) * slope; // the shoulder seam's height at a distance from the middle
     for (const [p, face] of [[front, -1], [back, 1]]) how.set(p.id, q => {
@@ -142,7 +163,27 @@ function placer(project, B) {
     }
   }
   const sf = get('skirt-front'), sb = get('skirt-back');
-  if (sf && sb) { const spans = [spanAt(sf), spanAt(sb)], low = Math.min(...[sf, sb].map(p => topOf(p))) - 14; for (const [p, face, i] of [[sf, -1, 0], [sb, 1, 1]]) how.set(p.id, q => { const [a, b] = spans[i](Math.min(q.y, low)), P = 2 * (b - a) / 1000, s = B.section(q.y / 1000 + rise), r = ringOf(P, clamp((s.b + .03) / (s.a + .03), .5, 1)), [x, y] = r.at((q.x - (a + b) / 2) / (b - a) * r.half); return set([x, s.cy + (face < 0 ? y : -y), q.y / 1000 + rise]); }); }
+  // A skirt cut as part of a ring (flared, full, a peplum) hangs by angle and depth, not by height on the pattern: its
+  // waist is an arc whose ends stand well above its middle. Angle round the body, distance below the waist arc as depth.
+  const polar = p => {
+    const w = p.edgeNames.findIndex(m => /^waist(-join|-seam)?$/.test(m)); if (w < 0) return null;
+    const pts = edgeLine(p, w, 16), a = pts[0], b = pts.at(-1), m = pts[8], chord = Math.hypot(b.x - a.x, b.y - a.y), sag = Math.abs((b.x - a.x) * (m.y - a.y) - (b.y - a.y) * (m.x - a.x)) / (chord || 1);
+    if (sag < chord * .06) return null;
+    // The circle through its two ends and middle.
+    const d = 2 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y)); if (!Math.abs(d)) return null;
+    const A = a.x * a.x + a.y * a.y, M = m.x * m.x + m.y * m.y, Bq = b.x * b.x + b.y * b.y, c = { x: (A * (m.y - b.y) + M * (b.y - a.y) + Bq * (a.y - m.y)) / d, y: (A * (b.x - m.x) + M * (a.x - b.x) + Bq * (m.x - a.x)) / d };
+    const r0 = Math.hypot(m.x - c.x, m.y - c.y), ang = q => Math.atan2(q.x - c.x, c.y - q.y), f0 = ang(a), f1 = ang(b), lo = Math.min(f0, f1), hi = Math.max(f0, f1);
+    return { c, r0, mid: (lo + hi) / 2, span: hi - lo, top: m.y, ang };
+  };
+  if (sf && sb && polar(sf) && polar(sb)) for (const [p, face] of [[sf, -1], [sb, 1]]) {
+    const o = polar(p);
+    how.set(p.id, q => {
+      const rho = Math.hypot(q.x - o.c.x, q.y - o.c.y), u = clamp((o.ang(q) - o.mid) / o.span, -.5, .5), z = (o.top - Math.max(0, rho - o.r0)) / 1000 + (below ?? rise), s = B.section(z);
+      const P = Math.max(2 * rho * o.span / 1000, 2 * Math.PI * Math.sqrt((s.a * s.a + s.b * s.b) / 2) + .04), r = ringOf(P, clamp((s.b + .03) / (s.a + .03), .5, 1)), [x, y] = r.at(u * r.half);
+      return set([x, s.cy + (face < 0 ? y : -y), z]);
+    });
+  }
+  else if (sf && sb) { const spans = [spanAt(sf), spanAt(sb)], low = Math.min(...[sf, sb].map(p => topOf(p))) - 14; for (const [p, face, i] of [[sf, -1, 0], [sb, 1, 1]]) how.set(p.id, q => { const [a, b] = spans[i](Math.min(q.y, low)), P = 2 * (b - a) / 1000, z = q.y / 1000 + (below ?? rise), s = B.section(z), r = ringOf(P, clamp((s.b + .03) / (s.a + .03), .5, 1)), [x, y] = r.at((q.x - (a + b) / 2) / (b - a) * r.half); return set([x, s.cy + (face < 0 ? y : -y), z]); }); }
   // Bands follow the edges they are sewn to.
   for (const p of worn.filter(p => BANDS.has(p.part))) {
     const n = p.points.length, segs = [];
@@ -161,10 +202,13 @@ function placer(project, B) {
       let i = segs.findIndex(s => q.x <= s.x1); if (i < 0) i = segs.length - 1; const s = segs[i], f = clamp((q.x - s.x0) / (s.x1 - s.x0 || 1), 0, 1), at = s.map(along(s.line, best.rev[i] ? 1 - f : f)), h = Math.abs(q.y - s.y) / 1000, out = sub(at, best.mid), flat = unit([out[0], out[1], 0]);
       if (p.part === 'cuff') return add(at, mul(arm, -h));
       // Up and in, towards the neck; a tall collar (mock, turtle) leans in no further than a rib does, then stands up.
+      // A shirt collar's leaf stands a little up off its stand, then turns down over it and out onto the shoulders.
+      if (p.bank?.item === 'collar') { const up = Math.min(h, .008), fall = Math.max(0, h - .008); return add(at, add(mul(flat, fall * .45 - up * .2), [0, 0, up - fall * .88])); }
       if (p.part === 'neckband') { const inn = Math.min(h * .55, .011); return add(at, add(mul(flat, -inn), [0, 0, inn < h * .55 ? Math.sqrt(h * h - inn * inn) : h * .83])); }
       return add(at, [0, 0, up ? h : -h]);
     });
   }
+  how.below = below;
   return how;
 }
 

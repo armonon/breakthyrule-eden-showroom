@@ -1,0 +1,56 @@
+const {chromium}=require(process.env.PW||'playwright-core'),assert=require('node:assert/strict')
+const pieces=Object.values(require('../../archive-01/pieces.json'))
+const root=process.env.PREVIEW||'http://127.0.0.1:8871/archive-01/'
+;(async()=>{
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+try{
+const errors=[],page=await browser.newPage({viewport:{width:1320,height:820}})
+page.on('pageerror',e=>errors.push(e.message.slice(0,130)))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,130))})
+page.on('response',r=>{if(r.status()>=400)errors.push(r.url().slice(0,100))})
+await page.goto(root)
+await page.waitForSelector('#shelf img')
+assert.equal(await page.locator('#shelf a').count(),30)
+await page.evaluate(()=>Promise.all([...document.images].slice(0,8).map(i=>i.decode())))
+await page.screenshot({path:'../full/shop.png'})
+await page.getByText('All cuts',{exact:true}).click()
+assert.equal(await page.locator('#shelf a').count(),150)
+assert.equal(new Set(await page.locator('#shelf a').evaluateAll(a=>a.map(x=>x.href))).size,150)
+await page.fill('#search','Cetus')
+assert.equal(await page.locator('#shelf a').count(),5)
+await page.locator('#reset').click()
+assert.equal(await page.locator('#shelf a').count(),30)
+for(const width of [320,390,768,1280]){
+ await page.setViewportSize({width,height:820})
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+}
+console.log('Index passed')
+const sample=pieces.filter(p=>p.picture==='haeckel-0046'||p.picture==='jones-0202')
+for(const [i,p] of sample.entries()){
+ await page.setViewportSize(i<5?{width:1260,height:850}:{width:360,height:800})
+ await page.goto(root+'?piece='+p.id)
+ await page.waitForSelector('.ready',{timeout:60000})
+ assert.equal(await page.title(),p.title)
+ const links=await page.locator('#cuts a').evaluateAll(a=>a.map(x=>new URL(x.href).searchParams.get('piece')))
+ assert.deepEqual(links.sort(),pieces.filter(x=>x.picture===p.picture).map(x=>x.id).sort())
+ assert.equal(await page.locator('#source').getAttribute('href'),p.url)
+ assert.equal(await page.locator('#stage canvas').count(),1)
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+ if(i===0||i===5){
+  await page.locator('#turn').press('Enter')
+  assert.equal(await page.locator('#turn').textContent(),'Pause')
+  await page.locator('#stage').press('ArrowRight')
+  assert.equal(await page.locator('#turn').textContent(),'Spin')
+  await page.locator('#zoom').click()
+  assert.equal(await page.locator('#zoom').textContent(),'Fit')
+  await page.locator('#zoom').click()
+  await page.locator('#front').click()
+  await page.locator('#back').click()
+ }
+ await page.screenshot({path:'../full/ui-'+p.id+'.png',fullPage:true})
+ console.log(p.id,errors.length)
+}
+assert.deepEqual(errors,[])
+console.log('Browser checks passed')
+}finally{await browser.close()}
+})()

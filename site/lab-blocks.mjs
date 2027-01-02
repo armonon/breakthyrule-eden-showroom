@@ -60,6 +60,29 @@ const curveLength = (a, c1, c2, b, n = 64) => { let L = 0, q = a; for (let i = 1
 const curveOf = (p, e) => (p.curves || []).find(c => c.edgeIndex === e);
 /** Points along edge `e` of a piece (a straight edge gives its two ends). */
 export function edgePoints(p, e, n = 32) { const a = p.points[e], b = p.points[(e + 1) % p.points.length], c = curveOf(p, e); return c ? Array.from({ length: n + 1 }, (_, i) => bez(a, c.c1, c.c2, b, i / n)) : [a, b]; }
+/**
+ * A flared skirt or peplum panel cut as a sector of a ring, as the trade cuts circle skirts: the waist and the hem are
+ * arcs about one centre and the sides run straight out from it, so the flare falls evenly all round instead of at the
+ * side seams. `base` is the panel as first cut (its waist edge gives the length sewn to the bodice or band), `cut` one
+ * of { hem: × the base's hem } or { hemOfTop: × the waist, length: mm }. Never narrower than the base at the hip. Null when
+ * it would hardly flare (a straight panel serves). Returns { points, edgeNames, curves }: waist right, hem right, hem
+ * left, waist left, as the bank's skirts are.
+ */
+export function sectorSkirt(base, cut) {
+  const n = base.points.length, w = base.edgeNames.findIndex(m => /^waist(-join|-seam)?$/.test(m)), h = base.edgeNames.indexOf('hem'); if (w < 0 || h < 0) return null;
+  const lenOf = e => { const q = edgePoints(base, e); let l = 0; for (let i = 1; i < q.length; i++) l += Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y); return l; };
+  const Wt = lenOf(w), wMid = Math.min(...edgePoints(base, w).map(q => q.y)), hemY = Math.min(...base.points.map(q => q.y)), L = cut.length || (wMid - hemY);
+  if (!(Wt > 10 && L > 20)) return null;
+  const Wh = cut.hemOfTop ? Wt * cut.hemOfTop : lenOf(h) * (cut.hem || 1);
+  // Wide enough at every depth for what the base covered there (the hip), with a little to spare.
+  let theta = (Wh - Wt) / L;
+  for (let e = 0; e < n; e++) for (const q of edgePoints(base, e, 8)) { const d = wMid - q.y; if (d > 20 && d <= L) theta = Math.max(theta, (Math.abs(q.x) * 2 * 1.03 - Wt) / d); }
+  theta = Math.min(theta, 2.6); if (theta < .12) return null;
+  const r = Wt / theta, cy = wMid + r, R = r + L, at = (rho, f) => ({ x: rho * Math.sin(f), y: cy - rho * Math.cos(f) });
+  const arc = (rho, f0, f1) => { const k = 4 / 3 * Math.tan((f1 - f0) / 4), a = at(rho, f0), b = at(rho, f1); return { c1: { x: a.x + k * rho * Math.cos(f0), y: a.y + k * rho * Math.sin(f0) }, c2: { x: b.x - k * rho * Math.cos(f1), y: b.y - k * rho * Math.sin(f1) } }; };
+  const t = theta / 2, r1 = v => Math.round(v * 10) / 10, rp = q => ({ x: r1(q.x), y: r1(q.y) }), rc = c => ({ c1: rp(c.c1), c2: rp(c.c2) });
+  return { points: [at(r, -t), at(R, -t), at(R, t), at(r, t)].map(rp), edgeNames: ['right-side', 'hem', 'left-side', base.edgeNames[w]], curves: [{ edgeIndex: 1, ...rc(arc(R, -t, t)) }, { edgeIndex: 3, ...rc(arc(r, t, -t)) }] };
+}
 export function edgeLen(p, e) { const a = p.points[e], b = p.points[(e + 1) % p.points.length], c = curveOf(p, e); return c ? curveLength(a, c.c1, c.c2, b) : Math.hypot(b.x - a.x, b.y - a.y); }
 const lenOf = (p, name) => p.edgeNames.reduce((t, n, i) => n === name ? t + edgeLen(p, i) : t, 0);
 /** v so that f(v) = want, f rising between lo and hi. */
@@ -345,12 +368,28 @@ export function regrade(project, to = {}) {
   const next = make(target); if (isUnedited(project)) return { ...next, name: renamed(project, target.size) };
   const from = make({ size: d.size, body: d.body, torso: d.body?.torso, options: d.options });
   const moved = project.pieces.map(p => {
-    const a = from.pieces.find(x => x.id === p.id), b = next.pieces.find(x => x.id === p.id); if (!a || !b || a.points.length !== b.points.length) return p;
-    const same = p.points.length === a.points.length, base = a.points.map((q, i) => ({ q, d: { x: b.points[i].x - q.x, y: b.points[i].y - q.y } }));
+    // A piece cut from a drafted one (a skirt cut off at a waist seam) grades with the piece it came from.
+    const src = p.cutFrom || p.id, a = from.pieces.find(x => x.id === src), b = next.pieces.find(x => x.id === src); if (!a || !b || a.points.length !== b.points.length) return p;
+    const same = !p.cutFrom && p.points.length === a.points.length, base = a.points.map((q, i) => ({ q, d: { x: b.points[i].x - q.x, y: b.points[i].y - q.y } }));
     for (const c of a.curves || []) { const e = b.curves?.find(x => x.edgeIndex === c.edgeIndex); if (e) for (const k of ['c1', 'c2']) base.push({ q: c[k], d: { x: e[k].x - c[k].x, y: e[k].y - c[k].y } }); }
-    const near = q => { let x = 0, y = 0, w = 0; for (const s of base) { const k = 1 / ((s.q.x - q.x) ** 2 + (s.q.y - q.y) ** 2 + 1) ** 1.5; x += s.d.x * k; y += s.d.y * k; w += k; } return pt(q.x + x / w, q.y + y / w); };
+    // A point added on a drafted straight edge stays on it: it takes the grade of the edge's two ends, in proportion.
+    const onEdge = q => { const n = a.points.length; for (let j = 0; j < n; j++) { if ((a.curves || []).some(c => c.edgeIndex === j)) continue; const A = a.points[j], C = a.points[(j + 1) % n], L = (C.x - A.x) ** 2 + (C.y - A.y) ** 2; if (L < 1) continue; const t = ((q.x - A.x) * (C.x - A.x) + (q.y - A.y) * (C.y - A.y)) / L; if (t <= .02 || t >= .98) continue; const px = A.x + t * (C.x - A.x) - q.x, py = A.y + t * (C.y - A.y) - q.y; if (px * px + py * py > 4) continue; const d0 = base[j].d, d1 = base[(j + 1) % n].d; return pt(q.x + d0.x + t * (d1.x - d0.x), q.y + d0.y + t * (d1.y - d0.y)); } return null; };
+    const near = q => { const e = onEdge(q); if (e) return e; let x = 0, y = 0, w = 0; for (const s of base) { const k = 1 / ((s.q.x - q.x) ** 2 + (s.q.y - q.y) ** 2 + 1) ** 1.5; x += s.d.x * k; y += s.d.y * k; w += k; } return pt(q.x + x / w, q.y + y / w); };
     const applied = p.applied && b.applied ? { applied: { ...p.applied, hosts: p.applied.hosts.map((h, i) => { const u = a.applied.hosts[i], v = b.applied.hosts[i]; return u && v ? { ...h, ox: r1(h.ox + v.ox - u.ox), oy: r1(h.oy + v.oy - u.oy) } : h; }) } } : {};
-    return { ...p, ...applied, points: p.points.map((q, i) => same ? pt(q.x + base[i].d.x, q.y + base[i].d.y) : near(q)), ...(p.curves ? { curves: p.curves.map(c => { const u = same && a.curves?.find(x => x.edgeIndex === c.edgeIndex), v = u && b.curves?.find(x => x.edgeIndex === c.edgeIndex); return v ? { ...c, c1: pt(c.c1.x + v.c1.x - u.c1.x, c.c1.y + v.c1.y - u.c1.y), c2: pt(c.c2.x + v.c2.x - u.c2.x, c.c2.y + v.c2.y - u.c2.y) } : { ...c, c1: near(c.c1), c2: near(c.c2) }; }) } : {}) };
+    // A point takes its drafted counterpart's grade only if that drafted point is still its nearest and within 6 cm: after a point was
+    // taken out and another added elsewhere the counts match but the list has moved on, and the point follows the draft round it.
+    const own = (q, i) => { let best = -1, far = Infinity; a.points.forEach((r, j) => { const dd = (r.x - q.x) ** 2 + (r.y - q.y) ** 2; if (dd < far) { far = dd; best = j; } }); return best === i && far < 60 * 60; };
+    // A cut piece (a skirt off a waist seam) may have been restyled (gathered, flared): its waist and hem corners move as
+    // the corners of the skirt as first cut do (which lie on drafted points), wider in proportion; its first cut grades too.
+    const corners = x => { const n = x.points.length, w = x.edgeNames.findIndex(m => /^waist(-join|-seam)?$/.test(m)), h = x.edgeNames.indexOf('hem'); return w < 0 || h < 0 ? [] : [w, (w + 1) % n, h, (h + 1) % n]; };
+    const cut0 = p.bank?.shapeBase, own4 = p.cutFrom ? corners(p) : [], base4 = cut0 ? corners(cut0).map(i => cut0.points[i]) : own4.map(i => p.points[i]);
+    const scale = k => { const A = base4[k], G = near(A); return { A, G, s: G.x / (A.x || 1) }; }, full = own4.length === 4 && base4.length === 4 && Math.abs(p.points[own4[0]].x) > Math.abs(base4[0].x) * 1.05;
+    // A gathered top keeps its fullness all the way down: its hem widens as its waist does.
+    const waistCorner = (q, i) => { const k = own4.indexOf(i); if (k < 0 || !base4[k]) return null; const { A, G, s } = scale(k), w = full && k >= 2 ? scale(Math.sign(q.x) === Math.sign(p.points[own4[0]].x) ? 0 : 1).s : s; return pt(q.x * w, q.y + G.y - A.y); };
+    const shapeBase = cut0 && { ...cut0, points: cut0.points.map(near), curves: (cut0.curves || []).map(c => ({ ...c, c1: near(c.c1), c2: near(c.c2) })) };
+    const sector = shapeBase && p.bank?.sector && sectorSkirt(shapeBase, p.bank.sector);
+    if (sector) return { ...p, ...applied, bank: { ...p.bank, shapeBase }, ...sector };
+    return { ...p, ...applied, ...(shapeBase ? { bank: { ...p.bank, shapeBase } } : {}), points: p.points.map((q, i) => waistCorner(q, i) || (same && own(q, i) ? pt(q.x + base[i].d.x, q.y + base[i].d.y) : near(q))), ...(p.curves ? { curves: p.curves.map(c => { const u = same && a.curves?.find(x => x.edgeIndex === c.edgeIndex), v = u && b.curves?.find(x => x.edgeIndex === c.edgeIndex); return v ? { ...c, c1: pt(c.c1.x + v.c1.x - u.c1.x, c.c1.y + v.c1.y - u.c1.y), c2: pt(c.c2.x + v.c2.x - u.c2.x, c.c2.y + v.c2.y - u.c2.y) } : { ...c, c1: near(c.c1), c2: near(c.c2) }; }) } : {}) };
   });
   const seams = project.seams.map(s => { const A = moved.find(p => p.id === s.a.pieceId), B = moved.find(p => p.id === s.b.pieceId), fresh = next.seams.find(x => x.id === s.id); return { ...s, ...(s.stated && fresh?.stated ? { stated: fresh.stated } : {}), easeRatio: A && B ? edgeLen(B, s.b.edgeIndex) / Math.max(.001, edgeLen(A, s.a.edgeIndex)) : s.easeRatio }; });
   return { ...project, name: renamed(project, target.size), size: target.size, avatar: next.avatar, pieces: moved, seams, draft: next.draft };
@@ -371,16 +410,18 @@ export function finishedMeasurements(project) {
   const sum = (p, re) => p.edgeNames.reduce((t, n, i) => re.test(n) ? t + edgeLen(p, i) : t, 0), [front] = get('front'), [back] = get('back'), [slv] = get('sleeve'), [lf] = get('leg-front'), [lb] = get('leg-back'), [sf] = get('skirt-front'), [sb] = get('skirt-back'), [wb] = get('waistband'), [cuff] = get('cuff'), [hemband] = get('hemband'), [neck] = get('neckband');
   if (front && back) {
     const e = front.edgeNames.indexOf('attach-right-front'), y = e < 0 ? 0 : Math.min(front.points[e].y, front.points[(e + 1) % front.points.length].y) - 1, sh = Math.max(...['shoulder-left', 'shoulder-right'].flatMap(n => { const i = back.edgeNames.indexOf(n); return i < 0 ? [0] : [Math.abs(back.points[i].x), Math.abs(back.points[(i + 1) % back.points.length].x)]; }));
-    add('chest', 'Chest', (span(front, y) + span(back, y)) / 2, 'flat, at the underarm'); add('length', 'Length', heightOf(back) + (hemband ? heightOf(hemband) : 0), 'from the high point of the shoulder');
-    add('shoulder', 'Shoulders', sh * 2, 'seam to seam'); if (slv) { add('sleeve', 'Sleeve', heightOf(slv) + (cuff ? heightOf(cuff) : 0), 'from the shoulder seam'); add('bicep', 'Upper arm', span(slv, 0.5) / 2, 'flat, at the underarm'); }
-    if (neck) add('neck', 'Neck rib', sum(neck, /^waist$|^Fold$/), 'round, relaxed'); if (hemband) add('band', 'Hem band', sum(hemband, /^Fold$/) / 2, 'flat, relaxed'); if (cuff) add('cuff', 'Cuff', sum(cuff, /^Fold$/) / 2, 'flat, relaxed');
+    add('chest', '½ Chest', (span(front, y) + span(back, y)) / 2, 'flat, at the underarm'); const onWaist = get('skirt-back').find(p => p.cutFrom === back.id), low = onWaist ? Math.min(...onWaist.points.map(q => q.y)) : null;
+    add('length', 'Length', low != null ? Math.max(...back.points.map(q => q.y)) - low : heightOf(back) + (hemband ? heightOf(hemband) : 0), 'from the high point of the shoulder');
+    if (onWaist) { const fw = get('skirt-front').find(p => p.cutFrom === front.id); add('waist', '½ Waist', (sum(front, /^waist-seam$/) + sum(back, /^waist-seam$/)) / 2, 'flat, at the waist seam'); if (fw) add('hem', 'Hem', (sum(fw, /^hem$/) + sum(onWaist, /^hem$/)) / 2, 'flat'); }
+    add('shoulder', 'Shoulders', sh * 2, 'seam to seam'); if (slv) { add('sleeve', 'Sleeve', heightOf(slv) + (cuff ? heightOf(cuff) : 0), 'from the shoulder seam'); add('bicep', '½ Upper arm', span(slv, 0.5) / 2, 'flat, at the underarm'); }
+    if (neck) add('neck', 'Neck rib', sum(neck, /^waist$|^Fold$/), 'round, relaxed'); if (hemband) add('band', '½ Hem band', sum(hemband, /^Fold$/) / 2, 'flat, relaxed'); if (cuff) add('cuff', '½ Cuff', sum(cuff, /^Fold$/) / 2, 'flat, relaxed');
   }
   if (lf && lb) {
     const y = Math.min(...lf.points.filter((_, i) => /rise/.test(lf.edgeNames[i]) || /rise/.test(lf.edgeNames[(i + lf.points.length - 1) % lf.points.length])).map(q => q.y)), hip = lf.points[lf.edgeNames.findIndex(n => /-rise-(lower|upper)$/.test(n))], hy = lf.points.filter((_, i) => { const n = lf.points.length, a = lf.edgeNames[i], z = lf.edgeNames[(i + n - 1) % n]; return /rise/.test(a) && /rise/.test(z); })[0]?.y ?? hip.y;
-    if (wb) add('waist', 'Waist', sum(wb, /^waist$/) / 2, 'flat, relaxed'); add('hip', 'Hip', span(lf, hy) + span(lb, hy), 'flat, at the seat'); add('thigh', 'Thigh', (span(lf, y - 25) + span(lb, y - 25)) / 2, 'flat, 2.5 cm below the crotch');
+    if (wb) add('waist', '½ Waist', sum(wb, /^waist$/) / 2, 'flat, relaxed'); add('hip', '½ Hip', span(lf, hy) + span(lb, hy), 'flat, at the seat'); add('thigh', '½ Thigh', (span(lf, y - 25) + span(lb, y - 25)) / 2, 'flat, 2.5 cm below the crotch');
     add('rise', 'Front rise', sum(lf, /rise/) + (wb ? heightOf(wb) : 0), 'with the waistband'); add('backrise', 'Back rise', sum(lb, /rise/) + (wb ? heightOf(wb) : 0), 'with the waistband'); add('inseam', 'Inseam', sum(lf, /inseam/), ''); add('outseam', 'Outseam', sum(lf, /outseam/) + (wb ? heightOf(wb) : 0), 'with the waistband');
-    add('opening', 'Leg opening', (sum(lf, /^hem$/) + sum(lb, /^hem$/)) / 2, 'flat');
+    add('opening', '½ Leg opening', (sum(lf, /^hem$/) + sum(lb, /^hem$/)) / 2, 'flat');
   }
-  if (sf && sb) { const xs = sf.points.map(q => q.y).sort((a, b) => b - a); if (wb) add('waist', 'Waist', sum(wb, /^waist$/) / 2, 'flat'); add('hip', 'Hip', (span(sf, xs[2] - .5) + span(sb, xs[2] - .5)) / 2, 'flat'); add('length', 'Length', heightOf(sf) + (wb ? heightOf(wb) : 0), 'with the waistband'); add('hem', 'Hem', (sum(sf, /^hem$/) + sum(sb, /^hem$/)) / 2, 'flat'); }
+  if (sf && sb && !sf.cutFrom) { const xs = sf.points.map(q => q.y).sort((a, b) => b - a); if (wb) add('waist', '½ Waist', sum(wb, /^waist$/) / 2, 'flat'); add('hip', '½ Hip', (span(sf, xs[2] - .5) + span(sb, xs[2] - .5)) / 2, 'flat'); add('length', 'Length', heightOf(sf) + (wb ? heightOf(wb) : 0), 'with the waistband'); add('hem', 'Hem', (sum(sf, /^hem$/) + sum(sb, /^hem$/)) / 2, 'flat'); }
   return out;
 }

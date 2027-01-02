@@ -1,0 +1,188 @@
+{
+ "notes": [
+  {
+   "excerpt": "Whether such an incident ever really occurred as the visit of Crito and the proposal of escape is uncertain",
+   "finding": "Benjamin Jowett leaves open whether Crito actually visited Socrates to propose an escape.",
+   "reasoning": "Jowett notices that an old friend is an especially fitting person to offer escape. That choice gives the scene dramatic force. It also raises a question about how Plato shaped the story for his readers.",
+   "limit": "The suitability of Crito for the role cannot establish whether the visit happened.",
+   "question": "How would the argument about obeying the law change if the offer came from a stranger rather than a lifelong friend?",
+   "c": 1,
+   "b": 7
+  },
+  {
+   "excerpt": "they cannot make a man either wise or foolish; and whatever they do is the result of chance",
+   "finding": "Socrates claims that the 'many' are incapable of making a person wise or foolish, asserting that their actions are results of chance rather than rational influence.",
+   "reasoning": "This assertion directly contradicts Crito's practical concern that public opinion can inflict the 'greatest evil' through social disgrace, highlighting a fundamental divergence between Socrates' philosophical idealism and Crito's pragmatic anxiety about reputation.",
+   "limit": "The text does not prove whether Socrates' dismissal of public opinion is logically sound or merely a rhetorical strategy to comfort Crito.",
+   "question": "How does Socrates' definition of 'good men' in [2.43] function to exclude Crito from the group whose opinion he deems worth considering?",
+   "c": 1,
+   "b": 44
+  },
+  {
+   "excerpt": "I am and always have been one of those natures who must be guided by reason",
+   "finding": "Socrates asks whether the reasons he accepted before his sentence still hold when his life is at stake.",
+   "reasoning": "This claim is supported by Socrates' explicit statement that he must be guided by the best reason and that he still honors the principles he has always revered, establishing a continuity of character that overrides immediate survival instincts.",
+   "limit": "The text does not prove that Socrates' internal consistency is objectively correct or that his previous principles were morally superior to Crito's pragmatic advice.",
+   "question": "How does Socrates' appeal to 'reason' function as a rhetorical strategy to shift the debate from practical escape logistics to abstract ethical consistency?",
+   "c": 1,
+   "b": 48
+  },
+  {
+   "excerpt": "And will life be worth having, if that higher part of man be destroyed, which is improved by justice and depraved by injustice?",
+   "finding": "Socrates asserts that the principle governing justice and injustice is superior to the body, and Crito agrees that it is far more honorable.",
+   "reasoning": "This hierarchical valuation of the soul over the body serves as the foundational premise for Socrates' subsequent argument that a 'good life' is equivalent to a just one, thereby complicating the pragmatic advice to escape prison.",
+   "limit": "The text assumes the existence of a distinct 'higher part' of man that can be improved or destroyed by moral actions, a metaphysical claim not proven within the dialogue itself.",
+   "question": "How does Socrates' definition of the 'higher part of man' relate to his later personification of the Laws of Athens?",
+   "c": 1,
+   "b": 70
+  },
+  {
+   "excerpt": "But he who has experience of the manner in which we order justice and administer the state, and still remains, has entered into an implied contract that he will do as we command him.",
+   "finding": "Socrates gives the Laws of Athens a voice. They treat continued residence as evidence of consent.",
+   "reasoning": "The Laws first describe the option of leaving with one’s property. That detail matters because it lets them describe staying as a choice. The argument then moves from a choice to live in Athens to a duty to obey its judgments.",
+   "limit": "The ability to leave with property does not show what leaving would cost someone in friendships, work or family ties.",
+   "question": "What would the Laws need to show before staying in a city could count as consent to an unjust sentence?",
+   "c": 1,
+   "b": 106
+  },
+  {
+   "excerpt": "you will live, but how?--as the flatterer of all men, and the servant of all men",
+   "finding": "Socrates argues that escaping to Thessaly would result in him living as a flatterer and servant, driven by a 'miserable desire of a little more life' rather than virtue.",
+   "reasoning": "The text contrasts the 'well-governed' cities like Thebes, where Socrates would be viewed as an enemy and subverter of laws, with Thessaly, where his escape would be treated as a ludicrous spectacle, thereby undermining his philosophical integrity.",
+   "limit": "The argument assumes that Socrates' reputation and the moral character of his life are more valuable than physical survival, an assumption that may not hold for all readers or historical contexts.",
+   "question": "How does the specific mention of 'goatskin or some other disguise' function to dehumanize the concept of escape in Socrates' argument?",
+   "c": 1,
+   "b": 110
+  }
+ ],
+ "complete": true,
+ "art": [],
+ "links": [
+  {
+   "terms": [
+    "crito",
+    "depart",
+    "socrates"
+   ],
+   "slug": "ll-pg-1658",
+   "c": 6,
+   "b": 122,
+   "from": "…belong to you be happier or holier or juster in this life, or happier in another, if you do as Crito bids. Now you depart in innocence, a sufferer and not a doer of evil; a victim, not of the laws, but of men. But if you go forth, returning evil…",
+   "to": "… that I do not run away from you. Then he turned to us, and added with a smile:--I cannot make Crito believe that I am the same Socrates who have been talking and conducting the argument; he fancies that I am the other Socrates whom he will soon…",
+   "origin": {
+    "c": 1,
+    "b": 111,
+    "terms": [
+     "crito",
+     "depart",
+     "socrates"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "charmides",
+    "democracy",
+    "critias"
+   ],
+   "slug": "ll-pg-1656",
+   "c": 2,
+   "b": 23,
+   "from": "… lifetime, which has been often repeated in later ages. The crimes of Alcibiades, Critias, and Charmides, who had been his pupils, were still recent in the memory of the now restored democracy. The fact that he had been neutral in the death-stru…",
+   "to": "…as they deserved to be to the newly restored democracy, were the names of Alcibiades, Critias, Charmides. It is obviously not a sufficient answer that Socrates had never professed to teach them anything, and is therefore not justly chargeable wi…",
+   "origin": {
+    "c": 1,
+    "b": 6,
+    "terms": [
+     "charmides",
+     "democracy",
+     "critias"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "critias",
+    "alcibiades",
+    "plato"
+   ],
+   "slug": "ll-pg-1600",
+   "c": 1,
+   "b": 46,
+   "from": "…im during his lifetime, which has been often repeated in later ages. The crimes of Alcibiades, Critias, and Charmides, who had been his pupils, were still recent in the memory of the now restored democracy. The fact that he had been neutral in t…",
+   "to": "…accusations were brought against several of the leading men of Hellas, e.g. Cimon, Alcibiades, Critias, Demosthenes, Epaminondas: several of the Roman emperors were assailed by similar weapons which have been used even in our own day against sta…",
+   "origin": {
+    "c": 1,
+    "b": 6,
+    "terms": [
+     "critias",
+     "alcibiades",
+     "plato"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "intentions",
+    "affections",
+    "justly"
+   ],
+   "slug": "ll-pg-2680",
+   "c": 11,
+   "b": 38,
+   "from": "…accusations to which, as we were saying, you, Socrates, will be exposed if you accomplish your intentions; you, above all other Athenians.' Suppose now I ask, why I rather than anybody else? they will justly retort upon me that I above all other…",
+   "to": "…urpose at the wickedness of others, nor yet ever condescending to any man's evil fact, or evil intentions, through either fear, or engagement of friendship. Whether of those things that happened unto him by God's appointment, he neither did wond…",
+   "origin": {
+    "c": 1,
+    "b": 107,
+    "terms": [
+     "intentions",
+     "affections",
+     "justly"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "governed",
+    "shame",
+    "yourself"
+   ],
+   "slug": "ll-pg-205",
+   "c": 24,
+   "b": 29,
+   "from": "…y to one of the neighbouring cities, as, for example, Thebes or Megara, both of which are well governed, will come to them as an enemy, Socrates, and their government will be against you, and all patriotic citizens will cast an evil eye upon you…",
+   "to": "…ll be in all respects a good subject of the Turkish government. Confucius said,—“If a State is governed by the principles of reason, poverty and misery are subjects of shame; if a State is not governed by the principles of reason, riches and hon…",
+   "origin": {
+    "c": 1,
+    "b": 110,
+    "terms": [
+     "governed",
+     "shame",
+     "yourself"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "posterity",
+    "plato",
+    "athens"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 21,
+   "b": 19,
+   "from": "…e defence of his friend and master in this particular, not to the Athenians of his day, but to posterity and the world at large.",
+   "to": "…of youth,\" with which Socrates was charged, may not have had a different implication from what posterity has preferred to ascribe to it. But this thought, almost shocking to the modern mind and seeming altogether sacrilegious to most students of…",
+   "origin": {
+    "c": 1,
+    "b": 6,
+    "terms": [
+     "posterity",
+     "plato",
+     "athens"
+    ]
+   }
+  }
+ ]
+}

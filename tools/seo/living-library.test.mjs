@@ -17,6 +17,17 @@ test('Every library document has one canonical, one heading, a unique title and 
   titles.add(title);descriptions.add(description)
   const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph']
   assert.equal(graph[0].url,SITE+url)
+  assert(!/<meta name="robots"[^>]*noindex/i.test(html),url)
+  for(const field of ['title','description','image']){
+   const tags=prefix=>[...html.matchAll(new RegExp('<meta (?:name|property)="'+prefix+':'+field+'" content="([^"]+)"','g'))].map(m=>m[1])
+   assert.equal(tags('og').length,1,url+' '+field)
+   assert.deepEqual(tags('twitter'),tags('og'),url+' '+field)
+   if(field==='image'){
+    const asset=new URL(tags('og')[0])
+    assert.equal(asset.origin,SITE)
+    assert(fs.existsSync(new URL('../..'+asset.pathname,import.meta.url)),asset.pathname)
+   }
+  }
   assert(!html.includes('[object Object]'),url)
  }
 })

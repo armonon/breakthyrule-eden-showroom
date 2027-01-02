@@ -1,11 +1,12 @@
+import {frameSearch} from './desk.mjs'
+import studyDesk from './writing.css'
 import night from './night.css'
-import {compass} from './realm.mjs'
+import paperStyle from './paper.css'
+import {explorerBar} from './realm.mjs'
 import {level} from './journal.mjs'
 import realm from './realm.css'
 import timber from './timber.css'
 import {createBoard} from './eden.mjs'
-import {journeys} from './discovery.mjs'
-import {desk} from '../research-store.mjs'
 import artwork from './artwork.json'
 import '../../books.js'
 import {binding as drawnBinding,wood,loadFonts,CLOTHS,motifFor,seeded} from '../bookcase-art.mjs'
@@ -73,14 +74,19 @@ async function start(){
  haven.append(hero,wrap)
  // Independent composited streams. Keep the reader and controls above the rain.
  const rain=make('div',{className:'eden-rain',ariaHidden:'true'})
- const glyphs='0101アイウエカキクケコサシスセソタチツナニホミレワ23456789'
+ const blessings=[
+  'GOD.IS.LOVE','TRUST_IN_GOD()','WALK_BY_FAITH()','GOD.GIVES.PEACE',
+  'LOVE_ONE_ANOTHER()','GOD.IS.GOOD','PRAY_WITH_HOPE()','GOD.GIVES.GRACE',
+  'FAITH.GROW()','GOD.IS.WITH_YOU','LIGHT.SHINE()','GIVE_THANKS()',
+  'GOD.IS.FAITHFUL','CHOOSE_MERCY()','GOD.HEALS','LOVE_YOUR_NEIGHBOR()'
+ ]
  for(let i=0;i<48;i++){
-  const line=Array.from({length:9+i*13%22},()=>glyphs[Math.floor(Math.random()*glyphs.length)]).join('')
+  const line='01·'+blessings[i%blessings.length]+'·10'
   const strip=make('span',{textContent:line})
   strip.style.left=(i*61.8034%100)+'%'
   strip.style.animationDuration=(11+i*7%13)+'s'
   strip.style.animationDelay=-(i*7.41%21)+'s'
-  strip.style.opacity=.3+(i*11%8)*.055
+  strip.style.opacity=.38+(i*11%8)*.055
   rain.append(strip)
  }
  document.body.prepend(rain)
@@ -188,6 +194,8 @@ async function start(){
  <div class="ko-summary"><span role="status"></span><a href="/archive.html#read">Archive ↗</a></div>
  <div class="grid" hidden></div>`
  const find=catalog.querySelector('input'),grid=catalog.querySelector('.grid')
+ find.placeholder='Search titles, authors or topics'
+ frameSearch(find)
 
  const items=[...pdfs.map((b,i)=>({key:'pdf-'+i,title:b.title,by:b.author,area:b.tag,pdf:b.url})),...books.map((b,i)=>({key:b.u.split('/')[1],title:b.name,by:b.by,area:b.a,i}))]
  function binding(x,content,attr=''){
@@ -348,6 +356,12 @@ async function start(){
   for(const button of catalog.querySelectorAll('[data-layout]'))button.setAttribute('aria-pressed',String(list===(button.dataset.layout==='list')))
   filterShelf()
  }
+ find.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing||!find.value.trim())return
+  const hits=grid.querySelectorAll('.ko-result')
+  if(hits.length===1)hits[0].click()
+  else hits[0]?.focus()
+ }
  find.oninput=()=>layout(!!find.value.trim())
  catalog.onclick=e=>{
   if(e.target.closest('[data-clear]')){active=-1;topicContext=null;scope(-1);return}
@@ -414,8 +428,8 @@ async function start(){
   window.scrollTo({top:saved.y,behavior:'instant'})
   grove=null
  }
- const mark=compass(branches,i=>{navigate(0);pick(i)},()=>{navigate(0);board.directory()},()=>{
-  navigate(3);$('.study-album')?.scrollIntoView({block:'start'})
+ explorerBar(()=>{navigate(0);board.directory()},()=>{
+  navigate(3);$('[data-drawer=Pictures]')?.click()
  })
  document.addEventListener('eden:trail',()=>navigate(0))
  const board=createBoard({branches,haven,esc,bindings,
@@ -429,7 +443,7 @@ async function start(){
  function list(){
   remember('tree')
   topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
-  mark(-1);board.start(side)
+  side.replaceChildren()
   side.scrollTop=0
  }
  const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+level(slug(b))+' · '+(marks[b.u]?'Resume':b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
@@ -444,7 +458,6 @@ async function start(){
    return bound(origin)
   }
   if(active<0&&!grove?.directory)bookmark()
-  mark(i)
   remember('subject/'+b.u.split('/')[1])
   topicContext=null;active=i;chosen=null;tree?.focus(i)
   original.hidden=true
@@ -489,7 +502,6 @@ async function start(){
   reveal()
  }
  function topic(k){
-  mark(active)
   const branch=branches[active],t=branch.topics[k]
   const keys=[...new Set(t.refs.map(r=>r[0]))]
   const pdf=t.name==="World's Fairs"?pdfs.find(x=>x.file.includes('worlds-fairs')):null
@@ -552,7 +564,6 @@ async function start(){
   let a=e.target.closest('button');if(!a)return
   const d=a.dataset
   if(d.op){if(d.op==='home')list();else tree?.control(d.op)}
-  else if(d.i!=null)pick(+d.i)
   else if(d.book!=null)book(books[+d.book])
   else if(d.topic!=null)topic(+d.topic)
   else if('related'in d){
@@ -577,36 +588,11 @@ async function start(){
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
- document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}))
+ document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}),make('style',{textContent:studyDesk}),make('style',{textContent:paperStyle}))
  idle(()=>{
   const grain=wood(512,128)
   document.body.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.91)+'")')
  })
- const thread=make('details',{className:'ll-thread'})
- navigation.before(thread)
- function refreshThread(){
-  const d=desk(),project=d.projects[d.current]
-  const path=journeys().find(t=>t.project?t.project===project.name:!d.current)
-  thread.hidden=!path;thread.open=false;thread.replaceChildren()
-  if(!path)return
-  const title=path.subject||shortTitles[path.steps[0].slug]||path.steps[0].title
-  const label=make('summary',{textContent:title,title})
-  const menu=make('div')
-  const link=(text,fn)=>{
-   const b=make('button',{textContent:text})
-   b.onclick=()=>{thread.open=false;fn()};menu.append(b)
-  }
-  menu.append(make('small',{textContent:project.name}))
-  for(const x of path.steps)link([x.via&&x.via!==title?'“'+x.via+'”':'',x.title].filter(Boolean).join(' → '),()=>openFromPage(x.slug,x.c,x.b,{tripId:path.id,subject:path.subject,find:x.find,seen:path.steps.map(s=>s.slug)}))
-  link('Research map',()=>{navigate(3);study.drawMap(path,'Projects')})
-  link('My desk',()=>navigate(3))
-  thread.append(label,menu)
- }
- refreshThread()
- document.addEventListener('btr:reader-closed',refreshThread)
- document.addEventListener('btr:research',refreshThread)
- document.addEventListener('pointerdown',e=>{if(!thread.contains(e.target))thread.open=false})
- thread.onkeydown=e=>{if(e.key==='Escape'){thread.open=false;thread.querySelector('summary')?.focus()}}
  lastBrowse=null
  if(location.hash.startsWith('#read/')){navigate(0);restoring=false}
  else restore()
@@ -618,7 +604,7 @@ async function start(){
   if(b){book(b);let n=b.ch.findIndex(x=>x.u==='books/'+deep);open(n<0?marks[b.u]?.n||0:n,n<0)}
  }
 }
-start().catch(console.error)
+start().then(()=>window.edenReveal?.()).catch(error=>{console.error(error);const link=document.querySelector('#eden-loader a');if(link)link.hidden=false})
 
 // Move saved passage positions only for editions whose text order was checked during resectioning.
 function restoreLocations(tables){

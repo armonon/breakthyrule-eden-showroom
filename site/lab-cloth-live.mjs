@@ -14,7 +14,7 @@
 //      { type: 'stop' }
 // Out: { type: 'stage', run, stage: 'dress', share }, { type: 'frame', run, stage, share, sim, pos, nrm, outward, material?,
 //      done, ms }, { type: 'recut', run, piece } (this outline needs a fresh cut), { type: 'failed', run, error }
-import { makeKernel, hang, structure, resample, between, shaper, carry } from './lab-cloth.mjs?v=1';
+import { makeKernel, hang, structure, resample, between, shaper, carry } from './lab-cloth.mjs?v=2';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
 
 const DRESS = 50, MORPH = 50, REST = 110, SETTLE = 60, STILL = 8, KEEP = 4, SLIP = .015, SAG = .006, HOOD = 40;

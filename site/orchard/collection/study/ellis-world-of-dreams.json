@@ -1,0 +1,175 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [],
+ "links": [
+  {
+   "terms": [
+    "extrinsic",
+    "training",
+    "spontaneous"
+   ],
+   "slug": "ribot-psychology-of-attention",
+   "c": 2,
+   "b": 1,
+   "from": "….¹ Voluntary or artificial attention is a product of education and training. It is directed by extrinsic force, is the result of deliberation, and is accompanied by some feeling of effort. It always acts on the muscles and by the muscles; withou…",
+   "to": "…ention the object acts by its intrinsic power; in voluntary attention the subject acts through extrinsic, that is, through superadded powers. In voluntary attention the aim is no longer set by hazard or circumstances; it is willed, chosen, accep…",
+   "origin": {
+    "c": 2,
+    "b": 9,
+    "terms": [
+     "extrinsic",
+     "training",
+     "spontaneous"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "ideatory",
+    "explicable",
+    "executing"
+   ],
+   "slug": "arnold-forster-studies-in-dreams",
+   "c": 4,
+   "b": 22,
+   "from": "…sleep and the particular groups of centres involved. In full normal sleep movements are purely ideatory, and no difficulty arises in executing any movement, for the reason that there really is no movement at all, or even any attempt at movement,…",
+   "to": "…leep and the particular groups of centres involved. The full normal sleep movements are purely ideatory, and no difficulty arises in executing any movement, for the reason that there is no movement at all, or even any attempt at movement. Moveme…",
+   "origin": {
+    "c": 5,
+    "b": 29,
+    "terms": [
+     "ideatory",
+     "explicable",
+     "executing"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "freud",
+    "dreamer",
+    "waking"
+   ],
+   "slug": "ll-pg-15489",
+   "c": 1,
+   "b": 20,
+   "from": "It is due to the genius of Professor Sigmund Freud, of Vienna — to-day the most daring and original psychologist in the field of morbid psychic phenomena — that we owe the long-neglected recognit…",
+   "to": "First of all, Freud pointed out a constant connection between some part of every dream and some detail of the dreamer's life during the previous waking state. This …",
+   "origin": {
+    "c": 7,
+    "b": 45,
+    "terms": [
+     "freud",
+     "dreamer",
+     "waking"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "artemidorus",
+    "synesius",
+    "ephesus"
+   ],
+   "slug": "clodd-myths-and-dreams",
+   "c": 27,
+   "b": 13,
+   "from": "…ch the interpretation of dreams was dealt with is well seen in the treatise on this subject by Artemidorus of Daldi, a native of Ephesus, and contemporary of Marcus Aurelius.² He divided dreams into two classes: theorematic dreams, which come li…",
+   "to": "…s of dreams in classic antiquity are believed to be partly embodied in the *Qvet,poKpiTiica of Artemidorus of Ephesus, who flourished about the middle of the second century, and who reduces dream interpretation to a body of elaborate rules, whil…",
+   "origin": {
+    "c": 7,
+    "b": 27,
+    "terms": [
+     "artemidorus",
+     "synesius",
+     "ephesus"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "insane",
+    "insanity",
+    "hallucinations"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 3,
+   "b": 20,
+   "from": "…t of portions of the real personality. All the illusions, delusions, and hallucinations of the insane are merely the manifold manifestations of this tendency. Without it the insanity would not exist. It is not because he is subjected to unusual …",
+   "to": "… of their usual accuracy--cannot be better described than in the embarrassment expressed by an insane patient confined in the Infirmary of Edinburgh. The poor man's malady had taken a gay turn. The house, in his idea, was his own, and he contriv…",
+   "origin": {
+    "c": 7,
+    "b": 95,
+    "terms": [
+     "insane",
+     "insanity",
+     "hallucinations"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "oneiromancy",
+    "ephesus",
+    "divination"
+   ],
+   "slug": "hamilton-incubation",
+   "c": 1,
+   "b": 4,
+   "from": "Oneiromancy has thus slowly degenerated to folklore and superstition. But at the outset it possessed something of the combined dignities of religion a…",
+   "to": "The science of oneiromancy was the subject of much study. Artemidoros of Ephesus has five books of Oneirocritica, where he attempts some explications and relates man…",
+   "origin": {
+    "c": 7,
+    "b": 27,
+    "terms": [
+     "oneiromancy",
+     "ephesus",
+     "divination"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "imagery",
+    "impressions",
+    "brain"
+   ],
+   "slug": "brewster-letters-on-natural-magic",
+   "c": 2,
+   "b": 16,
+   "from": "… he has never heard. Here, however, we have to remember the tendency to magnification in dream imagery, a tendency which rests on the emotionality of dreams. Emotion is normally heightened in dreams. Every impression reaches sleeping consciousne…",
+   "to": "…the light of thought, so that even the spectra of a dream are more vivid and distinct than the imagery of a recollection. And from this we are led to infer that, as the figures seen in a dream ure not real impressions on the eye, but fictions wh…",
+   "origin": {
+    "c": 7,
+    "b": 35,
+    "terms": [
+     "imagery",
+     "impressions",
+     "brain"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "concentration",
+    "failure",
+    "voluntary"
+   ],
+   "slug": "ll-pg-20220",
+   "c": 3,
+   "b": 2,
+   "from": "… Hence the involuntary wavering and perpetually mere meaningless change of dream imagery. Such concentration as is possible during sleep usually reveals a shifting, oscillating, uncertain movement of the vision before us. We are, as it were, rea…",
+   "to": "…tion a relating activity--The rhythms of attention. 4. Points of failure in attention: Lack of concentration--Mental wandering. 5. Types of attention: The three types of attention--Interest and nonvoluntary attention--The will and voluntary atte…",
+   "origin": {
+    "c": 2,
+    "b": 9,
+    "terms": [
+     "concentration",
+     "failure",
+     "voluntary"
+    ]
+   }
+  }
+ ]
+}

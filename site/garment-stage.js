@@ -92,7 +92,7 @@
  };
 
  // Single draggable viewer for the product page.
- window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false,studio=false,foot=0,smooth=false}={}){// foot: pixels at the bottom covered by buttons; the piece stands above them. smooth: a flick carries on, Front and Back turn there, and the picture grows lighter where a device cannot keep up (the product page)
+ window.createGarmentViewer=function(element,{wheelZoom=false,onFrame=null,spin=.45,cacheLimit=3,exposure=null,trueColour=false,studio=false,floorShadow=true,foot=0,smooth=false}={}){// foot: pixels at the bottom covered by buttons; the piece stands above them. smooth: a flick carries on, Front and Back turn there, and the picture grows lighter where a device cannot keep up (the product page)
   if(!T||!window.ShowroomGLTFLoader)return null;
   // Asked before the studio light is drawn: afterwards the answer waits until the graphics chip has finished that, and the page with it.
   const soft=!!window.btrSoftwareGL?.();
@@ -102,6 +102,7 @@
   if(trueColour)renderer.toneMapping=studio?T.NeutralToneMapping:T.LinearToneMapping;// no film curve: a remade gallery piece shows the cloth's photographed colour
   const sharp=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.75);renderer.setPixelRatio(sharp);
   const scene=new T.Scene(),room=studio?studioLight(scene,renderer):(lights(scene),null);const camera=new T.PerspectiveCamera(30,1,.05,40);
+  if(room)room.pool.visible=floorShadow;
   // WebGL on the CPU (site/gpu.js): the piece turns only when dragged, never on its own.
   let model=null,yaw=.5,pitch=0,auto=!motion.matches&&!soft,drag=null,frame=0,last=0,zoom=1,onScreen=true,enabled=true,dead=false,loadId=0,pending=null;
   let coast=0,goal=null,trail=[];// smooth: the speed a flick left behind, and the angle being turned to

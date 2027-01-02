@@ -1,0 +1,253 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "6dbf4803e58810542ac46b54.webp",
+   "caption": "Cronus",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "f7187f9df4bc23fa18ccfa8d.webp",
+   "caption": "Publishers Vignette.",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "0a8b00a3f5b7566336e293c5.webp",
+   "caption": "Zeus",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "f031bdb103f8a58b9fdac48b.webp",
+   "caption": "Hera",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "4eef0df09f256b9a93f1d4de.webp",
+   "caption": "Saturn",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "eff29f98c460fea8b3bf82d6.webp",
+   "caption": "Athene",
+   "annotation": "",
+   "locator": "",
+   "order": 63496
+  },
+  {
+   "file": "61f46e6c9c42b71d0a239a4e.webp",
+   "caption": "Minerva",
+   "annotation": "",
+   "locator": "",
+   "order": 65021
+  },
+  {
+   "file": "38a308cf2380725514e12651.webp",
+   "caption": "Vesta",
+   "annotation": "",
+   "locator": "",
+   "order": 67924
+  },
+  {
+   "file": "2834aae5b0918e1c7b339674.webp",
+   "caption": "Demeter",
+   "annotation": "",
+   "locator": "",
+   "order": 70529
+  },
+  {
+   "file": "46e53ed7e0914e3c810460b0.webp",
+   "caption": "Ceres",
+   "annotation": "",
+   "locator": "",
+   "order": 80139
+  },
+  {
+   "file": "62f80c62eccdaca2b1efdcaa.webp",
+   "caption": "Aphrodite",
+   "annotation": "",
+   "locator": "",
+   "order": 84776
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "helle",
+    "nephele",
+    "athamas"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 17,
+   "b": 3,
+   "from": "Athamas, king of Boeotia, had married Nephele, a cloud-nymph, and their children were Helle and Phryxus. The restless and wandering nature of Nephele, however, soon wearied her husband, who, being a mortal, had little sympathy with his …",
+   "to": "…the East, till when crossing the strait that divides Europe and Asia, the girl, whose name was Helle, fell from his back into the sea, which from her was called the Hellespont — now the Dardanelles. The ram continued his career till he reached t…",
+   "origin": {
+    "c": 14,
+    "b": 53,
+    "terms": [
+     "helle",
+     "nephele",
+     "athamas"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "swans",
+    "delos",
+    "birth"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 7,
+   "b": 30,
+   "from": "… exultant at the honour thus conferred upon her, that she covered herself with golden flowers; swans surrounded the island, and the Delian nymphs celebrated his birth with songs of joy.",
+   "to": "At the birth of the Sun-God on the seventh day of the month, we are told that sacred swans made the circuit of the island seven times, and all the attendant goddesses gave a shout, and Delos was radiant in golden light. We have here, i…",
+   "origin": {
+    "c": 7,
+    "b": 81,
+    "terms": [
+     "swans",
+     "delos",
+     "birth"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "tarquin",
+    "sibyls",
+    "augurs"
+   ],
+   "slug": "hulme-symbolism-in-christian-art",
+   "c": 6,
+   "b": 28,
+   "from": "…ivilege of living to an incredible age. One of these Sibyls (known as the Cumaean) appeared to Tarquinius Superbus, the last king of Rome, offering for sale nine books, which she informed him had been written by herself. Not knowing who she was,…",
+   "to": "…e,./Elian of four, and Varro of ten. The Erythraean sibyl is said, by Livy, to have offered to Tarquin II. nine books containing the destinies of Rome, demanding for them three hundred pieces of gold. He declined the offer, whereupon the sibyl t…",
+   "origin": {
+    "c": 7,
+    "b": 120,
+    "terms": [
+     "tarquin",
+     "sibyls",
+     "augurs"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "cronus",
+    "uranus",
+    "wrapped"
+   ],
+   "slug": "clodd-myths-and-dreams",
+   "c": 5,
+   "b": 2,
+   "from": "Cronus was the god of time in its sense of eternal duration. He married Rhea, daughter of Uranus and Gaea, a very important divinity, to whom a specia…",
+   "to": "The myth of Cronus will at once occur to the reader. Heaven (Uranus) and Earth (Gaea) were husband and wife, and their many children all hated their father for co…",
+   "origin": {
+    "c": 6,
+    "b": 14,
+    "terms": [
+     "cronus",
+     "uranus",
+     "wrapped"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "hestia",
+    "prytaneum",
+    "hearth"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 5,
+   "b": 32,
+   "from": "…he members of the government had their meals at the expense of the state, and here too was the Hestia, or public hearth, with its fire, by means of which those meals were prepared. It was customary for emigrants to take with them a portion of th…",
+   "to": "'In this sanctuary of Apollo at Delphi (formerly dedicated to Hestia), near the stone omphalos was the altar of the sacred fire of Hestia, the goddess who symbolised the.stability of the earth. In the primitive G…",
+   "origin": {
+    "c": 7,
+    "b": 18,
+    "terms": [
+     "hestia",
+     "prytaneum",
+     "hearth"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "androgeos",
+    "aegeus",
+    "treacherously"
+   ],
+   "slug": "matthews-mazes-and-labyrinths",
+   "c": 4,
+   "b": 6,
+   "from": "The origin of this barbarous tribute was as follows: Androgeos, the youthful son of Minos, king of Crete, having been treacherously murdered by the Athenians, his father, anxious to avenge the death of h…",
+   "to": "…hat was then c 17 the most powerful maritime state in the Mediterranean. Minos had a son named Androgeos, who, during his travels in Attica, was treacherously set upon and slain, or so his father was informed. In consequence of this Minos impose…",
+   "origin": {
+    "c": 16,
+    "b": 1,
+    "terms": [
+     "androgeos",
+     "aegeus",
+     "treacherously"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "zethus",
+    "antiope",
+    "amphion"
+   ],
+   "slug": "ll-pg-1727",
+   "c": 14,
+   "b": 21,
+   "from": "… {33} Antiope as a prisoner. On the way to Thebes she gave birth to her twin-sons, Amphion and Zethus, who, by the orders of Lycus, were at once exposed on Mount Cithaeron, and would have perished but for the kindness of a shepherd, who took pit…",
+   "to": "… boast of having slept in the arms of even Jove himself, and who bore him two sons Amphion and Zethus. These founded Thebes with its seven gates, and built a wall all round it; for strong though they were they could not hold Thebes till they had…",
+   "origin": {
+    "c": 6,
+    "b": 81,
+    "terms": [
+     "zethus",
+     "antiope",
+     "amphion"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "corinthian",
+    "ionic",
+    "doric"
+   ],
+   "slug": "vitruvius-ten-books-on-architecture",
+   "c": 32,
+   "b": 18,
+   "from": "…re was sacred to Zeus, Ares, and Heracles; the Ionic to Apollo, Artemis, and Dionysus; and the Corinthian to Hestia.",
+   "to": "The laws which should govern the design of temples built in the Doric, Ionic, and Corinthian styles, have now, so far as I could arrive at them, been set forth according to what may be called the accepted methods. I shall next speak…",
+   "origin": {
+    "c": 12,
+    "b": 81,
+    "terms": [
+     "corinthian",
+     "ionic",
+     "doric"
+    ]
+   }
+  }
+ ]
+}

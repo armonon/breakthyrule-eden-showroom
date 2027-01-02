@@ -35,6 +35,7 @@ function mount() {
   async function look(card){
     for(let i=0;;i++) try{
       const art=await loadGraphic(nextGraphic()),was='#'+card.to.getHexString(),fit=COLORS.map(color=>[color,reads(art.ink,color)]).sort((a,b)=>b[1]-a[1]);
+      if(card.kind==='crewneck'&&art.id==='spiritual-athlete')return {art,color:COLORS[0]};
       const good=fit.filter(([color,share])=>share>.72&&color!==was);
       return {art,color:good.length?sample(good)[0]:fit[0][0]};
     }catch(error){if(i>3)throw error;}

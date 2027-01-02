@@ -1,0 +1,1126 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "0f7502cced463b6f73b1aa20.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "064af2470f32fb44f4152950.webp",
+   "caption": "Log Cabin",
+   "annotation": "",
+   "locator": "§2.5",
+   "order": 0
+  },
+  {
+   "file": "e4a8dae6b8ef1cf68e47a96c.webp",
+   "caption": "Suydam House, Bushwick, Long Island, 1700. From an old print",
+   "annotation": "",
+   "locator": "§2.9",
+   "order": 0
+  },
+  {
+   "file": "ac6bc2950fd9cfb128941155.webp",
+   "caption": "Sabin Hall",
+   "annotation": "",
+   "locator": "§2.20",
+   "order": 0
+  },
+  {
+   "file": "719f2eaef4acba3fd2828f4a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.20",
+   "order": 0
+  },
+  {
+   "file": "ed8138eaf9b7ea9bfee52a3d.webp",
+   "caption": "Fire-buckets",
+   "annotation": "",
+   "locator": "§2.25",
+   "order": 0
+  },
+  {
+   "file": "2a4ff907523c4050fd67b995.webp",
+   "caption": "Fireman's Certificate, 1800",
+   "annotation": "",
+   "locator": "§2.25",
+   "order": 0
+  },
+  {
+   "file": "ffe8b048cba65442b6b852b6.webp",
+   "caption": "First Fire-engine used in Brooklyn, 1785",
+   "annotation": "",
+   "locator": "§2.30",
+   "order": 0
+  },
+  {
+   "file": "8aaea06a93d6ea475438986d.webp",
+   "caption": "White-Ellery House, Gloucester, Massachusetts, 1707",
+   "annotation": "",
+   "locator": "§2.33",
+   "order": 0
+  },
+  {
+   "file": "925d608aa5e3bc089034fb0a.webp",
+   "caption": "Boardman Hill House, North Saugus, Massachusetts, 1650",
+   "annotation": "",
+   "locator": "§2.37",
+   "order": 0
+  },
+  {
+   "file": "11d8e0c4092c528c2f425087.webp",
+   "caption": "Birthplace of John Adams and John Quincy Adams",
+   "annotation": "",
+   "locator": "§2.39",
+   "order": 0
+  },
+  {
+   "file": "e7b9e61c8a60f6712a01a181.webp",
+   "caption": "Pierce Garrison House, Newburyport",
+   "annotation": "",
+   "locator": "§2.45",
+   "order": 0
+  },
+  {
+   "file": "b832e0befecbe6328f3c819e.webp",
+   "caption": "Knocker, John Hancock House",
+   "annotation": "",
+   "locator": "§2.48",
+   "order": 0
+  },
+  {
+   "file": "71bf3e9540cdede689e9c660.webp",
+   "caption": "Knocker, Winslow House, Marshfield, Massachusetts",
+   "annotation": "",
+   "locator": "§2.50",
+   "order": 0
+  },
+  {
+   "file": "83044b2539ed6c7fbb683b6f.webp",
+   "caption": "King-Hooper House, Danvers, Massachusetts",
+   "annotation": "",
+   "locator": "§2.51",
+   "order": 0
+  },
+  {
+   "file": "393d86d3deb0f7099a14b1bd.webp",
+   "caption": "Candle-dipping",
+   "annotation": "",
+   "locator": "§3.19",
+   "order": 0
+  },
+  {
+   "file": "5b4893bf5a83c2b06fd0368e.webp",
+   "caption": "Candle-moulds",
+   "annotation": "",
+   "locator": "§3.19",
+   "order": 0
+  },
+  {
+   "file": "7778ebddf71d5a3b3d14d17c.webp",
+   "caption": "Hanging Candle-box",
+   "annotation": "",
+   "locator": "§3.24",
+   "order": 0
+  },
+  {
+   "file": "fd8cb0367f131af1e70c9f06.webp",
+   "caption": "Silver Snuffers and Tray",
+   "annotation": "",
+   "locator": "§3.35",
+   "order": 0
+  },
+  {
+   "file": "bdd867fc1aef3ef41f9dea83.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.37",
+   "order": 0
+  },
+  {
+   "file": "07b264681734bbbaec46796a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.37",
+   "order": 0
+  },
+  {
+   "file": "a781be3e81ef5391f0ad119f.webp",
+   "caption": "A group of Old Bull's-Eye Lamps",
+   "annotation": "",
+   "locator": "§3.40",
+   "order": 0
+  },
+  {
+   "file": "8df8c6192c3131bd5677669a.webp",
+   "caption": "Old Pewter Lamps",
+   "annotation": "",
+   "locator": "§3.42",
+   "order": 0
+  },
+  {
+   "file": "a3969ff34f9f038662d10c37.webp",
+   "caption": "Old Glass Lamps",
+   "annotation": "",
+   "locator": "§3.43",
+   "order": 0
+  },
+  {
+   "file": "cfe045592e57adc0e434154c.webp",
+   "caption": "Tinder-box",
+   "annotation": "",
+   "locator": "§3.45",
+   "order": 0
+  },
+  {
+   "file": "fde6321d32e82989d897ce73.webp",
+   "caption": "Tinder-wheel, Flint, and Tinder",
+   "annotation": "",
+   "locator": "§3.47",
+   "order": 0
+  },
+  {
+   "file": "2662c403b25d0414ee922cf8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.7",
+   "order": 0
+  },
+  {
+   "file": "a6ba4300393cdebe7e00fba9.webp",
+   "caption": "Iron Potato-boiler",
+   "annotation": "",
+   "locator": "§4.17",
+   "order": 0
+  },
+  {
+   "file": "4ec7729512c1ddeb324c082c.webp",
+   "caption": "Old Tinware",
+   "annotation": "",
+   "locator": "§4.20",
+   "order": 0
+  },
+  {
+   "file": "ab5dd338855d3ae0f91192b1.webp",
+   "caption": "Iron Skillet, Rabbit Broiler, and Brazier",
+   "annotation": "",
+   "locator": "§4.24",
+   "order": 0
+  },
+  {
+   "file": "aea039eba9e29a212d360ec1.webp",
+   "caption": "Toasting-forks",
+   "annotation": "",
+   "locator": "§4.26",
+   "order": 0
+  },
+  {
+   "file": "fb69bdb316de762532325a43.webp",
+   "caption": "Old Gridirons",
+   "annotation": "",
+   "locator": "§4.34",
+   "order": 0
+  },
+  {
+   "file": "edd0fe9777672845f0bb588f.webp",
+   "caption": "Plate-warmer",
+   "annotation": "",
+   "locator": "§4.36",
+   "order": 0
+  },
+  {
+   "file": "b5b8bf2be241160e8f64b0f4.webp",
+   "caption": "Bake-kettle, Clock-jack, Dutch Oven, and Dye Tub",
+   "annotation": "",
+   "locator": "§4.37",
+   "order": 0
+  },
+  {
+   "file": "e49f51dad0d96845052e39d4.webp",
+   "caption": "Roasting-kitchens",
+   "annotation": "",
+   "locator": "§4.40",
+   "order": 0
+  },
+  {
+   "file": "19d6a5fb2ff857ee372d15bf.webp",
+   "caption": "Kitchen Fireplace of Whittier's Home",
+   "annotation": "",
+   "locator": "§4.65",
+   "order": 0
+  },
+  {
+   "file": "73b8b1c7f5651fa62881a43e.webp",
+   "caption": "Harvard Standing Salt",
+   "annotation": "",
+   "locator": "§5.6",
+   "order": 0
+  },
+  {
+   "file": "56b7398d48cd63bf1c1ecfc0.webp",
+   "caption": "Wooden Trenchers, Spoons, Noggin, Caster, and Dishes",
+   "annotation": "",
+   "locator": "§5.14",
+   "order": 0
+  },
+  {
+   "file": "4b64a4c16935187cebe7e547.webp",
+   "caption": "Wooden Tankard",
+   "annotation": "",
+   "locator": "§5.16",
+   "order": 0
+  },
+  {
+   "file": "84228598a2c78e4f72733c9a.webp",
+   "caption": "Carved Wooden Tankard",
+   "annotation": "",
+   "locator": "§5.18",
+   "order": 0
+  },
+  {
+   "file": "129263216fd82796e8a95525.webp",
+   "caption": "\"The porringers that in a row Hung high and made a glittering show\"",
+   "annotation": "",
+   "locator": "§5.22",
+   "order": 0
+  },
+  {
+   "file": "0c5ed2ade0377c480313116c.webp",
+   "caption": "Pewter Spoon and Spoon Mould",
+   "annotation": "",
+   "locator": "§5.28",
+   "order": 0
+  },
+  {
+   "file": "136b1fb34070df26d38958e1.webp",
+   "caption": "Five Types of Spoons",
+   "annotation": "",
+   "locator": "§5.32",
+   "order": 0
+  },
+  {
+   "file": "ae30d54dc197edf4c06abedf.webp",
+   "caption": "Dutch Silver Tankard",
+   "annotation": "",
+   "locator": "§5.35",
+   "order": 0
+  },
+  {
+   "file": "2fcbc9db63b133589291e060.webp",
+   "caption": "Colonial Glass Bottles",
+   "annotation": "",
+   "locator": "§5.38",
+   "order": 0
+  },
+  {
+   "file": "04c5a49c4ad3a5fd6f37a341.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.41",
+   "order": 0
+  },
+  {
+   "file": "03061d8eecda506ba31591f9.webp",
+   "caption": "Black Jacks",
+   "annotation": "",
+   "locator": "§5.44",
+   "order": 0
+  },
+  {
+   "file": "9e45b2edc30651f793f151e8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.44",
+   "order": 0
+  },
+  {
+   "file": "78cd2981eaf177366e4edd26.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.48",
+   "order": 0
+  },
+  {
+   "file": "d182f61f8d4c37457613c976.webp",
+   "caption": "Winthrop Jug",
+   "annotation": "",
+   "locator": "§5.50",
+   "order": 0
+  },
+  {
+   "file": "dfd9ca548001616ae60b3714.webp",
+   "caption": "Georgius Rex Jug",
+   "annotation": "",
+   "locator": "§5.54",
+   "order": 0
+  },
+  {
+   "file": "10ce1e71e79d2157fe6c6078.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.17",
+   "order": 0
+  },
+  {
+   "file": "5fa76c7e4c2e5b146f8e7aef.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.21",
+   "order": 0
+  },
+  {
+   "file": "82b2787140fae86bf5edfe25.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.45",
+   "order": 0
+  },
+  {
+   "file": "b8453f7c320eb4ea73fcbc21.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.13",
+   "order": 0
+  },
+  {
+   "file": "b09afbda1c559708a25cfce1.webp",
+   "caption": "Upright Churns",
+   "annotation": "",
+   "locator": "§8.18",
+   "order": 0
+  },
+  {
+   "file": "a8a7e21a420cf5f88232b2cf.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.22",
+   "order": 0
+  },
+  {
+   "file": "5fbd7bc069888ba39e2d05b6.webp",
+   "caption": "Cheese-basket, Cheese-ladder, Cheese-press",
+   "annotation": "",
+   "locator": "§8.27",
+   "order": 0
+  },
+  {
+   "file": "fb38ae61256a86287443ccf9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.35",
+   "order": 0
+  },
+  {
+   "file": "64c6f1db5966ec146cb03a02.webp",
+   "caption": "Sausage-gun (closed)",
+   "annotation": "",
+   "locator": "§8.40",
+   "order": 0
+  },
+  {
+   "file": "3bcc42cd360c6477b29bca12.webp",
+   "caption": "Sugar-cutters",
+   "annotation": "",
+   "locator": "§8.43",
+   "order": 0
+  },
+  {
+   "file": "0bc18e7d1c3ca6ae4a8342f1.webp",
+   "caption": "Spice-mortars and Spice-mills",
+   "annotation": "",
+   "locator": "§8.44",
+   "order": 0
+  },
+  {
+   "file": "c3c3580776045dcd5aa76f44.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.59",
+   "order": 0
+  },
+  {
+   "file": "2fa1ba6e99e0c870c0c4fd1c.webp",
+   "caption": "Flax-brake",
+   "annotation": "",
+   "locator": "§9.13",
+   "order": 0
+  },
+  {
+   "file": "2f8cb8386dfb79f53cdae15b.webp",
+   "caption": "Swingling Block and Swingling Knives",
+   "annotation": "",
+   "locator": "§9.13",
+   "order": 0
+  },
+  {
+   "file": "f5346c1918c89ff6d43f7a1b.webp",
+   "caption": "Flax, Flax Basket, Flax Hetchels",
+   "annotation": "",
+   "locator": "§9.19",
+   "order": 0
+  },
+  {
+   "file": "72528bda2c304fccfd1588dd.webp",
+   "caption": "Clock-reel",
+   "annotation": "",
+   "locator": "§9.22",
+   "order": 0
+  },
+  {
+   "file": "0bfda300833040a1ada4de84.webp",
+   "caption": "Flax-spinning",
+   "annotation": "",
+   "locator": "§9.57",
+   "order": 0
+  },
+  {
+   "file": "55623cf0f3ed9c2addd1bed7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.22",
+   "order": 0
+  },
+  {
+   "file": "e7306c48e8939b735b1ba5fd.webp",
+   "caption": "Wool-spinning",
+   "annotation": "",
+   "locator": "§10.26",
+   "order": 0
+  },
+  {
+   "file": "4ec91e12827aa6ac2426713c.webp",
+   "caption": "Triple Reel",
+   "annotation": "",
+   "locator": "§10.32",
+   "order": 0
+  },
+  {
+   "file": "6e3e8b45a60711c780557bea.webp",
+   "caption": "\"Niddy-noddy, two heads and one body\"",
+   "annotation": "",
+   "locator": "§10.36",
+   "order": 0
+  },
+  {
+   "file": "74e3fe3942065cfbebd4eeae.webp",
+   "caption": "Wool-cards",
+   "annotation": "",
+   "locator": "§10.45",
+   "order": 0
+  },
+  {
+   "file": "467f1e8278a79047c63d22d3.webp",
+   "caption": "Swifts",
+   "annotation": "",
+   "locator": "§11.10",
+   "order": 0
+  },
+  {
+   "file": "a67bde31504d47984d109795.webp",
+   "caption": "Loom Shuttles",
+   "annotation": "",
+   "locator": "§11.43",
+   "order": 0
+  },
+  {
+   "file": "8f9d25e5ce3d6b469533ba60.webp",
+   "caption": "Tape-loom",
+   "annotation": "",
+   "locator": "§11.46",
+   "order": 0
+  },
+  {
+   "file": "a467cc7d0475a444b8dbb051.webp",
+   "caption": "Silk Braid-loom",
+   "annotation": "",
+   "locator": "§11.48",
+   "order": 0
+  },
+  {
+   "file": "aba6a7c71b70f775bb5108cd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.51",
+   "order": 0
+  },
+  {
+   "file": "df4a590f526ac2a6a42bb167.webp",
+   "caption": "Quilling-wheel",
+   "annotation": "",
+   "locator": "§11.51",
+   "order": 0
+  },
+  {
+   "file": "3747ac8ab30ae32846774952.webp",
+   "caption": "Loom Basket and Bobbins",
+   "annotation": "",
+   "locator": "§11.62",
+   "order": 0
+  },
+  {
+   "file": "cccb71eeac0d4256d2e94f15.webp",
+   "caption": "Garter-loom",
+   "annotation": "",
+   "locator": "§11.67",
+   "order": 0
+  },
+  {
+   "file": "6f1cbcdd3c7ff6eb3744a9f2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.73",
+   "order": 0
+  },
+  {
+   "file": "64f299a57a8973880c5a77e2.webp",
+   "caption": "Hand Stamps for Calico Printing",
+   "annotation": "",
+   "locator": "§11.77",
+   "order": 0
+  },
+  {
+   "file": "929b02b3d19a0ac83bcf62d3.webp",
+   "caption": "\"Orange Peel,\" \"Blazing Star,\" \"Chariot Wheels and Church Windows,\" \"Bachelor's Fancy\"",
+   "annotation": "",
+   "locator": "§11.81",
+   "order": 0
+  },
+  {
+   "file": "648b70484bbb26e95083c1b8.webp",
+   "caption": "Hand-woven Bed Coverlet",
+   "annotation": "",
+   "locator": "§11.84",
+   "order": 0
+  },
+  {
+   "file": "bee0843c624dd39a3e1638cb.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.14",
+   "order": 0
+  },
+  {
+   "file": "376c276099553b1d7d35d6cf.webp",
+   "caption": "Goose Basket",
+   "annotation": "",
+   "locator": "§12.25",
+   "order": 0
+  },
+  {
+   "file": "dc4d45bca7eecc6810c80b29.webp",
+   "caption": "Knitted Bags",
+   "annotation": "",
+   "locator": "§12.40",
+   "order": 0
+  },
+  {
+   "file": "770ef29b257c55ef3fc2b3ef.webp",
+   "caption": "Embroidered Coat of Arms",
+   "annotation": "",
+   "locator": "§12.51",
+   "order": 0
+  },
+  {
+   "file": "aab75388fd45bc8cd73239d9.webp",
+   "caption": "Colonial Embroidery, Old South Church, Boston",
+   "annotation": "",
+   "locator": "§12.60",
+   "order": 0
+  },
+  {
+   "file": "13966a2fbf8e6c9ce053b277.webp",
+   "caption": "Net Footing and Lace",
+   "annotation": "",
+   "locator": "§12.65",
+   "order": 0
+  },
+  {
+   "file": "4227cf30362ed50a7fbd4b86.webp",
+   "caption": "Collars, Caps, Laces, and \"Modesty-piece\"",
+   "annotation": "",
+   "locator": "§12.68",
+   "order": 0
+  },
+  {
+   "file": "21963db1c78cf3d4802384c6.webp",
+   "caption": "Cut-paper Picture",
+   "annotation": "",
+   "locator": "§12.85",
+   "order": 0
+  },
+  {
+   "file": "6902e789872bcf1e8f60e253.webp",
+   "caption": "Eighteenth-century Stays",
+   "annotation": "",
+   "locator": "§13.16",
+   "order": 0
+  },
+  {
+   "file": "34868b539ef97b13a3d58dc8.webp",
+   "caption": "Child's Suit worn in 1784",
+   "annotation": "",
+   "locator": "§13.23",
+   "order": 0
+  },
+  {
+   "file": "d455a4e3b8b9400324c04c2f.webp",
+   "caption": "Calash, 1780",
+   "annotation": "",
+   "locator": "§13.23",
+   "order": 0
+  },
+  {
+   "file": "ad800bc6eb0e384388008edb.webp",
+   "caption": "Pumpkin Hood",
+   "annotation": "",
+   "locator": "§13.34",
+   "order": 0
+  },
+  {
+   "file": "a0958faa2b07023fa0deaa0d.webp",
+   "caption": "Colonial Pattens",
+   "annotation": "",
+   "locator": "§13.48",
+   "order": 0
+  },
+  {
+   "file": "37a7c7713c511fb553b366f1.webp",
+   "caption": "Eighteenth-century Spectacles",
+   "annotation": "",
+   "locator": "§13.53",
+   "order": 0
+  },
+  {
+   "file": "52a9da8a7e63366b0f70f473.webp",
+   "caption": "Birch Splint Broom",
+   "annotation": "",
+   "locator": "§14.10",
+   "order": 0
+  },
+  {
+   "file": "dfb0c5616ae1e08179843f79.webp",
+   "caption": "Barlow Jack-knives",
+   "annotation": "",
+   "locator": "§14.20",
+   "order": 0
+  },
+  {
+   "file": "a79fed655af5f8f1994bec8e.webp",
+   "caption": "Old Gourd Dishes",
+   "annotation": "",
+   "locator": "§14.22",
+   "order": 0
+  },
+  {
+   "file": "77431b537dfd6af2966d7757.webp",
+   "caption": "Goose-yoke and Pig-yoke",
+   "annotation": "",
+   "locator": "§14.26",
+   "order": 0
+  },
+  {
+   "file": "4d92dc085daac10f2fca99f0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.33",
+   "order": 0
+  },
+  {
+   "file": "e28db5c50720126ec8b60d11.webp",
+   "caption": "Old-time Axes and Riven Laths",
+   "annotation": "",
+   "locator": "§14.36",
+   "order": 0
+  },
+  {
+   "file": "de536e1172b86249901d5629.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.46",
+   "order": 0
+  },
+  {
+   "file": "6d6cc34515a2218b748ad2a8.webp",
+   "caption": "A Gundalow at the Landing",
+   "annotation": "",
+   "locator": "§15.19",
+   "order": 0
+  },
+  {
+   "file": "c62f1ecb1720976dc3d2f61d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.26",
+   "order": 0
+  },
+  {
+   "file": "8d86f8a0c225843ab5a7ed48.webp",
+   "caption": "Conestoga Wagon",
+   "annotation": "",
+   "locator": "§15.50",
+   "order": 0
+  },
+  {
+   "file": "11f07ad75f159280aad3df99.webp",
+   "caption": "\"American Stage-wagon\"",
+   "annotation": "",
+   "locator": "§15.63",
+   "order": 0
+  },
+  {
+   "file": "eb5c06a4f71315e6ed8b40f0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.69",
+   "order": 0
+  },
+  {
+   "file": "88c563dbf1340a3b52e40a6b.webp",
+   "caption": "Old Pigskin and Deerskin Travelling-trunks",
+   "annotation": "",
+   "locator": "§15.72",
+   "order": 0
+  },
+  {
+   "file": "4432b6f4cd6d470ee5202216.webp",
+   "caption": "Old-time Bandboxes",
+   "annotation": "",
+   "locator": "§15.80",
+   "order": 0
+  },
+  {
+   "file": "c64f8bca13221e39da04e951.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.87",
+   "order": 0
+  },
+  {
+   "file": "9071b7490f018a121a9d7fc2.webp",
+   "caption": "Old-time Rocky Mountain Mail-coach",
+   "annotation": "",
+   "locator": "§15.93",
+   "order": 0
+  },
+  {
+   "file": "80c6b0fbf49b5da45cceda2b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.95",
+   "order": 0
+  },
+  {
+   "file": "aa1cf761b3b91db160233618.webp",
+   "caption": "Campbell Coach",
+   "annotation": "",
+   "locator": "§15.99",
+   "order": 0
+  },
+  {
+   "file": "bad4ede684260d3db9eec886.webp",
+   "caption": "Dutch Sleigh in New York. From an old print",
+   "annotation": "",
+   "locator": "§15.100",
+   "order": 0
+  },
+  {
+   "file": "609086e5b9652af6f61a8985.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.108",
+   "order": 0
+  },
+  {
+   "file": "3428f7b5cc9b6bc930b3cc28.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.110",
+   "order": 0
+  },
+  {
+   "file": "e5e9434859ed589e66387201.webp",
+   "caption": "Sign-board, John Nash's Tavern, Amherst, Massachusetts",
+   "annotation": "",
+   "locator": "§15.113",
+   "order": 0
+  },
+  {
+   "file": "35948984ea17fc59f30e7ac5.webp",
+   "caption": "The \"Old Ship,\" Hingham, Massachusetts, 1680",
+   "annotation": "",
+   "locator": "§16.4",
+   "order": 0
+  },
+  {
+   "file": "21cb2afcb830e757ab49272d.webp",
+   "caption": "The Old South Church, Boston",
+   "annotation": "",
+   "locator": "§16.7",
+   "order": 0
+  },
+  {
+   "file": "d4ff60f1f8515ad847603a15.webp",
+   "caption": "Rocky Hill Meeting-house, Salisbury, Massachusetts, 1785",
+   "annotation": "",
+   "locator": "§16.22",
+   "order": 0
+  },
+  {
+   "file": "b87d19fb8d09d8d73a7c93e2.webp",
+   "caption": "Foot-stove",
+   "annotation": "",
+   "locator": "§16.38",
+   "order": 0
+  },
+  {
+   "file": "3405591df777c242a1162535.webp",
+   "caption": "Bass-viol, Psalm-book and Pitch-pipe",
+   "annotation": "",
+   "locator": "§16.40",
+   "order": 0
+  },
+  {
+   "file": "4b18d6618202d99cda159b69.webp",
+   "caption": "Bruton Parish Church, Williamsburgh, Virginia",
+   "annotation": "",
+   "locator": "§16.56",
+   "order": 0
+  },
+  {
+   "file": "f77a341db23dba613da09bb2.webp",
+   "caption": "Pohick Church, Mount Vernon, Virginia",
+   "annotation": "",
+   "locator": "§16.59",
+   "order": 0
+  },
+  {
+   "file": "977be1898dbf7ffacb0ed265.webp",
+   "caption": "Dutch Reformed Church, Bushwick, Long Island, built 1711. From an old print",
+   "annotation": "",
+   "locator": "§16.67",
+   "order": 0
+  },
+  {
+   "file": "de73424ea03fa743b2de2bfe.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.62",
+   "order": 0
+  },
+  {
+   "file": "2e5940251d54adc81ff72386.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.70",
+   "order": 0
+  },
+  {
+   "file": "2cbcdc5a27468e0990fe6bf6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.14",
+   "order": 0
+  },
+  {
+   "file": "1217a6c6ba18e66b2a4e09cb.webp",
+   "caption": "Flower Garden, Mount Vernon",
+   "annotation": "",
+   "locator": "§18.32",
+   "order": 0
+  },
+  {
+   "file": "3cfad070b24b3a7d5d1f3ed9.webp",
+   "caption": "Abigail Adams Garden, Quincy, Massachusetts",
+   "annotation": "",
+   "locator": "§18.45",
+   "order": 0
+  },
+  {
+   "file": "454b5412256a0a3aeff3da16.webp",
+   "caption": "Old Well-sweep",
+   "annotation": "",
+   "locator": "§18.77",
+   "order": 0
+  },
+  {
+   "file": "5316b28b9b336e25f4bf53c0.webp",
+   "caption": "Fraxinella",
+   "annotation": "",
+   "locator": "§18.90",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "stoves",
+    "pennsylvania",
+    "invented"
+   ],
+   "slug": "ll-pg-20203",
+   "c": 15,
+   "b": 23,
+   "from": "The Pennsylvania Germans were the first to use stoves. These were of various shapes. A curious one, seen in houses and churches, was of sheetmetal, box-shaped; three sides were within the house, an…",
+   "to": "…f my early friends, who, having an iron-furnace,[85] found the casting of the plates for these stoves a profitable thing, as they were growing in demand. To promote that demand, I wrote and published a pamphlet, entitled \"_An Account of the new-…",
+   "origin": {
+    "c": 3,
+    "b": 51,
+    "terms": [
+     "stoves",
+     "pennsylvania",
+     "invented"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "moulds",
+    "tallow",
+    "candles"
+   ],
+   "slug": "ll-pg-14474",
+   "c": 10,
+   "b": 7,
+   "from": "Candle-moulds pewter. Itinerant candle-makers went from house to house, taking charge of candle-making in the household, and carrying large candle-moulds wit…",
+   "to": "And how are these candles made? I have told you about dips, and I will shew you how moulds are made. Let us imagine any of these candles to be made of materials which can be cast. “Cast!” you say. “Why, a candle is a thing that melts;…",
+   "origin": {
+    "c": 2,
+    "b": 20,
+    "terms": [
+     "moulds",
+     "tallow",
+     "candles"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "netherland",
+    "laboring",
+    "discourage"
+   ],
+   "slug": "ll-pg-205",
+   "c": 4,
+   "b": 62,
+   "from": "…down and cut up trees for log houses. Cornelis Van Tienhoven, Secretary of the Province of New Netherland, gives a description of these cave-dwellings, and says that “the wealthy and principal men in New England lived in this fashion for two rea…",
+   "to": "…e forced to cut their bread very thin for a long season.” The secretary of the Province of New Netherland, writing in Dutch, in 1650, for the information of those who wished to take up land there, states more particularly that “those in New Neth…",
+   "origin": {
+    "c": 1,
+    "b": 2,
+    "terms": [
+     "netherland",
+     "laboring",
+     "discourage"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "coffee",
+    "boston",
+    "drinking"
+   ],
+   "slug": "ll-pg-769",
+   "c": 1,
+   "b": 13,
+   "from": "…as the English. Now it is not so. The English drink much more tea than we do; and the habit of coffee-drinking, first acquired in the Revolution, has descended from generation to generation, and we now drink more coffee than tea. This is one of …",
+   "to": "…and grandees.\" Yet in spite of such drawbacks tea-drinking spread with marvelous rapidity. The coffee-houses of London in the early half of the eighteenth century became, in fact, tea-houses, the resort of wits like Addison and Steele, who begui…",
+   "origin": {
+    "c": 7,
+    "b": 67,
+    "terms": [
+     "coffee",
+     "boston",
+     "drinking"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "cavaliers",
+    "roundheads",
+    "puritans"
+   ],
+   "slug": "mackay-extraordinary-popular-delusions",
+   "c": 8,
+   "b": 27,
+   "from": "…I mean the fashion of wig-wearing by men. The first colonists wore their own natural hair. The Cavaliers had long and perfumed love-locks; and though the Puritans had been called Roundheads, their hair waved, also, over the band or collar, and o…",
+   "to": "Who does not remember the division of England into the two great parties of Roundheads and Cavaliers? In those days every species of vice and iniquity was thought by the Puritans to lurk in the long curly tresses of the monarchists, while th…",
+   "origin": {
+    "c": 12,
+    "b": 50,
+    "terms": [
+     "cavaliers",
+     "roundheads",
+     "puritans"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "fences",
+    "boundary"
+   ],
+   "slug": "wilson-agriculture-of-the-hidatsa",
+   "c": 11,
+   "b": 16,
+   "from": "…n all-surrounding palisade. The progress and condition of our settlements can be traced in our fences. As Indians disappeared or succumbed, the solid row of pales gave place to a log-fence, which served well to keep out depredatory animals. When…",
+   "to": "We did not run our fences close to the boundary of our gardens as white men do. As we built our fences chiefly to keep horses out of the gardens, we placed them far enou…",
+   "origin": {
+    "c": 1,
+    "b": 44,
+    "terms": [
+     "fences",
+     "boundary"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "porcelain",
+    "china",
+    "chinese"
+   ],
+   "slug": "stein-sand-buried-ruins-of-khotan",
+   "c": 26,
+   "b": 21,
+   "from": "…sudden and enormous growth of East India commerce, and the vast cargoes of Chinese pottery and porcelain wares brought to American ports soon gave ample china to every housewife. In the Southern colonies beautiful isolated pieces of porcelain, s…",
+   "to": "…as yet been definitely decided. But the discovery of a seal made of a piece of ancient Chinese porcelain plainly points to such imports.",
+   "origin": {
+    "c": 4,
+    "b": 60,
+    "terms": [
+     "porcelain",
+     "china",
+     "chinese"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "thatch",
+    "thatched",
+    "cottages"
+   ],
+   "slug": "ditchfield-vanishing-england",
+   "c": 3,
+   "b": 18,
+   "from": "For half a century nearly all New England houses were cottages. Many had thatched roofs. Seaside towns set aside for public use certain reedy lots between salt-marsh and low-water mark, where thatch could be freely cut. The…",
+   "to": "Sussex houses are usually whitewashed and have thatched roofs, except when Horsham slates or tiles are used. Thatch as a roofing material will soon have altogether vanished with other features of v…",
+   "origin": {
+    "c": 1,
+    "b": 24,
+    "terms": [
+     "thatch",
+     "thatched",
+     "cottages"
+    ]
+   }
+  }
+ ]
+}

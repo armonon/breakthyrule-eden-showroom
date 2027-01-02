@@ -1,0 +1,193 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "fccedb03f9e455e6a41a7a74.webp",
+   "caption": "Fig. 1",
+   "annotation": "",
+   "locator": "§1.41",
+   "order": 0
+  },
+  {
+   "file": "cc3ae8a57551701297906145.webp",
+   "caption": "Fig. 2",
+   "annotation": "",
+   "locator": "§1.46",
+   "order": 0
+  },
+  {
+   "file": "cc069d49fb5d7f1cefb0c3ec.webp",
+   "caption": "Fig. 8",
+   "annotation": "",
+   "locator": "§2.100",
+   "order": 0
+  },
+  {
+   "file": "5e73cb5b50c8ac57300702d8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.138",
+   "order": 0
+  },
+  {
+   "file": "b7c064b74662e4be99f74a93.webp",
+   "caption": "Fig. 11",
+   "annotation": "",
+   "locator": "§2.144",
+   "order": 0
+  },
+  {
+   "file": "7589c99de50aa6cc46f21cb7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.21",
+   "order": 0
+  },
+  {
+   "file": "ecad1ca9e1ebd39d68e642ae.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.35",
+   "order": 0
+  },
+  {
+   "file": "e31b2abf771b6b0c6be6437c.webp",
+   "caption": "Fig. 15",
+   "annotation": "",
+   "locator": "§3.98",
+   "order": 0
+  },
+  {
+   "file": "3138c27d213b994c40e7d70c.webp",
+   "caption": "Fig. 19",
+   "annotation": "",
+   "locator": "§3.128",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "trithemius",
+    "magical",
+    "accused"
+   ],
+   "slug": "mackay-extraordinary-popular-delusions",
+   "c": 4,
+   "b": 101,
+   "from": "Trithemius, the first in time of these two old writers, was an able Benedictine. He was Abbot of Spanheim, and his was the first really elaborate trea…",
+   "to": "…ile under his superintendence, was owing more to the philosopher’s stone than to wise economy. Trithemius, in common with many other learned men, has been accused of magic; and a marvellous story is told of his having raised from the grave the f…",
+   "origin": {
+    "c": 0,
+    "b": 23,
+    "terms": [
+     "trithemius",
+     "magical",
+     "accused"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "commonest",
+    "sending",
+    "letter"
+   ],
+   "slug": "ll-pg-4710",
+   "c": 8,
+   "b": 13,
+   "from": "… double L. “Shall,” for example, would read 48223236 or 35303632. He knows, too, that E is the commonest of all the letters; but when it may be 41, or 80, or 34, or 25, his chance of detecting it is but small.",
+   "to": "…ely a suitable combination of them to signify the several letters of the alphabet. Thus e, the commonest letter in English, is telegraphed by a single \"dot,\" and the letter t by a single \"dash,\" while the letter a is indicated by a \"dot\" followe…",
+   "origin": {
+    "c": 2,
+    "b": 395,
+    "terms": [
+     "commonest",
+     "sending",
+     "letter"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "metallic",
+    "invisible",
+    "exposed"
+   ],
+   "slug": "brewster-letters-on-natural-magic",
+   "c": 10,
+   "b": 57,
+   "from": "…aylight we hold it over a vessel containing sulphate of ammonia the writing will appear with a metallic and silvery brilliancy.",
+   "to": "By the means now described invisible writing might be conveyed by impressing it upon a metallic surface, and afterwards erasing it by grinding and polishing that surface perfectly smooth. When exposed to a proper degree of heat, the secr…",
+   "origin": {
+    "c": 0,
+    "b": 70,
+    "terms": [
+     "metallic",
+     "invisible",
+     "exposed"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "vowel",
+    "analysis",
+    "symbols"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 15,
+   "b": 2,
+   "from": "…e abounds in monosyllables. Of course the letters that necessarily qccur most commonly are the vowels, and in words of two letters, such as am, in, of, or we, one of them is necessarily a vowel. E is not only the commonest letter in use in Engli…",
+   "to": "…at this sound enters into a large number of syllables. There are, for example, at least twenty vowel sounds in the English language, not to speak of certain digraphs; that is to say, each of the important vowels has from two to six sounds. Each …",
+   "origin": {
+    "c": 2,
+    "b": 4,
+    "terms": [
+     "vowel",
+     "analysis",
+     "symbols"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "bracelet",
+    "spell"
+   ],
+   "slug": "hulme-symbolism-in-christian-art",
+   "c": 7,
+   "b": 75,
+   "from": "The bracelet alphabet idea has been utilised, and cryptographic messages may readily be conveyed by means of any coloured objects such as beads or preciou…",
+   "to": "… the name of the donor or the recipient. Thus, if we place, one after another, round a ring or bracelet a ruby, emerald, garnet, amethyst, ruby, and a diamond, we get the word REGARD.",
+   "origin": {
+    "c": 1,
+    "b": 124,
+    "terms": [
+     "bracelet",
+     "spell"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "trithemius",
+    "library"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 8,
+   "b": 43,
+   "from": "Trithemius, the first in time of these two old writers, was an able Benedictine. He was Abbot of Spanheim, and his was the first really elaborate trea…",
+   "to": "…alistical knowledge, had introduced into his work against witchcraft the whole Stenographia of Trithemius, which he had copied from the original in the library of Cornelius Agrippa; and which, suspicious from the place where he found it, and fro…",
+   "origin": {
+    "c": 0,
+    "b": 23,
+    "terms": [
+     "trithemius",
+     "library"
+    ]
+   }
+  }
+ ]
+}

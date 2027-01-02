@@ -1,0 +1,251 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "e0d9218e11e0339e5100d1ba.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 4",
+   "order": 0
+  },
+  {
+   "file": "626ab4f90f9ec1137f6214f3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 8",
+   "order": 0
+  },
+  {
+   "file": "810204ad9c2a9cfcdaf7dfe4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "c579ffbd31ede43c73d5ca43.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 8",
+   "order": 0
+  },
+  {
+   "file": "6035b414a4c5c93e0db48ee8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 11",
+   "order": 0
+  },
+  {
+   "file": "62c3119c4cdb1e767bff9e4c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 12",
+   "order": 50435
+  },
+  {
+   "file": "01e877889880accc910acc69.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 16",
+   "order": 54864
+  },
+  {
+   "file": "b32bdb3e484b979df71533e3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 17",
+   "order": 55999
+  },
+  {
+   "file": "b85db7763c8660eb9c322d42.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 29",
+   "order": 75990
+  },
+  {
+   "file": "ce4a7524da9fddbbfa28554e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 29",
+   "order": 76012
+  },
+  {
+   "file": "28988d437c837aba9e466e69.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "Near p. 31",
+   "order": 77400
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "syene",
+    "stadia",
+    "eratosthenes"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 27,
+   "b": 5,
+   "from": "…zenith at Alexandria was at midday 1∕50th of a complete circumference, or about 7°, whereas at Syene in Upper Egypt the sun was known to be vertical at the same time. From this he inferred, assuming Syene to be due south of Alexandria, that the …",
+   "to": "… experiment of Eratosthenes was this. His geographical studies had taught him that the town of Syene lay directly south of Alexandria, or, as we should say, on the same meridian of latitude. He had learned, further, that Syene lay directly under…",
+   "origin": {
+    "c": 19,
+    "b": 47,
+    "terms": [
+     "syene",
+     "stadia",
+     "eratosthenes"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "aldebaran",
+    "brighter",
+    "magnitude"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 13,
+   "b": 55,
+   "from": "A star brighter than Aldebaran has a magnitude less than 1, while the magnitude of Sirius, which is about nine times as bright as Aldebaran, is a _negative_ quantity,-1·4,…",
+   "to": "…cond -magnitude star. Sirius, the brightest star in the heavens, has a magnitude of — 1.4, and Aldebaran, the ruddy star in the eye of the Bull, has a magnitude of 1.1. The sun’s magnitude is calculated to be — 26.5 and gives the earth ninety bi…",
+   "origin": {
+    "c": 44,
+    "b": 74,
+    "terms": [
+     "aldebaran",
+     "brighter",
+     "magnitude"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "aries",
+    "ascension",
+    "longitude"
+   ],
+   "slug": "lockyer-dawn-of-astronomy",
+   "c": 12,
+   "b": 38,
+   "from": "…r great circle (a declination circle) cutting the equator at M, and if ♈ be the first point of Aries (§ 13), where the ecliptic crosses the equator, then the position of the star is completely defined _either_ by the lengths of the arcs ♈ N, N S…",
+   "to": "…, and celestial longitude was reckoned along the plane of the ecliptic from the first point of Aries. We had also declination reckoned from the equator of the earth prolonged to the stars, and right ascension reckoned along the equator from the …",
+   "origin": {
+    "c": 19,
+    "b": 40,
+    "terms": [
+     "aries",
+     "ascension",
+     "longitude"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "gregory",
+    "russia",
+    "calendar"
+   ],
+   "slug": "ll-pg-20203",
+   "c": 4,
+   "b": 14,
+   "from": "…e Council of Nice (A.D. 325), at which rules for the observance of Easter had been fixed. Pope Gregory XIII. introduced therefore, in 1582, a slight change;, ten days were omitted from that year, and it was arranged to omit for the future three …",
+   "to": "[7] January 17, new style. This change in the calendar was made in 1582 by Pope Gregory XIII, and adopted in England in 1752. Every year whose number in the common reckoning since Christ is not divisible by 4, as well as every yea…",
+   "origin": {
+    "c": 19,
+    "b": 10,
+    "terms": [
+     "gregory",
+     "russia",
+     "calendar"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "saturday",
+    "saturn",
+    "planet"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 7,
+   "b": 27,
+   "from": "…Sun, the Moon, Mars, Mercury, Jupiter, and Venus. The first three are easily recognised in our Saturday, Sunday, and Monday; in the other days the names of the Roman gods have been replaced by their supposed Teutonic equivalents—Mercury by Wodan…",
+   "to": "…r observed -distances — Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon — then beginning with Saturday the planet which rules the first hour of the next day will be the Sun, and of the next the Moon, and so on for all the days of the week. This…",
+   "origin": {
+    "c": 18,
+    "b": 48,
+    "terms": [
+     "saturday",
+     "saturn",
+     "planet"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "completes",
+    "venus",
+    "revolution"
+   ],
+   "slug": "vitruvius-ten-books-on-architecture",
+   "c": 81,
+   "b": 10,
+   "from": "…plicity); hence Venus goes in 584 × 365∕949 days as far as the earth in 365 days, _i.e._ Venus completes a revolution in 584 × 365∕949 or 225 days. This is therefore the sidereal period of Venus. The process used by Coppernicus was different, as…",
+   "to": "…akes good the required amount by delaying in one sign when she comes to a pause. Therefore she completes her total revolution in heaven in four hundred and eighty-five days, and once more enters the sign from which she previously began to move.",
+   "origin": {
+    "c": 22,
+    "b": 60,
+    "terms": [
+     "completes",
+     "venus",
+     "revolution"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "tides",
+    "combination",
+    "ocean"
+   ],
+   "slug": "brewster-letters-on-natural-magic",
+   "c": 13,
+   "b": 48,
+   "from": "189. Newton also gave a general explanation of the tides as due to the disturbing action of the moon and sun, the former being the more important. If the earth be regarded as made of a solid spherical …",
+   "to": "In the tides of the ocean, we have a fine example of the same principle. The two immense waves arising from the action of the sun and moon upon the ocean pro…",
+   "origin": {
+    "c": 27,
+    "b": 63,
+    "terms": [
+     "tides",
+     "combination",
+     "ocean"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "roger",
+    "bacon"
+   ],
+   "slug": "mackay-extraordinary-popular-delusions",
+   "c": 4,
+   "b": 60,
+   "from": "67. To the 13th century belong also several of the great scholars, such as _Albertus Magnus_, _Roger Bacon_, and _Cecco d’ Ascoli_ (from whom Dante learnt), who took all knowledge for their province. Roger Bacon, who was born in Somersetshire ab…",
+   "to": "The powerful delusion of alchymy seized upon a mind still greater than that of Baymond Lulli. Roger Bacon firmly believed in the philosopher’s stone, and spent much of his time in search of it. His example helped to render all the learned men o…",
+   "origin": {
+    "c": 21,
+    "b": 30,
+    "terms": [
+     "roger",
+     "bacon"
+    ]
+   }
+  }
+ ]
+}

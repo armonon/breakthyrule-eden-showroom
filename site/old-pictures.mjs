@@ -1,12 +1,14 @@
+import { scanRecord } from './archive-reader.mjs';
+import {pictureLink} from './archive-links.mjs';
 // The Gallery tab of the reading room (archive.html): a wall of pictures from old books. The pictures and captions are in
 // site/data/old-pictures.json and images/old-pictures/ (tools/site/build-old-pictures.py); the plates of our own shelf join them here.
 // A picture opens large (#gallery/<book>-<leaf>), and from there the book opens inside the site at that very page.
 // window.btrGallery: open(id), theme(id), shuffle(), state().
-import { books, plates } from '/site/reading-data.mjs?v=rrc14a3e7d22';
-import { h, button, icon, toast } from '/site/reading-ui.mjs?v=rrc14a3e7d22';
-import { openBook } from '/site/book-view.mjs?v=rrc14a3e7d22';
-import { openFromPage } from '/site/reader.mjs?v=rrc14a3e7d22';
-import { wearPicture } from '/site/quote-card.mjs?v=rrc14a3e7d22';
+import { books, plates } from '/site/reading-data.mjs?v=rrd19adb065e';
+import { h, button, icon, toast } from '/site/reading-ui.mjs?v=rrd19adb065e';
+import { openBook } from '/site/book-view.mjs?v=rrd19adb065e';
+import { openFromPage } from '/site/reader.mjs?v=rrd19adb065e';
+import { wearPicture } from '/site/quote-card.mjs?v=rrd19adb065e';
 
 const mount = document.getElementById('gallery');
 const phone = matchMedia('(max-width:700px)');
@@ -57,7 +59,7 @@ function build() {
   mount.replaceChildren(
     h('header', { className: 'gal-head' },
       h('div', {}, h('h2', { textContent: 'Gallery' }), h('p', { textContent: `${all.length} pictures out of ${new Set(all.map(item => item.key)).size} old books. Press one to see it large, open its book, or wear it.` })),
-      h('div', { className: 'gal-tools' }, find, button('Shuffle', { icon: 'dice', className: 'rr-btn', title: 'Hang the pictures in a new order', onclick: shuffle }))),
+      h('div', { className: 'gal-tools' }, find, h('a',{className:'rr-btn',href:'/archive-01/',ariaLabel:'Archive Collection 01',title:'Archive Collection 01'},icon('shirt',17)), button('Shuffle', { icon: 'dice', className: 'rr-btn', title: 'Hang the pictures in a new order', onclick: shuffle }))),
     ui.chips, ui.only, ui.status, ui.wall, ui.more);
   fresh();
 }
@@ -122,6 +124,7 @@ function open(first, set) {
     };
     actions.replaceChildren(look,
       button('Open the book', { icon: 'book', className: 'gal-btn gal-main', title: 'Open the book here, at this page', onclick: readSource }),
+      ...(pictureLink(item.id) ? [h('a', {className:'gal-btn',href:pictureLink(item.id),title:'Shop the artwork',ariaLabel:'Shop the artwork'},icon('shirt',17))] : []),
       button('Wear it', { icon: 'shirt', className: 'gal-btn', title: 'Take this picture to the Garment Lab as a print', onclick: () => wearPicture(item.full, `${item.cap}, ${item.title}`) }),
       want.book !== item.key && button('More from this book', { icon: 'image', className: 'gal-btn', onclick: () => { stay = false; want.book = item.key; want.theme = ''; want.query = ui.find.value = ''; box.close(); fresh(); } }),
       h('a', { className: 'gal-btn', href: '/images/archive-posters/' + item.id + '.jpg?v=plate90', target: '_blank', rel: 'noopener', textContent: 'View poster' }),
@@ -159,7 +162,17 @@ async function arrive() {
   if (!location.hash.startsWith('#gallery')) return;
   if (themes.some(([theme]) => theme === id)) { if (want.theme !== id) setTheme(id); return; }
   const item = id && all.find(picture => picture.id === id);
-  if (item && !view) { const set = shown(); open(item, set.includes(item) ? set : order); }
+  if (item && !view) {
+    const url = new URL(location.href);
+    const scan = url.searchParams.get('reader') === '1' && scanRecord(item);
+    if (scan) {
+      url.searchParams.delete('reader');
+      history.replaceState(history.state, '', url);
+    }
+    const set = shown();
+    open(item, set.includes(item) ? set : order);
+    if (scan) openBook(scan);
+  }
 }
 document.addEventListener('btr:reading-view', arrive);
 arrive();

@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/archive-01/">
+<meta name="description" content="Historic illustrations printed on clothing, with front and back 3D views.">
+<title>Archive Collection 01 · Break Thy Rule</title><link rel="icon" href="/assets/centaur-icon-32.png">
+<link rel="stylesheet" href="/site/commerce.css"><link rel="stylesheet" href="/archive-01/collection.css"><link rel="stylesheet" href="/site/shared-header.css?v=about-1">
+<link rel="stylesheet" href="/site/shared-header-layout.css?v=reserve-1">
+<link rel="stylesheet" href="/site/brand-logo.css?v=night-2">
+<link rel="stylesheet" href="/site/product-studio.css?v=pendant-3">
+<link rel="stylesheet" href="/site/fonts/house.css">
+<link rel="stylesheet" href="/archive-01/product.css">
+<link rel="stylesheet" href="/archive-01/monochrome.css">
+<script defer src="/site/shared-header.js?v=bullseye-2"></script></head><body data-page="home">
+<header class="site-top"><a href="/?nocover=1" class="brand"><img src="/assets/brand/logo-night-480.webp" alt="Break Thy Rule" width="240" height="65"></a><nav class="tabs"></nav><a class="enter-showroom" href="/showroom"></a></header>
+<main id="index" hidden><h1>Archive Collection</h1>
+<div class="browse"><div id="filters" role="group" aria-label="Filter by cut"></div>
+<label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search by print, artist or book"></label>
+<div class="count"><button id="motion">Pause all</button><button id="reset">Reset</button></div></div><output id="total"></output><div id="shelf"></div></main>
+<main id="detail" hidden>
+<nav class="piece-nav"><a id="return" href="./">← Back to Archive 01</a><span><a id="prev" aria-label="Previous piece">←</a><a id="next" aria-label="Next piece">→</a></span></nav>
+<nav class="studio-trail" aria-label="Breadcrumb"><a href="/?nocover=1">Marketplace</a><span>/</span><a href="/archive-01/">Archive 01</a></nav>
+<div class="studio-postcard-stack studio-process-top">
+<section class="studio-process" aria-label="Fit guide">
+<header class="studio-process-head">
+<p class="studio-process-intro">We print and finish each piece in Los Angeles. Choose your fit, mix a garment color and adjust the artwork on both sides.</p>
+<a class="studio-process-stamp" href="/about" aria-label="About Break Thy Rule"><img src="/site/eden-apple-red-bitmap-160.webp" alt="" width="40" height="42"></a>
+</header>
+<p><strong>Oversized</strong>Extra room through the body and sleeves.</p>
+<p><strong>Regular</strong>Our standard cut with a straight silhouette.</p>
+<p><strong>Slim</strong>A closer fit through the body.</p>
+</section></div>
+<div class="piece-grid"><section id="studio"><span class="hint">3D / drag to turn</span><div id="stage" role="img" tabindex="0" aria-label="3D garment. Drag or use arrow keys to turn."></div>
+<div class="tools" role="group" aria-label="Garment view"><button id="front">Front</button><button id="back">Back</button><button id="turn">Spin</button><button id="zoom">Enlarge</button></div>
+<div id="status" role="status">Loading 3D…</div></section>
+<article class="options">
+<div class="kicker">Break Thy Rule / Los Angeles · <b id="folio"></b></div><p id="volume"></p><h1 id="name"></h1><div id="amount"></div><p id="copy"></p><h3>Options</h3><h2>Garment</h2><div id="cuts"></div>
+<div class="color-head"><h2>Garment color</h2><div id="dye"><i></i><span></span></div></div>
+<div class="palette"><div id="swatches" role="group" aria-label="Garment color"></div><label id="wheel" title="Custom garment color"><input type="color" id="cloth" aria-label="Custom garment color"></label></div>
+<form id="buy">
+<details class="ink"><summary>Artwork color</summary>
+<label>Hue <span id="degrees">0°</span><input name="hue" type="range" min="-180" max="180" value="0"></label>
+<label>Saturation <span id="intensity">100%</span><input name="saturation" type="range" min="0" max="200" value="100"></label>
+<button type="button" id="original">Reset artwork</button></details>
+<label>Fit<select name="fit"><option value="oversized">Oversized</option><option value="regular">Regular</option><option value="slim">Slim</option></select></label>
+<label>Size<select name="size" required></select></label>
+<button name="add" disabled>Checking availability…</button><output role="status"></output></form>
+<aside><h2>From the archive</h2><a id="source" target="_blank" rel="noopener"></a><p id="credit"></p><a id="book">Read original book →</a></aside>
+</article></div><div class="buybar"><div><strong id="bar-name"></strong><span id="bar-price"></span></div><button type="button" id="bar-action">Choose size</button></div></main>
+<script type="module" src="/site/cart-ui.js"></script><script type="module" src="/archive-01/collection.mjs"></script><footer class="tail"><a href="/archive-01/">Archive Collection 01</a><a href="/returns/">Shipping &amp; returns</a><a href="/archive">Library ↗</a></footer></body></html>

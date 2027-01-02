@@ -204,21 +204,9 @@ body.ko-library #research .at-map .net-detail{scroll-padding-bottom:64px}
  body.ko-library #research .at-map.ll-full .net-bar{padding:8px 12px}
  body.ko-library #research .at-map.ll-full .net-window{height:46dvh}
 }
-.ll-thread{position:relative;margin-left:clamp(10px,3vw,52px);color:#f5e1b8}
-.ll-thread summary{font:16px Georgia;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:min(24vw,300px);padding:12px 6px}
-.ll-thread summary:before{content:'↳ ';color:#c3ac78}
-.ll-thread summary:after{content:'  ⌄'}
-.ll-thread>div{position:absolute;z-index:20;top:100%;left:0;display:grid;gap:3px;width:min(88vw,340px);max-height:74dvh;overflow:auto;padding:20px;background:#102e26;border:1px solid #ecd29247;border-radius:12px;box-shadow:0 12px 32px #0004}
-.ll-thread button{padding:11px 0;min-height:44px;border:0;border-top:1px solid #efce932d;background:none;color:#ffedc9;text-align:left;cursor:pointer;font:17px/1.35 Georgia}
-.ll-thread button:hover{color:white;text-decoration:underline}
-.ll-thread small{font:13px system-ui;margin-bottom:10px}
 body.ko-library #research .at-map.ll-full .net-layout:has(.net-detail[hidden]){display:block}
 body.ko-library #research .at-map.ll-full .net-layout:has(.net-detail[hidden]) .net-window{height:calc(100dvh - 128px)}
 @media(max-width:800px){
- .ll-thread{margin-left:auto;min-width:0}
- .ll-thread summary{max-width:42vw;font-size:15px}
- .ll-thread>div{left:auto;right:0}
- body.ko-library .kt-bar:has(.ll-thread:not([hidden])) .brand{font-size:15px;white-space:nowrap}
 }
 @media(max-width:760px){
  body.ko-library #research .rs-columns[data-side=both] .rs-card{padding:12px 14px}

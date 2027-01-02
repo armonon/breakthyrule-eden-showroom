@@ -1,0 +1,323 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "bd3b7bac9a352af7d36c6410.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.10",
+   "order": 0
+  },
+  {
+   "file": "180d181e2af2b33c594ae4bd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.47",
+   "order": 0
+  },
+  {
+   "file": "89bf1d1d164fdcb2d5a39db2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.10",
+   "order": 0
+  },
+  {
+   "file": "94beea8cb74e9548b8c38045.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.229",
+   "order": 0
+  },
+  {
+   "file": "e3f2d78447da939cb90ab260.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.229",
+   "order": 0
+  },
+  {
+   "file": "8475268c4960603d65aebb6f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.317",
+   "order": 0
+  },
+  {
+   "file": "613772705f23149304720e17.webp",
+   "caption": "(for he heaved up the coverlets too), lying there in such veneris dormientis.",
+   "annotation": "",
+   "locator": "§7.322",
+   "order": 0
+  },
+  {
+   "file": "17fc81cb26c1be4ae6577c99.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.330",
+   "order": 0
+  },
+  {
+   "file": "5da57b7975604eb9000a73b8.webp",
+   "caption": "Descriptio 2 conclav",
+   "annotation": "",
+   "locator": "§7.389",
+   "order": 0
+  },
+  {
+   "file": "97d5ec220c9de85801b779aa.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.15",
+   "order": 0
+  },
+  {
+   "file": "00fa70d9bcae310010fc80f0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.53",
+   "order": 0
+  },
+  {
+   "file": "9701494adc098e3a2e5cc964.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.54",
+   "order": 0
+  },
+  {
+   "file": "b5223ca37a54cbb23fb02420.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.75",
+   "order": 0
+  },
+  {
+   "file": "553231341ce4be0fd8ffd68e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.75",
+   "order": 0
+  },
+  {
+   "file": "62e663a36cbeca4ea9f6bd26.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.3",
+   "order": 0
+  },
+  {
+   "file": "852716a7a7bee14240363530.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.4",
+   "order": 0
+  },
+  {
+   "file": "9dfa5cd9be4597b20a02ee28.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.8",
+   "order": 0
+  },
+  {
+   "file": "d5904d837d1ffc21b8073e53.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.8",
+   "order": 0
+  },
+  {
+   "file": "b8cdcc00e96e74f1c927d0bb.webp",
+   "caption": "The Philosophic Seal of the Society of the Rosicrucians.",
+   "annotation": "",
+   "locator": "§18.26",
+   "order": 0
+  },
+  {
+   "file": "b4284576e00f1a9d778b06eb.webp",
+   "caption": "Jewel of the two Junior Magi.",
+   "annotation": "",
+   "locator": "§18.70",
+   "order": 0
+  },
+  {
+   "file": "7b5fb3bc8ccce917b03cbbc9.webp",
+   "caption": "Jewel of the Fraternity.",
+   "annotation": "",
+   "locator": "§18.74",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "mersenne",
+    "summum",
+    "bonum"
+   ],
+   "slug": "mackay-extraordinary-popular-delusions",
+   "c": 4,
+   "b": 263,
+   "from": "The scientific and philosophical principles of Robert Fludd were attacked by Father Mersenne, with special reference to his belief in the Rosicrucian Society. Some twelve years had passed since the appearance of the “Tractatus Apologe…",
+   "to": "…ought it necessary to refute him; and the latter wrote a complete examination of his doctrine. Mersenne also, the friend of Descartes, and who had defended that philosopher when accused of having joined the Rosicrucians, attacked Dr. a Fluctibus…",
+   "origin": {
+    "c": 12,
+    "b": 62,
+    "terms": [
+     "mersenne",
+     "summum",
+     "bonum"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "peripatetic",
+    "bruno",
+    "copernicus"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 26,
+   "b": 2,
+   "from": "…l authorities, the seeds of which revolt must be looked for at the time when Aristotle and the Peripatetic successors were enthroned upon the ashes of the scholiasts, who pretending to follow Aristotle, had perverted and disfigured his doctrines…",
+   "to": "… with the every-day observations of mankind, supported by the majority of astronomers with the Peripatetic philosophers at their head, held its place. It found fresh supporters presently among the later Alexandrians, and so fully eclipsed the he…",
+   "origin": {
+    "c": 2,
+    "b": 7,
+    "terms": [
+     "peripatetic",
+     "bruno",
+     "copernicus"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "monarchy",
+    "princes",
+    "absolute"
+   ],
+   "slug": "ll-pg-7370",
+   "c": 16,
+   "b": 9,
+   "from": "…requisite to the people’s good, and which princes are bound to observe. There never was a vast monarchy which was not in a short time lost by the negligence of its governors.”",
+   "to": "…e princes indeed had some title to arbitrary power by that argument, that would prove absolute monarchy the best government, as that which God himself governs the universe by; because such kings partake of his wisdom and goodness. Upon this is f…",
+   "origin": {
+    "c": 3,
+    "b": 40,
+    "terms": [
+     "monarchy",
+     "princes",
+     "absolute"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "liberal",
+    "princes",
+    "faithful"
+   ],
+   "slug": "ll-pg-1232",
+   "c": 18,
+   "b": 2,
+   "from": "…or a prince to have an occasion of honouring them then good luck for the other to meet with so liberal a prince. Such men, acknowledging all favours conferred upon them as debts paid to their deserts, prove so ungrateful to their benefactors in …",
+   "to": "…of those qualities which bring them either blame or praise; and thus it is that one is reputed liberal, another miserly, using a Tuscan term (because an avaricious person in our language is still he who desires to possess by robbery, whilst we c…",
+   "origin": {
+    "c": 3,
+    "b": 30,
+    "terms": [
+     "liberal",
+     "princes",
+     "faithful"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "ansata",
+    "hieroglyphic",
+    "christian"
+   ],
+   "slug": "hulme-symbolism-in-christian-art",
+   "c": 4,
+   "b": 13,
+   "from": "…e universal and contains a loftier and more arcane significance. Its earliest form is the Crux Ansata, which, according to some authorities, signified hidden wisdom, and the life of the world to come; according to others, it is the lingam; as th…",
+   "to": "…ers, bearing in one hand the hieroglyphic symbol for Breath, and in the other the Tan, or crux ansata, as it is sometimes termed, the hieroglyphic for Life. On a wall-painting may be seen the monarch worshipping before Thoth, while the god pours…",
+   "origin": {
+    "c": 1,
+    "b": 79,
+    "terms": [
+     "ansata",
+     "hieroglyphic",
+     "christian"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "aspire",
+    "anxiously",
+    "mayest"
+   ],
+   "slug": "ll-pg-2680",
+   "c": 16,
+   "b": 1,
+   "from": "…under a shaddow, for a wise man reads one thinge and understands another. Art thou imperfect 1 Aspire after a due perfection. Art thou foul and unclean 1 Purge thyself with teares, sublime thyselfe with good manners and virtues, adorn and beauti…",
+   "to": "I. Whatsoever thou doest hereafter aspire unto, thou mayest even now enjoy and possess, if thou doest not envy thyself thine own happiness. And that will be, if thou shalt forget all th…",
+   "origin": {
+    "c": 12,
+    "b": 67,
+    "terms": [
+     "aspire",
+     "anxiously",
+     "mayest"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "giordano",
+    "bruno",
+    "burnt"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 24,
+   "b": 68,
+   "from": "The death of Giordano Bruno in the year 1600 brings us to a period of palmary importance and interest in the history of religion, science, and philosophy. The revi…",
+   "to": "…the Spanish, was a very real power in the early 17th century; during Galilei’s lifetime (1600) Giordano Bruno had been burnt alive at Rome for writings which, in addition to containing religious and political heresies, supported the Coppernican …",
+   "origin": {
+    "c": 2,
+    "b": 7,
+    "terms": [
+     "giordano",
+     "bruno",
+     "burnt"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "acting",
+    "practical",
+    "darkness"
+   ],
+   "slug": "ll-pg-20220",
+   "c": 59,
+   "b": 5,
+   "from": "…s his body; the invisible one his imagination.... The imagination is a sun in the soul of man, acting in its own sphere as the sun of the earth acts in his. Wherever the latter shines, germs planted in the soil grow, and vegetation springs up; a…",
+   "to": "…rather, a commonplace, necessary process which illumines the way for our everyday thinking and acting--a process without which we think and act by haphazard chance or blind imitation. It is the process by which the images from our past experienc…",
+   "origin": {
+    "c": 7,
+    "b": 25,
+    "terms": [
+     "acting",
+     "practical",
+     "darkness"
+    ]
+   }
+  }
+ ]
+}

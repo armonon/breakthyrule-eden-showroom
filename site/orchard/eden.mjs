@@ -3,7 +3,7 @@ import icons from './eden-icons.json'
 import css from './eden.css'
 
 // Lucide icons, see LUCIDE-LICENSE.txt. Only static paths are inserted as SVG.
-function icon(name){
+export function icon(name){
  const tags=icons[name].map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>')
  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">'+tags.join('')+'</svg>'
 }
@@ -34,12 +34,11 @@ export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture
  board.setAttribute('aria-label','Subject directory')
  const ordered=[...new Set(featured.concat(branches.map(b=>b.area)))]
  const total=branches.reduce((n,b)=>n+b.topics.length,0)
- const tile=(id,small=false)=>{
+ const tile=id=>{
   const i=branches.findIndex(b=>b.area===id),b=branches[i]
   if(!b)return ''
   const [label,symbol,tint]=labels[id]||[b.name,'book-open','#abe7ce']
   const attrs='style="--tint:'+tint+'"'
-  if(small)return '<button data-i="'+i+'" '+attrs+'>'+icon(symbol)+esc(label)+'</button>'
   return '<article class="eden-tile" data-branch="'+i+'" '+attrs+'>'+
    '<h3><button class="eden-open" aria-expanded="false" aria-controls="eden-choices-'+i+'">'+
    icon(symbol)+'<span>'+esc(label)+'<small>'+esc(b.name)+'</small></span>'+icon('chevron-down')+'</button></h3>'+
@@ -49,11 +48,11 @@ export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture
    '</div></article>'
  }
  mountFolio({haven,bindings,readExcerpt,readPicture,esc,icon})
- board.innerHTML='<button class="eden-directory" aria-expanded="false" aria-controls="eden-list">'+icon('layout-grid')+'All subjects <small>'+branches.length+' subjects · '+total+' topics</small>'+icon('chevron-down')+'</button><div id="eden-list" hidden><header><h2 id="eden-heading" tabindex="-1">All subjects</h2><button data-all>Expand all</button></header><div class="eden-tiles">'+ordered.map(id=>tile(id)).join('')+'</div></div>'
+ board.innerHTML='<div class="directory-actions"><button class="eden-directory" aria-expanded="false" aria-controls="eden-list">'+icon('layout-grid')+'All subjects <small>'+branches.length+' subjects · '+total+' topics</small>'+icon('chevron-down')+'</button><button data-random>'+icon('dices')+'Pick for me</button></div><div id="eden-list" hidden><header><h2 id="eden-heading" tabindex="-1">All subjects</h2><button data-all>Expand all</button></header><div class="eden-tiles">'+ordered.map(id=>tile(id)).join('')+'</div></div>'
  const directory=board.querySelector('.eden-directory'),directoryList=board.querySelector('#eden-list')
  function directoryOpen(on){
   directory.setAttribute('aria-expanded',String(on));directoryList.hidden=!on
-  directory.hidden=on
+  directory.parentElement.hidden=on
   if(on){
    board.querySelector('h2').focus({preventScroll:true})
    scroll(board)
@@ -71,6 +70,7 @@ export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture
  board.onclick=e=>{
   const btn=e.target.closest('button')
   if(!btn)return
+  if(btn.hasAttribute('data-random'))return surprise()
   if(btn===directory||btn.hasAttribute('data-close'))return directoryOpen(btn===directory)
   if(btn===all){
    const on=all.textContent==='Expand all'
@@ -93,15 +93,9 @@ export function createBoard({branches,haven,esc,bindings,readExcerpt,readPicture
   if(!bag.length)return
   onTopic(...bag.splice(Math.floor(Math.random()*bag.length),1)[0])
  }
- const shortcuts='<div class="eden-picks"><h2>Pick a subject</h2><div>'+featured.map(id=>tile(id,true)).join('')+'</div></div>'+
-  '<div class="eden-jump"><button data-look>'+icon('book-open')+'Look inside</button><button data-random>'+icon('dices')+'Surprise me</button></div>'
- return {directory:()=>directoryOpen(true),start(side){
-  side.innerHTML=shortcuts
-  side.querySelector('[data-look]').onclick=()=>scroll(haven.querySelector('.folio-case'))
-  side.querySelector('[data-random]').onclick=surprise
-  for(const btn of side.querySelectorAll('[data-i]')){
-   btn.onpointerenter=btn.onfocus=()=>highlight(+btn.dataset.i)
-   btn.onpointerleave=btn.onblur=()=>highlight(-1)
-  }
- }}
+ for(const tile of board.querySelectorAll('.eden-tile')){
+  tile.onpointerenter=()=>highlight(+tile.dataset.branch)
+  tile.onpointerleave=()=>highlight(-1)
+ }
+ return {directory:()=>directoryOpen(true)}
 }

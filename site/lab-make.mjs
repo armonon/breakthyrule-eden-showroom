@@ -4,19 +4,20 @@
 // start from a block, reshape or draw pattern pieces, place artwork on a piece, see the cloth fall on a body
 // (your Eden character's proportions, a random body, or the garment alone), then send it to the studio for a quote.
 import { openCreator } from './lab-character.mjs?v=17';
-import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=104';
+import { loadFabric, createFittingRoom, newRandomModel, fitTemplateLength, bodyVariant, widen, EASE } from './lab-fitting.mjs?v=112';
 import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
-import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded } from './lab-pattern-marks.mjs?v=5';
-import * as B from './lab-blocks.mjs?v=1';
+import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded, openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=11';
+import * as B from './lab-blocks.mjs?v=3';
 const $ = id => document.getElementById(id);
-import * as Bank from './lab-pattern-bank.mjs?v=25';
-import * as Mirror from './lab-mirror.mjs?v=1';
+import * as Bank from './lab-pattern-bank.mjs?v=31';
+import * as Mirror from './lab-mirror.mjs?v=2';
+import * as T from './lab-techpack.mjs?v=5';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
 const LAUNCH_PARTS = new Set(['front', 'back', 'sleeve', 'cuff', 'hemband', 'neckband', 'hood', 'leg-front', 'leg-back', 'waistband', 'skirt-front', 'skirt-back']);
 const launchable = pr => !!pr?.draft && pr.pieces.every(p => p.role === 'facing' || LAUNCH_PARTS.has(p.part));
 import { ARTWORK_POOL, artworkThumb, PICKER_TAGS } from '/labkit/artwork-pool.mjs';
 import { normalizeItem, priceItem } from '/labkit/pricing.mjs';
-import { madeFacts, MADE_GARMENTS } from '/labkit/made.mjs';
+import { madeFacts, MADE_GARMENTS, isCotton } from '/labkit/made.mjs';
 import { OFFERINGS } from '/labkit/catalog.mjs';
 import { cart, labStatus, money } from '/site/cart-store.mjs?v=site-audit-1';
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
@@ -98,6 +99,8 @@ async function newProject(kind, { standard = false, keep = false } = {}) {
   project.graphics = carryGraphics(before, project);
   userView = null; pendingSew = null; block = kind === 'custom' ? '' : kind; origin = null;
   selected = project.pieces[0]?.id || null; selGraphic = null; tool = kind === 'custom' ? 'draw' : 'select'; renderArtDrawer();
+  // Another garment is seen whole, from the front: the last one's close-up would fill the view with cloth.
+  room?.resetView?.('front'); wantLook = null;
   changed();
 }
 /** Refit the same pattern to a different body: Form grades every piece to the new measurements. */
@@ -206,6 +209,12 @@ function drawPattern() {
     if (marks) g.append(s('polygon', { points: marks.cut.map(q => `${q.x},${-q.y}`).join(' '), class: 'mk-cut' }));
     const poly = s('polygon', { points: pts, 'data-piece': p.id }); poly.style.setProperty('--fill', project.fabric.color);
     g.append(poly);
+    // A front that opens: its centre front and the buttons down it (cut as two fronts in the pattern files).
+    const opening = p.bank?.opening && openingLine(p);
+    if (opening) {
+      g.append(s('line', { x1: 0, y1: -opening.top.y, x2: 0, y2: -opening.bottom.y, class: 'mk-cf' + (opening.kind === 'zip' ? ' is-zip' : '') }));
+      for (const q of buttonsOn(opening, project.pieces.some(x => x.bank?.style === 'shirt' && x.bank?.open))) g.append(s('circle', { cx: q.x, cy: -q.y, r: 5.75, class: 'mk-button' }));
+    }
     if (marks) {
       for (const [a, b] of marks.notches) g.append(s('line', { x1: a.x, y1: -a.y, x2: b.x, y2: -b.y, class: 'mk-notch' }));
       g.append(s('line', { x1: marks.grain.a.x, y1: -marks.grain.a.y, x2: marks.grain.b.x, y2: -marks.grain.b.y, class: 'mk-grain', 'marker-start': 'url(#mk-arrow)', 'marker-end': 'url(#mk-arrow)' }));
@@ -325,7 +334,10 @@ function startBody(id) {
   drawing = bodyOutline(project.avatar, st[2]); closeDrawing({ quiet: true }); symmetric = was;
   const f = project.pieces.find(p => p.role === 'front'), b = project.pieces.find(p => p.role === 'back');
   if (f) { f.name = st[1] === 'Dress' ? 'Dress front' : 'Front'; if (b) b.name = st[1] === 'Dress' ? 'Dress back' : 'Back'; }
-  project.name = st[1]; fitView(); changed();
+  // A body starts with a crew neck (the outline's own neck is a plain V), in the same undo step.
+  const crew = Bank.item('neck-crew');
+  if (crew && !crew.check(project)) try { project = crew.apply(structuredClone(project), F).project; } catch { /* keeps the drawn neck */ }
+  project.name = st[1]; bankCat = 'sleeves'; fitView(); changed();
   status(`${st[1]} cut to your model: front and back, sewn at the shoulders and sides. Add sleeves, a neckline or pockets from the pattern bank, or drag any point to reshape it (Mirror keeps both sides alike).`);
 }
 const EDGE_TOOLS = new Set(['sew', 'curve', 'dart', 'pleat', 'notch']);
@@ -387,7 +399,7 @@ function onPointerDown(e) {
   }
   const target = e.target;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') history.pop(); dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; if (dragging && dragging.kind !== 'pan') { if (dragging.moved) revert(); else history.pop(); syncHistory(); } dragging = { kind: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), view: { ...viewBox } }; clearTimeout(hold?.timer); hold = null; return; }
   if (tool === 'sew' && target.dataset.edge != null) { sewClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'curve' && target.dataset.edge != null) { curveClick(target.dataset.piece, +target.dataset.edge); return; }
   if (tool === 'dart' && target.dataset.edge != null) { const p = piece(target.dataset.piece); dartClick(p.id, +target.dataset.edge, toPattern(e, p)); return; }
@@ -506,6 +518,15 @@ function toggleMirror() {
   status(symmetric ? 'Mirror on: both halves of a piece, and a left piece and its right twin, change together.' : 'Mirror off: each piece, and each side of it, is shaped on its own.');
 }
 /** A drag on a piece with a twin carries the twin and the piece as they were, to copy each step through. */
+/** With Mirror on, the point facing `i` across a symmetric piece's centre line (within 3 mm, as a drag finds it) moves
+ *  with it, turned over: `next` is `before` with point `i` moved. */
+function mirrorHalf(before, next, i) {
+  if (!symmetric) return next;
+  const xs = before.points.map(q => q.x), axis = (Math.min(...xs) + Math.max(...xs)) / 2, me = before.points[i];
+  let best = -1, dist = 3; before.points.forEach((q, k) => { const d = Math.hypot(q.x - (2 * axis - me.x), q.y - me.y); if (d < dist) { dist = d; best = k; } });
+  if (best < 0 || best === i) return next;
+  const t = next.points[i]; return F.movePatternPoint(next, best, { x: Math.round(2 * axis - t.x), y: t.y });
+}
 function withTwinOf(d) { const p = piece(d.piece), tw = twinFor(p); return tw ? { ...d, before: structuredClone(p), twin: tw } : d; }
 /** One step of a point or handle drag: kept only if the outline stays valid, so a drag stops at the last good shape. */
 function tryStep(next) {
@@ -534,7 +555,8 @@ function onPointerUp(e) {
     if (d.twin && !mirrorSaid) { mirrorSaid = true; status(`${d.twin.piece.name} changed with ${piece(d.piece)?.name} (Mirror is on; turn it off in the toolbar to shape one alone).`); }
   } else if (d.kind === 'graphic' || d.kind === 'gresize' || d.kind === 'grotate') { if (!d.moved) { revert(); return; } changed(); }
   else if (d.kind === 'patch') { if (!d.moved) { history.pop(); syncHistory(); return; } changed(); status(`${piece(d.piece)?.name || 'Pocket'} moved on the ${piece(d.host)?.name || 'piece'}.`); }
-  else { history.pop(); $('make-undo').disabled = !history.length; changed({ drape: false }); }
+  // A piece moved on the table: its own undo step (it changes no shape, so the drape stays).
+  else { if (!d.moved) { history.pop(); syncHistory(); return; } changed({ drape: false }); }
 }
 // Double-click an edge to add a point there; double-click a point to remove it (a piece keeps at least three).
 function onDoubleClick(e) {
@@ -1175,8 +1197,11 @@ function exportAs(kind) {
     if (kind === 'svg') download(fileBase() + '-pattern.svg', patternSvg(F, project, { size }), 'image/svg+xml');
     else if (kind === 'dxf') download(fileBase() + '-pattern.dxf', patternDxf(F, project, { size }), 'application/dxf');
     else if (kind === 'design') download(fileBase() + '.btrgarment.json', F.serializeGarment(project), 'application/json');
-    else download(fileBase() + `-pattern-${kind}.pdf`, patternPdf(F, project, { size, paper: kind }), 'application/pdf');
-    status({ svg: 'SVG pattern downloaded (1:1, millimetres).', dxf: 'DXF downloaded (AAMA layers, millimetres).', design: 'Design file downloaded: open it here on any device.', a4: 'A4 PDF downloaded: print at 100% and tape the pages by their letters.', letter: 'US Letter PDF downloaded: print at 100% and tape the pages by their letters.', a0: 'Plotter PDF downloaded.' }[kind]);
+    else if (kind === 'spec') download(fileBase().replace(/-(XS|S|M|L|XL|XXL)$/, '') + '-spec.csv', T.specCsv(T.specFor(project, B, size), project.name || ''), 'text/csv');
+    else if (kind === 'bom') download(fileBase().replace(/-(XS|S|M|L|XL|XXL)$/, '') + '-bom.csv', T.bomCsv(T.bom(project, { cloth: fabricNeeded(F, project) }), project.name || ''), 'text/csv');
+    else if (kind === 'sewing') download(fileBase() + '-construction.txt', T.constructionLines(project).join('\n') + '\n', 'text/plain');
+    else download(fileBase() + `-pattern-${kind}.pdf`, patternPdf(F, project, { size, paper: kind, sheets: T.sheetsFor(project, B, size, { cloth: fabricNeeded(F, project) }) }), 'application/pdf');
+    status({ svg: 'SVG pattern downloaded (1:1, millimetres).', dxf: 'DXF downloaded (AAMA / ASTM D6673 layers, millimetres).', spec: 'Spec sheet downloaded: every point of measure in every size, with tolerances.', bom: 'Bill of materials downloaded: cloth, trims, thread and labels.', sewing: 'Construction downloaded: the sewing order and the stitch on every seam.', design: 'Design file downloaded: open it here on any device.', a4: 'A4 PDF downloaded, with the spec and the sewing order: print at 100% and tape the pages by their letters.', letter: 'US Letter PDF downloaded: print at 100% and tape the pages by their letters.', a0: 'Plotter PDF downloaded.' }[kind]);
   } catch (err) { console.warn('Lab export:', err); status('The pattern could not be exported: ' + (err.message || err), true); }
 }
 function openDesign(text, label = 'Design') {
@@ -1388,7 +1413,7 @@ function renderBank() {
   cats.replaceChildren(...Bank.CATEGORIES.map(([c, label]) => {
     const b = h('button', { type: 'button', className: 'mk-bank-cat', textContent: label, disabled: !count(c) });
     b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(c === bankCat)); b.setAttribute('aria-controls', 'make-bank-row');
-    b.onclick = () => { bankCat = c; renderBank(); }; return b;
+    b.onclick = () => { bankCat = c; renderBank(); $('make-bank-row').scrollLeft = 0; }; return b;
   }));
   row.replaceChildren(...Bank.ITEMS.filter(it => it.cat === bankCat).map(it => {
     const why = it.check(project), on = !!it.current?.(project), off = !!why && !on;
@@ -1498,7 +1523,10 @@ function renderFabric() {
   const row = $('make-swatches'); row.replaceChildren();
   for (const c of SWATCHES) { const b = h('button', { type: 'button', className: 'mk-swatch', title: c, ariaLabel: 'Fabric colour ' + c }); b.style.setProperty('background', c, 'important'); b.onclick = () => setColor(c); row.append(b); }
   const pick = h('input', { type: 'color', value: project?.fabric.color || '#1b1a18', ariaLabel: 'Pick any fabric colour' }); pick.onchange = () => setColor(pick.value); row.append(pick); markSwatch();
-  const fabrics = $('make-fabric'); fabrics.replaceChildren(...FABRICS.map(f => h('option', { value: f.id, textContent: f.name })));
+  const fabrics = $('make-fabric'); // Only cotton is cut and sewn to order: the others say so before they are picked (their patterns go for a quote).
+  const buy = FABRICS.filter(f => isCotton(f.name)), quote = FABRICS.filter(f => !isCotton(f.name));
+  fabrics.replaceChildren(h('optgroup', { label: 'Made to order' }, ...buy.map(f => h('option', { value: f.id, textContent: f.name }))),
+    ...(quote.length ? [h('optgroup', { label: 'For a quote from the studio' }, ...quote.map(f => h('option', { value: f.id, textContent: f.name + ' · quote' })))] : []));
   if (project?.fabric?.id && !FABRICS.some(f => f.id === project.fabric.id)) fabrics.append(h('option', { value: project.fabric.id, textContent: project.fabric.name || project.fabric.id }));
   fabrics.onchange = () => { remember(); const f = FABRICS.find(x => x.id === fabrics.value); if (!f) return; project.fabric = { ...structuredClone(f), color: project.fabric.color }; room?.refabric(project.fabric); changed(); };
 }
@@ -1673,6 +1701,21 @@ export async function mountMake() {
   // The piece under the pointer on the pattern glows on the 3D garment, so a flat piece is easy to find on the body.
   $('make-svg').addEventListener('pointerover', e => { if (e.pointerType === 'touch' || dragging) return; const id = e.target.dataset?.piece || e.target.closest?.('g.mk-piece')?.querySelector('polygon')?.dataset.piece || e.target.dataset?.patch || null; room?.highlight?.(id); });
   $('make-svg').addEventListener('pointerleave', () => room?.highlight?.(null));
+  // The pattern table takes the room left in the side column, so the whole pattern is in view without scrolling
+  // (a fixed height left its foot under the fold on a laptop). Phones keep the stylesheet's height.
+  const side = document.querySelector('#make .make-side'), tableFit = () => {
+    const svg = $('make-svg'); if (!side || !svg || matchMedia('(max-width: 900px)').matches) { if (svg) svg.style.height = ''; return; }
+    const top = svg.getBoundingClientRect().top - side.getBoundingClientRect().top + side.scrollTop;
+    svg.style.height = Math.round(Math.max(330, Math.min(760, side.clientHeight - top - 18))) + 'px';
+  };
+  if (side) { new ResizeObserver(tableFit).observe(side); for (const x of side.children) if (!x.contains($('make-svg'))) new ResizeObserver(tableFit).observe(x); }
+  addEventListener('resize', tableFit); tableFit();
+  // The bank's row scrolls sideways: the wheel does it too, and a fade says which end has more.
+  const bankRow = $('make-bank-row'), bankEnds = () => { const r = bankRow; r.classList.toggle('more-right', r.scrollLeft + r.clientWidth < r.scrollWidth - 4); r.classList.toggle('more-left', r.scrollLeft > 4); };
+  if (bankRow) {
+    bankRow.addEventListener('wheel', e => { const r = bankRow, room = e.deltaY > 0 ? r.scrollLeft + r.clientWidth < r.scrollWidth - 2 : r.scrollLeft > 2; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && room && !e.ctrlKey) { r.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    bankRow.addEventListener('scroll', bankEnds, { passive: true }); new ResizeObserver(bankEnds).observe(bankRow); new MutationObserver(bankEnds).observe(bankRow, { childList: true });
+  }
   $('make-svg').addEventListener('dragover', e => { if ([...e.dataTransfer.types].some(t => t === 'Files' || t === 'text/x-btr-art' || t === 'text/x-btr-bank')) e.preventDefault(); });
   $('make-svg').addEventListener('drop', e => {
     e.preventDefault();
@@ -1743,8 +1786,10 @@ export async function mountMake() {
     if (sp && !selGraphic && e.key.startsWith('Arrow')) {
       e.preventDefault(); const step = selPoint != null ? (e.shiftKey ? 10 : 1) : (e.shiftKey ? 50 : 5), dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0, dy = { ArrowUp: step, ArrowDown: -step }[e.key] || 0;
       if (selPoint != null) {
-        const q = sp.points[selPoint]; let next; try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); F.updatePatternPiece(project, next); } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
-        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : x) }; drawPattern(); follow(sp.id);
+        // Mirror: the twin piece and the other half of a symmetric piece follow a nudge as they follow a drag.
+        const q = sp.points[selPoint], tw = twinFor(sp); let next, t = null;
+        try { next = F.movePatternPoint(sp, selPoint, { x: q.x + dx, y: q.y + dy }); next = mirrorHalf(sp, next, selPoint); F.updatePatternPiece(project, next); if (tw) { t = Mirror.follow(sp, next, tw.piece, tw); F.updatePatternPiece(project, t); } } catch (err) { status(err.message || 'That would make the outline cross itself.', true); return; }
+        if (!e.repeat) remember(); project = { ...project, pieces: project.pieces.map(x => x.id === sp.id ? next : t && x.id === t.id ? t : x) }; drawPattern(); follow(sp.id);
         clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { changed({ soon: true }); announcePoint(); }, 400); return;
       }
       if (!e.repeat) remember(); sp.position = { x: sp.position.x + dx, y: sp.position.y + dy }; drawPattern(); clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => changed({ drape: false }), 400); return;
@@ -1783,5 +1828,5 @@ export async function mountMake() {
   // A reopened pattern is already cut for its body; anything else is refitted once the character is built.
   if (room) room.prepareBody(reopened ? bodyVariant(project.kind) : undefined).then(() => reopened ? changed() : refit()).catch(() => {});
   window.btrMake = { select(id) { if (!piece(id)) return false; selected = id; selPoint = null; selGraphic = null; drawPattern(); renderPiecePanel(); return true; }, addPieceBySize, get project() { return project; }, set project(v) { project = v; changed(); }, get body() { return room?.body; }, get selPoint() { return selPoint; }, room, F, shape, sewClick, curveClick, dartClick, pleatClick, setPleat, removePleat, addFacing, openingsOf, notchClick, copyPiece, trueUp, setEdgeLength, exportAs, openDesign, autoSew, redo, undo,
-    files: () => ({ svg: patternSvg(F, project, { size: orderSize() }), dxf: patternDxf(F, project, { size: orderSize() }), pdf: patternPdf(F, project, { size: orderSize() }) }), setEase, setCutFor, get ease() { return ease; }, get cutFor() { return cutFor; }, orderSize, nearestSize, check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
+    files: () => ({ svg: patternSvg(F, project, { size: orderSize() }), dxf: patternDxf(F, project, { size: orderSize() }), pdf: patternPdf(F, project, { size: orderSize(), sheets: T.sheetsFor(project, B, orderSize(), { cloth: fabricNeeded(F, project) }) }) }), setEase, setCutFor, get ease() { return ease; }, get cutFor() { return cutFor; }, orderSize, nearestSize, check: () => productionCheck(F, project), select: (id, point = null) => { selected = id; selPoint = point; drawPattern(); renderPiecePanel(); } };
 }

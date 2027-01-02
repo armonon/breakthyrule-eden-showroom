@@ -1,0 +1,212 @@
+{
+ "notes": [
+  {
+   "excerpt": "The slight softening of the brain found after death had then begun",
+   "finding": "Henry Morley, the editor, claims that Sir Walter Scott was writing the 'Letters on Demonology and Witchcraft' in the month following his February 1830 apoplectic seizure, while suffering from a 'slight softening of the brain' that had already begun.",
+   "reasoning": "Morley links the physical symptom of brain softening to a 'slight confusion of thought or style' in the text, suggesting that the author's cognitive state during composition was compromised by his recent medical crisis.",
+   "limit": "The passage does not provide medical evidence that the brain softening was present in February 1830, nor does it prove that this condition caused the stylistic confusions Morley identifies.",
+   "question": "Can specific instances of 'confusion of thought or style' in the 1830 Letters be correlated with the timeline of Scott's post-apoplexy recovery?",
+   "c": 1,
+   "b": 3
+  },
+  {
+   "excerpt": "Lockhart,\" he said, \"I may have but a minute to speak to you. My dear, be a good man",
+   "finding": "The narrator (H.M.) claims that Walter Scott was 'entirely himself' and lucid during his final moments, delivering a specific moral exhortation to his son-in-law, John Gibson Lockhart.",
+   "reasoning": "The text contrasts the 'wild fire of delirium' with Scott's 'clear and calm' eye to support the claim that his final words were coherent and intentional, rather than the product of mental decay.",
+   "limit": "The account relies on the narrator's retrospective interpretation of Scott's state of mind and the reported speech, which cannot be independently verified as a factual record of Scott's actual consciousness or intent.",
+   "question": "Does John Gibson Lockhart's own published biography or correspondence corroborate the specific wording and timing of this final exchange with Walter Scott?",
+   "c": 1,
+   "b": 7
+  },
+  {
+   "excerpt": "the philosopher may challenge the possibility of a separate appearance of a disembodied spirit, unless in the case of a direct miracle",
+   "finding": "Walter Scott asserts that the universal belief in spirits is grounded in an internal consciousness of divinity, while simultaneously acknowledging that philosophers may challenge the physical appearance of disembodied spirits unless it constitutes a direct miracle.",
+   "reasoning": "The text juxtaposes the 'universal belief' rooted in innate human consciousness with the 'sceptic doubts' of philosophers who argue that abstract spirits lack substance or form, thereby complicating the idea that spiritual existence implies visible manifestation.",
+   "limit": "The text does not prove that such miraculous appearances actually occur, only that they are theoretically possible under specific conditions, nor does it validate the subjective experiences described as objective reality.",
+   "question": "How does Scott distinguish between the psychological phenomenon of imagination summoning spectres and the philosophical possibility of miraculous spiritual intervention?",
+   "c": 3,
+   "b": 7
+  },
+  {
+   "excerpt": "mixed salt in the water, and sprinkled it about the galley",
+   "finding": "Walter Scott claims that a shipmate's hallucination of a ghost was explained by somnambulism, where the man performed ritualistic actions while half-asleep.",
+   "reasoning": "The captain's observation of the mate mixing salt in water and sprinkling it in the galley provides concrete evidence that the 'ghost' was a product of the mate's own subconscious actions, contradicting the supernatural interpretation.",
+   "limit": "The text does not prove that all similar ghost sightings are somnambulistic, nor does it verify the mate's subsequent psychological state.",
+   "question": "How did the captain's method of private observation influence the mate's acceptance of the rational explanation?",
+   "c": 3,
+   "b": 10
+  }
+ ],
+ "complete": false,
+ "art": [],
+ "links": [
+  {
+   "terms": [
+    "farquharson",
+    "macdonald",
+    "macpherson"
+   ],
+   "slug": "lang-book-of-dreams-and-ghosts",
+   "c": 7,
+   "b": 16,
+   "from": "…bedside and commanded him to rise and follow him out of doors. Believing his visitor to be one Farquharson, a neighbour and friend, the witness did as he was bid; and when they were without the cottage, the appearance told the witness he was the…",
+   "to": "…ntry a bad name for a rebel district. While Macpherson was in doubt, and had not yet spoken to Farquharson, the ghost revisited him at night and repeated his command. He also denounced his murderers. Clerk and Macdonald, which he had declined to…",
+   "origin": {
+    "c": 13,
+    "b": 34,
+    "terms": [
+     "farquharson",
+     "macdonald",
+     "macpherson"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "insane",
+    "insanity",
+    "hallucinations"
+   ],
+   "slug": "ellis-world-of-dreams",
+   "c": 7,
+   "b": 95,
+   "from": "… of their usual accuracy--cannot be better described than in the embarrassment expressed by an insane patient confined in the Infirmary of Edinburgh. The poor man's malady had taken a gay turn. The house, in his idea, was his own, and he contriv…",
+   "to": "…t of portions of the real personality. All the illusions, delusions, and hallucinations of the insane are merely the manifold manifestations of this tendency. Without it the insanity would not exist. It is not because he is subjected to unusual …",
+   "origin": {
+    "c": 3,
+    "b": 20,
+    "terms": [
+     "insane",
+     "insanity",
+     "hallucinations"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "deceptions",
+    "organs",
+    "impressions"
+   ],
+   "slug": "brewster-letters-on-natural-magic",
+   "c": 7,
+   "b": 1,
+   "from": "Before concluding these observations upon the deceptions of the senses, we must remark that the eye is the organ most essential to the purpose of realizing to our mind the appearance of external o…",
+   "to": "…images fall upon the l>ase of the optic nerve — Disappearance of objects when seen obliquely — Deceptions arising from viewing objects in a faint Irght — Luminous figures created by pressure on the eye either from external causes or from the ful…",
+   "origin": {
+    "c": 3,
+    "b": 49,
+    "terms": [
+     "deceptions",
+     "organs",
+     "impressions"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "lilly",
+    "quacks",
+    "astrologer"
+   ],
+   "slug": "mackay-extraordinary-popular-delusions",
+   "c": 6,
+   "b": 13,
+   "from": "…consequence of the degraded character of the professors was the degradation of the art itself. Lilly, who wrote the history of his own life and times, notices in that curious volume the most distinguished persons of his day, who made pretensions…",
+   "to": "In Lilly’s Memoirs of his Life and Times, there are many notices of the inferior quacks who then abounded, and upon whom he pretended to look down with s…",
+   "origin": {
+    "c": 13,
+    "b": 3,
+    "terms": [
+     "lilly",
+     "quacks",
+     "astrologer"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "demonology",
+    "witchcraft",
+    "arose"
+   ],
+   "slug": "clodd-myths-and-dreams",
+   "c": 8,
+   "b": 11,
+   "from": "Our account of Demonology in England must naturally, as in every other country, depend chiefly on the instances which history contains of the laws and prosecutions a…",
+   "to": "This doctrine of demonology, it should be remembered, was but the elaborated form of ancestral belief in spirits referred to above. In the Christian system it was asso…",
+   "origin": {
+    "c": 10,
+    "b": 2,
+    "terms": [
+     "demonology",
+     "witchcraft",
+     "arose"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "hoofs",
+    "milton",
+    "satan"
+   ],
+   "slug": "hulme-symbolism-in-christian-art",
+   "c": 5,
+   "b": 33,
+   "from": "…he divan of darkness in the enchanted forest as presided over by a monarch having a huge tail, hoofs, and all the usual accompaniments of popular diablerie. The genius of Milton alone could discard all these vulgar puerilities, and assign to the…",
+   "to": "…r end of the scale we may place the Satan of the “Ingoldsby Legends,” a Pan-like creature with hoofs and horns and tail; and it is in some such guise as the latter that he generally figures in the art of the Middle Ages. In the illustration of a…",
+   "origin": {
+    "c": 5,
+    "b": 50,
+    "terms": [
+     "hoofs",
+     "milton",
+     "satan"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "davis",
+    "sergeant",
+    "edinburgh"
+   ],
+   "slug": "lang-historical-mysteries",
+   "c": 4,
+   "b": 38,
+   "from": "…wo Highlanders, were tried before the Court of Justiciary, Edinburgh, for the murder of Arthur Davis, sergeant in Guise's regiment, on the 28th September, 1749. The accident happened not long after the civil war, the embers of which were still r…",
+   "to": "…dinburgh jury was proved by the almost contemporary case of the murder of the English sergeant Davis. He was shot on the hillside, and the evidence against the assassins was quite strong enough to convict them. But some of the Highland witnesses…",
+   "origin": {
+    "c": 13,
+    "b": 34,
+    "terms": [
+     "davis",
+     "sergeant",
+     "edinburgh"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "dreamt",
+    "dreaming",
+    "sleeping"
+   ],
+   "slug": "ll-pg-15489",
+   "c": 5,
+   "b": 18,
+   "from": "…ch doubt would have been otherwise attached. And if any event, such as the death of the person dreamt of, chances to take place, so as to correspond with the nature and the time of the apparition, the coincidence, though one which must be freque…",
+   "to": "…able to him. This was the means used by one who was troubled by a painful perineal abscess. He dreamt that he was on horseback, and made use of the poultice, which was intended to alleviate his pain, as a saddle, and thus got away from the cause…",
+   "origin": {
+    "c": 3,
+    "b": 9,
+    "terms": [
+     "dreamt",
+     "dreaming",
+     "sleeping"
+    ]
+   }
+  }
+ ]
+}

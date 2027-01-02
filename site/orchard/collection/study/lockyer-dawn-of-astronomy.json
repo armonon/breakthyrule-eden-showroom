@@ -1,0 +1,1184 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "ad59c8f1cc14a61f6ecb417e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "1905371e531957a8f86fdc21.webp",
+   "caption": "THE BOSETTA STO.XE. (/rt the British Muxcum.')",
+   "annotation": "",
+   "locator": "§3.3",
+   "order": 0
+  },
+  {
+   "file": "10adf12d6b16f2c8c6d11da6.webp",
+   "caption": "The Rosetta Stone. (In the British Museum.)",
+   "annotation": "",
+   "locator": "§3.3",
+   "order": 0
+  },
+  {
+   "file": "3a0fbd781418d176bd145e14.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.18",
+   "order": 0
+  },
+  {
+   "file": "0238ce8bec121b8e87c4e859.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.23",
+   "order": 0
+  },
+  {
+   "file": "7ee81ef3dfaa6104ea99245c.webp",
+   "caption": "Temple Gate, with Propylon and Obelisk.",
+   "annotation": "",
+   "locator": "§3.28",
+   "order": 0
+  },
+  {
+   "file": "63c5e41cdb6d0905bf424166.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.28",
+   "order": 0
+  },
+  {
+   "file": "c755e9b1399d4165aaf1abc5.webp",
+   "caption": "The Central Portion of the Circular Zodiac of Denderah.",
+   "annotation": "",
+   "locator": "§3.32",
+   "order": 0
+  },
+  {
+   "file": "467c18d27fa039d10fe78798.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.6",
+   "order": 0
+  },
+  {
+   "file": "843051f25a03b4dcdc995f80.webp",
+   "caption": "Harpockates.",
+   "annotation": "",
+   "locator": "§4.19",
+   "order": 0
+  },
+  {
+   "file": "daeebbeb6aad7a64f9683425.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.25",
+   "order": 0
+  },
+  {
+   "file": "dd07695f640e7e3bf4318b9b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.25",
+   "order": 0
+  },
+  {
+   "file": "04627bfade5f0c6980bb8fce.webp",
+   "caption": "Sebak-Ra.",
+   "annotation": "",
+   "locator": "§4.32",
+   "order": 0
+  },
+  {
+   "file": "0f3511019e5c29c643dfa3a2.webp",
+   "caption": "Chnemu-Ra.",
+   "annotation": "",
+   "locator": "§4.32",
+   "order": 0
+  },
+  {
+   "file": "4a8a55a3d65840b0f0a938f9.webp",
+   "caption": "Anubis-Osiris.",
+   "annotation": "",
+   "locator": "§4.39",
+   "order": 0
+  },
+  {
+   "file": "415952828bebe894841934bb.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.39",
+   "order": 0
+  },
+  {
+   "file": "013937516fba12d9043268d0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.47",
+   "order": 0
+  },
+  {
+   "file": "48abc74592518d64d046a5ad.webp",
+   "caption": "Osiris Seated.",
+   "annotation": "",
+   "locator": "§4.53",
+   "order": 0
+  },
+  {
+   "file": "365feb27345459f4ebc2ef7e.webp",
+   "caption": "Various Forms of Bes, as Warrior, Musician, and Buffoon.",
+   "annotation": "",
+   "locator": "§4.57",
+   "order": 0
+  },
+  {
+   "file": "940269652ee98975b197cf67.webp",
+   "caption": "Khons-Lunus.",
+   "annotation": "",
+   "locator": "§4.64",
+   "order": 0
+  },
+  {
+   "file": "8df4b966cccbc4b82f0a238d.webp",
+   "caption": "The Goddess Sesheta.",
+   "annotation": "",
+   "locator": "§4.64",
+   "order": 0
+  },
+  {
+   "file": "f8e392a38e11fe200815b256.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.70",
+   "order": 0
+  },
+  {
+   "file": "7934c65a54abae2a21773bc3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.73",
+   "order": 0
+  },
+  {
+   "file": "5797f5fbe35b307f6c4053f3.webp",
+   "caption": "Cleopatra as the Goddess Isis.",
+   "annotation": "",
+   "locator": "§4.81",
+   "order": 0
+  },
+  {
+   "file": "5eae257bb663a7fcedac9109.webp",
+   "caption": "Isis (Seated).",
+   "annotation": "",
+   "locator": "§4.85",
+   "order": 0
+  },
+  {
+   "file": "4b4ece618a0b9b1e5cb28452.webp",
+   "caption": "The Rising Sun Horus between Isis and Nephthys.",
+   "annotation": "",
+   "locator": "§4.87",
+   "order": 0
+  },
+  {
+   "file": "e73a37fb7a3a9e9fe680c258.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.98",
+   "order": 0
+  },
+  {
+   "file": "2eeb5b55b2e68ee305831025.webp",
+   "caption": "Various Forms of Shu.",
+   "annotation": "",
+   "locator": "§4.103",
+   "order": 0
+  },
+  {
+   "file": "b83fe933cf8b721a5e8feb48.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.106",
+   "order": 0
+  },
+  {
+   "file": "4aa278842aa18ef7e8a8c59f.webp",
+   "caption": "Forms of Ptah, the God of Memphis.",
+   "annotation": "",
+   "locator": "§4.106",
+   "order": 0
+  },
+  {
+   "file": "e3a7c35a19d2b3effdb7d5ce.webp",
+   "caption": "Apparent Movement of the Stars to an Observer at the North Pole.",
+   "annotation": "",
+   "locator": "§5.4",
+   "order": 0
+  },
+  {
+   "file": "9e5259c820c9e29ec1baffb4.webp",
+   "caption": "Apparent Movement of the Stars to an Observer at the Equator.",
+   "annotation": "",
+   "locator": "§5.12",
+   "order": 0
+  },
+  {
+   "file": "efe419374e7858b9e8bdc9c8.webp",
+   "caption": "The Celestial Sphere Viewed from a Middle Latitude. an Oblique Sphere.",
+   "annotation": "",
+   "locator": "§5.15",
+   "order": 0
+  },
+  {
+   "file": "00ee33cef9fd62eedca8899e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.18",
+   "order": 0
+  },
+  {
+   "file": "a49e43638500bb2aa0b27742.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.30",
+   "order": 0
+  },
+  {
+   "file": "7381aef15d02e4b38a47a9b0.webp",
+   "caption": "Earth and Sun at the Equinoxes.",
+   "annotation": "",
+   "locator": "§6.13",
+   "order": 0
+  },
+  {
+   "file": "4cf0edf58f57a32e488d630f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.13",
+   "order": 0
+  },
+  {
+   "file": "4f9edec4186fabbeec81cc6d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.21",
+   "order": 0
+  },
+  {
+   "file": "5de5b1d669a09fe9cfc4480c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.22",
+   "order": 0
+  },
+  {
+   "file": "a02d02b04743ca87c6b2e843.webp",
+   "caption": "Azimuth Compass.",
+   "annotation": "",
+   "locator": "§8.3",
+   "order": 0
+  },
+  {
+   "file": "598cd67cf4efa34b31e09e15.webp",
+   "caption": "Theodolite for Determining Azimuth and Altitudes.",
+   "annotation": "",
+   "locator": "§8.13",
+   "order": 0
+  },
+  {
+   "file": "7734496bcf11f7b8d9db35d5.webp",
+   "caption": "Magnetic Map of the British Isles, showing the Variation at Different Points.",
+   "annotation": "",
+   "locator": "§8.32",
+   "order": 0
+  },
+  {
+   "file": "d4eb1c9e66009c32984afe95.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.6",
+   "order": 0
+  },
+  {
+   "file": "189fd171458fa4d58272697b.webp",
+   "caption": "The Mounds and Obelisk at Annu.",
+   "annotation": "",
+   "locator": "§9.14",
+   "order": 0
+  },
+  {
+   "file": "e9048801507ca59a9dc4dfd7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.33",
+   "order": 0
+  },
+  {
+   "file": "89c8d5f11bb0aa42c9806937.webp",
+   "caption": "Plan of Memphis. (From Lepsius.)",
+   "annotation": "",
+   "locator": "§9.38",
+   "order": 0
+  },
+  {
+   "file": "8546bdb9ab3153d18c2702b2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.40",
+   "order": 0
+  },
+  {
+   "file": "246a12ca3d15bc9829c87d47.webp",
+   "caption": "East and West Pyramids and Temples at Gizeh. (From Lepsius.)",
+   "annotation": "",
+   "locator": "§9.40",
+   "order": 0
+  },
+  {
+   "file": "5b90f0764a36d8c4999307f7.webp",
+   "caption": "Temple and Temenos Walls of Tanis.",
+   "annotation": "",
+   "locator": "§9.43",
+   "order": 0
+  },
+  {
+   "file": "05431091699be3fcf49fe0c0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.47",
+   "order": 0
+  },
+  {
+   "file": "c5be76b71083ab8ecbe63a31.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.49",
+   "order": 0
+  },
+  {
+   "file": "7974381df213e3a882bcd53c.webp",
+   "caption": "Stonehenge, from the North.",
+   "annotation": "",
+   "locator": "§10.54",
+   "order": 0
+  },
+  {
+   "file": "3fba124e821d5c01e7d8c321.webp",
+   "caption": "Stonehenge Restored.",
+   "annotation": "",
+   "locator": "§10.58",
+   "order": 0
+  },
+  {
+   "file": "2885e00915f0d27976eba05b.webp",
+   "caption": "Plan of St. Peter's at Rome, showing the Door Facing the Sunrise.",
+   "annotation": "",
+   "locator": "§10.83",
+   "order": 0
+  },
+  {
+   "file": "0313f4f1cfd1986ebcea6621.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.88",
+   "order": 0
+  },
+  {
+   "file": "a747800202f9bd3de2962904.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.6",
+   "order": 0
+  },
+  {
+   "file": "db3fb421e27213f95303b029.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.11",
+   "order": 0
+  },
+  {
+   "file": "713d9883fbed05383dc24acd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.36",
+   "order": 0
+  },
+  {
+   "file": "9e9d85806d8bd22730736f70.webp",
+   "caption": "Ruins of Door at Entrance of the Sanctuary.",
+   "annotation": "",
+   "locator": "§11.38",
+   "order": 0
+  },
+  {
+   "file": "e6b9578fe0376ef14b4c23fd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.40",
+   "order": 0
+  },
+  {
+   "file": "da4a88c57130169872f6cc9a.webp",
+   "caption": "Inner Court and Sanctuary at Edfu. (From a Photograph by the Author.)",
+   "annotation": "",
+   "locator": "§11.47",
+   "order": 0
+  },
+  {
+   "file": "a9909d80f19d2d8777707e73.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.44",
+   "order": 0
+  },
+  {
+   "file": "23848f7bcc132cc4f0de87aa.webp",
+   "caption": "Model Illustrating the Precession of the Equinoxes.",
+   "annotation": "",
+   "locator": "§13.48",
+   "order": 0
+  },
+  {
+   "file": "262858f1b27cfeac89d6e192.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.56",
+   "order": 0
+  },
+  {
+   "file": "c8fe1cfce51956cd193f0868.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.23",
+   "order": 0
+  },
+  {
+   "file": "820cb6b07b1b102fa5900c75.webp",
+   "caption": "Sirius and Orion (18th Dynasty).",
+   "annotation": "",
+   "locator": "§14.30",
+   "order": 0
+  },
+  {
+   "file": "79e8d56278ef9707c4d9f106.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.30",
+   "order": 0
+  },
+  {
+   "file": "f09fe6ca39f1afa802139652.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.30",
+   "order": 0
+  },
+  {
+   "file": "aadd9e9eefb20f8c185850b0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.35",
+   "order": 0
+  },
+  {
+   "file": "5ee05876004ef58cdb4925ad.webp",
+   "caption": "The God of Darkness, Set.",
+   "annotation": "",
+   "locator": "§15.3",
+   "order": 0
+  },
+  {
+   "file": "1c99475a154357f7a9770e4c.webp",
+   "caption": "Various Forms of Anubis.",
+   "annotation": "",
+   "locator": "§15.8",
+   "order": 0
+  },
+  {
+   "file": "1570b8f0cc51f0e5b98551b5.webp",
+   "caption": "Forms of Typhon.",
+   "annotation": "",
+   "locator": "§15.14",
+   "order": 0
+  },
+  {
+   "file": "569e189ea82f989879f1c4ed.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.14",
+   "order": 0
+  },
+  {
+   "file": "f8f77b06f926d373ad249c5c.webp",
+   "caption": "Mestha.",
+   "annotation": "",
+   "locator": "§15.23",
+   "order": 0
+  },
+  {
+   "file": "f1bbb6647f047787079eeacb.webp",
+   "caption": "Set-Horus.",
+   "annotation": "",
+   "locator": "§15.40",
+   "order": 0
+  },
+  {
+   "file": "ffc32a4a8c2b195466d05bac.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.51",
+   "order": 0
+  },
+  {
+   "file": "23fb67cea668283730430c59.webp",
+   "caption": "Horus and Crocodiles.",
+   "annotation": "",
+   "locator": "§15.54",
+   "order": 0
+  },
+  {
+   "file": "65b1c09b6c92c930d2f513d7.webp",
+   "caption": "Horus and Crocodiles.",
+   "annotation": "",
+   "locator": "§15.61",
+   "order": 0
+  },
+  {
+   "file": "4718205b0b5a7d8ddcdf811f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.64",
+   "order": 0
+  },
+  {
+   "file": "03dc4e1c58898eac1185d37e.webp",
+   "caption": "Ground Plan of Edfu.",
+   "annotation": "",
+   "locator": "§16.13",
+   "order": 0
+  },
+  {
+   "file": "0e51c240cdbc54e7d3e5b6e5.webp",
+   "caption": "Plan of the Temple of Seti at Abydos.",
+   "annotation": "",
+   "locator": "§16.19",
+   "order": 0
+  },
+  {
+   "file": "04bbfbca7c94a4c14a0e0349.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.22",
+   "order": 0
+  },
+  {
+   "file": "2d9ac4ec17499f92dfc8be33.webp",
+   "caption": "Temples at Medinet-Habu.",
+   "annotation": "",
+   "locator": "§16.46",
+   "order": 0
+  },
+  {
+   "file": "685ff74c4fce3840d985f5d9.webp",
+   "caption": "THE liKNT AXIS (F THE TE31PLE OF LUXOK, LOOKIXG TOWAKlJ THE SAXCTUARY.",
+   "annotation": "",
+   "locator": "§16.53",
+   "order": 0
+  },
+  {
+   "file": "a825711e714555d8d9302d31.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.53",
+   "order": 0
+  },
+  {
+   "file": "334bc236cf76bb1b8ed2301c.webp",
+   "caption": "The Laying of the Foundation-Stone Ceremonial.",
+   "annotation": "",
+   "locator": "§18.8",
+   "order": 0
+  },
+  {
+   "file": "abfe4b800ed212a587748b0f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.6",
+   "order": 0
+  },
+  {
+   "file": "8ae295ede549e5a7eb1ece18.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§20.4",
+   "order": 0
+  },
+  {
+   "file": "9a109808dd5ef6cdb4c25a9f.webp",
+   "caption": "Plan of Denderah. (Mariette.)",
+   "annotation": "",
+   "locator": "§20.4",
+   "order": 0
+  },
+  {
+   "file": "8597c67c18b4dfaab7e4c31a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§20.37",
+   "order": 0
+  },
+  {
+   "file": "53a86b029f98dd8dc440ab9b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§20.55",
+   "order": 0
+  },
+  {
+   "file": "2663841414b778d5f280fc9f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§21.7",
+   "order": 0
+  },
+  {
+   "file": "de531dc5270c2c966c4913ca.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§22.73",
+   "order": 0
+  },
+  {
+   "file": "7f611bbaa374dcdd0d9f5cee.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§22.81",
+   "order": 0
+  },
+  {
+   "file": "7a728713a3bba6c24b0a22fc.webp",
+   "caption": "Hathor as a Cow.",
+   "annotation": "",
+   "locator": "§22.85",
+   "order": 0
+  },
+  {
+   "file": "c6b40d30b604f9f8ef051896.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§22.90",
+   "order": 0
+  },
+  {
+   "file": "e822c01806acbbb88b510652.webp",
+   "caption": "Hathor, \"the Cow of the Western Hills.\"",
+   "annotation": "",
+   "locator": "§22.90",
+   "order": 0
+  },
+  {
+   "file": "9cc14ccc09975b02bce92064.webp",
+   "caption": "Curve of the Surface of the Nile in 1840.",
+   "annotation": "",
+   "locator": "§24.12",
+   "order": 0
+  },
+  {
+   "file": "79799231f586074c11c3d189.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.24",
+   "order": 0
+  },
+  {
+   "file": "df9530f5dbb44efb8736edc9.webp",
+   "caption": "Different Forms of Thoth.",
+   "annotation": "",
+   "locator": "§24.36",
+   "order": 0
+  },
+  {
+   "file": "c37ee305daa2cca6c015b1c1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§24.36",
+   "order": 0
+  },
+  {
+   "file": "ea4483d598035140348999c2.webp",
+   "caption": "The Island of Roda.",
+   "annotation": "",
+   "locator": "§24.129",
+   "order": 0
+  },
+  {
+   "file": "6e9a2b2e69c4ced33fda8c5e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§26.27",
+   "order": 0
+  },
+  {
+   "file": "fff4879bdfc91086d2e97019.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§27.9",
+   "order": 0
+  },
+  {
+   "file": "c3ea13d529254f1ce8f639f7.webp",
+   "caption": "Julian Dates of the 1st of Thoth (Vague) from 23 A.D. and 240 A.D.",
+   "annotation": "",
+   "locator": "§28.9",
+   "order": 0
+  },
+  {
+   "file": "22239a80243c90ddb8eb49a2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§29.53",
+   "order": 0
+  },
+  {
+   "file": "05de5c24ecd79a3b3aa05fe9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§29.54",
+   "order": 0
+  },
+  {
+   "file": "168751690c823a290179c626.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§29.55",
+   "order": 0
+  },
+  {
+   "file": "ca094e5e01fbceecd4830b33.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§29.56",
+   "order": 0
+  },
+  {
+   "file": "5ed4df0084061d77d590ace7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.7",
+   "order": 0
+  },
+  {
+   "file": "5e800bcf1df001ffe33773be.webp",
+   "caption": "The Goddess Taurt.",
+   "annotation": "",
+   "locator": "§30.12",
+   "order": 0
+  },
+  {
+   "file": "af150e281c38cdf1c8cb1653.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.12",
+   "order": 0
+  },
+  {
+   "file": "cea3da69817d8d3a00d1dd99.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.14",
+   "order": 0
+  },
+  {
+   "file": "f85e83294b449b86dd003259.webp",
+   "caption": "Nit (Another Form).",
+   "annotation": "",
+   "locator": "§30.14",
+   "order": 0
+  },
+  {
+   "file": "c1132801b54273c67fcd0281.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.14",
+   "order": 0
+  },
+  {
+   "file": "8a4c9a1b12f0ceb6f3a23d6c.webp",
+   "caption": "Anuqa.",
+   "annotation": "",
+   "locator": "§30.20",
+   "order": 0
+  },
+  {
+   "file": "14850ff2e0b23ade8c89af5d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.20",
+   "order": 0
+  },
+  {
+   "file": "7884e63c93f58c0cf27a8331.webp",
+   "caption": "ISIS NURSING HORUS. (The last form is Serk-t-Isis, the scorpion goddess.)",
+   "annotation": "",
+   "locator": "§30.26",
+   "order": 0
+  },
+  {
+   "file": "60662e9af802939151c16acb.webp",
+   "caption": "Isis Nursing Horus. (The last form is Serk-t-Isis, the scorpion goddess.)",
+   "annotation": "",
+   "locator": "§30.26",
+   "order": 0
+  },
+  {
+   "file": "5446e726774f5aa0819618c1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.26",
+   "order": 0
+  },
+  {
+   "file": "7ef9e386b7756990038cccd1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.73",
+   "order": 0
+  },
+  {
+   "file": "fd1e707721d8fbff16e042e7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§30.76",
+   "order": 0
+  },
+  {
+   "file": "b74ce18486a462624ff60f2c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§31.206",
+   "order": 0
+  },
+  {
+   "file": "6803234ac2c8845d172f068c.webp",
+   "caption": "THE TEMPLES AT TELL EL-AMAENA. A, The Aten (Spica) Temple; B. the Set Temple.",
+   "annotation": "",
+   "locator": "§32.40",
+   "order": 0
+  },
+  {
+   "file": "3bb67f75aad1b5224bf23d0a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§33.36",
+   "order": 0
+  },
+  {
+   "file": "da6062552c14af9f6a6431eb.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§33.36",
+   "order": 0
+  },
+  {
+   "file": "c37e5b351c2f04e094de06f2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§33.41",
+   "order": 0
+  },
+  {
+   "file": "a09133543ada01b484c0b102.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§33.47",
+   "order": 0
+  },
+  {
+   "file": "036c080fab264cd8ce2af1b5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§33.56",
+   "order": 0
+  },
+  {
+   "file": "020472db89de072eadac12c7.webp",
+   "caption": "The Pyramid of Medum.",
+   "annotation": "",
+   "locator": "§33.59",
+   "order": 0
+  },
+  {
+   "file": "1bf75d2481bda66a18667bef.webp",
+   "caption": "The \"Blunted Pyramid\" of Dashur.",
+   "annotation": "",
+   "locator": "§33.64",
+   "order": 0
+  },
+  {
+   "file": "d4bc1c1b16ecdb515543eb33.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§34.24",
+   "order": 0
+  },
+  {
+   "file": "7f6a4cfa03fdf170b65505a4.webp",
+   "caption": "Huts Built on Piles in Pun-t. (Der el-Bahari Inscriptions.)",
+   "annotation": "",
+   "locator": "§34.28",
+   "order": 0
+  },
+  {
+   "file": "3b2577ff9e1410861c3f46e5.webp",
+   "caption": "Cynocephalus.",
+   "annotation": "",
+   "locator": "§34.42",
+   "order": 0
+  },
+  {
+   "file": "fd5134604425e759c33c286b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§34.164",
+   "order": 0
+  },
+  {
+   "file": "cf172e46cf186be34d4c14cc.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§34.289",
+   "order": 0
+  },
+  {
+   "file": "e02b51e71505d1247ec76ac0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§35.64",
+   "order": 0
+  },
+  {
+   "file": "ee699f7e0f93a38b497bc5ee.webp",
+   "caption": "The Temple at Amada.",
+   "annotation": "",
+   "locator": "§36.74",
+   "order": 0
+  },
+  {
+   "file": "8292e850bdd0bfff95b61452.webp",
+   "caption": "Chnemu.",
+   "annotation": "",
+   "locator": "§36.89",
+   "order": 0
+  },
+  {
+   "file": "af65ad57af96a6e393dd9815.webp",
+   "caption": "The Winged Solar Disk.",
+   "annotation": "",
+   "locator": "§37.44",
+   "order": 0
+  },
+  {
+   "file": "49193de28313e092894660d4.webp",
+   "caption": "A Greek Temple Restored: the Temple of Poseidon at Pæstum.",
+   "annotation": "",
+   "locator": "§39.8",
+   "order": 0
+  },
+  {
+   "file": "1124c07a8b75b3c738726754.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§39.13",
+   "order": 0
+  },
+  {
+   "file": "b9697c6398ae04246c167771.webp",
+   "caption": "The East Front of the Parthenon, facing the Rising of the Pleiades.",
+   "annotation": "",
+   "locator": "§39.19",
+   "order": 0
+  },
+  {
+   "file": "bd24de7542ae372ed238a6a9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§39.101",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "quadriporticus",
+    "basilica",
+    "vernal"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 11,
+   "b": 41,
+   "from": "…ast and west was the Basilica that, on the vernal equinox, the great doors of the porch of the quadriporticus were thrown oven at sunrise, and also the eastern doors of the church itself, and as the. sun rose, its rays passed through the outer",
+   "to": "…east and west was the Basilica, that on the vernal equinox the great doors of the porch of the quadriporticus were thrown open at sunrise, and also the eastern doors of the church itself, and as the sun rose, its rays passed through the outer do…",
+   "origin": {
+    "c": 9,
+    "b": 87,
+    "terms": [
+     "quadriporticus",
+     "basilica",
+     "vernal"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "aries",
+    "ascension",
+    "longitude"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 19,
+   "b": 40,
+   "from": "…, and celestial longitude was reckoned along the plane of the ecliptic from the first point of Aries. We had also declination reckoned from the equator of the earth prolonged to the stars, and right ascension reckoned along the equator from the …",
+   "to": "…r great circle (a declination circle) cutting the equator at M, and if ♈ be the first point of Aries (§ 13), where the ecliptic crosses the equator, then the position of the star is completely defined _either_ by the lengths of the arcs ♈ N, N S…",
+   "origin": {
+    "c": 12,
+    "b": 38,
+    "terms": [
+     "aries",
+     "ascension",
+     "longitude"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "shortest",
+    "longest",
+    "solstice"
+   ],
+   "slug": "ll-pg-1408",
+   "c": 91,
+   "b": 7,
+   "from": "The day on which the shortest shadow is thrown at noon will define the summer solstice; when the shadow is longest we shall have the winter solstice.",
+   "to": "…would soon appear that there is no such thing, strictly speaking, as a solstice; for, from the shortest day, the owner would, every clear evening, see the disc advancing, at its setting, to the westward of the object; and, from the longest day, …",
+   "origin": {
+    "c": 6,
+    "b": 27,
+    "terms": [
+     "shortest",
+     "longest",
+     "solstice"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "solstice",
+    "flood",
+    "egyptians"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 4,
+   "b": 2,
+   "from": "…y clear, too, that in very early times the Egyptians had a solar year commencing at the Summer Solstice, and that this solstice was then, and is now, coincident with the arrival of the Nile flood at Heliopolis and Memphis, the most important cen…",
+   "to": "…be taken as marking the beginning of a new year. The fact that their coming coincides with the solstice makes such a division of the calendar perfectly natural. In point of fact, from the earliest periods of which records have come down to us, t…",
+   "origin": {
+    "c": 23,
+    "b": 2,
+    "terms": [
+     "solstice",
+     "flood",
+     "egyptians"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "festivals",
+    "seasons",
+    "month"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 12,
+   "b": 8,
+   "from": "…the year, it is clear that any nation which uses such a year as that will find the seasons and festivals sweeping through the year. Further, such a year is absolutely u.><eless for the agriculturist or the gardener, because after a time the same…",
+   "to": "…y proved by the investigators of the monuments. The five days thrown in over were set apart as festivals, and a story that Osiris should not be born in the year, was fulfilled by his being born on one of the five days. That the original Greek ye…",
+   "origin": {
+    "c": 24,
+    "b": 3,
+    "terms": [
+     "festivals",
+     "seasons",
+     "month"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "hymns",
+    "aryan",
+    "ancestors"
+   ],
+   "slug": "clodd-myths-and-dreams",
+   "c": 9,
+   "b": 25,
+   "from": "They tell us that 1,500 years B.C. there was a ritual, a set of hymns called the Veda (Veda meaning '' knowledge''). These livmus were ANT-itten in Sanskrit, which a few years ag-o was almost an tmknown language; w…",
+   "to": "Long before the hymns of the Rig- Veda existed as we know them (and they have remained an inviolate sacred text since 600 B.C., when every verse, word, and syllable w…",
+   "origin": {
+    "c": 1,
+    "b": 25,
+    "terms": [
+     "hymns",
+     "aryan",
+     "ancestors"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "kouyunjik",
+    "mounds",
+    "mosul"
+   ],
+   "slug": "layard-discoveries-at-nineveh",
+   "c": 14,
+   "b": 3,
+   "from": "…hed in 1867 by Place, that Nimrud, the modern Calah, is near the junction, while the mounds of Kouyunjik, Mosul, and Khorsabad, representing the ancient Dur Sarginu, are to the north (36° N. latitude). There are two other mounds shown on the map…",
+   "to": "…to devote it to an examination of the ruins opposite Mosul; particularly of the great mound of Kouyunjik. Although excavations on a small scale had already been made there, I had not hithwto had time to superintend them myself, and in such resea…",
+   "origin": {
+    "c": 9,
+    "b": 26,
+    "terms": [
+     "kouyunjik",
+     "mounds",
+     "mosul"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "vedas",
+    "attributes",
+    "storm"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 37,
+   "b": 34,
+   "from": "There was, however, another branch, represented by the Zend-Avesta, as opposed to the Vedas, among which there was a more or less conscious opposition to the gods of Nature, to which we are about to refer, and a striving after a more sp…",
+   "to": "The Vedas undoubtedly teach the belief of one supremo God. The name of this deity is Brahma. His attributes are represented by the three personified power…",
+   "origin": {
+    "c": 1,
+    "b": 26,
+    "terms": [
+     "vedas",
+     "attributes",
+     "storm"
+    ]
+   }
+  }
+ ]
+}

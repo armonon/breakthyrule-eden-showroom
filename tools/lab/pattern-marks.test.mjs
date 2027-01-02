@@ -53,7 +53,9 @@ test('a pleat (a dart with no depth) gets fold and placement lines and two notch
   for (const [a, b] of [pl.place, pl.fold]) { near(a.y, 150); assert.ok(b.y < a.y - 50); near(a.x, b.x); }
   assert.deepEqual([pl.place[0].x, pl.fold[0].x].sort((x, y) => x - y), [0, 50]);
   const n = M.notches(F, project, p);
-  assert.ok(n.some(([a]) => Math.abs(a.x - 0) < .5 && Math.abs(a.y - 150) < .5) && n.some(([a]) => Math.abs(a.x - 50) < .5 && Math.abs(a.y - 150) < .5), 'pleat lines are notched');
+  // A notch is cut from the cutting line (10 mm out) 5 mm in, so it shows on the cut cloth.
+  const at = x => n.some(([a, b]) => Math.abs(a.x - x) < .5 && Math.abs(a.y - 160) < .5 && Math.abs(b.y - 155) < .5);
+  assert.ok(at(0) && at(50), 'pleat lines are notched on the cutting line');
 });
 
 test('the DXF carries AAMA layers: cut 1, sew 14, notches 4, grain 7, internal lines 8, text 15', () => {
@@ -63,7 +65,9 @@ test('the DXF carries AAMA layers: cut 1, sew 14, notches 4, grain 7, internal l
   const entities = []; for (let i = 0; i < lines.length - 3; i += 2) if (lines[i] === '0' && ['POLYLINE', 'LINE', 'TEXT', 'POINT'].includes(lines[i + 1]) && lines[i + 2] === '8') entities.push(lines[i + 1] + '@' + lines[i + 3]);
   const has = k => entities.includes(k);
   assert.ok(has('POLYLINE@1') && has('POLYLINE@14') && has('LINE@4') && has('LINE@7') && has('LINE@8'), entities.join(' '));
-  assert.ok(entities.filter(e => e.startsWith('TEXT')).every(e => e === 'TEXT@15'), 'all text is on the annotation layer');
+  assert.ok(entities.filter(e => e.startsWith('TEXT')).every(e => e === 'TEXT@15' || e === 'TEXT@1'), 'text is piece fields (1) or notes (15)');
+  assert.ok(has('POINT@2') && has('TEXT@1'), 'turn points and the ASTM piece fields');
+  assert.ok(dxf.includes('LTYPE\n70\n1\n0\nLTYPE\n2\nCONTINUOUS') && dxf.includes('Style Name: Test') && dxf.includes('Units: METRIC'), 'line types and the style header');
   assert.ok(dxf.includes('Piece Name: Q') && dxf.includes('$INSUNITS\n70\n4\n') && dxf.endsWith('0\nEOF\n'));
 });
 
@@ -108,4 +112,21 @@ test('the seam report matches equal edges and flags a mismatch', () => {
   assert.equal(r.length, 2);
   assert.equal(r[1].state, 'match');
   assert.equal(r[0].state, 'ease');
+});
+
+test('a hem corner is the side seam reflected across the fold: a tapered leg flares out at the hem allowance', () => {
+  // A leg 300 wide at the top narrowing to 200 at the hem (edge 0, y = -150).
+  const p = { ...rect('L', 200, 300), points: [{ x: -100, y: -150 }, { x: 100, y: -150 }, { x: 150, y: 150 }, { x: -150, y: 150 }], edgeNames: ['hem', 'side', 'waist', 'side'] };
+  const cut = M.cutLine(F, p), low = cut.filter(q => q.y < -160), xs = low.map(q => q.x);
+  // At the fold the side's cut line is at x ≈ 111; folded up, the side narrows outwards, so the hem's cut edge is wider still.
+  const atFold = cut.filter(q => Math.abs(q.y + 150) < 1).map(q => q.x);
+  assert.ok(Math.abs(Math.max(...xs) - Math.max(...atFold) - 25 * 50 / 300) < .6, `the hem allowance flares: ${Math.max(...xs).toFixed(1)} vs ${Math.max(...atFold).toFixed(1)}`);
+  // Straight sides keep a square corner.
+  const sq = M.cutLine(F, rect('S', 200, 300)), b = box(sq); near(b.x1, 110); near(b.y0, -175);
+});
+
+test('an edge with no length does not take the seam allowance off its corner', () => {
+  const p = { id: 'z', name: 'Z', role: 'free', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }], edgeNames: ['a', 'b', 'c', 'd', 'e'], seamAllowance: 10, position: { x: 0, y: 0 } };
+  const c = M.cutLine(F, p), xs = c.map(q => q.x), ys = c.map(q => q.y);
+  assert.ok(Math.max(...xs) >= 109.5 && Math.min(...ys) <= -9.5, 'the allowance goes all the way round');
 });

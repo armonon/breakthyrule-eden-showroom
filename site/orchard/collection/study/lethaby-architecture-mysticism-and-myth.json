@@ -1,0 +1,393 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "e5080a9e0f4b90cd19276a90.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "fcc26cba4d6d97eda836c044.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.52",
+   "order": 0
+  },
+  {
+   "file": "2b0bef2016407d899657b965.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.58",
+   "order": 0
+  },
+  {
+   "file": "6756e5699aef4a49e159ccd3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.45",
+   "order": 0
+  },
+  {
+   "file": "e099023d51631eb5998c9f73.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.13",
+   "order": 0
+  },
+  {
+   "file": "c6d3043e3be3ddcd7d3c9de7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.23",
+   "order": 0
+  },
+  {
+   "file": "b75adca3655d481d173a577e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.26",
+   "order": 0
+  },
+  {
+   "file": "52be2e851ad860b80f30fac6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.26",
+   "order": 0
+  },
+  {
+   "file": "afec36b5382496b8567a66ab.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.54",
+   "order": 0
+  },
+  {
+   "file": "39c78a4d9f38e2628c3f159f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.70",
+   "order": 0
+  },
+  {
+   "file": "7c25c561f71c530e024f9754.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.70",
+   "order": 0
+  },
+  {
+   "file": "6076e203d7ac25b35617b589.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.79",
+   "order": 0
+  },
+  {
+   "file": "8273abf9583dd86791b58996.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.46",
+   "order": 0
+  },
+  {
+   "file": "e123654feb9cb387adda4328.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.50",
+   "order": 0
+  },
+  {
+   "file": "ba1838c6a3ff50006e589c64.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.9",
+   "order": 0
+  },
+  {
+   "file": "1e59095404442c7cc9dea6fc.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.13",
+   "order": 0
+  },
+  {
+   "file": "00234db800dff0075ff7f6cc.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.14",
+   "order": 0
+  },
+  {
+   "file": "3d08d657d8cd559069be12f6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.15",
+   "order": 0
+  },
+  {
+   "file": "fbe4c6b4edd2a0ff12cafd4d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.15",
+   "order": 0
+  },
+  {
+   "file": "9046163754c3090f438edf35.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.18",
+   "order": 0
+  },
+  {
+   "file": "d5a18bf58953ad7aa3406d63.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.27",
+   "order": 0
+  },
+  {
+   "file": "337626d0b9c63ad256dc5111.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.31",
+   "order": 0
+  },
+  {
+   "file": "91f59527d8a9d60cc963fb18.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.34",
+   "order": 0
+  },
+  {
+   "file": "3f7c91219e5c7f1111d6a593.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.41",
+   "order": 0
+  },
+  {
+   "file": "3a37856aac3dad5f3ccf7d34.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.34",
+   "order": 0
+  },
+  {
+   "file": "680750844d8e18c1192287d8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.40",
+   "order": 0
+  },
+  {
+   "file": "281c06b3a02b6ed428b60dcd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.48",
+   "order": 0
+  },
+  {
+   "file": "7def6b973eb4dee78bccb967.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.59",
+   "order": 0
+  },
+  {
+   "file": "b95dd723c99a164a74aa7969.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.13",
+   "order": 0
+  },
+  {
+   "file": "08b9940f3f64558a5e73a01a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.16",
+   "order": 0
+  },
+  {
+   "file": "dfc0e361ea6b7d6522080709.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.40",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "units",
+    "cubit",
+    "eleven"
+   ],
+   "slug": "vitruvius-ten-books-on-architecture",
+   "c": 21,
+   "b": 6,
+   "from": "…en a perfect number; for nature having formed the hands with ten fingers, a number composed of units, called monades in Greek, that number advancing beyond ten as to eleven, twelve, etc., is not perfect until another ten is completed.',",
+   "to": "… palms, Plato also held that this number was perfect because ten is composed of the individual units, called by the Greeks /ioi/oSe?. But as soon as eleven or twelve is reached, the numbers, being excessive, cannot be perfect until they come to …",
+   "origin": {
+    "c": 12,
+    "b": 7,
+    "terms": [
+     "units",
+     "cubit",
+     "eleven"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "minotaurus",
+    "habitat",
+    "labyrinthus"
+   ],
+   "slug": "matthews-mazes-and-labyrinths",
+   "c": 8,
+   "b": 32,
+   "from": "…ex in the form of a centaur. That at Pompeii had written against it, ' Labyrinthus hie habitat Minotaurus! Those on the Greek coins belong to the town founded by Minos himself, where the labyrinth was said to have been built; and the reverses of…",
+   "to": "… overwhelmed by Vesuvius in a.d. 79) and is accompanied by the words “labyrinthus. hic habitat minotaurus,” possibly in waggish reference to the owner or occupier of the premises.",
+   "origin": {
+    "c": 8,
+    "b": 14,
+    "terms": [
+     "minotaurus",
+     "habitat",
+     "labyrinthus"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "bacab",
+    "caryatides",
+    "overhanging"
+   ],
+   "slug": "ll-pg-19347",
+   "c": 15,
+   "b": 23,
+   "from": "…e part, and are defined clearly as the four winds. ' In the mythology of Yucatan the four gods Bacab were supposed to stand one at each corner of the world, supporting like gigantic caryatides, the overhanging firmament. When at the general delu…",
+   "to": "They corresponded to the four gods Bacab, who in the Yucatecan mythology were supposed to stand one at each corner of the world, supporting, like gigantic caryatides, the overhanging fi…",
+   "origin": {
+    "c": 4,
+    "b": 17,
+    "terms": [
+     "bacab",
+     "caryatides",
+     "overhanging"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "hestia",
+    "prytaneum",
+    "hearth"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 7,
+   "b": 18,
+   "from": "'In this sanctuary of Apollo at Delphi (formerly dedicated to Hestia), near the stone omphalos was the altar of the sacred fire of Hestia, the goddess who symbolised the.stability of the earth. In the primitive G…",
+   "to": "…he members of the government had their meals at the expense of the state, and here too was the Hestia, or public hearth, with its fire, by means of which those meals were prepared. It was customary for emigrants to take with them a portion of th…",
+   "origin": {
+    "c": 5,
+    "b": 32,
+    "terms": [
+     "hestia",
+     "prytaneum",
+     "hearth"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "saturday",
+    "saturn",
+    "planet"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 18,
+   "b": 48,
+   "from": "…r observed -distances — Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon — then beginning with Saturday the planet which rules the first hour of the next day will be the Sun, and of the next the Moon, and so on for all the days of the week. This…",
+   "to": "…Sun, the Moon, Mars, Mercury, Jupiter, and Venus. The first three are easily recognised in our Saturday, Sunday, and Monday; in the other days the names of the Roman gods have been replaced by their supposed Teutonic equivalents—Mercury by Wodan…",
+   "origin": {
+    "c": 7,
+    "b": 27,
+    "terms": [
+     "saturday",
+     "saturn",
+     "planet"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "cuzco",
+    "thrones",
+    "solstices"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 7,
+   "b": 88,
+   "from": "…o we get exactly the same interpretation of the universal thought. At the goldplated temple of Cuzco ' the doors opened to the east, and at the far end was the golden disc of the sun, placed so as to reflect the first rays of the morning on its …",
+   "to": "…laced golden thrones upon them for the Sun- God’s further convenience. Surrounding the city of Cuzco there were twelve stone columns dedicated to the sun, which represented the twelve months in the year.",
+   "origin": {
+    "c": 9,
+    "b": 39,
+    "terms": [
+     "cuzco",
+     "thrones",
+     "solstices"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "festivals",
+    "seasons",
+    "month"
+   ],
+   "slug": "lockyer-dawn-of-astronomy",
+   "c": 24,
+   "b": 3,
+   "from": "…y proved by the investigators of the monuments. The five days thrown in over were set apart as festivals, and a story that Osiris should not be born in the year, was fulfilled by his being born on one of the five days. That the original Greek ye…",
+   "to": "…the year, it is clear that any nation which uses such a year as that will find the seasons and festivals sweeping through the year. Further, such a year is absolutely u.><eless for the agriculturist or the gardener, because after a time the same…",
+   "origin": {
+    "c": 12,
+    "b": 8,
+    "terms": [
+     "festivals",
+     "seasons",
+     "month"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "calypso",
+    "goddess",
+    "ulysses"
+   ],
+   "slug": "ll-pg-1727",
+   "c": 10,
+   "b": 22,
+   "from": "This island of the lone goddess Calypso is Ogygia, ' where is the navel of the sea' far removed on a ' wondrous space of brine whereby is no city of mortals;' ' and, lo, there about …",
+   "to": "…ar away in the sea which is called ‘the Ogygian.’ Here dwells the cunning and powerful goddess Calypso, daughter of Atlas. She lives by herself far from all neighbours human or divine. Fortune, however, brought me to her hearth all desolate and …",
+   "origin": {
+    "c": 5,
+    "b": 15,
+    "terms": [
+     "calypso",
+     "goddess",
+     "ulysses"
+    ]
+   }
+  }
+ ]
+}

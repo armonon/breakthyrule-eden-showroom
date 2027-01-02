@@ -9,9 +9,9 @@
 // Built bodies are cached per character and shared by every room on the page.
 import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, fitCharacter, showLowerBody, measureBody, shoulderTop, shiftFit, crotchZ } from './lab-character.mjs?v=17';
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
-import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=1';
+import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=2';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
-import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=2';
+import { addPatches, addClosures, ribNormal, isRib } from './lab-trims.mjs?v=9';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -159,7 +159,7 @@ const topoWaiting = new Map();
 function topoJob(project, fine, onto = null) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=5', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=7', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
@@ -183,7 +183,7 @@ function characterMarks(body, field) {
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
 async function clothTopology(project, fine, onto = null) {
   try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
-  const L = await import('./lab-launch.mjs?v=5'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
+  const L = await import('./lab-launch.mjs?v=7'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {
@@ -522,8 +522,13 @@ function clothMaterial(fabric, b, piece = null) {
   const normalMap = (rib ? ribNormal(T) : knitNormal()).clone(); normalMap.needsUpdate = true; normalMap.repeat.set(Math.max(1, b.width / tile), Math.max(1, b.height / tile));
   // Cloth sheen takes the colour of its own fibres: a little lighter than the cloth, never grey.
   const col = new T.Color(fabric?.color || '#777'), l = col.getHSL({}).l, sheenColor = col.clone().lerp(new T.Color(1, 1, 1), .18).multiplyScalar(l < .2 ? 1.6 : .6);
-  const m = new T.MeshPhysicalMaterial({ color: col, roughness: knit ? .86 : .7, metalness: 0, side: T.DoubleSide, normalMap, normalScale: rib ? new T.Vector2(.6, .6) : new T.Vector2(knit ? .35 : .12, knit ? .35 : .12),
-    sheen: 1, sheenRoughness: .6, sheenColor });
+  // Each cloth's face: brushed fleece is soft and nearly smooth (a strong knit there read as corduroy), silk and satin
+  // shine, leather has a soft gloss, denim and canvas a firm matte weave.
+  const name = String(fabric?.name || fabric?.id || ''), look = /fleece/i.test(name) ? { r: .95, n: .07, sh: 1, sr: .8 } : /silk|satin|charmeuse/i.test(name) ? { r: .32, n: .03, sh: .9, sr: .25 }
+    : /leather/i.test(name) ? { r: .48, n: .05, sh: .3, sr: .5 } : /nylon|ripstop/i.test(name) ? { r: .45, n: .08, sh: .6, sr: .35 } : /denim|canvas/i.test(name) ? { r: .9, n: .16, sh: .5, sr: .7 }
+    : /wool/i.test(name) ? { r: .9, n: .1, sh: .8, sr: .75 } : knit ? { r: .86, n: .22, sh: 1, sr: .6 } : { r: .7, n: .12, sh: 1, sr: .6 };
+  const m = new T.MeshPhysicalMaterial({ color: col, roughness: look.r, metalness: 0, side: T.DoubleSide, normalMap, normalScale: rib ? new T.Vector2(.6, .6) : new T.Vector2(look.n, look.n),
+    sheen: look.sh, sheenRoughness: look.sr, sheenColor });
   // The inside of a garment is in its own shade: where a seam or a hem turns it towards the eye it reads as a shadowed
   // fold, not as a pale lit sliver.
   // `outward` is 1 when the piece's front faces are its outside, -1 for a piece triangulated the other way (set per drape).
@@ -578,10 +583,10 @@ function remember(key, positions) { if (!positions) return; drapeCache.delete(ke
  */
 function clothThread(hear) {
   let worker = null, here = null; const has = [];
-  const inPage = async () => { const { createLiveCloth } = await import('./lab-cloth-live.mjs?v=1'); return createLiveCloth(m => setTimeout(() => hear(m)), fn => setTimeout(fn)); };
+  const inPage = async () => { const { createLiveCloth } = await import('./lab-cloth-live.mjs?v=2'); return createLiveCloth(m => setTimeout(() => hear(m)), fn => setTimeout(fn)); };
   const start = () => {
     if (worker || here) return;
-    try { worker = new Worker(new URL('./lab-cloth-worker.mjs?v=1', import.meta.url), { type: 'module' }); worker.onmessage = e => hear(e.data); worker.onerror = e => { e.preventDefault?.(); console.warn('Lab cloth worker:', e.message); worker?.terminate(); worker = null; here = inPage(); has.length = 0; hear({ type: 'failed', run: 0, error: 'worker' }); }; }
+    try { worker = new Worker(new URL('./lab-cloth-worker.mjs?v=2', import.meta.url), { type: 'module' }); worker.onmessage = e => hear(e.data); worker.onerror = e => { e.preventDefault?.(); console.warn('Lab cloth worker:', e.message); worker?.terminate(); worker = null; here = inPage(); has.length = 0; hear({ type: 'failed', run: 0, error: 'worker' }); }; }
     catch { worker = null; here = inPage(); }
   };
   const send = (m, move = []) => { start(); if (worker) worker.postMessage(m, move); else here.then(f => f(m)); };
@@ -891,7 +896,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
     // The fitting-room trousers stay on under legwear too: the skin beneath them has been removed by the generator.
     if (body.kind === 'real') showLowerBody(body.model, true);
     let field = body.kind === 'real' && legs ? body.legsCollider : body.collider;
-    if (!project.pieces.length || !project.seams.length) { dropCloth(); progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
+    // Nothing to drape: a drape of the last pattern still on its way is dropped too, or it would be hung on arrival.
+    if (!project.pieces.length || !project.seams.length) { dropCloth(); if (st.next) { st.next = null; thread.send({ type: 'stop' }); } if (body.pairs) unmask(body); st.solving = false; st.asked = null; progress(null); onStatus(project.pieces.length ? 'Sew the pieces together to drape them: draw more pieces or press Auto-sew.' : 'Draw a piece to begin.'); render(); return; }
     // Tops and dresses first settle on Form's fitting body, built from these measurements. On a long-legged character
     // (inseam near half the height) that body's legs part high enough for a skirt to drop between them, and it stays
     // trapped there when the body turns into the character: the fitting body gets an ordinary inseam instead. Legwear
@@ -934,6 +940,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       geo.setIndex(index); geo.computeVertexNormals();
       const mesh = new T.Mesh(geo, mats); mesh.userData.cloth = mats; mesh.frustumCulled = false; mesh.visible = false;
       addPatches(T, mesh, { project: whole, ranges: topo.pieceParticleRanges, material: topo.materialCoordinates, triangles: topo.triangles, fabric: b => clothMaterial(project.fabric, b) });
+      // Buttons and zips are only drawn: a fault there never stops the drape.
+      try { addClosures(T, mesh, { project: whole, ranges: topo.pieceParticleRanges, material: topo.materialCoordinates, triangles: topo.triangles }); } catch (e) { console.warn('closures', e); }
       const gone = () => { if (run === st.run && !stale()) return false; geo.dispose(); for (const m of mats) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } return true; };
       // An edit swaps cloth for cloth, so the new one waits until its prints are on it.
       await Promise.all([ready(mesh), warm && Promise.race([Promise.all(printed), new Promise(r => setTimeout(r, 1200))])]); if (gone()) return;
@@ -971,7 +979,7 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       if (!await send(warm ? 'carry' : 'dress')) return;
       // A drag that went on while this was being cut: its newest outline follows.
       if (st.asked) for (const p of st.asked.pieces) if (JSON.stringify([p.points, p.curves]) !== JSON.stringify((q => [q?.points, q?.curves])(project.pieces.find(q => q.id === p.id)))) thread.send({ type: 'shape', run, piece: p.id, points: p.points, curves: p.curves });
-    } catch (err) { if (run !== st.run) return; st.solving = false; dropCloth(); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
+    } catch (err) { if (run !== st.run) return; st.solving = false; dropCloth(); if (body.pairs) unmask(body); dropStill(); progress(null); onStatus('This pattern cannot be sewn yet: ' + (err.message || 'check the pieces and seams.'), true); render(); }
   }
   /** What a frame from the thread (or a kept drape) changes on the drawn garment. */
   function wear(h, outward) { h.geo.attributes.position.needsUpdate = h.geo.attributes.normal.needsUpdate = true; h.geo.boundingBox = h.geo.boundingSphere = null; outward.forEach((o, k) => { h.mats[k].userData.outward.value = o; }); }

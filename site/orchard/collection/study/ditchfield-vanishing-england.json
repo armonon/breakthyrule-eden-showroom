@@ -1,0 +1,1168 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "1ab6ef166ff1ff6e83521a92.webp",
+   "caption": "The George Inn, Norton St. Philip, Somerset",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "8ef5b1f7fb3dcb771d945bbe.webp",
+   "caption": "Rural Tenements, Capel, Surrey",
+   "annotation": "",
+   "locator": "§1.8",
+   "order": 0
+  },
+  {
+   "file": "007b9829a3df47e41e3ccb57.webp",
+   "caption": "Detail of Seventeenth-century Table in Milton's Cottage, Chalfont St. Giles",
+   "annotation": "",
+   "locator": "§1.11",
+   "order": 0
+  },
+  {
+   "file": "b3f0add13841ed697c7edb2d.webp",
+   "caption": "Seventeenth-century Trophy",
+   "annotation": "",
+   "locator": "§1.16",
+   "order": 0
+  },
+  {
+   "file": "057ac5c7d05e290cb0829e1f.webp",
+   "caption": "Old Shop, formerly standing in Cliffe High Street, Lewes",
+   "annotation": "",
+   "locator": "§1.19",
+   "order": 0
+  },
+  {
+   "file": "d08baca4b2d66d8342fa9b41.webp",
+   "caption": "Paradise Square, Banbury",
+   "annotation": "",
+   "locator": "§1.21",
+   "order": 0
+  },
+  {
+   "file": "bdbae81e4a26a7d30385cfda.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.8",
+   "order": 0
+  },
+  {
+   "file": "7402dee1633566549a562041.webp",
+   "caption": "Disused Mooring-Post on bank of the Rother, Rye",
+   "annotation": "",
+   "locator": "§2.15",
+   "order": 0
+  },
+  {
+   "file": "a79eb01436f2cb6d72f982a3.webp",
+   "caption": "Old Houses built on the Town Wall, Rye",
+   "annotation": "",
+   "locator": "§3.5",
+   "order": 0
+  },
+  {
+   "file": "31d0e1b57e73e20e3292b3b5.webp",
+   "caption": "Bootham Bar, York",
+   "annotation": "",
+   "locator": "§3.9",
+   "order": 0
+  },
+  {
+   "file": "0db830d945f74b8c777aa4fb.webp",
+   "caption": "Half-timbered House with early Fifteenth-century Doorway, King's Lynn, Norfolk",
+   "annotation": "",
+   "locator": "§3.17",
+   "order": 0
+  },
+  {
+   "file": "742a3a02e1575f2bb6b7ac6d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.25",
+   "order": 0
+  },
+  {
+   "file": "d412c84c643c6e3fe7026b7a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.26",
+   "order": 0
+  },
+  {
+   "file": "1ee57b2b0a0f1d279912321a.webp",
+   "caption": "The Old Jetty, Gorleston",
+   "annotation": "",
+   "locator": "§3.28",
+   "order": 0
+  },
+  {
+   "file": "8de10b65e6dad4113fd88cd1.webp",
+   "caption": "Tudor House, Ipswich, near the Custom House",
+   "annotation": "",
+   "locator": "§3.32",
+   "order": 0
+  },
+  {
+   "file": "0b48248c3eee4850b4fcc6b2.webp",
+   "caption": "Three-gabled House, Fore Street, Ipswich",
+   "annotation": "",
+   "locator": "§3.33",
+   "order": 0
+  },
+  {
+   "file": "9bc0b9d6eaf1116029ccd9cc.webp",
+   "caption": "\"Melia's Passage,\" York",
+   "annotation": "",
+   "locator": "§3.36",
+   "order": 0
+  },
+  {
+   "file": "c937105d28bd09116490344f.webp",
+   "caption": "Detail of Half-timbered House in High Street, Shrewsbury",
+   "annotation": "",
+   "locator": "§3.42",
+   "order": 0
+  },
+  {
+   "file": "87dee1aa1b2c79ca816d0c36.webp",
+   "caption": "Tower on the Town Wall, Shrewsbury",
+   "annotation": "",
+   "locator": "§3.55",
+   "order": 0
+  },
+  {
+   "file": "90963c30cd2049aa9d43e576.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.59",
+   "order": 0
+  },
+  {
+   "file": "6515acda24d550da4645d6c7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.61",
+   "order": 0
+  },
+  {
+   "file": "c3cd44130afc9c96989bae3d.webp",
+   "caption": "West Street, Rye",
+   "annotation": "",
+   "locator": "§3.63",
+   "order": 0
+  },
+  {
+   "file": "7fe7b89caa2e9511720efe4a.webp",
+   "caption": "Monogram and Inscription in the Mermaid Inn, Rye",
+   "annotation": "",
+   "locator": "§3.71",
+   "order": 0
+  },
+  {
+   "file": "080072fb3c1e349b390578be.webp",
+   "caption": "Inscription in the Mermaid Inn, Rye",
+   "annotation": "",
+   "locator": "§3.73",
+   "order": 0
+  },
+  {
+   "file": "f04e89fef592f0ba24e98398.webp",
+   "caption": "Relic of Lynn Siege in Hampton Court, King's Lynn",
+   "annotation": "",
+   "locator": "§4.5",
+   "order": 0
+  },
+  {
+   "file": "cbf0361306c380c97ad928f6.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.6",
+   "order": 0
+  },
+  {
+   "file": "dcd5dd6e6f48136747ab2995.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.7",
+   "order": 0
+  },
+  {
+   "file": "d1badf4f9cc0fbed9057e71c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.9",
+   "order": 0
+  },
+  {
+   "file": "55d679f3f0847b9c1e3c2e37.webp",
+   "caption": "Gothic Corner-post. The Half Moon Inn, Ipswich",
+   "annotation": "",
+   "locator": "§4.13",
+   "order": 0
+  },
+  {
+   "file": "393dae3eacce67d9eaf9395d.webp",
+   "caption": "Timber-built House, Shrewsbury",
+   "annotation": "",
+   "locator": "§4.14",
+   "order": 0
+  },
+  {
+   "file": "c61fc86993634bf835574118.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.16",
+   "order": 0
+  },
+  {
+   "file": "b47886ea9ad67642be100544.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.16",
+   "order": 0
+  },
+  {
+   "file": "c1e5631322accbb2469a666f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.19",
+   "order": 0
+  },
+  {
+   "file": "868a086503c1d41310338682.webp",
+   "caption": "Cottage at Capel, Surrey",
+   "annotation": "",
+   "locator": "§4.21",
+   "order": 0
+  },
+  {
+   "file": "06b2ac7323ba5fe00c6bf688.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.27",
+   "order": 0
+  },
+  {
+   "file": "b7174348991eacfc072d00c9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.32",
+   "order": 0
+  },
+  {
+   "file": "2b5799681937b9b7e537ce75.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.36",
+   "order": 0
+  },
+  {
+   "file": "104b41299fd4b2e5beaa1ec5.webp",
+   "caption": "Sixteenth-century Cottage, formerly standing in Upper Deal, Kent",
+   "annotation": "",
+   "locator": "§4.37",
+   "order": 0
+  },
+  {
+   "file": "9eb222ac5973c843a39a9ea5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.40",
+   "order": 0
+  },
+  {
+   "file": "140ec9117e3b9483be4df2e6.webp",
+   "caption": "A Portsmouth \"Row\"",
+   "annotation": "",
+   "locator": "§4.42",
+   "order": 0
+  },
+  {
+   "file": "44c605ff20d81a74a06ce726.webp",
+   "caption": "Lich-gate, Chalfont St. Giles, Bucks",
+   "annotation": "",
+   "locator": "§4.45",
+   "order": 0
+  },
+  {
+   "file": "a0632dbf5285d91efd672797.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.48",
+   "order": 0
+  },
+  {
+   "file": "f428580048fe87418a31f7f6.webp",
+   "caption": "Weather-boarded Houses, Crown Street, Portsmouth",
+   "annotation": "",
+   "locator": "§4.58",
+   "order": 0
+  },
+  {
+   "file": "93b2c71f8980fa1d50d07b74.webp",
+   "caption": "Inscription on Font, Parish Church, Burford, Oxon",
+   "annotation": "",
+   "locator": "§4.71",
+   "order": 0
+  },
+  {
+   "file": "1dd550a9231272c5a92fece3.webp",
+   "caption": "Detail of Fifteenth-century Barge-board, Burford, Oxon.",
+   "annotation": "",
+   "locator": "§4.74",
+   "order": 0
+  },
+  {
+   "file": "b111dc9eb148a9cfa6d6da3b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.79",
+   "order": 0
+  },
+  {
+   "file": "919bcaf421a48d9f3cc40494.webp",
+   "caption": "Maldon, Essex. Sky-line of the High Street at twilight",
+   "annotation": "",
+   "locator": "§4.87",
+   "order": 0
+  },
+  {
+   "file": "ce06ef978a7599b6cdacc01b.webp",
+   "caption": "St. Mary's Church, Maldon",
+   "annotation": "",
+   "locator": "§4.88",
+   "order": 0
+  },
+  {
+   "file": "fb9b5d1db1f818537f706e42.webp",
+   "caption": "Norman Clamp on door of Heybridge Church, Essex",
+   "annotation": "",
+   "locator": "§4.90",
+   "order": 0
+  },
+  {
+   "file": "a247cd470c5f8ea5b8f27b9f.webp",
+   "caption": "Tudor Fire-place. Now walled up in the passage of a shop in Banbury",
+   "annotation": "",
+   "locator": "§4.91",
+   "order": 0
+  },
+  {
+   "file": "9d5db56f59b81370e3a80ce7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.96",
+   "order": 0
+  },
+  {
+   "file": "df64d56046e4d832a3a11300.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.7",
+   "order": 0
+  },
+  {
+   "file": "178388f2cbdcfc0a531a3a21.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.26",
+   "order": 0
+  },
+  {
+   "file": "d9c9e8083aaab753dbc40be4.webp",
+   "caption": "Defaced Arms, Taunton Castle",
+   "annotation": "",
+   "locator": "§5.27",
+   "order": 0
+  },
+  {
+   "file": "abe3030aa7d85b021428de60.webp",
+   "caption": "Knightly Bascinet (temp. Henry V) in Norwich Castle",
+   "annotation": "",
+   "locator": "§5.32",
+   "order": 0
+  },
+  {
+   "file": "f810a52f7b54960ecba49615.webp",
+   "caption": "Saxon Doorway in St. Lawrence's Church, Bradford-on-Avon, Wilts",
+   "annotation": "",
+   "locator": "§6.25",
+   "order": 0
+  },
+  {
+   "file": "b634e4e638bae31658a46526.webp",
+   "caption": "St. George's Church, Great Yarmouth",
+   "annotation": "",
+   "locator": "§6.39",
+   "order": 0
+  },
+  {
+   "file": "1b63151f2e171252fde7d44f.webp",
+   "caption": "Carving on Rood-screen, Alcester Church, Warwick",
+   "annotation": "",
+   "locator": "§6.73",
+   "order": 0
+  },
+  {
+   "file": "aab91bedcab6ad18a1e5b284.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.79",
+   "order": 0
+  },
+  {
+   "file": "3ed5023d9fac72c7a872c3b7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.79",
+   "order": 0
+  },
+  {
+   "file": "4771488241ab1b700eb21d66.webp",
+   "caption": "Reversed Rose carved on \"Miserere\" in Norwich Cathedral",
+   "annotation": "",
+   "locator": "§6.83",
+   "order": 0
+  },
+  {
+   "file": "69ba6f2b5b91b95426d81c7c.webp",
+   "caption": "Oak Panelling. Wainscot of Fifteenth Century, with addition circa late Seventeenth Century, fitted on to it in angle of room in the Church House, Goudhurst, Kent",
+   "annotation": "",
+   "locator": "§7.3",
+   "order": 0
+  },
+  {
+   "file": "8a2d1572abdc7a102edc575e.webp",
+   "caption": "Section of Mouldings of Cornice on Panelling, the Church House, Goudhurst",
+   "annotation": "",
+   "locator": "§7.7",
+   "order": 0
+  },
+  {
+   "file": "66613b507c72667537916376.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.7",
+   "order": 0
+  },
+  {
+   "file": "c57c25e0da5171868e1200d7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.9",
+   "order": 0
+  },
+  {
+   "file": "ee4cec2a94d169196ca982e5.webp",
+   "caption": "Chimney at Compton Wynyates",
+   "annotation": "",
+   "locator": "§7.29",
+   "order": 0
+  },
+  {
+   "file": "259ffe43b9bd5d62c7568f33.webp",
+   "caption": "Window-catch, Brockhall, Northants",
+   "annotation": "",
+   "locator": "§7.32",
+   "order": 0
+  },
+  {
+   "file": "5a85820dce1baa83777a5ccd.webp",
+   "caption": "Gothic Chimney, Norton St. Philip, Somerset",
+   "annotation": "",
+   "locator": "§7.34",
+   "order": 0
+  },
+  {
+   "file": "4a57f841eb9bd2145ae4144b.webp",
+   "caption": "The Moat, Crowhurst Place, Surrey",
+   "annotation": "",
+   "locator": "§7.40",
+   "order": 0
+  },
+  {
+   "file": "8ef3c22beb333a3d2f8dbfb1.webp",
+   "caption": "Arms of the Gaynesfords in window, Crowhurst Place, Surrey",
+   "annotation": "",
+   "locator": "§7.44",
+   "order": 0
+  },
+  {
+   "file": "4ce685a0de56f2f74037de8b.webp",
+   "caption": "Cupboard Hinge, Crowhurst Place, Surrey",
+   "annotation": "",
+   "locator": "§7.45",
+   "order": 0
+  },
+  {
+   "file": "0ca8bec17e343fbdcc51d93e.webp",
+   "caption": "Fixed Bench in the Hall, Crowhurst Place, Surrey",
+   "annotation": "",
+   "locator": "§7.48",
+   "order": 0
+  },
+  {
+   "file": "b7ad7d527be3620ee020ae17.webp",
+   "caption": "Gothic Door-head, Goudhurst, Kent",
+   "annotation": "",
+   "locator": "§7.51",
+   "order": 0
+  },
+  {
+   "file": "7584bbcc1b5e23e14377b07c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.57",
+   "order": 0
+  },
+  {
+   "file": "3d7f5a49de801624fed50a2c.webp",
+   "caption": "Knightly Basinet (temp, Henry V) in Norwich Castle",
+   "annotation": "",
+   "locator": "§7.57",
+   "order": 0
+  },
+  {
+   "file": "77959190ca7504764f9afefc.webp",
+   "caption": "Hilt of Thirteenth-century Sword in Norwich Museum",
+   "annotation": "",
+   "locator": "§7.57",
+   "order": 0
+  },
+  {
+   "file": "dcd756447b629046a5b952f3.webp",
+   "caption": "\"Hand-and-a-half\" Sword. Mr. Seymour Lucas, R.A.",
+   "annotation": "",
+   "locator": "§7.60",
+   "order": 0
+  },
+  {
+   "file": "999279d94e0615f1f92928ad.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.60",
+   "order": 0
+  },
+  {
+   "file": "2c69ed961b971a43d5a47507.webp",
+   "caption": "Chapel de Per at Ockwells, Berks",
+   "annotation": "",
+   "locator": "§7.67",
+   "order": 0
+  },
+  {
+   "file": "041f6e877e5f825bc4b8060e.webp",
+   "caption": "Tudor Dresser Table, in the possession of Sir Alfred Dryden, Canon's Ashby, Northants",
+   "annotation": "",
+   "locator": "§7.75",
+   "order": 0
+  },
+  {
+   "file": "79a777893eafa5695d856b90.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.81",
+   "order": 0
+  },
+  {
+   "file": "8069b0082eac2f6f448580f0.webp",
+   "caption": "Seventeenth-century Spy-glass in Taunton Museum",
+   "annotation": "",
+   "locator": "§7.82",
+   "order": 0
+  },
+  {
+   "file": "55676af616b761ce49192c9b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.86",
+   "order": 0
+  },
+  {
+   "file": "63fe58ef52eba78db16fce72.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.90",
+   "order": 0
+  },
+  {
+   "file": "cdf74bf7c9e66391e777db84.webp",
+   "caption": "Staircase Newel, Cromwell House, Highgate",
+   "annotation": "",
+   "locator": "§7.91",
+   "order": 0
+  },
+  {
+   "file": "de1bc4d47bfe2b7ea3e742b2.webp",
+   "caption": "Piece of Wood Carved with Inscription",
+   "annotation": "",
+   "locator": "§7.94",
+   "order": 0
+  },
+  {
+   "file": "47d974a554a5cd73ab54a996.webp",
+   "caption": "Seventeenth-century Water-clock, in Norwich Museum",
+   "annotation": "",
+   "locator": "§7.97",
+   "order": 0
+  },
+  {
+   "file": "d9b1d5d5adab8d47148c54ca.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.97",
+   "order": 0
+  },
+  {
+   "file": "fa4469b85f191f44ddbe4de7.webp",
+   "caption": "Sun-dial The Manor House, Sutton Courtenay",
+   "annotation": "",
+   "locator": "§7.99",
+   "order": 0
+  },
+  {
+   "file": "70a7b4acb597b730965ada38.webp",
+   "caption": "Half-timber Cottages, Waterside, Evesham",
+   "annotation": "",
+   "locator": "§8.14",
+   "order": 0
+  },
+  {
+   "file": "50e8ec8df7f24fb1134a7d32.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.14",
+   "order": 0
+  },
+  {
+   "file": "2089fabc860c15d8a0f2bb0b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.17",
+   "order": 0
+  },
+  {
+   "file": "1d051016194037d00b035bc1.webp",
+   "caption": "House in which Bishop Hooper was imprisoned, Westgate Street, Gloucester",
+   "annotation": "",
+   "locator": "§9.18",
+   "order": 0
+  },
+  {
+   "file": "7aebe0d3bf1843dbb42ce0cf.webp",
+   "caption": "The \"Stone House,\" Rye, Sussex",
+   "annotation": "",
+   "locator": "§9.22",
+   "order": 0
+  },
+  {
+   "file": "f5cedbf3d1a9451649139894.webp",
+   "caption": "Fifteenth-century House, Market Place, Evesham",
+   "annotation": "",
+   "locator": "§9.36",
+   "order": 0
+  },
+  {
+   "file": "c807ecd92019a2111a7171ca.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.36",
+   "order": 0
+  },
+  {
+   "file": "9750a8f9a581f9d24c19311f.webp",
+   "caption": "Fifteenth-century House in Cowl Street, Evesham",
+   "annotation": "",
+   "locator": "§9.39",
+   "order": 0
+  },
+  {
+   "file": "770719ec5d2bfc6d8d23a44a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.41",
+   "order": 0
+  },
+  {
+   "file": "672de43775204be29ce3385e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.41",
+   "order": 0
+  },
+  {
+   "file": "b9489d7d5350625c8b759666.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.9",
+   "order": 0
+  },
+  {
+   "file": "7422e0fb3dbd143643267c86.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.11",
+   "order": 0
+  },
+  {
+   "file": "1ebbce2f21bd300f73b175f0.webp",
+   "caption": "The Shoulder of Mutton Inn, King's Lynn",
+   "annotation": "",
+   "locator": "§10.14",
+   "order": 0
+  },
+  {
+   "file": "d046ef2846f3ca01aabfcd88.webp",
+   "caption": "A Quaint Gable. The Bell Inn, Stilton",
+   "annotation": "",
+   "locator": "§10.24",
+   "order": 0
+  },
+  {
+   "file": "7cd8b2f129fdad8711203d83.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.28",
+   "order": 0
+  },
+  {
+   "file": "6bd84ea1873983208be7645d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.30",
+   "order": 0
+  },
+  {
+   "file": "757438e4adb1c3c3a924b2a8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.31",
+   "order": 0
+  },
+  {
+   "file": "746ee4545e5f32925dc24d47.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.34",
+   "order": 0
+  },
+  {
+   "file": "0ed471e6b4ad7145f81e04e4.webp",
+   "caption": "Staircase Newel at the Dolphin Inn",
+   "annotation": "",
+   "locator": "§10.34",
+   "order": 0
+  },
+  {
+   "file": "605e7ab49edaaf3d57cb99c3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.34",
+   "order": 0
+  },
+  {
+   "file": "9ef7b149f768fbe0c94b28f8.webp",
+   "caption": "Shield and Monogram on doorway of the Dolphin Inn, Heigham",
+   "annotation": "",
+   "locator": "§10.34",
+   "order": 0
+  },
+  {
+   "file": "f55d62ffd4f93eed38747560.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.39",
+   "order": 0
+  },
+  {
+   "file": "5faabab08f2c31af1cf1dcb4.webp",
+   "caption": "The Falstaff Inn, Canterbury",
+   "annotation": "",
+   "locator": "§10.39",
+   "order": 0
+  },
+  {
+   "file": "d99c421c9350e0ae66470c28.webp",
+   "caption": "The Bear and Ragged Staff Inn, Tewkesbury",
+   "annotation": "",
+   "locator": "§10.43",
+   "order": 0
+  },
+  {
+   "file": "f8f7721742c40eaf8f10f3b7.webp",
+   "caption": "Fire-place in the George Inn, Norton St. Philip, Somerset",
+   "annotation": "",
+   "locator": "§10.48",
+   "order": 0
+  },
+  {
+   "file": "787674ba78f8251e1331d825.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.55",
+   "order": 0
+  },
+  {
+   "file": "83382769fb6c57377d50683f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.56",
+   "order": 0
+  },
+  {
+   "file": "001ea2e2e0b1948c2bb126e1.webp",
+   "caption": "Courtyard of the George Inn, Norton St. Philip Somerset",
+   "annotation": "",
+   "locator": "§10.61",
+   "order": 0
+  },
+  {
+   "file": "1eb6ade7ac2c3838175b3195.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.69",
+   "order": 0
+  },
+  {
+   "file": "c3b80855eb8f3d3fedcee7eb.webp",
+   "caption": "Spandril. The Marquis of Granby Inn, Colchester",
+   "annotation": "",
+   "locator": "§10.73",
+   "order": 0
+  },
+  {
+   "file": "557d463fbbb6451dbe67ebd4.webp",
+   "caption": "The Town Hall, Shrewsbury",
+   "annotation": "",
+   "locator": "§11.7",
+   "order": 0
+  },
+  {
+   "file": "e1d3d4999d465ef4854a6aa0.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.20",
+   "order": 0
+  },
+  {
+   "file": "8be8ea57b962228e036844d2.webp",
+   "caption": "The Market House, Wymondham, Norfolk",
+   "annotation": "",
+   "locator": "§11.26",
+   "order": 0
+  },
+  {
+   "file": "7cc27e688c4c9da89d8f0a8c.webp",
+   "caption": "Guild Mark and Date on doorway, Burford, Oxon",
+   "annotation": "",
+   "locator": "§11.30",
+   "order": 0
+  },
+  {
+   "file": "5115c1c4f141c4da57fbbe14.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.30",
+   "order": 0
+  },
+  {
+   "file": "c03e0d51bbbbd0a153de69c8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.6",
+   "order": 0
+  },
+  {
+   "file": "f8fa1a350e488326fbc7fea1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.20",
+   "order": 0
+  },
+  {
+   "file": "471ad355fbfccd0817c7d34f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.30",
+   "order": 0
+  },
+  {
+   "file": "c56de51f7477e8863b2f8915.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.24",
+   "order": 0
+  },
+  {
+   "file": "04c91373617df1fe6fac390a.webp",
+   "caption": "Huntingdon Bridge",
+   "annotation": "",
+   "locator": "§14.26",
+   "order": 0
+  },
+  {
+   "file": "29f5d133e61e5fe7ece1591e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.31",
+   "order": 0
+  },
+  {
+   "file": "175b650d248e70dcd0bce269.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.34",
+   "order": 0
+  },
+  {
+   "file": "b72df765a0149ada76a333ba.webp",
+   "caption": "Gateway of St. John's Hospital, Canterbury",
+   "annotation": "",
+   "locator": "§15.5",
+   "order": 0
+  },
+  {
+   "file": "9e267223f3c75fd7cbbb8b27.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.16",
+   "order": 0
+  },
+  {
+   "file": "29e784323b00a87ff5582710.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.16",
+   "order": 0
+  },
+  {
+   "file": "b625f35fe1f58eed1996b2f2.webp",
+   "caption": "Inscription on the Hospital, King's Lynn",
+   "annotation": "",
+   "locator": "§15.26",
+   "order": 0
+  },
+  {
+   "file": "59a17a839e4aed7e5b962850.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.35",
+   "order": 0
+  },
+  {
+   "file": "bb594c967e24c3db5c5fd1d6.webp",
+   "caption": "Cottages at Evesham",
+   "annotation": "",
+   "locator": "§15.35",
+   "order": 0
+  },
+  {
+   "file": "99490ac59a9bfe0cdc4d7fa4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.3",
+   "order": 0
+  },
+  {
+   "file": "7d5b9a23e0095ec3b7139dc5.webp",
+   "caption": "An Old English Fair",
+   "annotation": "",
+   "locator": "§16.12",
+   "order": 0
+  },
+  {
+   "file": "20e0e732dd92105eb352dea3.webp",
+   "caption": "An Ancient Maker of Nets in a Kentish Fair",
+   "annotation": "",
+   "locator": "§16.20",
+   "order": 0
+  },
+  {
+   "file": "27e2db9e5c7e57bbe3b32e68.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.23",
+   "order": 0
+  },
+  {
+   "file": "4fb9a4b8c7fd6bf190584e41.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.28",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "norman",
+    "crosses",
+    "churches"
+   ],
+   "slug": "hulme-symbolism-in-christian-art",
+   "c": 4,
+   "b": 47,
+   "from": "It would be a pleasant task to wander through all the English counties and note all pre-Norman crosses that remain in many a lonely churchyard; but such a lengthy journey and careful study are too extended for our present purpose. Some of…",
+   "to": "… the bishop while performing the ceremony of consecration. Yery few ^dedicatory crosses of the Norman period are now extant, •though they may be seen in the churches at Wiston, Ditteridge, Barfreston, and some few other places; but many crosses …",
+   "origin": {
+    "c": 11,
+    "b": 14,
+    "terms": [
+     "norman",
+     "crosses",
+     "churches"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "regulations",
+    "removal",
+    "antiquities"
+   ],
+   "slug": "ll-pg-13575",
+   "c": 19,
+   "b": 5,
+   "from": "… rapid disappearance of the remains on Dartmoor in this country; and the Greeks have stringent regulations to ensure the preservation of antiquities, which are regarded as national property, and may on no account be damaged either by owner or le…",
+   "to": "…l patriotism and expectation of traffic from tourists can be enlisted in support of Government regulations. Architectural fragments found in reconstruction are often best preserved by arranging that they shall be built conspicuously into one of …",
+   "origin": {
+    "c": 19,
+    "b": 14,
+    "terms": [
+     "regulations",
+     "removal",
+     "antiquities"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "alfred",
+    "wiltshire",
+    "downs"
+   ],
+   "slug": "arnold-forster-studies-in-dreams",
+   "c": 10,
+   "b": 12,
+   "from": "…reat White Horse on the Berkshire Downs above Uffington, which we like to think was cut out by Alfred’s men after his victory over the Danes on the Ashdown Hills. We are told, however, that that cannot be, and that it must have been made at leas…",
+   "to": "…hite horse with the thought of a dragon is not far to seek. The original “White Horse” of King Alfred, scrawled upon the steep bluff of the Down that overlooks the Vale to which the White Horse gives its name, is indeed not a horse but a dragon …",
+   "origin": {
+    "c": 7,
+    "b": 9,
+    "terms": [
+     "alfred",
+     "wiltshire",
+     "downs"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "woodstock",
+    "collins",
+    "commissioners"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 13,
+   "b": 40,
+   "from": "…his is doubtless typical of what went on in many other houses. The famous royal manor-house of Woodstock was left battered and deserted, and “haunted,” as the readers of Woodstock will remember, by an “adroit and humorous royalist named Joe Coll…",
+   "to": "…ord, called _Funny Joe_, was a concealed loyalist, and well acquainted with the old mansion of Woodstock, where he had been brought up before the Civil War. Being a bold, active spirited man, Joe availed himself of his local knowledge of trap-do…",
+   "origin": {
+    "c": 0,
+    "b": 14,
+    "terms": [
+     "woodstock",
+     "collins",
+     "commissioners"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "dancers",
+    "midsummer",
+    "dance"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 9,
+   "b": 25,
+   "from": "Club-feasts and morris-dancers delight the rustics at Whitsuntide, and the wakes are well kept up in the north of England, and rush-beating at Ambleside, and hay-strewing cu…",
+   "to": "… it from the most ancient times. The feature of the dance was its serpentine character, as the dancers circled about in a long line simulating the coils of a serpent. In Ireland the dance had the same characteristics, and though the esoteric mea…",
+   "origin": {
+    "c": 17,
+    "b": 19,
+    "terms": [
+     "dancers",
+     "midsummer",
+     "dance"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "engineering",
+    "towers"
+   ],
+   "slug": "vitruvius-ten-books-on-architecture",
+   "c": 6,
+   "b": 7,
+   "from": "…t and warlike times they were absolutely necessary. Look at some of these triumphs of medieval engineering skill, so strong, so massive, able to defy the attacks of lance and arrow, ram or catapult, and to withstand ages of neglect and the storm…",
+   "to": "…ay be made safest by the addition of earthen ramparts, for neither rams, nor mining, nor other engineering devices can do them any harm.",
+   "origin": {
+    "c": 2,
+    "b": 4,
+    "terms": [
+     "engineering",
+     "towers"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "thatch",
+    "thatched",
+    "cottages"
+   ],
+   "slug": "earle-home-life-in-colonial-days",
+   "c": 1,
+   "b": 24,
+   "from": "Sussex houses are usually whitewashed and have thatched roofs, except when Horsham slates or tiles are used. Thatch as a roofing material will soon have altogether vanished with other features of v…",
+   "to": "For half a century nearly all New England houses were cottages. Many had thatched roofs. Seaside towns set aside for public use certain reedy lots between salt-marsh and low-water mark, where thatch could be freely cut. The…",
+   "origin": {
+    "c": 3,
+    "b": 18,
+    "terms": [
+     "thatch",
+     "thatched",
+     "cottages"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "martha",
+    "guildford",
+    "friday"
+   ],
+   "slug": "matthews-mazes-and-labyrinths",
+   "c": 11,
+   "b": 47,
+   "from": "… day at Brighton is, I expect, now extinct. Sussex boys play marbles, Guildford folk climb St. Martha’s Hill, and poor widows pick up sixpences from a tomb in the churchyard of St. Bartholomew the Great, London, on the same Holy Day.",
+   "to": "…n Guildford and Farnham. It may be that the earth-rings of which traces are yet visible on St. Martha’s Hill, on the other side of Guildford, constitute the remains of a similar work. It is said that the youths and maidens of the town used to co…",
+   "origin": {
+    "c": 17,
+    "b": 15,
+    "terms": [
+     "martha",
+     "guildford",
+     "friday"
+    ]
+   }
+  }
+ ]
+}

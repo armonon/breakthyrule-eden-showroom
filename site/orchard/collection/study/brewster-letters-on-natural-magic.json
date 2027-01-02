@@ -1,0 +1,799 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "4469c892d9146f9f2b47d883.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.46",
+   "order": 0
+  },
+  {
+   "file": "be028e865474f7585d435eb3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.18",
+   "order": 0
+  },
+  {
+   "file": "2d72da41973edf962f2bfffa.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.9",
+   "order": 0
+  },
+  {
+   "file": "30643b025bf12697402d0659.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.6",
+   "order": 0
+  },
+  {
+   "file": "b95751ce87b0e42f24f5e534.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.17",
+   "order": 0
+  },
+  {
+   "file": "a62dfef4f895179590ac29a8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.5",
+   "order": 0
+  },
+  {
+   "file": "5fd0cb9cdbde2b837a257703.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.57",
+   "order": 0
+  },
+  {
+   "file": "59e4d62c5d63c3e53dff8a3c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.57",
+   "order": 0
+  },
+  {
+   "file": "d296812685315909406a0d2e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.36",
+   "order": 0
+  },
+  {
+   "file": "39eeb7c6eb730c85aae370a4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.8",
+   "order": 0
+  },
+  {
+   "file": "4781c2ed08d129646cbba598.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.15",
+   "order": 0
+  },
+  {
+   "file": "c0b141804a48fef2e24fdf99.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.50",
+   "order": 0
+  },
+  {
+   "file": "8209e9011c0dc2a51be0f669.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.59",
+   "order": 0
+  },
+  {
+   "file": "ecbcd5edf9c7bb5ccf10d2ae.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.67",
+   "order": 0
+  },
+  {
+   "file": "06bf0c80fe2eb1b9597e2116.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.70",
+   "order": 0
+  },
+  {
+   "file": "a1cfef3b1728c939a82c7043.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.76",
+   "order": 0
+  },
+  {
+   "file": "eb5b16856c0af8fc21d33d08.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.79",
+   "order": 0
+  },
+  {
+   "file": "174042e892101904b67c3da2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.84",
+   "order": 0
+  },
+  {
+   "file": "c73efd1245329184198a840f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.84",
+   "order": 0
+  },
+  {
+   "file": "c5dacbb29d56b0ac53bacaae.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.92",
+   "order": 0
+  },
+  {
+   "file": "e8ef30c481d564b06858f41e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.9",
+   "order": 0
+  },
+  {
+   "file": "0f1520b5d87345725a8b74a3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.9",
+   "order": 0
+  },
+  {
+   "file": "040f449dcda9bb6d514ea8bd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.12",
+   "order": 0
+  },
+  {
+   "file": "3649d56b36f115fbcb1a268d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.17",
+   "order": 0
+  },
+  {
+   "file": "2578c5113c7cf3cd66279bcf.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.22",
+   "order": 0
+  },
+  {
+   "file": "0326bfb76ee0068c40d27583.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.27",
+   "order": 0
+  },
+  {
+   "file": "5578f0f2bdf090f5f5ec9886.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.30",
+   "order": 0
+  },
+  {
+   "file": "fd8ca42398c20d02125cb600.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.34",
+   "order": 0
+  },
+  {
+   "file": "8d0ac93f4996651c7fd78e94.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.37",
+   "order": 0
+  },
+  {
+   "file": "37c960e62cb2100f501201ba.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.52",
+   "order": 0
+  },
+  {
+   "file": "4fcd444771e8f75f38ce5df2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.52",
+   "order": 0
+  },
+  {
+   "file": "c4c4b9763b3a4b69531f603a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.62",
+   "order": 0
+  },
+  {
+   "file": "79c9d4555b5587d91c384609.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.66",
+   "order": 0
+  },
+  {
+   "file": "74cf9e0da2c068236959c6a2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.74",
+   "order": 0
+  },
+  {
+   "file": "3a17790a5b68d2ccaae14c52.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.7",
+   "order": 0
+  },
+  {
+   "file": "c31e93f3c41f035cc32ebb1d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.24",
+   "order": 0
+  },
+  {
+   "file": "d7172ea2f82a2758b77c3373.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.29",
+   "order": 0
+  },
+  {
+   "file": "c48eb35119a747637fd5c9c4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.32",
+   "order": 0
+  },
+  {
+   "file": "0c3c943a7db582b20594edb9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.39",
+   "order": 0
+  },
+  {
+   "file": "7b2a93619ab12d1e6cda6a30.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.51",
+   "order": 0
+  },
+  {
+   "file": "01b6a917ffafc238ff676d7b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.56",
+   "order": 0
+  },
+  {
+   "file": "3bc79877074b67def1e3eaa3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.14",
+   "order": 0
+  },
+  {
+   "file": "e978a34613927d078c46a37a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.16",
+   "order": 0
+  },
+  {
+   "file": "320a5548f844d391d3f86085.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§13.19",
+   "order": 0
+  },
+  {
+   "file": "0d1453ec6bcd1ef90af2da14.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.20",
+   "order": 0
+  },
+  {
+   "file": "91346a1e321823166033d32c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.20",
+   "order": 0
+  },
+  {
+   "file": "61a4fb5dc6c2c6d9015f2188.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.28",
+   "order": 0
+  },
+  {
+   "file": "316482e6b9e718e04b4e5b9c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.30",
+   "order": 0
+  },
+  {
+   "file": "2a005e3fd3af7c4c55ecbc55.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.30",
+   "order": 0
+  },
+  {
+   "file": "7f6547ec897dcc658d0a0593.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.30",
+   "order": 0
+  },
+  {
+   "file": "3433a753e8ecd8d6fcbd1cde.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.35",
+   "order": 0
+  },
+  {
+   "file": "32cd7136a2dbba3cb18dc0ca.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.35",
+   "order": 0
+  },
+  {
+   "file": "3faa01a98eac5d634d01ef7f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.35",
+   "order": 0
+  },
+  {
+   "file": "5e0201e809b78c8f1d84a471.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.35",
+   "order": 0
+  },
+  {
+   "file": "f3e91903d7b17e204e94ba5f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.72",
+   "order": 0
+  },
+  {
+   "file": "dbca6168dc6108f535c07ccf.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.72",
+   "order": 0
+  },
+  {
+   "file": "8943745c1fed30279b143c00.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.77",
+   "order": 0
+  },
+  {
+   "file": "40cc74dc46b7e6e58fbe80d3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§14.84",
+   "order": 0
+  },
+  {
+   "file": "2c8c6717a1c8508b15c57f9d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§15.26",
+   "order": 0
+  },
+  {
+   "file": "980223885c9367f771a180bd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.7",
+   "order": 0
+  },
+  {
+   "file": "390e64ce3afc8767a6e7c353.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.11",
+   "order": 0
+  },
+  {
+   "file": "d3dc7908bc093495ed93f5f5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.11",
+   "order": 0
+  },
+  {
+   "file": "61635ef7572da4b52d2a5030.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.13",
+   "order": 0
+  },
+  {
+   "file": "b8afa3cdeb46883ddb146320.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.13",
+   "order": 0
+  },
+  {
+   "file": "56594cc3092ba6cf0d41eaa9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.16",
+   "order": 0
+  },
+  {
+   "file": "e058c4f47cc71d4507749728.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.16",
+   "order": 0
+  },
+  {
+   "file": "f704a9389c46b20b9a720fd4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.20",
+   "order": 0
+  },
+  {
+   "file": "b4f6b4aacfc80436b3b3a608.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.25",
+   "order": 0
+  },
+  {
+   "file": "33f291a435549b08bed0bff9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.48",
+   "order": 0
+  },
+  {
+   "file": "bcc4e4161826de035c12aa2b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.48",
+   "order": 0
+  },
+  {
+   "file": "da3bd33e759a4027ab8916fd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§16.55",
+   "order": 0
+  },
+  {
+   "file": "eb0b0e3296f752f0291aabda.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.17",
+   "order": 0
+  },
+  {
+   "file": "d9ce0398c59b5334e53a2db1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.32",
+   "order": 0
+  },
+  {
+   "file": "94f37372ffbf160c7a2bd6c8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.42",
+   "order": 0
+  },
+  {
+   "file": "bae38b75bd02e51b04dda04b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.47",
+   "order": 0
+  },
+  {
+   "file": "8237cf059fbc331acd8cd7ef.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.53",
+   "order": 0
+  },
+  {
+   "file": "5f61dcbf2299b3ca2a0564ef.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§17.126",
+   "order": 0
+  },
+  {
+   "file": "e5ed91c68b63c7c68796d05a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.20",
+   "order": 0
+  },
+  {
+   "file": "25689519ccd36e0e972545cf.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§18.30",
+   "order": 0
+  },
+  {
+   "file": "fa387027f7ca328013ab2e5f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.12",
+   "order": 0
+  },
+  {
+   "file": "89b3eeacb7e3470ff14f04ae.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.20",
+   "order": 0
+  },
+  {
+   "file": "2a788aa123327f0b3d3f2259.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.47",
+   "order": 0
+  },
+  {
+   "file": "0262d1bac2cf0766a1c2960d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.48",
+   "order": 0
+  },
+  {
+   "file": "5625345b675763ea05cb8b90.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.50",
+   "order": 0
+  },
+  {
+   "file": "eb0754116c471c5a1ab1d26e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.55",
+   "order": 0
+  },
+  {
+   "file": "1f0fc773f67c0f5468123ed5.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§19.57",
+   "order": 0
+  },
+  {
+   "file": "4cea4fb6ce1e70ea99764f47.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§20.14",
+   "order": 0
+  },
+  {
+   "file": "4ee63e7dd5ef3c547c06cc1a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§20.14",
+   "order": 0
+  },
+  {
+   "file": "37d21d5ef2de52cba34db4c9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§21.18",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "painfully",
+    "shrill",
+    "vibration"
+   ],
+   "slug": "ll-pg-20220",
+   "c": 45,
+   "b": 6,
+   "from": "…sense of hearing entire, who are altogether insensible to such acute sounds, though others are painfully affected by them. Nothing, as Sir John Herschel remarks, can be more surprising than to see two persons, neither of them deaf, the one compl…",
+   "to": "…otes of nearly 50,000 vibrations can be heard by an average ear, however, though these are too painfully shrill to be musical. Taking into account this upper limit, the range of the ear is about eleven octaves. The ear, having given us _loudness…",
+   "origin": {
+    "c": 14,
+    "b": 31,
+    "terms": [
+     "painfully",
+     "shrill",
+     "vibration"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "emits",
+    "memnon",
+    "statue"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 26,
+   "b": 45,
+   "from": "…it is a statue of the sun, that the Egyptians call it Phamenophis, and not Memnon, and that it emits sounds every morning at sunrise, which can be compared only to that of the breaking of the string of a lyre. Strabo speaks only of a single soun…",
+   "to": "…red that it was hollow, and that 44 in the lap of the statue is a stone, which on being struck emits a metallic sound, that might still be made use of to deceive a visitor who was predisposed to believe its powers.”",
+   "origin": {
+    "c": 14,
+    "b": 38,
+    "terms": [
+     "emits",
+     "memnon",
+     "statue"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "immortality",
+    "eternal",
+    "principle"
+   ],
+   "slug": "ll-pg-1658",
+   "c": 1,
+   "b": 31,
+   "from": "… body. It is not intended by this deduction to say anything in favour of Plato’s theory of the Immortality of the Soul. Those who conclude that he proved the immortality of the soul rush hastily to an unwarrantable assumption. The immortality of…",
+   "to": "5. Again, believing in the immortality of the soul, we must still ask the question of Socrates, 'What is that which we suppose to be immortal?' Is it the personal and individual…",
+   "origin": {
+    "c": 1,
+    "b": 7,
+    "terms": [
+     "immortality",
+     "eternal",
+     "principle"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "taper",
+    "vapour",
+    "combustion"
+   ],
+   "slug": "ll-pg-14474",
+   "c": 11,
+   "b": 4,
+   "from": "…out flame, has been frequently noticed. I have observed this phenomenon in the small green wax tapers in common use. When the flame is blown out, the wick will continue red hot for many hours, and if the taper were regularly and carefully uncoil…",
+   "to": "…le. [Taking the flask into which the tube from the candle proceeded, and introducing a lighted taper.] See how it burns. Now, this is the vapour from the middle of the candle, produced by its own heat; and that is one of the first things you hav…",
+   "origin": {
+    "c": 18,
+    "b": 17,
+    "terms": [
+     "taper",
+     "vapour",
+     "combustion"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "imagery",
+    "impressions",
+    "brain"
+   ],
+   "slug": "ellis-world-of-dreams",
+   "c": 7,
+   "b": 35,
+   "from": "…the light of thought, so that even the spectra of a dream are more vivid and distinct than the imagery of a recollection. And from this we are led to infer that, as the figures seen in a dream ure not real impressions on the eye, but fictions wh…",
+   "to": "… he has never heard. Here, however, we have to remember the tendency to magnification in dream imagery, a tendency which rests on the emotionality of dreams. Emotion is normally heightened in dreams. Every impression reaches sleeping consciousne…",
+   "origin": {
+    "c": 2,
+    "b": 16,
+    "terms": [
+     "imagery",
+     "impressions",
+     "brain"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "immortality",
+    "eternal",
+    "plato"
+   ],
+   "slug": "ll-pg-1600",
+   "c": 1,
+   "b": 50,
+   "from": "… body. It is not intended by this deduction to say anything in favour of Plato’s theory of the Immortality of the Soul. Those who conclude that he proved the immortality of the soul rush hastily to an unwarrantable assumption. The immortality of…",
+   "to": "…one universal to many, which are finally reunited in a single science (compare Rep.). At first immortality means only the succession of existences; even knowledge comes and goes. Then follows, in the language of the mysteries, a higher and a hig…",
+   "origin": {
+    "c": 1,
+    "b": 7,
+    "terms": [
+     "immortality",
+     "eternal",
+     "plato"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "deceptions",
+    "organs",
+    "impressions"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 3,
+   "b": 49,
+   "from": "…images fall upon the l>ase of the optic nerve — Disappearance of objects when seen obliquely — Deceptions arising from viewing objects in a faint Irght — Luminous figures created by pressure on the eye either from external causes or from the ful…",
+   "to": "Before concluding these observations upon the deceptions of the senses, we must remark that the eye is the organ most essential to the purpose of realizing to our mind the appearance of external o…",
+   "origin": {
+    "c": 7,
+    "b": 1,
+    "terms": [
+     "deceptions",
+     "organs",
+     "impressions"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "tides",
+    "combination",
+    "ocean"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 27,
+   "b": 63,
+   "from": "In the tides of the ocean, we have a fine example of the same principle. The two immense waves arising from the action of the sun and moon upon the ocean pro…",
+   "to": "189. Newton also gave a general explanation of the tides as due to the disturbing action of the moon and sun, the former being the more important. If the earth be regarded as made of a solid spherical …",
+   "origin": {
+    "c": 13,
+    "b": 48,
+    "terms": [
+     "tides",
+     "combination",
+     "ocean"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,126 @@
+html:has(body.ko-library),html body.ko-library[data-section][data-section][data-section]{background:#000!important}
+html body.ko-library[data-section] .eden-rain{opacity:1}
+.eden-rain span{font:600 13px/1 monospace;letter-spacing:3px;background-image:linear-gradient(transparent,#00a940 18%,#00f65b 82%,#79ff9d)}
+html body.ko-library #main #ko-haven .ko-world:after{background:none!important}
+html body.ko-library #main #ko-haven .ko-world{background:transparent!important}
+html body.ko-library #main #ko-haven .ko-world:before{background:none!important}
+html body.ko-library #main #ko-catalog .brass-search,
+html body.ko-library #main #research .brass-search{
+ position:relative;display:flex;align-items:center;gap:12px;padding:5px 8px 5px 19px;
+ border-radius:10px;background:linear-gradient(#1a1007be,#201008ee),var(--plank);border:2px ridge #b78b51;
+ box-shadow:inset 0 3px 10px #000c,0 1px 0 #e6b77740;min-height:55px;margin:12px 0;color:#edc587
+}
+.brass-search svg{width:23px;flex:none}
+html body.ko-library[data-section] #main :is(#ko-catalog,#research) .brass-search input{
+ min-width:0;flex:1;width:100%;font:18px Georgia,serif;padding:0;margin:0;min-height:44px;
+ background:transparent!important;box-shadow:none!important;outline:none!important;border:0!important;color:#fff3d8!important;caret-color:#ffde9a
+}
+.brass-search input::-webkit-search-cancel-button{appearance:none}
+html body.ko-library[data-section] #main :is(#ko-catalog,#research) .brass-search input::placeholder{color:#dfccac!important}
+html body.ko-library #main :is(#ko-catalog,#research) .brass-search:focus-within{border-color:#ffdf86;box-shadow:0 0 15px #ffa60044}
+html body.ko-library #main :is(#ko-catalog,#research) .brass-search button{font-size:24px;min-width:44px;height:44px;padding:0}
+.brass-search input:placeholder-shown+button{display:none}
+html body.ko-library #main #research[data-view=Projects]{max-width:1120px;margin-inline:auto}
+html body.ko-library #main #research[data-view=Projects] h2{font:normal clamp(36px,5vw,58px)/1.12 Georgia,serif;letter-spacing:-.03em;color:#ffe5af;text-shadow:0 2px 4px black}
+#research .writing-desk{
+ display:grid;grid-template-columns:clamp(155px,18vw,213px) minmax(0,1fr);gap:18px;
+ border:4px ridge #845933;border-radius:13px;padding:18px;align-items:start;
+ background:linear-gradient(105deg,#3d1c0570,#0e0907a8),url(/images/reader/desk.webp) center/cover;
+ box-shadow:inset 0 0 32px #000b,0 22px 64px #000b
+}
+.writing-desk>nav{display:grid;gap:12px}
+html body.ko-library #main #research .writing-desk>nav button{
+ display:flex;align-items:center;gap:14px;justify-content:start;padding:18px;min-height:68px;
+ color:#ffedc6;font:bold 19px/1 Georgia,serif
+}
+.writing-desk>nav svg{width:26px;color:#ffd584}
+html body.ko-library[data-section] #main #research .writing-desk :is(nav,.desk-filters) button[aria-pressed=true],
+html body.ko-library[data-section] #main #research .writing-desk .first-volume div button{
+ background:var(--guild-brass)!important;border-color:#ffd589!important;color:#321b08!important;text-shadow:0 1px #fff6!important
+}
+.writing-desk nav button[aria-pressed=true] svg{color:inherit}
+#research .desk-pages{background:linear-gradient(137deg,#211c14,#100e0b);padding:clamp(16px,2vw,30px);min-width:0;border:1px solid #a8804d;border-radius:7px;box-shadow:inset 0 0 0 4px #17110d,inset 0 0 0 5px #795a355c,0 5px 14px #0008}
+#research .desk-pages [hidden]{display:none!important}
+#research .desk-pages .study-album{border:0;margin:0;padding:0;background:transparent}
+html body.ko-library #main #research .desk-pages h3{font:normal clamp(23px,2.4vw,30px)/1.2 Georgia,serif;color:#f9dfb1;margin:20px 0 12px;letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+#research .desk-pages section>h3:first-child{margin-top:0!important}
+html body.ko-library #main #research .desk-pages p{color:#e0d2ba;line-height:1.55}
+#research .desk-local{display:block;text-align:center;margin:18px auto;color:#cebc9f}
+html body.ko-library #main #research .writing-desk .desk-pages :is(.first-volume,.desk-resume){
+ width:100%;display:flex;gap:clamp(18px,4vw,52px);padding:clamp(22px,4vw,44px);align-items:center;justify-content:flex-start;text-align:left;
+ border:3px double #bd9054!important;border-radius:6px;background:radial-gradient(ellipse at 5% 35%,#d991394a,transparent 57%),linear-gradient(95deg,#362211bb,#160e08ed),var(--plank)!important;
+ box-shadow:inset 0 0 26px #0009,0 9px 24px #0006!important;color:#fff1ce
+}
+html body.ko-library #main #research .writing-desk .first-volume>button{background:var(--guild-paper)!important;transform:rotate(-5deg);padding:8px!important;flex:0 0 31%;max-width:200px;border:2px solid #be9652!important;box-shadow:2px 4px 0 #93652d,3px 9px 16px #000b!important}
+.first-volume img{width:100%;mix-blend-mode:multiply;display:block}
+#research .first-volume div button{padding:11px 18px;min-height:46px}
+#research .desk-resume>.rr-cover{flex:none;width:clamp(100px,12vw,145px);font-size:12px;transform:rotate(-6deg);box-shadow:4px 11px 20px #000a}
+#research .desk-resume>span:not(.rr-cover){display:grid;gap:7px;min-width:0;overflow-wrap:anywhere}
+#research .desk-resume>span:not(.rr-cover)>b{font:normal clamp(25px,3vw,38px)/1.08 Georgia,serif}
+#research .desk-resume>span:not(.rr-cover)>span{font:16px/1.35 Georgia,serif}
+#research .desk-resume em{justify-self:start;font:bold 17px Georgia,serif;color:#ffe095;margin-top:8px}
+html body.ko-library #main #research .desk-pages :is(.desk-resume,.first-volume) small{font:bold 12px/1.3 system-ui;letter-spacing:.14em;text-transform:uppercase;color:#f2c87b!important}
+#research .desk-heading,#research .desk-settings,#research .desk-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#research .desk-heading{justify-content:space-between;margin:20px auto 12px}
+#research .desk-pages .desk-heading h3{margin:0!important}
+#research .desk-pages button,#research .desk-pages summary{min-height:44px;font-family:Georgia,serif}
+#research .desk-pages summary{cursor:pointer;padding:12px 4px;font-size:17px;color:#ffe1a4}
+#research .desk-settings select{max-width:100%}
+#research .desk-settings details[open]{width:100%}
+#research .desk-filters button,#research .desk-heading button{padding:6px 14px}
+#research .desk-volumes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:16px}
+#research .desk-volumes.favorites [data-saved=false]{display:none}
+#research .desk-volumes article{display:flex;align-items:center;gap:7px;border-block:1px solid #775130;min-width:0}
+html body.ko-library #main #research .writing-desk .desk-volumes article button{display:flex;align-items:center;gap:15px;text-align:left;min-width:0;flex:1;padding:12px 3px;box-shadow:none!important;border:0!important;background:none!important}
+html body.ko-library #main #research .writing-desk .desk-volumes article button:last-child{flex:none;width:44px;justify-content:center;font-size:27px;color:#ffd979!important}
+#research .desk-volumes .rr-cover{width:54px;flex:none;font-size:5px}
+#research .desk-volumes b,#research .desk-volumes small{display:block;overflow-wrap:anywhere}
+#research .desk-volumes b{font:18px Georgia,serif;margin-bottom:4px}
+#research .desk-pages .rs-grid{grid-template-columns:1fr}
+#research .desk-pages textarea{width:100%;min-height:90px;font:16px/1.45 Georgia}
+@media(max-width:780px){
+ #research .writing-desk{grid-template-columns:minmax(0,1fr);padding:7px;gap:8px;border-width:2px}
+ .writing-desk>nav{gap:5px;grid-template-columns:repeat(4,1fr)}
+ html body.ko-library #main #research .writing-desk>nav button{min-width:0;justify-content:center;padding:7px 1px;flex-direction:column;gap:6px;font-size:clamp(12px,3.7vw,14px);white-space:nowrap;min-height:63px}
+ .writing-desk>nav svg{width:21px}
+ #research .desk-pages{padding:14px}
+ html body.ko-library #main #research .writing-desk .desk-pages :is(.first-volume,.desk-resume){padding:18px 12px;gap:14px}
+ #research .first-volume div button{padding:8px}
+ #research .desk-resume>.rr-cover{width:23%;font-size:5px}
+ #research .desk-resume>span:not(.rr-cover)>b{font-size:21px}
+ #research .desk-resume>span:not(.rr-cover)>span{font-size:14px}
+ #research .desk-pages .desk-heading h3{font-size:22px}
+ #research .desk-heading button{padding-inline:6px;font-size:14px}
+ html body.ko-library[data-section] #main :is(#ko-catalog,#research) .brass-search input{font-size:16px}
+}
+html body.ko-library[data-section] #main :is(#ko-catalog,#research .writing-desk) select{
+ color:#ffebc8!important;border:1px solid #a57843!important;border-radius:7px;
+ background:linear-gradient(#291609da,#150d08eb),var(--plank)!important;
+ font:17px Georgia,serif;padding:10px;min-height:46px;box-shadow:inset 0 2px 6px #0009
+}
+.ko-library select option{background:#251910;color:#fff2d1}
+html body.ko-library[data-section] #main #research .writing-desk .first-volume>button:has(img){
+ background:var(--guild-paper)!important;padding:6px!important
+}
+html body.ko-library[data-section] #main #research .writing-desk .desk-resume{
+ background:radial-gradient(ellipse at 18% 22%,#a75b2438,transparent 53%),linear-gradient(95deg,#362211b5,#160e08f5),var(--plank)!important
+}
+html body.ko-library[data-section] #main #research .writing-desk .desk-volumes article button{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body.ko-library[data-section] #main #research .writing-desk .desk-volumes article button:hover{background:#fed07612!important}
+html body.ko-library[data-section] #main #research .writing-desk .desk-volumes article button:last-child{color:#ffcd6e!important}
+html body.ko-library[data-section] #main #research .writing-desk .desk-pages .rs-card{
+ background:#201912!important;border:1px solid #98724c!important;color:#fcebc9!important
+}
+html body.ko-library[data-section] #main #research .writing-desk .desk-pages textarea{
+ border:1px solid #b89052!important;background:#120e0a!important;color:#fae8be!important
+}
+html body.ko-library #main #research .desk-settings label{margin:0}
+html body.ko-library #main #research .writing-desk .desk-pages .rs-grid>button{justify-self:start}
+@media(max-width:380px){
+ html body.ko-library[data-section] #main :is(#ko-catalog,#research) .brass-search{padding-left:10px;gap:8px}
+ html body.ko-library #main #research .writing-desk .desk-pages .first-volume{flex-direction:column;text-align:center}
+ html body.ko-library #main #research .writing-desk .first-volume>button{width:100px}
+ html body.ko-library #main #research .desk-pages h3{margin:8px 0}
+}

@@ -19,14 +19,14 @@ import {reference,saveRef,desk} from './research-store.mjs'
 // The book's own pictures stand where they were printed (site/reading-pictures.mjs).
 // The text lies in an open book whose pages turn (site/book-pages.mjs), or scrolls (Look & text > Pages).
 // window.btrReader: open(slug, chapter, block), close(), state().
-import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrc14a3e7d22';
-import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrc14a3e7d22';
-import { createBook } from '/site/book-pages.mjs?v=rrc14a3e7d22';
-import { closedBook } from '/site/page-book.mjs?v=rrc14a3e7d22';
-import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrc14a3e7d22';
-import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrc14a3e7d22';
-import * as store from '/site/reading-store.mjs?v=rrc14a3e7d22';
-import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrc14a3e7d22';
+import { h, icon, button, cover, toast, reduced, plural } from '/site/reading-ui.mjs?v=rrd19adb065e';
+import { anyPage, books, book, markNow, pageAt, placeNow, readingTime, searchBook, snippet } from '/site/reading-data.mjs?v=rrd19adb065e';
+import { createBook } from '/site/book-pages.mjs?v=rrd19adb065e';
+import { closedBook } from '/site/page-book.mjs?v=rrd19adb065e';
+import { figure, picturesOf } from '/site/reading-pictures.mjs?v=rrd19adb065e';
+import { createVoice, RATES, VOICES } from '/site/reading-voice.mjs?v=rrd19adb065e';
+import * as store from '/site/reading-store.mjs?v=rrd19adb065e';
+import { notesFor, shareNote } from '/site/reading-notes.mjs?v=rrd19adb065e';
 
 const PREFS = 'btr-reader-prefs';
 export const LOOKS = [['paper', 'Paper'], ['night', 'Night'], ['typewriter', 'Typewriter'], ['bitmap', 'Bitmap']];
@@ -178,7 +178,7 @@ export async function open(slug, c = null, b = 0, { find = '', fromPage = false,
   ui.title.textContent = data.title;
   const rail=element('section',null,'atlas')
   rail.append(element('small',trip?.subject||'Reading desk'),cover(entry,'rr-cover-s'),element('h3',data.title),element('small',[data.author,data.year].filter(Boolean).join(' · ')),
-   action('Related sources ↗',()=>drawer('sources')),action('Research map ↗',showMap),action('Explore a word ↗',()=>exploreTerm('')))
+   researchButton(),action('Related sources ↗',()=>drawer('sources')),action('Research map ↗',showMap),action('Explore a word ↗',()=>exploreTerm('')))
   if(slug.startsWith('ll-pg-'))rail.append(h('a',{href:data.source,textContent:'Project Gutenberg ↗',target:'_blank',rel:'noopener'}))
   if(data.scan)rail.append(action('Original scan ↗',()=>scanPanel(topBlock())))
   if(trail.length)rail.append(action('← '+trail.at(-1).title,retrace))
@@ -691,7 +691,7 @@ function noteEditor(parts, existing = null, rect = null) {
   area.focus();
 }
 async function quote(text, b) {
-  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrc14a3e7d22');
+  const { openQuoteCard } = await import('/site/quote-card.mjs?v=rrd19adb065e');
   store.count('cards');
   const { data, c, slug } = at;
   openQuoteCard({ quote: text, title: data.title, author: data.author, year: data.year, page: pageAt(data.chapters[c], b), look: lookNow(), link: `https://breakthyrule.com/archive#read/${slug}/${c + 1}/b${b}` });
@@ -704,11 +704,12 @@ function drawer(mode, keepOpen = false) {
   if (!mode || (!keepOpen && !ui.drawer.hidden && ui.drawer.dataset.mode === mode)) { ui.drawer.hidden = true; root.classList.remove('has-drawer'); return; }
   if (!at) return;
   ui.drawerBody.scrollTop=0;ui.drawer.dataset.mode = mode; ui.drawer.hidden = false; root.classList.add('has-drawer');
-  const titles = { tools:'Reading tools',sources:'Related sources', contents: 'Contents', search: 'Search this book', notes: 'Your marks', type: 'Look & text', voice: 'Voice' };
+  const titles = { companion:'Notes, art & links',tools:'Reading tools',sources:'Related sources', contents: 'Contents', search: 'Search this book', notes: 'Your marks', type: 'Look & text', voice: 'Voice' };
   ui.drawerTitle.textContent = titles[mode];
   if (mode === 'contents') ui.drawerBody.replaceChildren(button('Cover & about the book', { className: 'rdr-ghost rdr-wide', onclick: () => { drawer(null); go(-1); } }), contentsList());
-  else if(mode==='tools')ui.drawerBody.replaceChildren(button('Text & appearance',{className:'rdr-ghost rdr-wide',onclick:()=>drawer('type')}),button('Notes & bookmarks',{className:'rdr-ghost rdr-wide',onclick:()=>drawer('notes')}),...[ui.listen,ui.mark].map(control=>
+  else if(mode==='tools')ui.drawerBody.replaceChildren(researchButton(),button('Text & appearance',{className:'rdr-ghost rdr-wide',onclick:()=>drawer('type')}),button('Notes & bookmarks',{className:'rdr-ghost rdr-wide',onclick:()=>drawer('notes')}),...[ui.listen,ui.mark].map(control=>
     button(control===ui.listen?(voice.on?'Stop listening':'Listen'):control.title.replace(/ \([A-Z]\)$/,''),{className:'rdr-ghost rdr-wide',onclick:()=>{drawer(null);control.click()}})))
+  else if(mode==='companion')companion(ui.drawerBody,at,(...args)=>{drawer(null);openFromPage(...args)},new Set(trip?.seen))
   else if(mode==='sources')sourcesPanel();
   else if (mode === 'search') searchPanel();
   else if (mode === 'notes') notesPanel();
@@ -792,6 +793,8 @@ function scanPanel(b){
  }
  ui.drawerBody.append(panel)
 }
+import {companion} from './orchard/companion.mjs'
+function researchButton(){if(!globalThis.llVolumes)return document.createTextNode('');return action('Notes, art & links',()=>drawer('companion'))}
 function sourcesPanel(){
  const {slug,c,list,data}=at
  const subject=trip?.subject||''
@@ -823,7 +826,7 @@ function sourcesPanel(){
  }
  const source=String(data.chapters[c]?.b[anchor]?.[1]||'')
  const controls=element('div',null,'atlas at-actions')
- controls.append(action('Explore',()=>exploreTerm('',start)),action('Map',showMap))
+ controls.append(researchButton(),action('Explore',()=>exploreTerm('',start)),action('Map',showMap))
  if(slug.startsWith('ll-pg-'))controls.append(h('a',{href:data.source,textContent:data.credit.split(' · ')[0]+' ↗',target:'_blank',rel:'noopener'}))
  if(data.scan)controls.append(action('Scan',()=>scanPanel(start)))
  if(c>=0&&data.chapters[c].b[start]?.[0]==='p')controls.append(action('Pin',e=>{

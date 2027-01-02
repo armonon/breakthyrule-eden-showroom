@@ -112,7 +112,8 @@ export function madeFacts(project) {
     const line = outline(p), crossed = crosses(line), whole = crossed ? box(line) : area(line), apart = crossed ? 0 : Math.min(box(line), loops(line)), a = apart > whole * 1.02 + 2e4 ? apart : whole, copies = Math.min(100, Math.max(1, Math.ceil(Number(p.cutQuantity)) || 1));
     if (p.role === 'facing') facing += a * copies * (p.mirror ? 2 : 1); else mm2 += a * copies * (p.mirror ? 2 : 1);
   }
-  mm2 += Math.max(0, facing - FREE_FACING_MM2);
+  // Free only up to a quarter of the rest of the garment's cloth: marking body pieces as facings does not make it cheaper.
+  mm2 += Math.max(0, facing - Math.min(FREE_FACING_MM2, mm2 * .25));
   const clean = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '';
   const color = typeof project?.fabric?.color === 'string' && /^#[0-9a-f]{6}$/i.test(project.fabric.color) ? project.fabric.color.toLowerCase() : '#f2efe6';
   return {
