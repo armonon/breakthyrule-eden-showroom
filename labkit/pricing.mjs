@@ -1,4 +1,4 @@
-import {archivePiece, archiveItem} from './archive-01.mjs';
+import {archivePiece, archiveItem, archiveDye, listed, prices as archivePrices} from './archive-01.mjs';
 import { FW27_GRAPHICS, FW27_FIRST, EYE_BACKS, FW27_KINDS, FW27_INKS } from './fw27.mjs';
 import { normalizeGraphicLayout, layoutSummary } from './graphic-layout.mjs';
 import { PRODUCT_DESIGNS, designName, STUDIO_PRODUCTS, GRAPHIC_COLORS, secondPrintCents, normalizeStudioProduct, priceStudioProduct, describeStudioProduct } from './product-options.mjs';
@@ -70,10 +70,10 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
       else if (ref.only && labMode !== ref.only) errors.push('This piece is made Cut & Sew only.'); // the FW27 thermal (owner's choice)
       else if(raw.productDesign.archive != null){
         const key=raw.productDesign.archive, piece=archivePiece(key);
-        if(!piece || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
+        if(!piece || !listed(key) || !archiveDye(key,raw.productDesign.dye) || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
           || archiveItem(key,labMode).color!==color || raw.productDesign.graphic || raw.productDesign.ink || !isDefaultPrint(normalizePrint(raw.print)))
           errors.push('Choose a valid Archive 01 piece.');
-        else productDesign={id:ref.id,archive:key};
+        else productDesign={id:ref.id,archive:key,dye:archiveDye(key,raw.productDesign.dye).color};
       }
       else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[FW27_KINDS[ref.id]] : 'Red', ...(ref.core && typeof raw.productDesign?.ink === 'string' && Object.hasOwn(FW27_INKS, raw.productDesign.ink) && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? { ink: raw.productDesign.ink } : {}) };
     }
@@ -149,6 +149,11 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
 
 // Price a canonical item. Returns the per-unit breakdown and the line total.
 export function priceItem(item) {
+  const archive=archivePiece(item.productDesign?.archive);
+  if(archive){
+    const unitCents=archivePrices[archive.cut];
+    return {unitCents,totalCents:unitCents*item.quantity,lines:[{kind:'garment',label:archive.name,cents:unitCents}]};
+  }
   if (item.product === 'studio-product') return priceStudioProduct(item);
   if (item.product === 'made') return priceMade(item);
   const lines = [];
@@ -195,6 +200,7 @@ export function describeItem(item) {
   if (item.product === 'garment') {
     const o = offeringFor(item);
     const piece=archivePiece(item.productDesign?.archive);
+    if(piece) Object.assign(piece,archiveDye(item.productDesign.archive,item.productDesign.dye));
     if(piece)return {title:piece.name,silhouette:GARMENT_TYPES[item.garment].silhouette,spec:[
       'Archive 01 · '+item.productDesign.archive,
       'Construction: '+(item.construction==='canvas'?'Blank':'Cut & Sew'),

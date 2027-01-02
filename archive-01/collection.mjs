@@ -1,9 +1,10 @@
+import {palette,listed,prices,availableCuts} from '/labkit/archive-01.mjs'
 import {buy} from './buy.mjs'
 const el=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const url=p=>'/archive-01/'+p.id+'/'+(query||filter!==p.cut?'?filter='+filter+'&q='+encodeURIComponent(query):'')
 let query=params.get('q')||''
-let filter=params.get('filter')||'hoodie'
+let filter=params.get('filter')||'all'
 const label={tee:'Tee',long:'Long sleeve',crewneck:'Crewneck',hoodie:'Hoodie',thermal:'Waffle thermal'}
 if(![...Object.keys(label),'all'].includes(filter))filter='hoodie'
 const main=p=>p.cut==='hoodie'?'back':'front'
@@ -14,9 +15,12 @@ const script=src=>new Promise((ok,no)=>{
 })
 function index(list){
   el('index').hidden=false
+  el('summary').textContent=new Set(list.map(p=>p.picture)).size+' illustrations · '+list.length+' garments'
+  let refreshWall
   el('search').value=query
   const choices={hoodie:label.hoodie,crewneck:label.crewneck,thermal:label.thermal,tee:label.tee,long:label.long,all:'All cuts'}
   for(const [key,title] of Object.entries(choices)){
+    if(key!=='all'&&!list.some(x=>x.cut===key))continue
     const button=document.createElement('button')
     button.textContent=title
     button.dataset.key=key
@@ -33,7 +37,7 @@ function index(list){
       [p.name,p.author,p.book,p.year,p.color].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     el('shelf').replaceChildren()
     for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter))
-    el('total').textContent=matches.length?matches.length+' '+(matches.length===1?'piece':'pieces')+' · Select to turn in 3D':'No matches. Try a different title or cut.'
+    el('total').textContent=matches.length?matches.length+' '+(matches.length===1?'piece':'pieces')+' · Select to choose a color':'No matches. Try a different title or cut.'
     for(const p of matches){
       const card=document.createElement('a'),photo=new Image(),title=document.createElement('strong'),line=document.createElement('small')
       card.href=url(p)
@@ -41,14 +45,30 @@ function index(list){
       photo.loading='lazy'
       photo.src='stills/'+p.id+'.webp'
       title.textContent=p.name
-      line.textContent=p.color+' · '+p.year
-      card.append(photo,title,' ↗',line)
+      line.textContent=p.color
+      const frame=document.createElement('div'),canvas=document.createElement('canvas'),price=document.createElement('span')
+      canvas.width=canvas.height=440
+      canvas.piece=p
+      canvas.setAttribute('aria-hidden','true')
+      frame.className='turntable'
+      frame.append(photo,canvas)
+      price.textContent='$'+prices[p.cut]/100
+      price.className='price'
+      card.append(frame,price,title,line)
       el('shelf').append(card)
     }
+    refreshWall?.()
   }
-  el('reset').onclick=()=>{el('search').value=query='';filter='hoodie';render()}
+  el('reset').onclick=()=>{el('search').value=query='';filter='all';render()}
   el('search').oninput=e=>{query=e.target.value;render()}
   render()
+  ;(async()=>{
+    await script('/assets/three.min.js')
+    await script('/asset-loader.js')
+    await script('/site/garment-stage.js')
+    refreshWall=(await import('./wall.mjs')).wall()
+    refreshWall()
+  })().catch(()=>{el('motion').hidden=true})
 }
 async function detail(p,list){
   const group=list.filter(x=>x.cut===p.cut)
@@ -65,13 +85,34 @@ async function detail(p,list){
   el('copy').textContent=p.description.split('. From ')[0].replace(/\.$/,'')+'.'
   el('dye').firstElementChild.style.background=p.cloth
   el('dye').lastElementChild.textContent=p.color
-  buy(p)
+  const colors=palette(p)
+  let selected=colors.find(c=>c.color===params.get('dye'))||colors[0],wearer
+  let stageLabel=()=>{}
+  function choose(c){
+    selected=c
+    stageLabel()
+    wearer?.tint('custom',c.cloth)
+    el('dye').firstElementChild.style.background=c.cloth
+    el('dye').lastElementChild.textContent=c.color
+    for(const b of el('swatches').children)b.setAttribute('aria-pressed',String(b.title===c.color))
+    el('copy').textContent=p.description.split('. From ')[0].replace(p.color,c.color).replace(/\.$/,'')+'.'
+  }
+  for(const c of colors){
+    const b=document.createElement('button')
+    b.title=c.color
+    b.setAttribute('aria-label',c.color)
+    b.style.background=c.cloth
+    b.onclick=()=>choose(c)
+    el('swatches').append(b)
+  }
+  choose(selected)
+  buy(p,()=>selected)
   el('book').href=p.original
   el('source').href=p.url
   el('source').textContent=p.book+' ↗'
   el('credit').textContent=p.author+' · '+p.year
   el('cuts').replaceChildren()
-  for(const [cut,text] of Object.entries(label)){
+  for(const [cut,text] of availableCuts(p.picture)){
     const target=list.find(x=>x.picture===p.picture&&x.cut===cut)
     if(!target)throw Error('Missing '+cut+' for '+p.picture)
     const a=document.createElement('a')
@@ -81,7 +122,8 @@ async function detail(p,list){
     el('cuts').append(a)
   }
   const stage=el('stage')
-  const describe=s=>stage.setAttribute('aria-label',alt(p,s)+' Drag or use arrow keys to turn. Home shows the front and End the back.')
+  const describe=s=>stage.setAttribute('aria-label',alt(p,s).replace(p.color.toLowerCase(),selected.color.toLowerCase())+' Drag or use arrow keys to turn. Home shows the front and End the back.')
+  stageLabel=()=>describe(main(p))
   describe(main(p))
   stage.style.background='center / contain no-repeat url("stills/'+p.id+'.webp")'
   await script('/assets/three.min.js')
@@ -90,8 +132,9 @@ async function detail(p,list){
   const {LOOK,createWearer}=await import('/site/recreations.mjs')
   const viewer=window.createGarmentViewer(stage,LOOK)
   if(!viewer)throw Error('WebGL unavailable')
-  const wearer=createWearer(viewer)
+  wearer=createWearer(viewer)
   if(!await wearer.show(p))throw Error('Could not display '+p.id)
+  choose(selected)
   let large=false
   function fit(){
     viewer.setZoom(wearer.zoom(stage.clientWidth,stage.clientHeight)*(large?1.74:1.05))
@@ -102,7 +145,7 @@ async function detail(p,list){
     el('turn').textContent=viewer.isAuto()?'Pause':'Spin'
     el('zoom').textContent=large?'Fit':'Enlarge'
   }
-  function side(s){viewer.view(s);describe(s);sync()}
+  function side(s){viewer.view(s);stageLabel=()=>describe(s);describe(s);sync()}
   el('front').onclick=()=>side('front')
   el('back').onclick=()=>side('back')
   el('turn').onclick=()=>{viewer.setAuto(!viewer.isAuto());sync()}
@@ -116,11 +159,13 @@ async function detail(p,list){
   })
   stage.style.background=''
   side(main(p))
+  viewer.setAuto(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  sync()
   el('status').hidden=true
   el('studio').classList.add('ready')
 }
 try{
-  const pieces=Object.values(await (await fetch('pieces.json')).json())
+  const pieces=Object.values(await (await fetch('pieces.json')).json()).filter(p=>listed(p.id))
   const current=pieces.find(p=>p.id===(location.pathname.split('/')[2]||params.get('piece')))
   if(current)await detail(current,pieces)
   else if(params.has('piece')){

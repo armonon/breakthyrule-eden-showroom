@@ -57,3 +57,30 @@ aside{margin-top:28px;border-top:1px solid #aba593;padding-top:14px}#source{font
 #book{border-bottom:1px solid}
 #credit{margin:6px 0 12px}
 @media(min-width:801px){#studio{position:sticky;top:3vh}nav{margin-bottom:10px}}
+body{background:#11120f;color:#f1ebda}
+.site-top,.tail{border-color:#454538}
+.site-top span a,.tail{font:13px Courier,monospace}
+.site-top a:hover,.tail a:hover,nav a:hover,#book:hover,#source,#reset,h1 em,#folio,article h2,.price{color:#dfbc83}
+#motion,#reset,#filters button,#search,#cuts a,#buy select,.tools button,.site-top .cart-button{background:transparent;color:inherit;border:1px solid #646254;font:13px Courier,monospace}
+#search::placeholder{color:#aba898}
+#filters button[aria-pressed=true],#filters button:hover,#cuts a[aria-current],#cuts a:hover,.site-top .cart-button:hover,#buy button,.tools button:hover{background:#f1ebda;color:#181813}
+#buy button:hover{background:#e3c089;color:#171813}
+#buy select{background:#161712}
+#buy button{font:bold 15px Courier,monospace;text-transform:uppercase;letter-spacing:.065em}
+#amount{font:24px Georgia;margin-bottom:20px}
+#swatches{display:flex;gap:12px;margin:12px 3px}
+#swatches button{border:1px solid #928b79;width:34px;height:34px;border-radius:50%}
+#swatches [aria-pressed=true]{outline:1px solid #fcf2d8;outline-offset:4px}
+#dye i{display:none}
+#dye{margin-top:16px}
+#copy,#credit,#shelf small,.count,.tail{color:#bdb7a4}
+#motion{margin-left:auto}
+#studio{background:radial-gradient(ellipse at 50% 44%,#f5f1e7,#dad5c9);color:#1e1c16}
+.tools button{background:#eee9dc}
+.turntable{aspect-ratio:1;position:relative;background:radial-gradient(#f4f0e7,#dfdbd1);margin-bottom:12px}
+.turntable canvas{position:absolute;inset:0;background:radial-gradient(#f4f0e7,#dfdbd1);opacity:0;transition:opacity .2s}
+#shelf img{margin:0}
+.price{float:right;margin-left:8px;font:16px Georgia}
+#shelf strong{font-weight:400}
+.tail{margin-top:38px;display:flex;gap:12px;justify-content:space-between;padding:25px 0;border-top:1px solid #565346}
+@media(max-width:800px){.price{float:none;display:block;margin:0 0 4px}.count{flex-wrap:wrap}#total{width:100%}#motion{margin:0}.site-top>a{font-size:14px}#shelf small{font-size:12px}#swatches button{width:38px;height:38px}}

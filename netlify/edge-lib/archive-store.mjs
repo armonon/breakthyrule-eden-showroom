@@ -1,5 +1,5 @@
 import pieces from '../../archive-01/pieces.json' with {type:'json'};
-import { archiveItem,cuts } from '../../labkit/archive-01.mjs';
+import { archiveItem,cuts,listed } from '../../labkit/archive-01.mjs';
 import { garmentSizes } from '../../labkit/sizing.mjs';
 import { priceItem } from '../../labkit/pricing.mjs';
 import { hasAvailability } from '../../site/availability.mjs';
@@ -13,7 +13,7 @@ export function archiveFeed(status) {
   const shipping = '<g:shipping>'+field('country','US')+field('service','Standard')+field('price','10.00 USD')+
     field('min_handling_time','5')+field('max_handling_time','9')+
     field('min_transit_time','2')+field('max_transit_time','5')+'</g:shipping>';
-  const rows=Object.values(pieces).flatMap(p=>{
+  const rows=Object.values(pieces).filter(p=>listed(p.id)).flatMap(p=>{
     const cfg=archiveItem(p.id,'cut-sew','M','oversized');
     const available=status.checkout.available && hasAvailability(status.slots[cfg.construction+':'+cfg.garment]);
     const price=(priceItem(cfg).unitCents/100).toFixed(2)+' USD';

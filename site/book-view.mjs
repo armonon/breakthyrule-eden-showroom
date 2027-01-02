@@ -217,7 +217,7 @@ function openView(record, way) {
   const show = now => {
     tools.replaceChildren(starControl(record, { label: true }));
     if (now.kind === 'ia') {
-      if(bookLink(now.id))tools.append(h('a', {className:'bkv-btn',href:bookLink(now.id),title:'Shop the artwork',ariaLabel:'Shop the artwork in five cuts'},icon('shirt',17)));
+      if(bookLink(now.id))tools.append(h('a', {className:'bkv-btn',href:bookLink(now.id),title:'Shop the artwork',ariaLabel:'Shop the artwork'},icon('shirt',17)));
       tools.append(button('Read as text', { icon: 'book', className: 'bkv-btn bkv-solid', title: 'The same book as plain text in our reader: highlights, notes, read aloud', onclick: () => { hint(now.slug, record); box.close(); openFromPage(now.slug); } }));
       const made = lay({ ...record, url: 'https://archive.org/details/' + now.id }, now.id, false), page = scanPages(now.id);
       const first = titleOf(now.id); // asked at the same moment as the page count

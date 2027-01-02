@@ -4,12 +4,12 @@ import {priceItem} from '/labkit/pricing.mjs'
 import {garmentSizes} from '/labkit/sizing.mjs'
 import {hasAvailability} from '/site/availability.mjs'
 
-export async function buy(piece){
+export async function buy(piece,chosen){
   const form=document.querySelector('#buy')
   const {mode,size,fit,add}=form.elements
   const notice=form.querySelector('output')
-  const item=()=>archiveItem(piece.id,mode.value,size.value,fit.value)
-  if(piece.cut==='thermal')mode.options[0].remove()
+  const item=()=>archiveItem(piece.id,mode.value,size.value,fit.value,chosen().color)
+  if(piece.cut==='thermal')mode.options[1].remove()
   const params=new URLSearchParams(location.search)
   if(params.get('mode')==='cut-sew')mode.value='cut-sew'
   let status
@@ -22,6 +22,7 @@ export async function buy(piece){
     if(sizes.includes(previous))size.value=previous
     const available=hasAvailability(status?.slots?.[config.construction+':'+config.garment])
     add.disabled=!available||!status?.checkout?.available
+    document.getElementById('amount').textContent=money(priceItem(config).unitCents)
     add.textContent='Add to cart · '+money(priceItem(config).unitCents)
     notice.textContent=status===undefined?'Checking availability…':!status?.checkout?.available?'Checkout unavailable. Reload to retry.':!available?'This construction is sold out.':''
   }
@@ -29,9 +30,10 @@ export async function buy(piece){
   form.onsubmit=e=>{
     e.preventDefault()
     if(add.disabled)return
-    const result=cart.add(item())
+    const config=item()
+    const result=cart.add(config)
     if(!result.ok){notice.textContent=result.errors.join(' ');return}
-    notice.textContent='Added to cart.'
+    notice.textContent='Added in '+config.productDesign.dye+'.'
     document.querySelector('.cart-button').click()
   }
   refresh()

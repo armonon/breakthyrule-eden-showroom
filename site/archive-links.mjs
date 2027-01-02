@@ -20,9 +20,40 @@ const books={
   "illustratedkeyto00dela": "The Illustrated Key to the Tarot",
   "collectionofembl00withe": "A Collection of Emblemes, Ancient and Moderne"
 }
-const pictures=new Set(["blackwell-0521","blackwell-0593","carceri-0013","ditchfield-vanishing-england-0298","fair-0088","fair-0248","flamsteed-0064","flamsteed-0096","flamsteed-0124","fludd-0056","haeckel-0046","haeckel-0190","haeckel-0226","haeckel-0262","haeckel-0322","hermeticum-0370","jerusalem-0020","job-0032","jones-0126","jones-0136","jones-0202","jones-0214","layard-discoveries-at-nineveh-0091","lethaby-architecture-mysticism-and-myth-0170","mackay-extraordinary-popular-delusions-0092","mexico-0160","olcott-sun-lore-of-all-ages-0404","stukeley-0098","tarot-0132","wither-0276"])
+const pictures={
+  "blackwell-0521": "hoodie",
+  "blackwell-0593": "hoodie",
+  "carceri-0013": "hoodie",
+  "ditchfield-vanishing-england-0298": "hoodie",
+  "fair-0088": "hoodie",
+  "fair-0248": "hoodie",
+  "flamsteed-0064": "hoodie",
+  "flamsteed-0096": "hoodie",
+  "flamsteed-0124": "hoodie",
+  "fludd-0056": "hoodie",
+  "haeckel-0046": "hoodie",
+  "haeckel-0190": "hoodie",
+  "haeckel-0226": "hoodie",
+  "haeckel-0262": "hoodie",
+  "haeckel-0322": "hoodie",
+  "hermeticum-0370": "hoodie",
+  "jerusalem-0020": "hoodie",
+  "job-0032": "hoodie",
+  "jones-0126": "hoodie",
+  "jones-0136": "hoodie",
+  "jones-0202": "hoodie",
+  "jones-0214": "hoodie",
+  "layard-discoveries-at-nineveh-0091": "hoodie",
+  "lethaby-architecture-mysticism-and-myth-0170": "hoodie",
+  "mackay-extraordinary-popular-delusions-0092": "hoodie",
+  "mexico-0160": "hoodie",
+  "olcott-sun-lore-of-all-ages-0404": "tee",
+  "stukeley-0098": "hoodie",
+  "tarot-0132": "hoodie",
+  "wither-0276": "hoodie"
+}
 export function pictureLink(id){
-  return pictures.has(id)?'/archive-01/'+id+'-hoodie/':null
+  return Object.hasOwn(pictures,id)?'/archive-01/'+id+'-'+pictures[id]+'/':null
 }
 export function bookLink(id){
   return Object.hasOwn(books,id)?'/archive-01/?q='+encodeURIComponent(books[id]):null
