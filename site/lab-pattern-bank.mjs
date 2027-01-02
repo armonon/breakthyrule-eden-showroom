@@ -493,8 +493,10 @@ function removeHood(F, pr) {
 const HOOD = {
   id: 'collar-hood', cat: 'collars', name: 'Hood', note: 'Two-piece hood on the neckline', icon: 'M12 34c-6-10-4-26 8-28 12 2 14 18 8 28 M15 34c2-6 8-6 10 0',
   current: pr => hasHood(pr),
-  check: pr => bodices(pr).length < 2 ? 'A hood goes on a top.' : hasHood(pr) ? 'This top has a hood already.' : isRaglan(pr) ? 'Set the sleeves in first (pick a sleeve length): a hood needs the whole neckline on the body.' : null,
+  check: pr => bodices(pr).length < 2 ? 'A hood goes on a top.' : hasHood(pr) ? 'This top has a hood already.' : null,
   apply(pr, F) {
+    // On raglan sleeves: the hood goes on the set-in neckline, then the sleeves are made raglan again, taking their share of it.
+    if (isRaglan(pr)) { const r = HOOD.apply(unraglan(F, pr), F); return { ...r, project: finish(F, raglanize(F, r.project)) }; }
     pr = dropCollars(pr);
     // Form's hoodie: its neckline, hood pieces and seams, drafted to this model, onto this garment's bodices.
     // A drafted block takes the drafted hoodie's hood (same size, body and options), which the Lab's launcher lays round
@@ -1203,11 +1205,35 @@ const outlineOf = p => p.points.flatMap((_, e) => { const E = edgeAt(p, e); retu
 const isRaglan = pr => sleeves(pr).some(s => s.bank?.raglan);
 const shape = p => ({ points: p.points.map(q => ({ ...q })), edgeNames: p.edgeNames.slice(), curves: (p.curves || []).map(c => ({ ...c })) });
 /** The set-in shapes back on the bodices and sleeves: seams follow by edge name, the shoulder seams are sewn again. */
+/** A hood on raglan sleeves: each of its neck edges is cut where the sleeve's share of the neckline begins (from the
+ *  shoulder end), and that part sewn to the sleeve's `neck-raglan-*` edge. Its set-in shape is kept (`bank.setIn`), which
+ *  the launcher places from and unraglan puts back. */
+function hoodOnRaglan(F, pr) {
+  for (const h0 of pr.pieces.filter(p => region(p) === 'hood')) {
+    let h = h0;
+    for (const w of ['left', 'right']) for (const role of ['front', 'back']) {
+      const i = edge(h, `attach-hood-${w}-${role}`), s = sleeves(pr).find(x => sideWord(sleeveSide(x)) === w && x.bank?.raglan), j = s ? edge(s, `neck-raglan-${role}`) : -1;
+      if (i < 0 || j < 0 || edge(h, `attach-hood-${w}-${role}-sleeve`) >= 0) continue;
+      const k = edge(h, `attach-hood-${w}-${role === 'front' ? 'back' : 'front'}`), E = edgeAt(h, i), L = len(F, h, i), share = Math.min(.9, len(F, s, j) / (L || 1));
+      const near = (u, v) => Math.hypot(u.x - v.x, u.y - v.y) < .5, K = k >= 0 ? edgeAt(h, k) : null, fromA = K ? near(E.a, K.a) || near(E.a, K.b) : Math.abs(E.a.x) > Math.abs(E.b.x);
+      const t = tAtShare(E, fromA ? share : 1 - share), P = pointOn(E, t), one = subEdge(E, 0, t), two = subEdge(E, t, 1);
+      const points = [...h.points.slice(0, i + 1), { x: r1(P.x), y: r1(P.y) }, ...h.points.slice(i + 1)];
+      const name = h.edgeNames[i], names = [...h.edgeNames.slice(0, i), ...(fromA ? [name + '-sleeve', name] : [name, name + '-sleeve']), ...h.edgeNames.slice(i + 1)];
+      const rc = q => ({ x: r1(q.x), y: r1(q.y) }), curves = (h.curves || []).filter(c => c.edgeIndex !== i).map(c => ({ ...c, edgeIndex: c.edgeIndex > i ? c.edgeIndex + 1 : c.edgeIndex }));
+      if (E.c) curves.push({ edgeIndex: i, c1: rc(one.c1), c2: rc(one.c2) }, { edgeIndex: i + 1, c1: rc(two.c1), c2: rc(two.c2) });
+      const setIn = h.bank?.setIn || shape(h);
+      pr = reshape(pr, h.id, points, names, { curves }); pr = { ...pr, pieces: pr.pieces.map(q => q.id === h.id ? { ...q, bank: { ...(q.bank || {}), setIn } } : q) };
+      h = pr.pieces.find(q => q.id === h.id);
+      pr = { ...pr, seams: [...pr.seams, seam(`hood to ${w} sleeve, ${role}`, h.id, edge(h, name + '-sleeve'), s.id, j)] }; // before the next cut, which renumbers by name
+    }
+  }
+  return pr;
+}
 function unraglan(F, pr) {
   if (!isRaglan(pr)) return pr;
   const band = banked(pr, 'neckband')[0], style = band && styleOf(band), height = band?.bank?.height ?? (band ? Math.round(bbox(band).h) : 0);
   if (band) pr = dropCollars(pr);
-  for (const p of [...bodices(pr), ...sleeves(pr)]) {
+  for (const p of [...bodices(pr), ...sleeves(pr), ...pr.pieces.filter(x => region(x) === 'hood')]) {
     const was = p.bank?.setIn; if (!was) continue;
     pr = reshape(pr, p.id, was.points, was.edgeNames, { curves: was.curves });
     pr = { ...pr, pieces: pr.pieces.map(x => x.id === p.id ? { ...x, bank: (({ setIn, raglan, ...rest }) => Object.keys(rest).length ? rest : undefined)(x.bank || {}) } : x) };
@@ -1325,13 +1351,14 @@ function raglanize(F, pr) {
     const p = pr.pieces.find(q => q.id === id), w = sideWord(sleeveSide(p)), a = edge(p, `shoulder-${w}-front`), b = edge(p, `shoulder-${w}-back`);
     pr = { ...pr, pieces: pr.pieces.map(q => q.id === id ? { ...q, bank: { ...(q.bank || {}), setIn: x.setIn, raglan: x.raglan } } : q), seams: [...pr.seams, ...(a >= 0 && b >= 0 ? [{ ...seam(`${w} shoulder dart`, id, a, id, b), kind: 'dart' }] : [])] };
   }
+  pr = hoodOnRaglan(F, pr);
   if (band) pr = readdCollar(F, pr, band, height, style);
   return pr;
 }
 const RAGLAN = {
   id: 'sleeve-raglan', cat: 'sleeves', name: 'Raglan sleeve', note: 'Seam from the underarm to the neck', icon: 'M20 6l-6 2-8 26h8l4-18 M20 6l6 2 8 26h-8l-4-18',
   current: pr => isRaglan(pr),
-  check: pr => bodices(pr).length < 2 ? 'Sleeves go on tops.' : !pr.draft ? 'Raglan sleeves go on a garment started from one of the Lab’s blocks.' : !sleeves(pr).length ? 'Add sleeves first, then make them raglan.' : hasHood(pr) ? 'Take the hood off first: a raglan takes part of the neckline.' : isRaglan(pr) ? 'The sleeves are raglan already (pick another sleeve to set them in again).' : bodices(pr).some(b => b.bank?.shoulderAt) || deepened(pr) ? 'Pick a set-in sleeve length first (this sleeve moves the armhole).' : null,
+  check: pr => bodices(pr).length < 2 ? 'Sleeves go on tops.' : !pr.draft ? 'Raglan sleeves go on a garment started from one of the Lab’s blocks.' : !sleeves(pr).length ? 'Add sleeves first, then make them raglan.' : isRaglan(pr) ? 'The sleeves are raglan already (pick another sleeve to set them in again).' : bodices(pr).some(b => b.bank?.shoulderAt) || deepened(pr) ? 'Pick a set-in sleeve length first (this sleeve moves the armhole).' : null,
   apply(pr, F) {
     pr = raglanize(F, pr);
     return { project: finish(F, pr), message: 'Raglan: the seams run from the underarm to the neck; each sleeve takes the top of the shoulder, with a dart over it where the shoulder seam was.' };
