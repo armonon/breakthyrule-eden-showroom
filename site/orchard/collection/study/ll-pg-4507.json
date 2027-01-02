@@ -1,0 +1,56 @@
+{
+ "notes": [
+  {
+   "excerpt": "As the plant springs from, and could not be without, the seed, so every act of a man springs from the hidden seeds of thought, and could not have appeared without them.",
+   "finding": "James Allen claims that a man's character is the complete sum of all his thoughts, acting as the literal definition of his being.",
+   "reasoning": "The text supports this by using the metaphor of a seed and plant, asserting that every act, including those deemed spontaneous, springs from hidden seeds of thought, thereby establishing a deterministic link between mental content and external behavior.",
+   "limit": "The text assumes a direct causal mechanism between thought and character without providing empirical evidence or addressing potential external constraints on behavior.",
+   "question": "How does the text define the relationship between 'spontaneous' acts and the 'hidden seeds of thought' mentioned in paragraph 5.4?",
+   "c": 4,
+   "b": 3
+  },
+  {
+   "excerpt": "His wishes and prayers are only gratified and answered when they harmonize with his thoughts and actions.",
+   "finding": "James Allen claims that individuals attract circumstances based on their inherent nature ('what they are') rather than their explicit desires ('what they want').",
+   "reasoning": "The text explicitly contrasts external wishes with internal character, asserting that only when wishes harmonize with one's actual thoughts and actions are they fulfilled, thereby complicating the idea that intent alone determines outcomes.",
+   "limit": "The text assumes a deterministic metaphysical framework where 'thought-seeds' inevitably produce specific external results, a causal link that remains unproven by empirical evidence.",
+   "question": "How does Allen distinguish between 'conscious vice' and 'unconscious weakness' as causes of adverse circumstances in paragraph 6.15?",
+   "c": 5,
+   "b": 13
+  },
+  {
+   "excerpt": "Blessedness, not material possessions, is the measure of right thought; wretchedness, not lack of material possessions, is the measure of wrong thought.",
+   "finding": "James Allen claims that suffering is always the effect of wrong thought and serves to purify the individual, while blessedness results from mental harmony.",
+   "reasoning": "The text explicitly defines suffering as an indicator of being out of harmony with the Law of being, asserting that its sole use is to burn out impurity, and contrasts this with blessedness as the measure of right thought.",
+   "limit": "The text assumes a deterministic metaphysical framework where mental states directly cause external circumstances, which is a philosophical assertion rather than an empirically proven causal mechanism.",
+   "question": "How does Allen define 'mental harmony' in relation to external circumstances, and does he provide specific examples of how this harmony manifests in daily life?",
+   "c": 5,
+   "b": 24
+  }
+ ],
+ "complete": false,
+ "art": [],
+ "links": [
+  {
+   "terms": [
+    "serene",
+    "insignificant",
+    "storm"
+   ],
+   "slug": "ll-pg-205",
+   "c": 10,
+   "b": 4,
+   "from": "…r shines, or what changes come to those possessing these blessings, for they are always sweet, serene, and calm. That exquisite poise of character, which we call serenity is the last lesson of culture, the fruitage of the soul. It is precious as…",
+   "to": "…the woods, when, for an hour, I doubted if the near neighborhood of man was not essential to a serene and healthy life. To be alone was something unpleasant. But I was at the same time conscious of a slight insanity in my mood, and seemed to for…",
+   "origin": {
+    "c": 9,
+    "b": 17,
+    "terms": [
+     "serene",
+     "insignificant",
+     "storm"
+    ]
+   }
+  }
+ ]
+}

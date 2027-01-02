@@ -1,0 +1,175 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [],
+ "links": [
+  {
+   "terms": [
+    "oxide",
+    "vessel",
+    "experiment"
+   ],
+   "slug": "ll-pg-14474",
+   "c": 12,
+   "b": 25,
+   "from": "…, as is well known, consists of oxygen and hydrogen. The oxygen combines with the zinc to form oxide of zinc, and the hydrogen is set free as gas at the surface of the copper plate. So long as this process goes on, that is to say, as long as the…",
+   "to": "…t at the common temperature. The acid in no way is altered, except in its combination with the oxide of zinc, which is produced. I have now poured the acid into the glass, and the effect is as though I were applying heat to cause this boiling up…",
+   "origin": {
+    "c": 4,
+    "b": 3,
+    "terms": [
+     "oxide",
+     "vessel",
+     "experiment"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "platinum",
+    "producing",
+    "glass"
+   ],
+   "slug": "brewster-letters-on-natural-magic",
+   "c": 18,
+   "b": 9,
+   "from": "Wires of platinum, iridium, and other inoxidisable metals raised to incandescence by the current are useful in firing mines, but they are not quite suitable fo…",
+   "to": "This beautiful property of spongy platinum was happily applied to the construction of lamps for producing an instantaneous light. The form given to the lamp by Mr. Garden of London is …",
+   "origin": {
+    "c": 9,
+    "b": 7,
+    "terms": [
+     "platinum",
+     "producing",
+     "glass"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "nitrogen",
+    "carbon",
+    "chemical"
+   ],
+   "slug": "mace-history-of-a-mouthful-of-bread",
+   "c": 28,
+   "b": 24,
+   "from": "The most important electro-chemical work of the future is to devise some means of obtaining nitrogen from the air. It is stated by scientists that the nitrogen of the soil is being exhausted and that at some future time the Earth may not be a…",
+   "to": "…is quiet moderator of oxygen. Like those calm people who become terrible when once roused, our nitrogen becomes extremely violent in his actions when he is excited by another substance, and is bent on forming alliances. Sometimes the usually col…",
+   "origin": {
+    "c": 13,
+    "b": 19,
+    "terms": [
+     "nitrogen",
+     "carbon",
+     "chemical"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "magnet",
+    "variation",
+    "compass"
+   ],
+   "slug": "lockyer-dawn-of-astronomy",
+   "c": 7,
+   "b": 31,
+   "from": "Gilbert made a \"terella,\" or miniature of the earth, as a magnet, and not only demonstrated how the compass needle sets along the lines joining the north and south magnetic poles, but explained the variation …",
+   "to": "…iation west of north reaches certain values. From such a map for Egypt we learn that in 1798 a magnet swung along a line extending from a little to the west of",
+   "origin": {
+    "c": 6,
+    "b": 15,
+    "terms": [
+     "magnet",
+     "variation",
+     "compass"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "velocity",
+    "magnitude",
+    "uniform"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 27,
+   "b": 17,
+   "from": "VELOCITY is rate of change of position. It involves the idea of direction as well as that of magnitude. VELOCITY is UNIFORM when equal spaces are trav…",
+   "to": "… O. To express either of these tendencies numerically we want a more complex idea than that of velocity or rate of motion, namely =acceleration= or rate of change of velocity, an idea which Galilei added to science in his discussion of the law o…",
+   "origin": {
+    "c": 16,
+    "b": 3,
+    "terms": [
+     "velocity",
+     "magnitude",
+     "uniform"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "everyone",
+    "electricity",
+    "development"
+   ],
+   "slug": "ll-pg-20220",
+   "c": 21,
+   "b": 1,
+   "from": "… which they are directed to the service of mankind should be a part of the mental equipment of everyone who pretends to education in its truest sense. Let anyone stop to consider how he individually would be affected if all electrical service we…",
+   "to": "…we cannot discover exactly _what_ the mind is. No one knows what electricity is, though nearly everyone uses it in one form or another. We study the dynamo, the motor, and the conductors through which electricity manifests itself. We observe its…",
+   "origin": {
+    "c": 1,
+    "b": 1,
+    "terms": [
+     "everyone",
+     "electricity",
+     "development"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "calcium",
+    "photograph",
+    "enables"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 13,
+   "b": 53,
+   "from": "… is greenish-yellow or canary colour. Certain salts--for example, the sulphates of zinc and of calcium, barium platino-cyanide, tungstate of calcium, and the double sulphate of uranyle and potassium--are more active than glass, and even emit the…",
+   "to": "…otograph the sun by the light of a single ray of the spectrum. When the sun is photographed by calcium light, faculae are found on every part of the sun, which proves them to be evidences of eruptions of gases chiefly composed of calcium.",
+   "origin": {
+    "c": 11,
+    "b": 52,
+    "terms": [
+     "calcium",
+     "photograph",
+     "enables"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "vacuum",
+    "molecular",
+    "particles"
+   ],
+   "slug": "ll-pg-1705",
+   "c": 29,
+   "b": 4,
+   "from": "…which we have recently heard so much. Apparently they cannot be produced except in a very high vacuum, where the pressure of the air is about 1-100th millionth of an atmosphere, or that which it is some 90 or 100 miles above the earth. Mr Crooke…",
+   "to": "…ces less than these particles of the body. It is, therefore, erroneous to say that there is no vacuum except by the application of force, and that every space is full either of air or water or some other substance. But in proportion as any one o…",
+   "origin": {
+    "c": 11,
+    "b": 46,
+    "terms": [
+     "vacuum",
+     "molecular",
+     "particles"
+    ]
+   }
+  }
+ ]
+}

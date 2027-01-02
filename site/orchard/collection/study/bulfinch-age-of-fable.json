@@ -1,0 +1,435 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "c107d2fdf0a377587fa63835.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "86882a8c6af12267cdb43049.webp",
+   "caption": "Deucalion and Pyrrha.",
+   "annotation": "",
+   "locator": "§2.106",
+   "order": 0
+  },
+  {
+   "file": "00612cbdae82c23a85e3c209.webp",
+   "caption": "Apollo and Python",
+   "annotation": "",
+   "locator": "§3.42",
+   "order": 0
+  },
+  {
+   "file": "36f9b4be6cceda1950061ffe.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.39",
+   "order": 0
+  },
+  {
+   "file": "3cf19adc11831d0f346c8f8e.webp",
+   "caption": "Phaeton.",
+   "annotation": "",
+   "locator": "§5.72",
+   "order": 0
+  },
+  {
+   "file": "ef90793915a494279a829994.webp",
+   "caption": "Midas.",
+   "annotation": "",
+   "locator": "§6.26",
+   "order": 0
+  },
+  {
+   "file": "2aea14c21445ef0349cc20e0.webp",
+   "caption": "Proserpine.",
+   "annotation": "",
+   "locator": "§7.48",
+   "order": 0
+  },
+  {
+   "file": "4eb4a23a2f03189ca2e92e82.webp",
+   "caption": "Pygmalion.",
+   "annotation": "",
+   "locator": "§8.62",
+   "order": 0
+  },
+  {
+   "file": "16efeaaa53dbbec9a48f5eec.webp",
+   "caption": "Ceyx and Halcyone.",
+   "annotation": "",
+   "locator": "§9.43",
+   "order": 0
+  },
+  {
+   "file": "4b7cfeac98e223633d5a064f.webp",
+   "caption": "Vertumnus and Pomona.",
+   "annotation": "",
+   "locator": "§10.35",
+   "order": 0
+  },
+  {
+   "file": "8d28b808a7a3c1057f129a41.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.24",
+   "order": 0
+  },
+  {
+   "file": "ea9f9b3d5849136f9fd3e29c.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§12.86",
+   "order": 0
+  },
+  {
+   "file": "a1ffc3367a09229283540817.webp",
+   "caption": "Echo",
+   "annotation": "",
+   "locator": "§14.5",
+   "order": 0
+  },
+  {
+   "file": "900d562190a9848d8d7ec5e1.webp",
+   "caption": "Minerva and Arachne.",
+   "annotation": "",
+   "locator": "§14.80",
+   "order": 0
+  },
+  {
+   "file": "e08d7d78a7d9f956947dd357.webp",
+   "caption": "Niobe.",
+   "annotation": "",
+   "locator": "§15.46",
+   "order": 0
+  },
+  {
+   "file": "ce84538d85fa8e98832bb788.webp",
+   "caption": "Perseus and Andromeda.",
+   "annotation": "",
+   "locator": "§16.27",
+   "order": 0
+  },
+  {
+   "file": "6789fb3e4cf4a49e7519e7df.webp",
+   "caption": "Chiron.",
+   "annotation": "",
+   "locator": "§17.39",
+   "order": 0
+  },
+  {
+   "file": "8d682dfbc24b94b2f69c1b6d.webp",
+   "caption": "Medea and Jason.",
+   "annotation": "",
+   "locator": "§17.61",
+   "order": 0
+  },
+  {
+   "file": "23b77ebf70772fc1b0c9be17.webp",
+   "caption": "Meleager.",
+   "annotation": "",
+   "locator": "§18.62",
+   "order": 0
+  },
+  {
+   "file": "3085b74bc1ff189744b8ce4c.webp",
+   "caption": "Hercules.",
+   "annotation": "",
+   "locator": "§19.21",
+   "order": 0
+  },
+  {
+   "file": "50081cc7da0b958b57033522.webp",
+   "caption": "Fall of Icarus.",
+   "annotation": "",
+   "locator": "§21.23",
+   "order": 0
+  },
+  {
+   "file": "4098cde5a5e5cb7383217372.webp",
+   "caption": "Bacchus",
+   "annotation": "",
+   "locator": "§21.56",
+   "order": 0
+  },
+  {
+   "file": "795ada728eab137393a21219.webp",
+   "caption": "Erisichthon.",
+   "annotation": "",
+   "locator": "§23.41",
+   "order": 0
+  },
+  {
+   "file": "eb65a758ab9a9c882498aabe.webp",
+   "caption": "Apollo keeping the flocks of Admetus.",
+   "annotation": "",
+   "locator": "§24.16",
+   "order": 0
+  },
+  {
+   "file": "e021f3b345ae208476ca808f.webp",
+   "caption": "Orpheus.",
+   "annotation": "",
+   "locator": "§24.53",
+   "order": 0
+  },
+  {
+   "file": "7c668b6deed73c0439efba4a.webp",
+   "caption": "Endymion.",
+   "annotation": "",
+   "locator": "§26.52",
+   "order": 0
+  },
+  {
+   "file": "06938a20afb74ec090d19895.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§28.6",
+   "order": 0
+  },
+  {
+   "file": "5a1d8c121d323b321e745fb5.webp",
+   "caption": "Polyphemus.",
+   "annotation": "",
+   "locator": "§29.70",
+   "order": 0
+  },
+  {
+   "file": "d69a3894363604cd6192bbc2.webp",
+   "caption": "Ulysses and Circe.",
+   "annotation": "",
+   "locator": "§30.23",
+   "order": 0
+  },
+  {
+   "file": "ca7b81718df62dba6b2415d3.webp",
+   "caption": "Æneas bearing Anchises from the flames of Troy.",
+   "annotation": "",
+   "locator": "§31.56",
+   "order": 0
+  },
+  {
+   "file": "832955c388f61e2ddd61daae.webp",
+   "caption": "Æneas and the Sibyl at the entrance to the Infernal Regions.",
+   "annotation": "",
+   "locator": "§34.23",
+   "order": 0
+  },
+  {
+   "file": "704e8e12287ed49223347274.webp",
+   "caption": "Anubis.",
+   "annotation": "",
+   "locator": "§35.50",
+   "order": 0
+  },
+  {
+   "file": "a9b7d3d12478432a43f23e16.webp",
+   "caption": "The Basilisk.",
+   "annotation": "",
+   "locator": "§37.26",
+   "order": 0
+  },
+  {
+   "file": "c0aaf7a4507aca2e3dee4d1b.webp",
+   "caption": "Trimurti.",
+   "annotation": "",
+   "locator": "§38.30",
+   "order": 0
+  },
+  {
+   "file": "a60464a708207f2a8efd96f2.webp",
+   "caption": "Odin.",
+   "annotation": "",
+   "locator": "§38.72",
+   "order": 0
+  },
+  {
+   "file": "bcc72a9ac1a8d3e982489fc2.webp",
+   "caption": "Thor.",
+   "annotation": "",
+   "locator": "§39.40",
+   "order": 0
+  },
+  {
+   "file": "74ae2cede335e9b5402f9416.webp",
+   "caption": "Cromlech.",
+   "annotation": "",
+   "locator": "§41.41",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "helle",
+    "nephele",
+    "athamas"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 14,
+   "b": 53,
+   "from": "…the East, till when crossing the strait that divides Europe and Asia, the girl, whose name was Helle, fell from his back into the sea, which from her was called the Hellespont — now the Dardanelles. The ram continued his career till he reached t…",
+   "to": "Athamas, king of Boeotia, had married Nephele, a cloud-nymph, and their children were Helle and Phryxus. The restless and wandering nature of Nephele, however, soon wearied her husband, who, being a mortal, had little sympathy with his …",
+   "origin": {
+    "c": 17,
+    "b": 3,
+    "terms": [
+     "helle",
+     "nephele",
+     "athamas"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "pears",
+    "pomegranates",
+    "tantalus"
+   ],
+   "slug": "ll-pg-1727",
+   "c": 14,
+   "b": 52,
+   "from": "…eaving the ground at his feet all dry. Tall trees laden with fruit stooped their heads to him, pears, pomegranates, apples, and luscious figs; but when with a sudden grasp he tried to seize them, winds whirled them high above his reach.",
+   "to": "…d by the spite of heaven. There were tall trees, moreover, that shed their fruit over his head—pears, pomegranates, apples, sweet figs and juicy olives, but whenever the poor creature stretched out his hand to take some, the wind tossed the bran…",
+   "origin": {
+    "c": 32,
+    "b": 7,
+    "terms": [
+     "pears",
+     "pomegranates",
+     "tantalus"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "quoits",
+    "hyacinthus",
+    "flower"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 3,
+   "b": 47,
+   "from": "…in the mountains, and neglected for him his lyre and his arrows. One day they played a game of quoits together, and Apollo, heaving aloft the discus, with strength mingled with skill, sent it high and far. Hyacinthus watched it as it fell, and e…",
+   "to": "…nting trip in which Apollo was accompanied by his friend Hyacinthus. They engaged in a game of quoits, and Apollo cast a quoit which rebounded and struck Hyacinthus a fatal blow. Filled with remorse at the untimely death of his friend by his han…",
+   "origin": {
+    "c": 8,
+    "b": 36,
+    "terms": [
+     "quoits",
+     "hyacinthus",
+     "flower"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "emits",
+    "memnon",
+    "statue"
+   ],
+   "slug": "brewster-letters-on-natural-magic",
+   "c": 14,
+   "b": 38,
+   "from": "…red that it was hollow, and that 44 in the lap of the statue is a stone, which on being struck emits a metallic sound, that might still be made use of to deceive a visitor who was predisposed to believe its powers.”",
+   "to": "…it is a statue of the sun, that the Egyptians call it Phamenophis, and not Memnon, and that it emits sounds every morning at sunrise, which can be compared only to that of the breaking of the string of a lyre. Strabo speaks only of a single soun…",
+   "origin": {
+    "c": 26,
+    "b": 45,
+    "terms": [
+     "emits",
+     "memnon",
+     "statue"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "minotaur",
+    "tribute",
+    "minos"
+   ],
+   "slug": "matthews-mazes-and-labyrinths",
+   "c": 4,
+   "b": 8,
+   "from": "…te consisted of seven youths and seven maidens, who were sent every year to be devoured by the Minotaur, a monster with a bull’s body and a human head. It was exceedingly strong and fierce, and was kept in a labyrinth constructed by Dcedalus, so…",
+   "to": "…igned as a dwelling for, or at any rate was inhabited by, a hideous and cruel being called the Minotaur, a monstrous offspring of Queen Pasiphae, wife of Minos. The Minotaur is described as being half man and half bull, or a man with a bull’s he…",
+   "origin": {
+    "c": 20,
+    "b": 7,
+    "terms": [
+     "minotaur",
+     "tribute",
+     "minos"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "boeotia",
+    "chasm",
+    "oracle"
+   ],
+   "slug": "hamilton-incubation",
+   "c": 7,
+   "b": 4,
+   "from": "The oracle of Trophonius was at Lebadea in Boeotia. During a great drought the Boeotians, it is said, were directed by the god at Delphi to seek aid of Trophonius at Lebadea. They came thither,…",
+   "to": "The oracle of Trophonios was situated at Lebadeia in Boeotia, and the shrine was of mysterious formation, somewhat similar to St. Patrick’s Purgatory in Ireland. There was an artificial chasm in the eart…",
+   "origin": {
+    "c": 34,
+    "b": 82,
+    "terms": [
+     "boeotia",
+     "chasm",
+     "oracle"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "penelope",
+    "finished",
+    "worked"
+   ],
+   "slug": "mace-history-of-a-mouthful-of-bread",
+   "c": 12,
+   "b": 15,
+   "from": "Ulysses and Penelope had not enjoyed their union more than a year when it was interrupted by the events which called Ulysses to the Trojan war. During his long ab…",
+   "to": "Do you know the story of a certain lady called Penelope, who was the wife of Ulysses, a very celebrated king of whom the world has talked for the last 3000 years — thanks to a poet called Homer, wh…",
+   "origin": {
+    "c": 23,
+    "b": 52,
+    "terms": [
+     "penelope",
+     "finished",
+     "worked"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "ahriman",
+    "zoroaster",
+    "ormuzd"
+   ],
+   "slug": "clodd-myths-and-dreams",
+   "c": 8,
+   "b": 8,
+   "from": "…Oromasdes) remained faithful to his creator, and was regarded as the source of all good, while Ahriman (Arimanes) rebelled, and became the author of all evil upon the earth. Ormuzd created man and supplied him with all the materials of happiness…",
+   "to": "…ed in the old mythological garb, they appeared in concrete form as dualism. Vritra survived in Ahriman, who, like him, is represented as a serpent; and in Ormuzd we have the phonetic descendant of Ahura-mazda.",
+   "origin": {
+    "c": 37,
+    "b": 4,
+    "terms": [
+     "ahriman",
+     "zoroaster",
+     "ormuzd"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,253 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "22c6257ebc41c69f9da5bc78.webp",
+   "caption": "FRONTISPIECE",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "bea305c17ace1b90757f23d1.webp",
+   "caption": "FRANKLIN ARMS",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "8d2481604f3b43ef967e437b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "b26189de7e7646fc2520ebb8.webp",
+   "caption": "Printers Mark",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "a9da68073174a164ec411010.webp",
+   "caption": "FRANKLIN SEAL",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  },
+  {
+   "file": "1198af470283a30b08b22d4d.webp",
+   "caption": "B. Franklin's signature",
+   "annotation": "",
+   "locator": "",
+   "order": 3863
+  },
+  {
+   "file": "82dad0d3e9ba8658fc92fe0c.webp",
+   "caption": "B. FRANKLIN",
+   "annotation": "",
+   "locator": "",
+   "order": 3863
+  },
+  {
+   "file": "8b1fafd837b45cf41b1ef388.webp",
+   "caption": "block-W",
+   "annotation": "",
+   "locator": "",
+   "order": 3935
+  },
+  {
+   "file": "c72c1284fc17f2e2998266ad.webp",
+   "caption": "The Pennsylvania GAZETTE Page 4",
+   "annotation": "",
+   "locator": "",
+   "order": 17272
+  },
+  {
+   "file": "718e5335b60ab6827891a818.webp",
+   "caption": "The Pennsylvania GAZETTE Page 1",
+   "annotation": "",
+   "locator": "",
+   "order": 17272
+  },
+  {
+   "file": "c55ddf711c8eb107e7819642.webp",
+   "caption": "Block-d",
+   "annotation": "",
+   "locator": "",
+   "order": 17614
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "stoves",
+    "pennsylvania",
+    "invented"
+   ],
+   "slug": "earle-home-life-in-colonial-days",
+   "c": 3,
+   "b": 51,
+   "from": "…f my early friends, who, having an iron-furnace,[85] found the casting of the plates for these stoves a profitable thing, as they were growing in demand. To promote that demand, I wrote and published a pamphlet, entitled \"_An Account of the new-…",
+   "to": "The Pennsylvania Germans were the first to use stoves. These were of various shapes. A curious one, seen in houses and churches, was of sheetmetal, box-shaped; three sides were within the house, an…",
+   "origin": {
+    "c": 15,
+    "b": 23,
+    "terms": [
+     "stoves",
+     "pennsylvania",
+     "invented"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "gregory",
+    "russia",
+    "calendar"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 19,
+   "b": 10,
+   "from": "[7] January 17, new style. This change in the calendar was made in 1582 by Pope Gregory XIII, and adopted in England in 1752. Every year whose number in the common reckoning since Christ is not divisible by 4, as well as every yea…",
+   "to": "…e Council of Nice (A.D. 325), at which rules for the observance of Easter had been fixed. Pope Gregory XIII. introduced therefore, in 1582, a slight change;, ten days were omitted from that year, and it was arranged to omit for the future three …",
+   "origin": {
+    "c": 4,
+    "b": 14,
+    "terms": [
+     "gregory",
+     "russia",
+     "calendar"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "julian",
+    "dates",
+    "christian"
+   ],
+   "slug": "lockyer-dawn-of-astronomy",
+   "c": 27,
+   "b": 28,
+   "from": "…ing, which the English Parliament canceled by making the 3rd of September, 1752, the 14th. The Julian calendar, or \"old style,\" is still retained in Russia and Greece, whose dates consequently are now 13 days behind those of other Christian coun…",
+   "to": "1 It should be observed that a distinction is made between the Julian and the historical year. This comes from the fact that when astronomical phenomena arc calculated for dates B.C., it must be remembered that ch…",
+   "origin": {
+    "c": 4,
+    "b": 14,
+    "terms": [
+     "julian",
+     "dates",
+     "christian"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "colonies",
+    "constitution",
+    "liberty"
+   ],
+   "slug": "ll-pg-147",
+   "c": 1,
+   "b": 95,
+   "from": "…en, so far as they relate to you, the _law of the land_, for the king is the Legislator of the Colonies,\"[119] I told his lordship this was new doctrine to me. I had always understood from our charters that our laws were to be made by our Assemb…",
+   "to": "…iscovered such a thirst for arbitrary power; is he, or is he not, a proper man to say to these colonies, \"You shall make no laws but what I please.\" And is there any inhabitant in America so ignorant, as not to know, that according to what is ca…",
+   "origin": {
+    "c": 22,
+    "b": 33,
+    "terms": [
+     "colonies",
+     "constitution",
+     "liberty"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "quakers",
+    "settlers",
+    "religion"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 11,
+   "b": 28,
+   "from": "…he government there. It was in favour of liberty of conscience, and in behalf of the Baptists, Quakers, and other sectaries that had been under persecution, ascribing the Indian wars, and other distresses that had befallen the country, to that p…",
+   "to": "…yterians and Calvinists; others, fewer in number and less influential from their fortune, were Quakers, Anabaptists, or members of the other sects who were included under the general name of Independents. The Calvinists brought with them the sam…",
+   "origin": {
+    "c": 4,
+    "b": 20,
+    "terms": [
+     "quakers",
+     "settlers",
+     "religion"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "habitual",
+    "attending",
+    "habits"
+   ],
+   "slug": "ll-pg-20220",
+   "c": 40,
+   "b": 2,
+   "from": "…would allow me more time for attending to my project and my studies. _Resolution_, once become habitual, would keep me firm in my endeavours to obtain all the subsequent virtues; _Frugality_ and Industry freeing me from my remaining debt, and pr…",
+   "to": "It is necessary, then, to keep our habitual acts under some surveillance of attention, to pass them in review for inspection every now and then, that we may discover possible modificati…",
+   "origin": {
+    "c": 12,
+    "b": 32,
+    "terms": [
+     "habitual",
+     "attending",
+     "habits"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "objections",
+    "parliament",
+    "scheme"
+   ],
+   "slug": "mackay-extraordinary-popular-delusions",
+   "c": 2,
+   "b": 214,
+   "from": "…es. The debates upon it in Congress went on daily, hand in hand with the Indian business. Many objections and difficulties were started, but at length they were all overcome, and the plan was unanimously agreed to, and copies ordered to be trans…",
+   "to": "…company upon certain conditions. The plan was favourably received by the House. After some few objections, it was ordered that proposals should be received from the two great corporations. They were both unwilling to lend their aid, and the plan…",
+   "origin": {
+    "c": 17,
+    "b": 5,
+    "terms": [
+     "objections",
+     "parliament",
+     "scheme"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "gemini",
+    "virgo",
+    "libra"
+   ],
+   "slug": "vitruvius-ten-books-on-architecture",
+   "c": 83,
+   "b": 3,
+   "from": "Ar=Aries, Ta=Taurus, Gm=Gemini, Cn=Cancer, Le=Leo, Vi=Virgo, Li=Libra, Sc=Scorpio, Sa=Sagittarius, Cp=Capricorn, Aq=Aqua, Pi=Pisces, Oppos=Opposition, Trine=Trine, Squr=Squar…",
+   "to": "… shorter, diminishing the size of his circuit, and returning to the same course that he had in Gemini. Next, crossing from Leo into Virgo, and advancing as far as the bosom of her garment, he still further shortens his circuit, making his course…",
+   "origin": {
+    "c": 13,
+    "b": 13,
+    "terms": [
+     "gemini",
+     "virgo",
+     "libra"
+    ]
+   }
+  }
+ ]
+}

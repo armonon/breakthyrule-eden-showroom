@@ -1,0 +1,510 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "3ff184487564a0e073eb5633.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§1.0",
+   "order": 0
+  },
+  {
+   "file": "86f7d6f27038d7dbbe99ea2e.webp",
+   "caption": "John Law.",
+   "annotation": "",
+   "locator": "§1.7",
+   "order": 0
+  },
+  {
+   "file": "204900f096f63fc85d3181d2.webp",
+   "caption": "The Regent of France.",
+   "annotation": "",
+   "locator": "§2.22",
+   "order": 0
+  },
+  {
+   "file": "9a5ef76b13ca7fdba72c39d3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.46",
+   "order": 0
+  },
+  {
+   "file": "ae65207a32dee1173819109a.webp",
+   "caption": "Law's House, Rue de Quincampoix.",
+   "annotation": "",
+   "locator": "§2.49",
+   "order": 0
+  },
+  {
+   "file": "dd79def6cfac79b6719d8642.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.53",
+   "order": 0
+  },
+  {
+   "file": "23ea068f58e1141bbf32cbe9.webp",
+   "caption": "Hotel de Soissons.",
+   "annotation": "",
+   "locator": "§2.53",
+   "order": 0
+  },
+  {
+   "file": "e52118a582df238500f8774f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.63",
+   "order": 0
+  },
+  {
+   "file": "fabfaa866e56d48f2d409fab.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.71",
+   "order": 0
+  },
+  {
+   "file": "76b935767704c461af23d961.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.91",
+   "order": 0
+  },
+  {
+   "file": "18c0d627e96d02ad79b6cb2e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.102",
+   "order": 0
+  },
+  {
+   "file": "7942430f0669c9a296edc8ee.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.110",
+   "order": 0
+  },
+  {
+   "file": "6e7fab094e2e8bfe0f7a8646.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§2.114",
+   "order": 0
+  },
+  {
+   "file": "fc98950ae776197fc1566fdd.webp",
+   "caption": "Law in a Car Drawn by Cocks.",
+   "annotation": "",
+   "locator": "§2.148",
+   "order": 0
+  },
+  {
+   "file": "1aedaf2d510fcbf918601932.webp",
+   "caption": "D'Argenson.",
+   "annotation": "",
+   "locator": "§2.153",
+   "order": 0
+  },
+  {
+   "file": "9561c2de280fcc49cd3cf09f.webp",
+   "caption": "\"Neck or Nothing.\"",
+   "annotation": "",
+   "locator": "§2.163",
+   "order": 0
+  },
+  {
+   "file": "1ab14a94ded9430f0a78223a.webp",
+   "caption": "South-Sea House.",
+   "annotation": "",
+   "locator": "§2.168",
+   "order": 0
+  },
+  {
+   "file": "10ac9ffedd443a2fa0a2eaf9.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.11",
+   "order": 0
+  },
+  {
+   "file": "4376ec3c9ffc966165d63c7a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.20",
+   "order": 0
+  },
+  {
+   "file": "53c0a06da3c3c909adaf27e2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.31",
+   "order": 0
+  },
+  {
+   "file": "8323f4b1b0d83a7e8310e361.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.166",
+   "order": 0
+  },
+  {
+   "file": "e925703ab0b3cb8cf08f8df1.webp",
+   "caption": "Tree Caricature.",
+   "annotation": "",
+   "locator": "§3.169",
+   "order": 0
+  },
+  {
+   "file": "3e78e4043f6af86dfedb820d.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.184",
+   "order": 0
+  },
+  {
+   "file": "0ebe4d0ff9307a84b5abd4a4.webp",
+   "caption": "Mr. Secretary Craggs.",
+   "annotation": "",
+   "locator": "§3.189",
+   "order": 0
+  },
+  {
+   "file": "782772a3c320bb600441af4e.webp",
+   "caption": "Britannia Stript by a South-Sea Director.",
+   "annotation": "",
+   "locator": "§3.213",
+   "order": 0
+  },
+  {
+   "file": "6a96336045c46f7addf14b7e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.241",
+   "order": 0
+  },
+  {
+   "file": "f798d1f36e394cb31726d1af.webp",
+   "caption": "Bonfires on Tower-hill.",
+   "annotation": "",
+   "locator": "§3.247",
+   "order": 0
+  },
+  {
+   "file": "eb6122be9fd934b17575d596.webp",
+   "caption": "Earl of Sunderland.",
+   "annotation": "",
+   "locator": "§3.253",
+   "order": 0
+  },
+  {
+   "file": "7d4d0b33ab11c41970763dd7.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.258",
+   "order": 0
+  },
+  {
+   "file": "8297e6c380a0e6182406722b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.262",
+   "order": 0
+  },
+  {
+   "file": "a26b6efd16e8a5253d85576a.webp",
+   "caption": "Conrad Gesner.",
+   "annotation": "",
+   "locator": "§4.3",
+   "order": 0
+  },
+  {
+   "file": "229d6f3565ef19e6f5e02b0f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.42",
+   "order": 0
+  },
+  {
+   "file": "b0d167e1efd2cde5e6196828.webp",
+   "caption": "Albertus Magnus.",
+   "annotation": "",
+   "locator": "§5.28",
+   "order": 0
+  },
+  {
+   "file": "0e015437bc14f9ffe348f680.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.39",
+   "order": 0
+  },
+  {
+   "file": "ad92b433ff51810c60400c3d.webp",
+   "caption": "Raymond Lulli.",
+   "annotation": "",
+   "locator": "§5.51",
+   "order": 0
+  },
+  {
+   "file": "408a8454e116bbeab811d293.webp",
+   "caption": "House of Jacques Cœur, Bourges.",
+   "annotation": "",
+   "locator": "§5.136",
+   "order": 0
+  },
+  {
+   "file": "964e870217986828d53d99df.webp",
+   "caption": "Cornelius Agrippa.",
+   "annotation": "",
+   "locator": "§5.152",
+   "order": 0
+  },
+  {
+   "file": "4c6f830c05800801fb66c8c4.webp",
+   "caption": "Paracelsus.",
+   "annotation": "",
+   "locator": "§5.163",
+   "order": 0
+  },
+  {
+   "file": "b7a7bd90126f1ec69598afff.webp",
+   "caption": "Dr. Dee.",
+   "annotation": "",
+   "locator": "§5.192",
+   "order": 0
+  },
+  {
+   "file": "c5400bc5cb73f5887635fc33.webp",
+   "caption": "Shew-stone of Dr. Dee, in the British Museum.",
+   "annotation": "",
+   "locator": "§5.198",
+   "order": 0
+  },
+  {
+   "file": "d2eda476f7351462ece09d38.webp",
+   "caption": "Innspruck.",
+   "annotation": "",
+   "locator": "§5.288",
+   "order": 0
+  },
+  {
+   "file": "8bb5ca9b2286a101a220f193.webp",
+   "caption": "House of Cagliostro, Paris.",
+   "annotation": "",
+   "locator": "§5.385",
+   "order": 0
+  },
+  {
+   "file": "3811bad313740114b1d40a2f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§6.180",
+   "order": 0
+  },
+  {
+   "file": "8321804492ce93a7a9fa8905.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.14",
+   "order": 0
+  },
+  {
+   "file": "1a45787062fd195a96069fb1.webp",
+   "caption": "Nostradamus. From the frontispiece to a collection of his prophecies, published at Amsterdam, A.D. 1666.",
+   "annotation": "",
+   "locator": "§7.21",
+   "order": 0
+  },
+  {
+   "file": "b1fb288add83ffc8ec4c29a4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.110",
+   "order": 0
+  },
+  {
+   "file": "e2023aed893b28de74ef12d9.webp",
+   "caption": "Peter the Great.",
+   "annotation": "",
+   "locator": "§9.28",
+   "order": 0
+  },
+  {
+   "file": "f51d402f0b423d95874dbcc0.webp",
+   "caption": "Bayeux Tapestry.",
+   "annotation": "",
+   "locator": "§9.36",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "flaws",
+    "hausset",
+    "pompadour"
+   ],
+   "slug": "lang-historical-mysteries",
+   "c": 12,
+   "b": 15,
+   "from": "…s; and in all probability he gained considerable sums by buying at inferior prices such as had flaws in them, and afterwards disposing of them at a profit of cent per cent. Madame du Hausset relates the following anecdote on this particular: “Th…",
+   "to": "He pretended to have the secret of removing flaws from diamonds. The King showed him a stone valued at 6,000 francs — without a flaw it would have been worth 10,000. Saint-Germain said that he c…",
+   "origin": {
+    "c": 4,
+    "b": 357,
+    "terms": [
+     "flaws",
+     "hausset",
+     "pompadour"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "mersenne",
+    "summum",
+    "bonum"
+   ],
+   "slug": "waite-real-history-of-the-rosicrucians",
+   "c": 12,
+   "b": 62,
+   "from": "…ought it necessary to refute him; and the latter wrote a complete examination of his doctrine. Mersenne also, the friend of Descartes, and who had defended that philosopher when accused of having joined the Rosicrucians, attacked Dr. a Fluctibus…",
+   "to": "The scientific and philosophical principles of Robert Fludd were attacked by Father Mersenne, with special reference to his belief in the Rosicrucian Society. Some twelve years had passed since the appearance of the “Tractatus Apologe…",
+   "origin": {
+    "c": 4,
+    "b": 263,
+    "terms": [
+     "mersenne",
+     "summum",
+     "bonum"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "trithemius",
+    "magical",
+    "accused"
+   ],
+   "slug": "hulme-cryptography",
+   "c": 0,
+   "b": 23,
+   "from": "…ile under his superintendence, was owing more to the philosopher’s stone than to wise economy. Trithemius, in common with many other learned men, has been accused of magic; and a marvellous story is told of his having raised from the grave the f…",
+   "to": "Trithemius, the first in time of these two old writers, was an able Benedictine. He was Abbot of Spanheim, and his was the first really elaborate trea…",
+   "origin": {
+    "c": 4,
+    "b": 101,
+    "terms": [
+     "trithemius",
+     "magical",
+     "accused"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "cavaliers",
+    "roundheads",
+    "puritans"
+   ],
+   "slug": "earle-home-life-in-colonial-days",
+   "c": 12,
+   "b": 50,
+   "from": "Who does not remember the division of England into the two great parties of Roundheads and Cavaliers? In those days every species of vice and iniquity was thought by the Puritans to lurk in the long curly tresses of the monarchists, while th…",
+   "to": "…I mean the fashion of wig-wearing by men. The first colonists wore their own natural hair. The Cavaliers had long and perfumed love-locks; and though the Puritans had been called Roundheads, their hair waved, also, over the band or collar, and o…",
+   "origin": {
+    "c": 8,
+    "b": 27,
+    "terms": [
+     "cavaliers",
+     "roundheads",
+     "puritans"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "lilly",
+    "quacks",
+    "astrologer"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 13,
+   "b": 3,
+   "from": "In Lilly’s Memoirs of his Life and Times, there are many notices of the inferior quacks who then abounded, and upon whom he pretended to look down with s…",
+   "to": "…consequence of the degraded character of the professors was the degradation of the art itself. Lilly, who wrote the history of his own life and times, notices in that curious volume the most distinguished persons of his day, who made pretensions…",
+   "origin": {
+    "c": 6,
+    "b": 13,
+    "terms": [
+     "lilly",
+     "quacks",
+     "astrologer"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "roger",
+    "bacon"
+   ],
+   "slug": "ll-pg-59212",
+   "c": 21,
+   "b": 30,
+   "from": "The powerful delusion of alchymy seized upon a mind still greater than that of Baymond Lulli. Roger Bacon firmly believed in the philosopher’s stone, and spent much of his time in search of it. His example helped to render all the learned men o…",
+   "to": "67. To the 13th century belong also several of the great scholars, such as _Albertus Magnus_, _Roger Bacon_, and _Cecco d’ Ascoli_ (from whom Dante learnt), who took all knowledge for their province. Roger Bacon, who was born in Somersetshire ab…",
+   "origin": {
+    "c": 4,
+    "b": 60,
+    "terms": [
+     "roger",
+     "bacon"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "somnambulist",
+    "somnambulism",
+    "awake"
+   ],
+   "slug": "ellis-world-of-dreams",
+   "c": 5,
+   "b": 7,
+   "from": "…ediately, and without the intervention of any nerves or organs directly to the brain. Thus the somnambulist, though his eyes and ears are closed, not only sees and hears, but sees and hears much better than he does when awake. In all things he f…",
+   "to": "…r in imagination, he desires to execute. He is then said to be in a state of somnambulism. The somnambulist, in the wide sense of the word, is not necessarily a person who walks in his sleep, but any person in whom a group of co-ordinated muscle…",
+   "origin": {
+    "c": 7,
+    "b": 99,
+    "terms": [
+     "somnambulist",
+     "somnambulism",
+     "awake"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "taxed",
+    "corrupt",
+    "proportion"
+   ],
+   "slug": "ll-pg-205",
+   "c": 24,
+   "b": 28,
+   "from": "…tiers’ wives and mistresses came in for the chief share of the spoils. One contractor had been taxed, in proportion to his wealth and guilt, at the sum of twelve millions of livres. The Count * * *, a man of some weight in the government, called…",
+   "to": "…ainly no great virtue to obtain it. It puts to rest many questions which he would otherwise be taxed to answer; while the only new question which it puts is the hard but superfluous one, how to spend it. Thus his moral ground is taken from under…",
+   "origin": {
+    "c": 1,
+    "b": 32,
+    "terms": [
+     "taxed",
+     "corrupt",
+     "proportion"
+    ]
+   }
+  }
+ ]
+}

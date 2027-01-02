@@ -1,0 +1,869 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "d0b313f0a180860f405f25f6.webp",
+   "caption": "Fig. 1",
+   "annotation": "",
+   "locator": "§2.4",
+   "order": 0
+  },
+  {
+   "file": "4419f91d166513b5cd6b2355.webp",
+   "caption": "Fig. 2",
+   "annotation": "",
+   "locator": "§2.13",
+   "order": 0
+  },
+  {
+   "file": "0faa686adacb933fed0f097d.webp",
+   "caption": "Fig. 4",
+   "annotation": "",
+   "locator": "§3.23",
+   "order": 0
+  },
+  {
+   "file": "92b4c96d2271acf28f10cde3.webp",
+   "caption": "Fig. 6",
+   "annotation": "",
+   "locator": "§3.40",
+   "order": 0
+  },
+  {
+   "file": "a1246ad72f0652ea1f62e3cc.webp",
+   "caption": "Fig. 7. FIG. 8.",
+   "annotation": "",
+   "locator": "§3.49",
+   "order": 0
+  },
+  {
+   "file": "db58f48657b9fe0978494c13.webp",
+   "caption": "Figs. 7 and 8",
+   "annotation": "",
+   "locator": "§3.49",
+   "order": 0
+  },
+  {
+   "file": "0f844574e26e45a2965dc1a4.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.55",
+   "order": 0
+  },
+  {
+   "file": "47669706889ac20da9c2de63.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§3.55",
+   "order": 0
+  },
+  {
+   "file": "d88ba4b4783b2d19ac495573.webp",
+   "caption": "Fig. 11",
+   "annotation": "",
+   "locator": "§4.4",
+   "order": 0
+  },
+  {
+   "file": "efd283484395591dedbdc913.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.11",
+   "order": 0
+  },
+  {
+   "file": "88ad416fa09f62c721512e87.webp",
+   "caption": "Fig. 13",
+   "annotation": "",
+   "locator": "§4.17",
+   "order": 0
+  },
+  {
+   "file": "4da4a0aab4ea38058f00a6e0.webp",
+   "caption": "Fig. 14",
+   "annotation": "",
+   "locator": "§4.20",
+   "order": 0
+  },
+  {
+   "file": "c28c20cc101bcf070bd3a7fd.webp",
+   "caption": "Fig. 15",
+   "annotation": "",
+   "locator": "§4.27",
+   "order": 0
+  },
+  {
+   "file": "cccec88f707a62013863b4dc.webp",
+   "caption": "Fig. 16",
+   "annotation": "",
+   "locator": "§4.27",
+   "order": 0
+  },
+  {
+   "file": "573c3411b9a984f2add0cdb2.webp",
+   "caption": "Fig. 17",
+   "annotation": "",
+   "locator": "§4.35",
+   "order": 0
+  },
+  {
+   "file": "36c5b420e3445a9d359dafcb.webp",
+   "caption": "Fig. 18",
+   "annotation": "",
+   "locator": "§4.44",
+   "order": 0
+  },
+  {
+   "file": "3fe6a54d4f3167d656c9f10b.webp",
+   "caption": "Fig. 19",
+   "annotation": "",
+   "locator": "§4.50",
+   "order": 0
+  },
+  {
+   "file": "ce100e96e4f9d3f1ad35b2e2.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.55",
+   "order": 0
+  },
+  {
+   "file": "07270afbfb29bcaf9b002336.webp",
+   "caption": "Fig. 21",
+   "annotation": "",
+   "locator": "§4.60",
+   "order": 0
+  },
+  {
+   "file": "cc0c2bad336948e3057d8093.webp",
+   "caption": "Fig. 22",
+   "annotation": "",
+   "locator": "§4.67",
+   "order": 0
+  },
+  {
+   "file": "b33ecaff72c3c5c2ec6ed8c8.webp",
+   "caption": "Fig. 23",
+   "annotation": "",
+   "locator": "§4.67",
+   "order": 0
+  },
+  {
+   "file": "bb3c0e39e55d68a96146c4e8.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.75",
+   "order": 0
+  },
+  {
+   "file": "88f3d9c7c2f179131c54ed8f.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§4.77",
+   "order": 0
+  },
+  {
+   "file": "663e91f01f33f5d48bc87506.webp",
+   "caption": "Fig. 26",
+   "annotation": "",
+   "locator": "§4.86",
+   "order": 0
+  },
+  {
+   "file": "52e00e6d815eb08927eb31ab.webp",
+   "caption": "Fig. 27",
+   "annotation": "",
+   "locator": "§5.4",
+   "order": 0
+  },
+  {
+   "file": "2cf1195f76311dad39e3c300.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.14",
+   "order": 0
+  },
+  {
+   "file": "20f247cf62ec1617aa0bba61.webp",
+   "caption": "Fig. 32",
+   "annotation": "",
+   "locator": "§5.26",
+   "order": 0
+  },
+  {
+   "file": "12f82a56026d5bef3299e03f.webp",
+   "caption": "Fig. 33",
+   "annotation": "",
+   "locator": "§5.31",
+   "order": 0
+  },
+  {
+   "file": "5d03ddd41cdeda9c2ec87371.webp",
+   "caption": "Fig. 35",
+   "annotation": "",
+   "locator": "§5.31",
+   "order": 0
+  },
+  {
+   "file": "4e666be7d73e24ed67fbaccc.webp",
+   "caption": "Fig. 34",
+   "annotation": "",
+   "locator": "§5.31",
+   "order": 0
+  },
+  {
+   "file": "f3435d94f4a1309ee456a511.webp",
+   "caption": "Fig. 36",
+   "annotation": "",
+   "locator": "§5.31",
+   "order": 0
+  },
+  {
+   "file": "42a5925d31afec9e0dd946d2.webp",
+   "caption": "Fig. 37",
+   "annotation": "",
+   "locator": "§5.31",
+   "order": 0
+  },
+  {
+   "file": "840265ec9c610adccd9fed9d.webp",
+   "caption": "Figs. 38 to 42",
+   "annotation": "",
+   "locator": "§5.39",
+   "order": 0
+  },
+  {
+   "file": "569e277613ae1bc3104972b4.webp",
+   "caption": "Fig. 43",
+   "annotation": "",
+   "locator": "§5.44",
+   "order": 0
+  },
+  {
+   "file": "0595315616d835f1a7e36fe2.webp",
+   "caption": "Fig. 44",
+   "annotation": "",
+   "locator": "§5.58",
+   "order": 0
+  },
+  {
+   "file": "4058c8c270efe7b1d27b8f86.webp",
+   "caption": "Fig. 45",
+   "annotation": "",
+   "locator": "§5.62",
+   "order": 0
+  },
+  {
+   "file": "eecb80e78b79072585994ecd.webp",
+   "caption": "Fig. 46",
+   "annotation": "",
+   "locator": "§5.65",
+   "order": 0
+  },
+  {
+   "file": "20b0fcb07d6c885960ec6e72.webp",
+   "caption": "Fig. 47",
+   "annotation": "",
+   "locator": "§5.65",
+   "order": 0
+  },
+  {
+   "file": "ff982b634527e73262de08cc.webp",
+   "caption": "Fig. 48",
+   "annotation": "",
+   "locator": "§5.69",
+   "order": 0
+  },
+  {
+   "file": "a7a81af0a63d1f1f87e91c9e.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§5.81",
+   "order": 0
+  },
+  {
+   "file": "4ceb541f4e4a073d720cbf90.webp",
+   "caption": "Fig. 50",
+   "annotation": "",
+   "locator": "§5.83",
+   "order": 0
+  },
+  {
+   "file": "0ccc69c48276e90eeef846b5.webp",
+   "caption": "Fig. 51",
+   "annotation": "",
+   "locator": "§5.91",
+   "order": 0
+  },
+  {
+   "file": "1a1593538b605d652dab5e9a.webp",
+   "caption": "Fig. 52",
+   "annotation": "",
+   "locator": "§5.113",
+   "order": 0
+  },
+  {
+   "file": "3c65267368f2b3236a19fa17.webp",
+   "caption": "Fig. 53",
+   "annotation": "",
+   "locator": "§5.117",
+   "order": 0
+  },
+  {
+   "file": "1559c34e2cf7c374dc303c00.webp",
+   "caption": "Fig. 54",
+   "annotation": "",
+   "locator": "§5.120",
+   "order": 0
+  },
+  {
+   "file": "5bbec601bd3f912082cf4c2d.webp",
+   "caption": "Fig. 55",
+   "annotation": "",
+   "locator": "§6.9",
+   "order": 0
+  },
+  {
+   "file": "b6afe6a346dd2fc9c1f5e75a.webp",
+   "caption": "Fig. 56",
+   "annotation": "",
+   "locator": "§6.38",
+   "order": 0
+  },
+  {
+   "file": "eb6571cd205c0945f775a690.webp",
+   "caption": "Fig. 57",
+   "annotation": "",
+   "locator": "§6.59",
+   "order": 0
+  },
+  {
+   "file": "7823e8da085b830a4fa5bb63.webp",
+   "caption": "Fig. 58",
+   "annotation": "",
+   "locator": "§6.68",
+   "order": 0
+  },
+  {
+   "file": "e578a014444a1b1b2a2fe0ae.webp",
+   "caption": "Fig. 59",
+   "annotation": "",
+   "locator": "§6.91",
+   "order": 0
+  },
+  {
+   "file": "9d32284ace1046ba88901ad4.webp",
+   "caption": "Fig. 60",
+   "annotation": "",
+   "locator": "§7.3",
+   "order": 0
+  },
+  {
+   "file": "a1abb99e0dcbc2fcea8474e9.webp",
+   "caption": "Fig. 61",
+   "annotation": "",
+   "locator": "§7.5",
+   "order": 0
+  },
+  {
+   "file": "ca993c3932fe56add5b333f7.webp",
+   "caption": "Fig. 62",
+   "annotation": "",
+   "locator": "§7.12",
+   "order": 0
+  },
+  {
+   "file": "0ee6a095d8857f31f146c1ae.webp",
+   "caption": "Fig. 63",
+   "annotation": "",
+   "locator": "§7.16",
+   "order": 0
+  },
+  {
+   "file": "2830d6ea0bc6efede0ffa8be.webp",
+   "caption": "Fig. 64",
+   "annotation": "",
+   "locator": "§7.22",
+   "order": 0
+  },
+  {
+   "file": "7030343149d0f54eec758cf7.webp",
+   "caption": "Fig. 65. .",
+   "annotation": "",
+   "locator": "§7.24",
+   "order": 0
+  },
+  {
+   "file": "9f15f41a16ad3617f2d14262.webp",
+   "caption": "Fig. 66",
+   "annotation": "",
+   "locator": "§7.31",
+   "order": 0
+  },
+  {
+   "file": "52b75744e101cf60ed402cac.webp",
+   "caption": "Fig. 67",
+   "annotation": "",
+   "locator": "§7.34",
+   "order": 0
+  },
+  {
+   "file": "128fdf78637cec2305472dbd.webp",
+   "caption": "Fig. 68",
+   "annotation": "",
+   "locator": "§7.39",
+   "order": 0
+  },
+  {
+   "file": "4ac9c2d88cfc799c0c1c65b1.webp",
+   "caption": "Fig. 69",
+   "annotation": "",
+   "locator": "§7.59",
+   "order": 0
+  },
+  {
+   "file": "f4864e5c4d2e77181616e73a.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§7.67",
+   "order": 0
+  },
+  {
+   "file": "b441e1c593999ade3f9e1fd1.webp",
+   "caption": "Fig. 71",
+   "annotation": "",
+   "locator": "§7.68",
+   "order": 0
+  },
+  {
+   "file": "daf8fd6c1c61759f48f33dcd.webp",
+   "caption": "Fig. 72",
+   "annotation": "",
+   "locator": "§7.83",
+   "order": 0
+  },
+  {
+   "file": "9f454284c1ae8c37c46541ce.webp",
+   "caption": "Fig. 75",
+   "annotation": "",
+   "locator": "§7.83",
+   "order": 0
+  },
+  {
+   "file": "97a7769d8682b2e956cb198e.webp",
+   "caption": "Fig. 76",
+   "annotation": "",
+   "locator": "§8.3",
+   "order": 0
+  },
+  {
+   "file": "17b199a46e6c08ff774cb8b7.webp",
+   "caption": "Fig. 77",
+   "annotation": "",
+   "locator": "§8.15",
+   "order": 0
+  },
+  {
+   "file": "a12a8814c2e303f184997b59.webp",
+   "caption": "Fig. 78",
+   "annotation": "",
+   "locator": "§8.18",
+   "order": 0
+  },
+  {
+   "file": "b9d1fc93b302e245ed1ef84d.webp",
+   "caption": "Fig. 79",
+   "annotation": "",
+   "locator": "§8.23",
+   "order": 0
+  },
+  {
+   "file": "a0fe1f3925cbdfcee6fa7aba.webp",
+   "caption": "Fig. 80. FIG. 81.",
+   "annotation": "",
+   "locator": "§8.31",
+   "order": 0
+  },
+  {
+   "file": "bb2bb9ef8bd879908fab418a.webp",
+   "caption": "Figs. 80 and 81",
+   "annotation": "",
+   "locator": "§8.31",
+   "order": 0
+  },
+  {
+   "file": "45c4fce4e892f520f468847b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§8.40",
+   "order": 0
+  },
+  {
+   "file": "1054d9b163a1d24a08ec324e.webp",
+   "caption": "Fig. 83",
+   "annotation": "",
+   "locator": "§8.42",
+   "order": 0
+  },
+  {
+   "file": "447308e97cc459e5b4edc127.webp",
+   "caption": "Fig. 84",
+   "annotation": "",
+   "locator": "§8.42",
+   "order": 0
+  },
+  {
+   "file": "8c4b997895bdb4f910e67dac.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§9.12",
+   "order": 0
+  },
+  {
+   "file": "46b19d6e1f5feca9802b682f.webp",
+   "caption": "Fig. 86",
+   "annotation": "",
+   "locator": "§9.27",
+   "order": 0
+  },
+  {
+   "file": "bc1b21fb37c83afedc8704cc.webp",
+   "caption": "Fig. 87",
+   "annotation": "",
+   "locator": "§9.33",
+   "order": 0
+  },
+  {
+   "file": "41c2a09d7cdb2ae77f65a933.webp",
+   "caption": "Fig. 88",
+   "annotation": "",
+   "locator": "§10.4",
+   "order": 0
+  },
+  {
+   "file": "ba01b0676e8e96e7737f1cb1.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.7",
+   "order": 0
+  },
+  {
+   "file": "ee26110e386f2d3eeaf495a4.webp",
+   "caption": "Fig. 90",
+   "annotation": "",
+   "locator": "§10.9",
+   "order": 0
+  },
+  {
+   "file": "883989e6db045d6e5f1afe3b.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.31",
+   "order": 0
+  },
+  {
+   "file": "eef2e674cb1af274f5a8a84a.webp",
+   "caption": "Fig. 92",
+   "annotation": "",
+   "locator": "§10.42",
+   "order": 0
+  },
+  {
+   "file": "fb8a260d4162bcb2a473d684.webp",
+   "caption": "Fig. 93",
+   "annotation": "",
+   "locator": "§10.46",
+   "order": 0
+  },
+  {
+   "file": "d785b44a6bb8765f33e3f1a5.webp",
+   "caption": "Fig. 95",
+   "annotation": "",
+   "locator": "§10.58",
+   "order": 0
+  },
+  {
+   "file": "8baad6fa02930480bc68011b.webp",
+   "caption": "Fig. 96",
+   "annotation": "",
+   "locator": "§10.58",
+   "order": 0
+  },
+  {
+   "file": "a8b1e67fc1a3abd850c97bee.webp",
+   "caption": "Fig. 98",
+   "annotation": "",
+   "locator": "§10.61",
+   "order": 0
+  },
+  {
+   "file": "4ecf2f81ecbc6ddd4549531a.webp",
+   "caption": "Fig. 97",
+   "annotation": "",
+   "locator": "§10.61",
+   "order": 0
+  },
+  {
+   "file": "86b11328f96b2fac4ee109c3.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§10.61",
+   "order": 0
+  },
+  {
+   "file": "1eef3305f02f83edddcfd9d6.webp",
+   "caption": "Fig. 100",
+   "annotation": "",
+   "locator": "§11.5",
+   "order": 0
+  },
+  {
+   "file": "53b27ce5ec23b713bdf008f1.webp",
+   "caption": "Fig. 102",
+   "annotation": "",
+   "locator": "§11.14",
+   "order": 0
+  },
+  {
+   "file": "70ef110191f1b0e11aea6d50.webp",
+   "caption": "Fig. 103",
+   "annotation": "",
+   "locator": "§11.19",
+   "order": 0
+  },
+  {
+   "file": "41a6f3d9a52fd1ee6a042fe1.webp",
+   "caption": "Fig. 104",
+   "annotation": "",
+   "locator": "§11.22",
+   "order": 0
+  },
+  {
+   "file": "fa7f39c598f35cf1f16841cd.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.59",
+   "order": 0
+  },
+  {
+   "file": "3e55700d6c04419826a9cf5c.webp",
+   "caption": "Fig. 106",
+   "annotation": "",
+   "locator": "§11.62",
+   "order": 0
+  },
+  {
+   "file": "1ef60913fd5fe5c8abff99b4.webp",
+   "caption": "Fig. 107",
+   "annotation": "",
+   "locator": "§11.64",
+   "order": 0
+  },
+  {
+   "file": "57b9b0a3cb05669405eff42b.webp",
+   "caption": "Fig. 108",
+   "annotation": "",
+   "locator": "§11.69",
+   "order": 0
+  },
+  {
+   "file": "4df6c0ae3a3150e32e9b7fac.webp",
+   "caption": "Fig. 109",
+   "annotation": "",
+   "locator": "§11.70",
+   "order": 0
+  },
+  {
+   "file": "5ee849a8b73f902d371e403b.webp",
+   "caption": "Fig. 110",
+   "annotation": "",
+   "locator": "§11.79",
+   "order": 0
+  },
+  {
+   "file": "e8b8fec36e2b8d02a5899dd1.webp",
+   "caption": "Fig. 111",
+   "annotation": "",
+   "locator": "§11.91",
+   "order": 0
+  },
+  {
+   "file": "42775cdbcf9d5721ad60f339.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "§11.104",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "tarquin",
+    "sibyls",
+    "augurs"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 7,
+   "b": 120,
+   "from": "…e,./Elian of four, and Varro of ten. The Erythraean sibyl is said, by Livy, to have offered to Tarquin II. nine books containing the destinies of Rome, demanding for them three hundred pieces of gold. He declined the offer, whereupon the sibyl t…",
+   "to": "…ivilege of living to an incredible age. One of these Sibyls (known as the Cumaean) appeared to Tarquinius Superbus, the last king of Rome, offering for sale nine books, which she informed him had been written by herself. Not knowing who she was,…",
+   "origin": {
+    "c": 6,
+    "b": 28,
+    "terms": [
+     "tarquin",
+     "sibyls",
+     "augurs"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "chebar",
+    "ezekiel",
+    "assyria"
+   ],
+   "slug": "layard-discoveries-at-nineveh",
+   "c": 13,
+   "b": 73,
+   "from": "…ys in his description that they were similar to those he had seen while a captive by the river Chebar — a river of Assyria that runs into the Euphrates about two hundred miles north of Babylon — whither he and the great bulk of his nation were c…",
+   "to": "…ans of Chaldaea, the land of their nativity.'** The prophet is prophesying on the banks of the Chebar, or Khabour, in the immediate vicinity of Nineveh, previous to the destruction of the Assyrian capital, an event which he most probably witness…",
+   "origin": {
+    "c": 6,
+    "b": 47,
+    "terms": [
+     "chebar",
+     "ezekiel",
+     "assyria"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "norman",
+    "crosses",
+    "churches"
+   ],
+   "slug": "ditchfield-vanishing-england",
+   "c": 11,
+   "b": 14,
+   "from": "… the bishop while performing the ceremony of consecration. Yery few ^dedicatory crosses of the Norman period are now extant, •though they may be seen in the churches at Wiston, Ditteridge, Barfreston, and some few other places; but many crosses …",
+   "to": "It would be a pleasant task to wander through all the English counties and note all pre-Norman crosses that remain in many a lonely churchyard; but such a lengthy journey and careful study are too extended for our present purpose. Some of…",
+   "origin": {
+    "c": 4,
+    "b": 47,
+    "terms": [
+     "norman",
+     "crosses",
+     "churches"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "destinies",
+    "sibyl",
+    "price"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 32,
+   "b": 32,
+   "from": "…he Erythraean sibyl is said, by Livy, to have offered to Tarquin II. nine books containing the destinies of Rome, demanding for them three hundred pieces of gold. He declined the offer, whereupon the sibyl threw three of them into the fire, and …",
+   "to": "…he nine, his curiosity was excited, and he purchased the books. They were found to contain the destinies of the Roman state. They were kept in the temple of Jupiter Capitolinus, preserved in a stone chest, and allowed to be inspected only by esp…",
+   "origin": {
+    "c": 6,
+    "b": 28,
+    "terms": [
+     "destinies",
+     "sibyl",
+     "price"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "hoofs",
+    "milton",
+    "satan"
+   ],
+   "slug": "ll-pg-14461",
+   "c": 5,
+   "b": 50,
+   "from": "…r end of the scale we may place the Satan of the “Ingoldsby Legends,” a Pan-like creature with hoofs and horns and tail; and it is in some such guise as the latter that he generally figures in the art of the Middle Ages. In the illustration of a…",
+   "to": "…he divan of darkness in the enchanted forest as presided over by a monarch having a huge tail, hoofs, and all the usual accompaniments of popular diablerie. The genius of Milton alone could discard all these vulgar puerilities, and assign to the…",
+   "origin": {
+    "c": 5,
+    "b": 33,
+    "terms": [
+     "hoofs",
+     "milton",
+     "satan"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "rheims",
+    "zodiacal",
+    "zodiac"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 10,
+   "b": 46,
+   "from": "… all, a grand figure of Christ seated in a firmament of stars. At Modena, Yerona, Lucca, Sens, Rheims, Amiens, Saint Denis, Chartres, other excellent illustrations may be found. We also find these figures on paving tiles, fonts, capitals, and st…",
+   "to": "… itself. In England we have a fine zodiac on the floor at Canterbury. The choir of St Remi, at Rheims, had a pavement of marble and enamel; on one side of which was figured the earthly paradise with the four rivers, the earth seated on ocean, an…",
+   "origin": {
+    "c": 10,
+    "b": 85,
+    "terms": [
+     "rheims",
+     "zodiacal",
+     "zodiac"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "ansata",
+    "hieroglyphic",
+    "christian"
+   ],
+   "slug": "waite-real-history-of-the-rosicrucians",
+   "c": 1,
+   "b": 79,
+   "from": "…ers, bearing in one hand the hieroglyphic symbol for Breath, and in the other the Tan, or crux ansata, as it is sometimes termed, the hieroglyphic for Life. On a wall-painting may be seen the monarch worshipping before Thoth, while the god pours…",
+   "to": "…e universal and contains a loftier and more arcane significance. Its earliest form is the Crux Ansata, which, according to some authorities, signified hidden wisdom, and the life of the world to come; according to others, it is the lingam; as th…",
+   "origin": {
+    "c": 4,
+    "b": 13,
+    "terms": [
+     "ansata",
+     "hieroglyphic",
+     "christian"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "refers",
+    "attribute",
+    "serpent"
+   ],
+   "slug": "ll-pg-19347",
+   "c": 16,
+   "b": 30,
+   "from": "The winged serpent was probably suggested by the passage in Isaiah that refers to the “fiery flying serpent,” an the additional attribute of swiftness would be accepted and welcomed as one feature the more of terror, an ad…",
+   "to": "…e hiding place of the serpent, sailing towards the east in a bark of serpents' skins. All this refers to his power over the lightning serpent.",
+   "origin": {
+    "c": 5,
+    "b": 76,
+    "terms": [
+     "refers",
+     "attribute",
+     "serpent"
+    ]
+   }
+  }
+ ]
+}

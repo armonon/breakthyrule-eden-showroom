@@ -1,0 +1,183 @@
+{
+ "notes": [],
+ "complete": false,
+ "art": [
+  {
+   "file": "ec941e77adb62557395a9e12.webp",
+   "caption": "",
+   "annotation": "",
+   "locator": "",
+   "order": 0
+  }
+ ],
+ "links": [
+  {
+   "terms": [
+    "pears",
+    "pomegranates",
+    "tantalus"
+   ],
+   "slug": "bulfinch-age-of-fable",
+   "c": 32,
+   "b": 7,
+   "from": "…d by the spite of heaven. There were tall trees, moreover, that shed their fruit over his head—pears, pomegranates, apples, sweet figs and juicy olives, but whenever the poor creature stretched out his hand to take some, the wind tossed the bran…",
+   "to": "…eaving the ground at his feet all dry. Tall trees laden with fruit stooped their heads to him, pears, pomegranates, apples, and luscious figs; but when with a sudden grasp he tried to seize them, winds whirled them high above his reach.",
+   "origin": {
+    "c": 14,
+    "b": 52,
+    "terms": [
+     "pears",
+     "pomegranates",
+     "tantalus"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "zethus",
+    "antiope",
+    "amphion"
+   ],
+   "slug": "ll-pg-22381",
+   "c": 6,
+   "b": 81,
+   "from": "… boast of having slept in the arms of even Jove himself, and who bore him two sons Amphion and Zethus. These founded Thebes with its seven gates, and built a wall all round it; for strong though they were they could not hold Thebes till they had…",
+   "to": "… {33} Antiope as a prisoner. On the way to Thebes she gave birth to her twin-sons, Amphion and Zethus, who, by the orders of Lycus, were at once exposed on Mount Cithaeron, and would have perished but for the kindness of a shepherd, who took pit…",
+   "origin": {
+    "c": 14,
+    "b": 21,
+    "terms": [
+     "zethus",
+     "antiope",
+     "amphion"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "calypso",
+    "goddess",
+    "ulysses"
+   ],
+   "slug": "lethaby-architecture-mysticism-and-myth",
+   "c": 5,
+   "b": 15,
+   "from": "…ar away in the sea which is called ‘the Ogygian.’ Here dwells the cunning and powerful goddess Calypso, daughter of Atlas. She lives by herself far from all neighbours human or divine. Fortune, however, brought me to her hearth all desolate and …",
+   "to": "This island of the lone goddess Calypso is Ogygia, ' where is the navel of the sea' far removed on a ' wondrous space of brine whereby is no city of mortals;' ' and, lo, there about …",
+   "origin": {
+    "c": 10,
+    "b": 22,
+    "terms": [
+     "calypso",
+     "goddess",
+     "ulysses"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "shine",
+    "hades",
+    "ulysses"
+   ],
+   "slug": "olcott-sun-lore-of-all-ages",
+   "c": 3,
+   "b": 36,
+   "from": "… down again. If they do not square accounts with me about my cows, I will go down to Hades and shine there among the dead.’",
+   "to": "…aven to earth. If for the wrong They make not large amends, I shall go down To Hades, there to shine among the dead.",
+   "origin": {
+    "c": 15,
+    "b": 32,
+    "terms": [
+     "shine",
+     "hades",
+     "ulysses"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "marry",
+    "penelope",
+    "finished"
+   ],
+   "slug": "mace-history-of-a-mouthful-of-bread",
+   "c": 12,
+   "b": 15,
+   "from": "…t they are skilled artisans, but am all the time broken-hearted about Ulysses. They want me to marry again at once, and I have to invent stratagems in order to deceive them. In the first place heaven put it in my mind to set up a great tambour-f…",
+   "to": "…r for a long time to go to the wars, and as he did not return, people tried to persuade her to marry again. For peace and quiet’s sake, she promised to do so when she should have finished a piece of cloth she was weaving, at which she worked all…",
+   "origin": {
+    "c": 22,
+    "b": 15,
+    "terms": [
+     "marry",
+     "penelope",
+     "finished"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "minos",
+    "crete",
+    "reigned"
+   ],
+   "slug": "matthews-mazes-and-labyrinths",
+   "c": 4,
+   "b": 6,
+   "from": "…ns, Dorians of three-fold race, and noble Pelasgi. There is a great town there, Cnossus, where Minos reigned who every nine years had a conference with Jove himself.152 Minos was father to Deucalion, whose son I am, for Deucalion had two sons Id…",
+   "to": "…Theseus, was King of Athens. At that time there reigned at Knossos, in Crete, a monarch called Minos, who held sway over what was then c 17 the most powerful maritime state in the Mediterranean. Minos had a son named Androgeos, who, during his t…",
+   "origin": {
+    "c": 22,
+    "b": 16,
+    "terms": [
+     "minos",
+     "crete",
+     "reigned"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "patroclus",
+    "hades",
+    "achilles"
+   ],
+   "slug": "ll-pg-1600",
+   "c": 1,
+   "b": 110,
+   "from": "…o sat weeping and talking thus sadly with one another the ghost of Achilles came up to us with Patroclus, Antilochus, and Ajax who was the finest and goodliest man of all the Danaans after the son of Peleus. The fleet descendant of Aeacus knew m…",
+   "to": "…his cowardliness. Very different was the reward of the true love of Achilles towards his lover Patroclus--his lover and not his love (the notion that Patroclus was the beloved one is a foolish error into which Aeschylus has fallen, for Achilles …",
+   "origin": {
+    "c": 14,
+    "b": 41,
+    "terms": [
+     "patroclus",
+     "hades",
+     "achilles"
+    ]
+   }
+  },
+  {
+   "terms": [
+    "shields",
+    "shooting",
+    "armour"
+   ],
+   "slug": "layard-discoveries-at-nineveh",
+   "c": 10,
+   "b": 36,
+   "from": "…id as his father said, and went off to the store room where the armour was kept. He chose four shields, eight spears, and four brass helmets with horse-hair plumes. He brought them with all speed to his father, and armed himself first, while the…",
+   "to": "…ing held by a groom. Behind the chariot were two warriors, each carrying a bow and a mace. The shields represented in this bas-relief were probably of wickerwork, and were chiefly used during a siege. They covered the whole person of the archer …",
+   "origin": {
+    "c": 25,
+    "b": 15,
+    "terms": [
+     "shields",
+     "shooting",
+     "armour"
+    ]
+   }
+  }
+ ]
+}
