@@ -1,13 +1,12 @@
 import {frameSearch} from './desk.mjs'
 import studyDesk from './writing.css'
 import night from './night.css'
-import {compass} from './realm.mjs'
+import paperStyle from './paper.css'
+import {explorerBar} from './realm.mjs'
 import {level} from './journal.mjs'
 import realm from './realm.css'
 import timber from './timber.css'
 import {createBoard} from './eden.mjs'
-import {journeys} from './discovery.mjs'
-import {desk} from '../research-store.mjs'
 import artwork from './artwork.json'
 import '../../books.js'
 import {binding as drawnBinding,wood,loadFonts,CLOTHS,motifFor,seeded} from '../bookcase-art.mjs'
@@ -429,7 +428,7 @@ async function start(){
   window.scrollTo({top:saved.y,behavior:'instant'})
   grove=null
  }
- const mark=compass(branches,i=>{navigate(0);pick(i)},()=>{navigate(0);board.directory()},()=>{
+ explorerBar(()=>{navigate(0);board.directory()},()=>{
   navigate(3);$('[data-drawer=Pictures]')?.click()
  })
  document.addEventListener('eden:trail',()=>navigate(0))
@@ -444,7 +443,7 @@ async function start(){
  function list(){
   remember('tree')
   topicContext=null;active=-1;chosen=null;tree?.focus(-1);wrap.removeAttribute('data-detail')
-  mark(-1);board.start(side)
+  side.replaceChildren()
   side.scrollTop=0
  }
  const card=b=>'<button class="ko-book" data-book="'+books.indexOf(b)+'"><span aria-hidden="true" class="ko-jacket" style="--cover:'+((books.indexOf(b)*53+138)%360)+'">❦</span>'+esc(b.name)+'<small>'+esc(b.by)+'</small><small>'+level(slug(b))+' · '+(marks[b.u]?'Resume':b.ch.length+' chapters')+(favorite(b)?' · Saved':'')+'</small></button>'
@@ -459,7 +458,6 @@ async function start(){
    return bound(origin)
   }
   if(active<0&&!grove?.directory)bookmark()
-  mark(i)
   remember('subject/'+b.u.split('/')[1])
   topicContext=null;active=i;chosen=null;tree?.focus(i)
   original.hidden=true
@@ -504,7 +502,6 @@ async function start(){
   reveal()
  }
  function topic(k){
-  mark(active)
   const branch=branches[active],t=branch.topics[k]
   const keys=[...new Set(t.refs.map(r=>r[0]))]
   const pdf=t.name==="World's Fairs"?pdfs.find(x=>x.file.includes('worlds-fairs')):null
@@ -567,7 +564,6 @@ async function start(){
   let a=e.target.closest('button');if(!a)return
   const d=a.dataset
   if(d.op){if(d.op==='home')list();else tree?.control(d.op)}
-  else if(d.i!=null)pick(+d.i)
   else if(d.book!=null)book(books[+d.book])
   else if(d.topic!=null)topic(+d.topic)
   else if('related'in d){
@@ -592,36 +588,11 @@ async function start(){
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
- document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}),make('style',{textContent:studyDesk}))
+ document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}),make('style',{textContent:studyDesk}),make('style',{textContent:paperStyle}))
  idle(()=>{
   const grain=wood(512,128)
   document.body.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.91)+'")')
  })
- const thread=make('details',{className:'ll-thread'})
- navigation.before(thread)
- function refreshThread(){
-  const d=desk(),project=d.projects[d.current]
-  const path=journeys().find(t=>t.project?t.project===project.name:!d.current)
-  thread.hidden=!path;thread.open=false;thread.replaceChildren()
-  if(!path)return
-  const title=path.subject||shortTitles[path.steps[0].slug]||path.steps[0].title
-  const label=make('summary',{textContent:title,title})
-  const menu=make('div')
-  const link=(text,fn)=>{
-   const b=make('button',{textContent:text})
-   b.onclick=()=>{thread.open=false;fn()};menu.append(b)
-  }
-  menu.append(make('small',{textContent:project.name}))
-  for(const x of path.steps)link([x.via&&x.via!==title?'“'+x.via+'”':'',x.title].filter(Boolean).join(' → '),()=>openFromPage(x.slug,x.c,x.b,{tripId:path.id,subject:path.subject,find:x.find,seen:path.steps.map(s=>s.slug)}))
-  link('Research map',()=>{navigate(3);study.drawMap(path,'Projects')})
-  link('My desk',()=>navigate(3))
-  thread.append(label,menu)
- }
- refreshThread()
- document.addEventListener('btr:reader-closed',refreshThread)
- document.addEventListener('btr:research',refreshThread)
- document.addEventListener('pointerdown',e=>{if(!thread.contains(e.target))thread.open=false})
- thread.onkeydown=e=>{if(e.key==='Escape'){thread.open=false;thread.querySelector('summary')?.focus()}}
  lastBrowse=null
  if(location.hash.startsWith('#read/')){navigate(0);restoring=false}
  else restore()

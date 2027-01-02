@@ -29,7 +29,7 @@ const cover=b=>b.cover?.startsWith('/images/')&&fs.existsSync(path.join(root,b.c
 const schema=b=>({'@type':'Book','@id':base+b.url+'#book',url:base+b.url,name:clean(b.title),author:b.author.split('; ').map(name=>({'@type':name==='British Museum'?'Organization':'Person',name})),inLanguage:'en',isAccessibleForFree:true,...(cover(b)?{image:cover(b)}:{}),...(b.added?{sameAs:b.source}:{})})
 const crumb=rows=>({'@type':'BreadcrumbList',itemListElement:rows.map(([url,name],i)=>({'@type':'ListItem',position:i+1,name,item:base+url}))})
 const trail=[[home,'Knowledge Tree']]
-const list=(url,title,items)=>({'@type':'CollectionPage',url:base+url,name:title,inLanguage:'en',mainEntity:{'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((b,i)=>({'@type':'ListItem',position:i+1,url:base+b.url,name:b.name}))}})
+const list=(url,title,items)=>({'@type':'CollectionPage',url:base+url,name:title,inLanguage:'en',isAccessibleForFree:true,isPartOf:{'@type':'WebSite',name:'Break Thy Rule',url:base+'/'},mainEntity:{'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((b,i)=>({'@type':'ListItem',position:i+1,url:base+b.url,name:b.name}))}})
 const marker=/<!--library:start-->[\s\S]*?<!--library:end-->/g
 const section=s=>'<!--library:start-->'+s+'<!--library:end-->'
 // Match the site-wide stylesheet before first paint, including on direct reader navigations.
@@ -39,6 +39,7 @@ function head(url,title,description,graph){
  const image=graph[0].image||graph[0].isPartOf?.image||base+'/site/orchard/knowledge-tree.jpg'
  return section(style+'<title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+base+url+'">'+
  '<meta name="robots" content="max-image-preview:large"><meta name="twitter:card" content="summary_large_image">'+
+ Object.entries({title,description,image}).map(([k,v])=>'<meta name="twitter:'+k+'" content="'+esc(v)+'">').join('')+
  Object.entries({url:base+url,title,description,type:graph[0]['@type']==='Book'?'book':'website',image,'site_name':'Break Thy Rule'}).map(([k,v])=>'<meta property="og:'+k+'" content="'+esc(v)+'">').join('')+
  '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c')+'</script>')
 }
@@ -70,19 +71,19 @@ export function existingPages(){
   const input=read(url+(url.endsWith('/')?'index.html':'')).replace(marker,'')
   const html=input.replace(/(<a class="card area" href="areas\/([a-z-]+)\/"[^>]*>.*?<span class="cm">)[^<]+/g,(entry,start,id)=>groups.has(id)?start+amount(groups.get(id).length):entry)
    .replace(/<head>[\s\S]*?<\/head>/i,old=>{
-    const metadata=old.replace(transition,'').replace(/<meta charset="utf-8">/i,tag=>tag+transition).replace(/<title>[^<]*<\/title>|<meta (?:name="(?:description|twitter:card)"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/gi,'')
+    const metadata=old.replace(transition,'').replace(/<meta charset="utf-8">/i,tag=>tag+transition).replace(/<title>[^<]*<\/title>|<meta (?:name="(?:description|twitter:(?:card|title|image|description))"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/gi,'')
     return metadata.replace('</head>',()=>head(url,title,description,graph)+'</head>')
    })
   output.set(url,body(html))
  }
  const ordered=[...groups.values()].flat()
- const title='Knowledge Tree | Free Books on Dreams, Mythology, Science & Philosophy'
- const description='Explore '+books.length+' free books across '+groups.size+' subjects. Read original texts, search passages and follow connections between authors in the Living Library.'
+ const title='Digital Eden Knowledge Tree | Free Books & Research Library'
+ const description='Read '+books.length+' free books across '+groups.size+' subjects, from dreams and mythology to science and history. Search original passages and trace connections between books.'
  const directory=[...groups.values()].map(items=>'<h3>'+anchor(items[0].areaUrl,items[0].area)+'</h3><ul>'+items.map(entry).join('')+'</ul>').join('')
  update(home,title,description,[list(home,title,ordered)],html=>html
   .replace(/<p class="lede">.*?<\/p>/,'<p class="lede">'+esc(description)+'</p>')
   .replace(/<ul class="figures">.*?<\/ul>/,'<ul class="figures"><li><b>'+books.length+'</b> books</li><li><b>'+books.reduce((n,b)=>n+b.chapters.length,0)+'</b> sections</li><li><b>'+groups.size+'</b> subjects</li></ul>'))
- update(home+'areas.html','Browse books by subject | Knowledge Tree',description.replace('Explore','Browse'),[list(home+'areas.html','Books by subject',ordered),crumb([...trail,[home+'areas.html','Subjects']])],html=>html.replace('</main>',()=>section('<details class="ll-index"><summary>Books by subject</summary>'+directory+'</details>')+'</main>'))
+ update(home+'areas.html','Browse books by subject | Knowledge Tree','Browse all '+books.length+' free books by subject. Find authors, chapters and original texts in the Digital Eden Knowledge Tree.',[list(home+'areas.html','Books by subject',ordered),crumb([...trail,[home+'areas.html','Subjects']])],html=>html.replace('</main>',()=>section('<details class="ll-index"><summary>Books by subject</summary>'+directory+'</details>')+'</main>'))
  for(const items of groups.values()){
   const {area,areaUrl}=items[0],names=items.map(b=>b.name).join(', ')
   update(areaUrl,area+' | Knowledge Tree','Read '+amount(items.length)+' on '+area+' online. '+(names.length>100?names.slice(0,98).replace(/\s+\S*$/,'')+'…':names),[list(areaUrl,area,items),crumb([...trail,[areaUrl,area]])],html=>html

@@ -1,0 +1,92 @@
+/* The navigation stays on timber. All working surfaces use the book's paper. */
+html body.ko-library{
+ --vellum:radial-gradient(ellipse at 47% 42%,#fff6d44a 30%,#94602b26 100%),linear-gradient(105deg,#f3d59b40,#fff0bf55),url(/images/reader/paper.webp) center/560px auto #eddbb4;
+ --ink-brown:#342010;--line-brown:#906238;
+ --deckle:inset 0 0 19px #68370549,inset 0 0 0 4px #fff4cd50,inset 0 0 0 5px #82522060,0 6px 16px #0006
+}
+html body.ko-library .kt-bar{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;
+ width:100%;max-width:none;margin:0;padding-inline:max(8px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));box-sizing:border-box
+}
+html body.ko-library .kt-bar .brand:has(.ll-logo){margin:0 auto 0 0;justify-content:flex-start;padding:0}
+html body.ko-library .kt-bar .nav{margin-left:auto}
+html body.ko-library #main #ko-haven #orchard:not([data-detail]) #ko-side{display:none}
+html body.ko-library #main #ko-haven #orchard:not([data-detail]):has(.ko-world[hidden]){display:none!important}
+#eden-board .directory-actions{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;max-width:850px;margin:auto}
+#eden-board .directory-actions[hidden]{display:none}
+html body.ko-library #main #eden-board .directory-actions button{font:600 19px Georgia,serif;min-height:64px;padding:10px 22px;justify-content:center}
+#main #eden-board .directory-actions small{color:#ffdfaa}
+#main #eden-board .directory-actions svg:last-child{margin-left:0}
+html body.ko-library #main #eden-board .directory-actions button[data-random]{color:#ffecad!important}
+html body.ko-library #main #research[data-view] :is(.desk-pages,.dd-finder,.rs-card,.rs-col,.rs-passage,.dd-empty,.net-detail,.net-window,.ll-canopy,.ll-leaf,.desk-tile,.dd-suggest,.rs-options[open],.rs-panel,.dd-summary:not(:empty)),
+html body.ko-library[data-section] #main #research .writing-desk .desk-pages :is(.first-volume,.desk-resume,.rs-card),
+html body.ko-library #main #ko-haven #orchard[data-detail] #ko-side,
+html body.ko-library #main #eden-board .eden-tile{
+ background:var(--vellum)!important;color:var(--ink-brown)!important;
+ border:1px solid #b68448!important;border-radius:5px!important;
+ box-shadow:var(--deckle)!important;text-shadow:none!important
+}
+html body.ko-library #main #research[data-view] :is(.desk-pages,.dd-finder,.rs-card,.rs-col,.rs-passage,.dd-empty,.net-detail,.ll-canopy,.ll-leaf,.desk-tile,.dd-suggest,.rs-options[open],.dd-summary) :is(h2,h3,h4,label,summary,blockquote,small,p,em,b,strong,span,a,li,legend,time,code):not(button *, .rr-cover, .rr-cover *, .brass-search *, mark *),
+html body.ko-library #main #ko-haven #orchard[data-detail] #ko-side :is(h2,p,a,.ko-head):not(button *),
+html body.ko-library #main #research .writing-desk .desk-pages :is(.desk-resume,.desk-volumes,.first-volume) :is(b,span,small,em):not(.rr-cover,.rr-cover *){
+ color:var(--ink-brown)!important;text-shadow:none!important
+}
+html body.ko-library #main #research .writing-desk .desk-pages .study-album,
+html body.ko-library #main #research[data-view] .desk-pages :is(.rs-journeys,.rs-journeys details,.desk-settings,.rs-manage,.atlas:not(.at-map)){
+ background:transparent!important;color:var(--ink-brown)!important;border-color:#946e43!important
+}
+html body.ko-library #main #research[data-view] :is(.rs-card,.rs-col,.desk-pages,.dd-finder,.ll-canopy,.ll-leaf,.net-detail,.dd-empty,.desk-tile) :is(button,button b,button small,button em,button span):not(.rr-cover,.rr-cover *, .engraving-row button, .desk-resume, .desk-volumes button, .ll-volume .rr-cover *){
+ text-shadow:0 1px 2px #1d0d04
+}
+html body.ko-library #main #research[data-view] :is(.rs-card,.dd-empty,.rs-col,.desk-pages,.ll-leaf,.net-detail,.ll-canopy) :is(button,button strong,button small,button span,button b):not(.rr-cover,.rr-cover *,.desk-resume,.desk-resume *,.desk-volumes *,.engraving-row *,.desk-filters *,[aria-pressed=true],.first-volume *){
+ color:#fff0c8!important
+}
+html body.ko-library[data-section] #main #research .writing-desk .desk-pages .desk-volumes article button:last-child{color:#754112!important;text-shadow:none}
+html body.ko-library #main #research .writing-desk .desk-pages .desk-volumes article button:first-child{color:var(--ink-brown)!important}
+html body.ko-library #main #research[data-view] .writing-desk .desk-pages textarea,
+html body.ko-library #main #research[data-view] :is(.dd-finder,.ll-controls,.desk-settings,.rs-col,.rs-card,.net-detail) input{
+ background:linear-gradient(#fff7dd97,#fff5da88),var(--vellum)!important;color:#29180b!important;caret-color:#29180b;border:1px solid #87542e!important;box-shadow:inset 0 1px 6px #68370549
+}
+html body.ko-library #main #research[data-view] :is(.dd-finder,.ll-controls,.desk-settings,.rs-col,.rs-card,.net-detail) input::placeholder,
+html body.ko-library #main #research .desk-pages textarea::placeholder{color:#65482e!important}
+html body.ko-library #main #research[data-view] .rs-card blockquote{font:19px/1.6 Georgia,serif}
+html body.ko-library #main #research[data-view] :is(.rs-card,.net-detail,.ll-leaf) mark{color:#271604!important;background:#ecc16b!important}
+html body.ko-library #main #research[data-view] :is(.dd-summary:not(:empty),.rs-options[open]){padding:16px}
+html body.ko-library #main #research[data-view] .desk-pages .desk-resume em{font-weight:bold;text-decoration:underline;text-underline-offset:3px}
+html body.ko-library #main #research .writing-desk .desk-pages .desk-volumes article{border-color:#87592b88}
+html body.ko-library #main #ko-haven #orchard[data-detail] #ko-side{padding:18px}
+html body.ko-library #main #ko-haven #orchard[data-detail] #ko-side :is(.ko-book,.ko-topics button) :is(small,span):not(.rr-cover,.rr-cover *){color:#ffedc9!important}
+html body.ko-library #main #eden-board .eden-choices{padding:10px;background:none!important}
+html body.ko-library #main #eden-board .eden-choices button{margin:4px 0}
+#research .writing-desk .desk-pages :focus-visible,#research .rs-card :focus-visible{outline-color:#833e14!important}
+@media(max-width:760px){
+ #eden-board .directory-actions{grid-template-columns:1fr 1fr;gap:8px}
+ html body.ko-library #main #eden-board .directory-actions button{display:flex;font-size:16px;min-height:56px;gap:6px;padding:8px 3px}
+ #main #eden-board .directory-actions :is(small,.eden-directory svg:last-child){display:none}
+ #eden-board .directory-actions svg{width:21px;height:21px}
+}
+html body.ko-library #main #research[data-view] :is(.rs-card .rs-tools,.rs-card .rs-options[open],.rs-sides,.at-plates article,.at-map,.net-layout,.net-bar,.rs-compare,.at-results article){
+ background:var(--vellum)!important;color:var(--ink-brown)!important;border-color:#926338!important;box-shadow:none!important
+}
+html body.ko-library #main #research[data-view] .rs-card .rs-tools{
+ border-top:1px solid #92633870!important;padding-block:10px;row-gap:8px
+}
+html body.ko-library #main #research[data-view] :is(.net-bar,.rs-sides,.at-plates article,.rs-options[open]) :is(h2,h3,h4,b,p,small,summary,span,label,a):not(button *, .rr-cover *){color:var(--ink-brown)!important}
+html body.ko-library #main #research[data-view] select{
+ background:linear-gradient(#301c0fd9,#180e07e8),var(--plank)!important;
+ color:#ffebc8!important;border:1px solid #a6783f!important;min-height:44px
+}
+html body.ko-library #main #research[data-view] .net-layout{gap:8px;padding:6px}
+html body.ko-library #main #research[data-view] .dd-finder input{color-scheme:light}
+html body.ko-library #main #research[data-view] .rs-tools .rs-options summary{font-weight:600;color:#553218!important}
+html body.ko-library #main #ko-catalog .ll-lane h3 span{color:#f5d89e;background:linear-gradient(#351a0fcf,#150c09ef),var(--plank)}
+@media(max-width:380px){
+ html body.ko-library #main #research .rs-card .rs-tools:not(:has(details[open])){display:grid;grid-template-columns:auto 1fr auto;gap:7px}
+ html body.ko-library #main #research .rs-card .rs-tools .rs-options{grid-column:1/-1}
+}
+html body.ko-library #main #research[data-view] .net-bar strong{color:var(--ink-brown)!important;text-shadow:none}
+html body.ko-library #main #research[data-view] .at-map :is(.net-tools,.net-legend,.net-plane .net-root,.net-plane .net-term){
+ background:var(--vellum)!important;color:var(--ink-brown)!important;text-shadow:none;border:1px solid #87542e
+}
+html body.ko-library #main #research[data-view] .net-legend span{color:var(--ink-brown)!important}
+html body.ko-library #main #research[data-view] .net-plane path.active{stroke:#973d10}
