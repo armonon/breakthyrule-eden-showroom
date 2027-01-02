@@ -1,3 +1,5 @@
+import {frameSearch} from './desk.mjs'
+import studyDesk from './writing.css'
 import night from './night.css'
 import {compass} from './realm.mjs'
 import {level} from './journal.mjs'
@@ -73,14 +75,19 @@ async function start(){
  haven.append(hero,wrap)
  // Independent composited streams. Keep the reader and controls above the rain.
  const rain=make('div',{className:'eden-rain',ariaHidden:'true'})
- const glyphs='0101アイウエカキクケコサシスセソタチツナニホミレワ23456789'
+ const blessings=[
+  'GOD.IS.LOVE','TRUST_IN_GOD()','WALK_BY_FAITH()','GOD.GIVES.PEACE',
+  'LOVE_ONE_ANOTHER()','GOD.IS.GOOD','PRAY_WITH_HOPE()','GOD.GIVES.GRACE',
+  'FAITH.GROW()','GOD.IS.WITH_YOU','LIGHT.SHINE()','GIVE_THANKS()',
+  'GOD.IS.FAITHFUL','CHOOSE_MERCY()','GOD.HEALS','LOVE_YOUR_NEIGHBOR()'
+ ]
  for(let i=0;i<48;i++){
-  const line=Array.from({length:9+i*13%22},()=>glyphs[Math.floor(Math.random()*glyphs.length)]).join('')
+  const line='01·'+blessings[i%blessings.length]+'·10'
   const strip=make('span',{textContent:line})
   strip.style.left=(i*61.8034%100)+'%'
   strip.style.animationDuration=(11+i*7%13)+'s'
   strip.style.animationDelay=-(i*7.41%21)+'s'
-  strip.style.opacity=.3+(i*11%8)*.055
+  strip.style.opacity=.38+(i*11%8)*.055
   rain.append(strip)
  }
  document.body.prepend(rain)
@@ -188,6 +195,8 @@ async function start(){
  <div class="ko-summary"><span role="status"></span><a href="/archive.html#read">Archive ↗</a></div>
  <div class="grid" hidden></div>`
  const find=catalog.querySelector('input'),grid=catalog.querySelector('.grid')
+ find.placeholder='Search titles, authors or topics'
+ frameSearch(find)
 
  const items=[...pdfs.map((b,i)=>({key:'pdf-'+i,title:b.title,by:b.author,area:b.tag,pdf:b.url})),...books.map((b,i)=>({key:b.u.split('/')[1],title:b.name,by:b.by,area:b.a,i}))]
  function binding(x,content,attr=''){
@@ -348,6 +357,12 @@ async function start(){
   for(const button of catalog.querySelectorAll('[data-layout]'))button.setAttribute('aria-pressed',String(list===(button.dataset.layout==='list')))
   filterShelf()
  }
+ find.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing||!find.value.trim())return
+  const hits=grid.querySelectorAll('.ko-result')
+  if(hits.length===1)hits[0].click()
+  else hits[0]?.focus()
+ }
  find.oninput=()=>layout(!!find.value.trim())
  catalog.onclick=e=>{
   if(e.target.closest('[data-clear]')){active=-1;topicContext=null;scope(-1);return}
@@ -415,7 +430,7 @@ async function start(){
   grove=null
  }
  const mark=compass(branches,i=>{navigate(0);pick(i)},()=>{navigate(0);board.directory()},()=>{
-  navigate(3);$('.study-album')?.scrollIntoView({block:'start'})
+  navigate(3);$('[data-drawer=Pictures]')?.click()
  })
  document.addEventListener('eden:trail',()=>navigate(0))
  const board=createBoard({branches,haven,esc,bindings,
@@ -577,7 +592,7 @@ async function start(){
   if(i<0)return
   display(0);pick(i);topic(branches[i].topics.findIndex(t=>t.name===name))
  },home:()=>navigate(0),projects:()=>navigate(3),favorite:entry=>favorite(books.find(b=>slug(b)===entry.slug)),star:entry=>star(books.find(b=>slug(b)===entry.slug)),personal:()=>books.filter(b=>favorite(b)||place(slug(b))).sort((a,b)=>(place(slug(b))?.at||0)-(place(slug(a))?.at||0)).map(b=>({entry:bindings.get(slug(b)),name:b.name,by:b.by,chapter:place(slug(b))?.c,saved:favorite(b),open:()=>readBook(b),star:()=>star(b)}))})
- document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}))
+ document.head.append(make('style',{textContent:night}),make('style',{textContent:timber}),make('style',{textContent:realm}),make('style',{textContent:studyDesk}))
  idle(()=>{
   const grain=wood(512,128)
   document.body.style.setProperty('--walnut','url("'+grain.color.toDataURL('image/jpeg',.91)+'")')

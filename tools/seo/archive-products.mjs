@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import {fileURLToPath} from 'node:url'
-import {archiveItem,cuts,archivePiece} from '../../labkit/archive-01.mjs'
+import {archiveItem,availableCuts,archivePiece,listed} from '../../labkit/archive-01.mjs'
 import {normalizeItem,priceItem} from '../../labkit/pricing.mjs'
 import {illustrations} from '../../netlify/edge-lib/illustrations.mjs'
 import {pictureLink} from '../../site/archive-links.mjs'
@@ -13,20 +13,20 @@ const path=id=>'/archive-01/'+id+'/'
 const host='https://breakthyrule.com'
 export function shirt(id){
   const href=pictureLink(id)
-  return href? `<a href="${href}" aria-label="Shop this illustration in five cuts" title="Shop this illustration"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3Q12 9 15 3L22 7 19 12 17 11V21H7V11L5 12 2 7Z"/></svg></a>`:''
+  return href? `<a href="${href}" aria-label="Shop this illustration" title="Shop this illustration"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 3Q12 9 15 3L22 7 19 12 17 11V21H7V11L5 12 2 7Z"/></svg></a>`:''
 }
-export const archiveProducts=Object.values(pieces).map(p=>{
+export const archiveProducts=Object.values(pieces).filter(p=>listed(p.id)).map(p=>{
   const ref=archivePiece(p.id)
   if(ref?.name!==p.name||ref.color!==p.color||ref.cloth!==p.cloth||illustrations.get(p.picture)?.original!==p.original||!pictureLink(p.picture))throw Error('Refresh archive records '+p.id)
-  const links=Object.entries(cuts).map(([cut,label])=>{
+  const links=availableCuts(p.picture).map(([cut,label])=>{
     const target=pieces[p.picture+'-'+cut]
     return `<a href="${path(target.id)}"${target.id===p.id?' aria-current="page"':''}>${label}</a>`
   }).join('')
   const url=host+path(p.id),image='/archive-01/stills/'+p.id+'.webp'
-  const offers=(p.cut==='thermal'?['cut-sew']:['blank','cut-sew']).map(mode=>{
-    const result=normalizeItem(archiveItem(p.id,mode,'M','oversized'))
+  const offers=['oversized','regular','slim'].map(fit=>{
+    const result=normalizeItem(archiveItem(p.id,'cut-sew','M',fit))
     if(!result.ok)throw Error(p.id)
-    return {'@type':'Offer',url,name:mode==='blank'?'Blank':'Cut & Sew',priceCurrency:'USD',price:priceItem(result.item).unitCents/100}
+    return {'@type':'Offer',url:url+'?fit='+fit,name:fit[0].toUpperCase()+fit.slice(1),priceCurrency:'USD',price:priceItem(result.item).unitCents/100}
   })
   const product={'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,sku:p.id,url,image:host+image,color:p.color,brand:{'@type':'Brand',name:'Break Thy Rule'},offers}
   const html=template.replace(/<meta name="description".*\n<title>.*?<\/title>/,`<title>${esc(p.title)}</title>

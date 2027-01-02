@@ -3,9 +3,9 @@ import {pictureLink} from './archive-links.mjs';
 // site/data/reading/<slug>.json (pictures in images/book-pictures/); an outside book's are asked for once its text is
 // open (netlify/functions/book-pictures.mjs). A picture is drawn as ink on the page: the scan's paper turns clear and
 // what was printed stays. Styles: `.rdr-fig`, `.rdr-large` in site/reading-room.css.
-import { h, button, icon } from '/site/reading-ui.mjs?v=rr5eafd2632b';
-import { wearPicture } from '/site/quote-card.mjs?v=rr5eafd2632b';
-import { placePictures } from '/site/reading-places.mjs?v=rr5eafd2632b';
+import { h, button, icon } from '/site/reading-ui.mjs?v=rr6306692662';
+import { wearPicture } from '/site/quote-card.mjs?v=rr6306692662';
+import { placePictures } from '/site/reading-places.mjs?v=rr6306692662';
 
 export async function picturesOf(data) {
   if (data.pics || !data.outside) return data.pics || null;
@@ -63,7 +63,7 @@ function enlarge(pic, data, from) {
   const stage = h('div', { className: 'rdr-large-stage' }, img), page = pic.page || (/_(\d{4,5})\.\w+\//.exec(pic.big || '')?.[1]);
   const box = h('dialog', { className: 'rdr-large', ariaLabel: pic.cap || 'Picture' }, stage, h('div', { className: 'rdr-large-foot' }, h('p', {}, pic.cap && h('strong', { textContent: pic.cap }), h('span', { textContent: [data.title, data.author].filter(Boolean).join(', ') })),
     h('div', {}, button('Turn', { className: 'rdr-ghost', title: 'Turn the picture on its side', onclick: () => { turns = (turns + 1) % 4; stage.dataset.turn = turns; } }),
-      ...(pictureLink((pic.full||pic.src||'').split('/').pop().split('.')[0]) ? [h('a', {className:'rdr-ghost',href:pictureLink((pic.full||pic.src||'').split('/').pop().split('.')[0]),title:'Shop the artwork',ariaLabel:'Shop the artwork in five cuts'},icon('shirt',17))] : []),
+      ...(pictureLink((pic.full||pic.src||'').split('/').pop().split('.')[0]) ? [h('a', {className:'rdr-ghost',href:pictureLink((pic.full||pic.src||'').split('/').pop().split('.')[0]),title:'Shop the artwork',ariaLabel:'Shop the artwork'},icon('shirt',17))] : []),
       button('Wear it', { icon: 'shirt', className: 'rdr-ghost', title: 'Take this picture to the Garment Lab as a print', onclick: () => wearPicture(pic.src, [pic.cap, data.title].filter(Boolean).join(', ').slice(0, 120)) }),
       button('Close', { icon: 'close', className: 'rdr-cta', onclick: () => box.close() }))));
   box.addEventListener('click', event => { if (event.target === box || event.target === stage) box.close(); });
