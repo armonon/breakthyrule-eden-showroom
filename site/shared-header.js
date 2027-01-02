@@ -154,3 +154,6 @@ if (location.pathname.startsWith('/knowledge/books/') && document.querySelector(
   entry.className = 'btn primary';
   (document.querySelector('.reader-tools') || document.querySelector('.ph.book')).append(entry);
 }
+
+// The 8-bit slider on every page (owner's request, January 2027): site/pixel-slider.js draws every <input type=range> as pixel blocks.
+(() => { if (typeof document === 'undefined' || document.querySelector('script[data-pixel-slider]')) return; const s = document.createElement('script'); s.src = '/site/pixel-slider.js?v=1'; s.dataset.pixelSlider = ''; (document.head || document.documentElement).append(s); })();

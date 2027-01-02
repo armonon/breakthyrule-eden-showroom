@@ -1,0 +1,65 @@
+/* The 8-bit slider (owner's request, January 2027): every <input type=range> on the site and in the games is drawn
+   as a row of pixel blocks in a notched pixel frame, lit up to the value, with a bevelled block for a thumb.
+   Loaded by site/pixel-slider.js (which shared-header.js and game-type.js add to every page) and lit by it: the script
+   keeps `--px-fill` on each slider, in whole blocks. A slider that carries a colour in its track sets `--px-track` to
+   that gradient and `--px-lit: none` (the archive's ink, the character creator's skin tone). `data-plain` opts out.
+   Colours: `--px-on` (lit blocks) and `--px-on-hi` (their top row); a page sets them where it used to set accent-color.
+   Selectors carry :not(#_#_#_) so they win over the pages' own slider rules, as game-type.css does for lettering. */
+:root {
+  --px-on: #e0402f; --px-on-hi: #ff9a7a; --px-off: #2b2420; --px-off-hi: #3a312b; --px-edge: #0b0908;
+  --px-thumb: #eeeae0; --px-thumb-hi: #ffffff; --px-thumb-lo: #8e877a;
+  --px-block: 6px; --px-gap: 2px;
+}
+input[type=range]:not([data-plain]):not(#_#_#_) {
+  -webkit-appearance: none !important; appearance: none !important;
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  height: 24px !important; min-height: 24px; padding: 0 4px !important; box-sizing: border-box; cursor: pointer;
+  accent-color: auto; image-rendering: pixelated;
+  --px-lit-layer: var(--px-lit, linear-gradient(var(--px-on-hi) 0 3px, var(--px-on) 3px) 0 0 / var(--px-fill, 50%) 100% no-repeat);
+  --px-track-layer: var(--px-track, linear-gradient(var(--px-off-hi) 0 3px, var(--px-off) 3px));
+}
+/* The track: blocks (gaps cut in the edge colour over everything), the lit run, the unlit row; a frame with its corners
+   left out, as pixel art draws a rounded box. */
+input[type=range]:not([data-plain]):not(#_#_#_)::-webkit-slider-runnable-track {
+  height: 12px !important; border: 0 !important; border-radius: 0 !important;
+  background: repeating-linear-gradient(90deg, transparent 0 var(--px-block), var(--px-edge) var(--px-block) calc(var(--px-block) + var(--px-gap))), var(--px-lit-layer), var(--px-track-layer) !important;
+  box-shadow: 0 -2px 0 var(--px-edge), 0 2px 0 var(--px-edge), -2px 0 0 var(--px-edge), 2px 0 0 var(--px-edge) !important;
+}
+input[type=range]:not([data-plain]):not(#_#_#_)::-moz-range-track {
+  height: 12px !important; border: 0 !important; border-radius: 0 !important;
+  background: repeating-linear-gradient(90deg, transparent 0 var(--px-block), var(--px-edge) var(--px-block) calc(var(--px-block) + var(--px-gap))), var(--px-lit-layer), var(--px-track-layer) !important;
+  box-shadow: 0 -2px 0 var(--px-edge), 0 2px 0 var(--px-edge), -2px 0 0 var(--px-edge), 2px 0 0 var(--px-edge) !important;
+}
+input[type=range]:not([data-plain]):not(#_#_#_)::-moz-range-progress { background: transparent !important; }
+/* The thumb: a block with a light top-left and a dark bottom-right, in the same notched frame. */
+input[type=range]:not([data-plain]):not(#_#_#_)::-webkit-slider-thumb {
+  -webkit-appearance: none !important; appearance: none !important; width: 14px !important; height: 20px !important; margin-top: -4px !important; transform: none !important; outline: 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: var(--px-thumb) !important;
+  box-shadow: inset 2px 2px 0 var(--px-thumb-hi), inset -2px -2px 0 var(--px-thumb-lo), 0 -2px 0 var(--px-edge), 0 2px 0 var(--px-edge), -2px 0 0 var(--px-edge), 2px 0 0 var(--px-edge) !important;
+}
+input[type=range]:not([data-plain]):not(#_#_#_)::-moz-range-thumb {
+  width: 14px !important; height: 20px !important; border: 0 !important; border-radius: 0 !important; background: var(--px-thumb) !important; transform: none !important;
+  box-shadow: inset 2px 2px 0 var(--px-thumb-hi), inset -2px -2px 0 var(--px-thumb-lo), 0 -2px 0 var(--px-edge), 0 2px 0 var(--px-edge), -2px 0 0 var(--px-edge), 2px 0 0 var(--px-edge) !important;
+}
+input[type=range]:not([data-plain]):not(#_#_#_):hover::-webkit-slider-thumb, input[type=range]:not([data-plain]):not(#_#_#_):active::-webkit-slider-thumb { background: var(--px-thumb-hi) !important; }
+input[type=range]:not([data-plain]):not(#_#_#_):hover::-moz-range-thumb, input[type=range]:not([data-plain]):not(#_#_#_):active::-moz-range-thumb { background: var(--px-thumb-hi) !important; }
+input[type=range]:not([data-plain]):not(#_#_#_):focus { outline: none; }
+input[type=range]:not([data-plain]):not(#_#_#_):focus-visible { outline: 2px dashed var(--px-on-hi) !important; outline-offset: 3px; }
+input[type=range]:not([data-plain]):not(#_#_#_):disabled { cursor: default; opacity: .5; filter: grayscale(1); }
+/* On a phone the thumb is easier to catch. */
+@media (pointer: coarse) {
+  input[type=range]:not([data-plain]):not(#_#_#_) { height: 32px !important; }
+  input[type=range]:not([data-plain]):not(#_#_#_)::-webkit-slider-thumb { width: 18px !important; height: 24px !important; margin-top: -6px !important; }
+  input[type=range]:not([data-plain]):not(#_#_#_)::-moz-range-thumb { width: 18px !important; height: 24px !important; }
+}
+
+/* ---- each place's own colours (what used to be its accent-color) ---- */
+/* The Garment Lab: dark ink on its paper cards. */
+body.lab-world, #build, #make, .lab-flow { --px-on: #2f4a23; --px-on-hi: #6f9a4a; --px-off: #cfc8b4; --px-off-hi: #ddd7c5; --px-edge: #1b291b; --px-thumb-lo: #7f786a; }
+/* Eden's play menu (bronze and stone), BREAKLINE (ember), COWNinja (red), the studio. */
+#play-menu, .cc-field { --px-on: #b8892f; --px-on-hi: #f0cf6a; }
+.breakline, body.breakline, #bl-menu { --px-on: #e2682a; --px-on-hi: #ffb37a; }
+.cn-settings { --px-on: #c4222c; --px-on-hi: #ff6a6a; }
+/* Tracks that carry a colour keep it, cut into blocks, with nothing lit over them. */
+#buy .ink input[type=range] { --px-track: var(--ramp); --px-lit: linear-gradient(transparent, transparent); }
+.cc-tone input[type=range] { --px-track: var(--tones); --px-lit: linear-gradient(transparent, transparent); }
