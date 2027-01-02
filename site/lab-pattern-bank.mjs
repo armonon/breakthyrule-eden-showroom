@@ -696,7 +696,9 @@ const CUFFS = {
   },
 };
 function addHemBand(F, pr, height) {
-  const f = bodices(pr).find(b => b.role === 'front'), k = bodices(pr).find(b => b.role === 'back');
+  // Under a waist seam the hem is the skirt's (as when the seam is cut across a top that has a band already).
+  const below = b => (b && pr.pieces.find(p => p.cutFrom === b.id)) || b;
+  const f = below(bodices(pr).find(b => b.role === 'front')), k = below(bodices(pr).find(b => b.role === 'back'));
   // A drafted top whose band was taken off still calls its hem the band's join.
   const hemOf = b => b ? (edge(b, 'hem') >= 0 ? edge(b, 'hem') : edge(b, 'band-join')) : -1, fi = hemOf(f), ki = hemOf(k);
   if (fi < 0 || ki < 0) throw new Error('This top has no hem for a band.');

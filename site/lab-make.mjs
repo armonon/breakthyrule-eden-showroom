@@ -9,7 +9,7 @@ import { FABRICS, fabricFacts } from './lab-fabrics.mjs?v=1';
 import { pieceMarks, seamReport, productionCheck, allowanceOf, patternSvg, patternDxf, patternPdf, nestSvg, nestDxf, nestPdf, pleatSeam, pleats as pleatsOn, fabricNeeded, openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=11';
 import * as B from './lab-blocks.mjs?v=3';
 const $ = id => document.getElementById(id);
-import * as Bank from './lab-pattern-bank.mjs?v=30';
+import * as Bank from './lab-pattern-bank.mjs?v=31';
 import * as Mirror from './lab-mirror.mjs?v=2';
 import * as T from './lab-techpack.mjs?v=5';
 // The same test the fitting room makes before it hands a drafted block to the Lab's own launcher.
