@@ -1,7 +1,7 @@
 // The technical side of a Lab pattern, as a sample room and a factory read it: a graded spec with tolerances, the stitch
 // on every seam and the order the garment is sewn in. Pure (no DOM, no engine), so the page, the studio and the tests share it.
 // The spec is built from `finishedMeasurements` over every size (`gradedSet` in lab-blocks.mjs), passed in by the caller.
-import { openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=10';
+import { openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=11';
 
 /** Points of measure: code, and the tolerance a finished garment may be off by, in mm (as a QC sheet gives it). */
 export const POM = {
@@ -104,10 +104,10 @@ export function sewingOrder(project) {
   const out = [];
   if (applied.length) out.push({ title: 'Pockets and flaps', lines: applied.map(p => `${p.name}: press the allowance under, topstitch onto the ${[...new Set([p.place?.host, ...(p.applied?.hosts || []).map(h => h.pieceId)].filter(Boolean).map(pieceName))].join(' and ') || 'panel'} 2 mm from the edge (ISO 301), bartack both ends of the opening`) });
   // A front that opens is finished while the fronts are still flat.
-  const opened = project.pieces.find(p => p.bank?.opening), line = opened && openingLine(opened), stand = project.pieces.some(p => p.bank?.style === 'shirt' && p.bank?.open);
-  const buttons = line?.kind === 'button' ? buttonsOn(line, stand).length : 0;
+  const opens = project.pieces.filter(p => p.bank?.opening && openingLine(p)), line = opens[0] && openingLine(opens[0]), stand = project.pieces.some(p => p.bank?.style === 'shirt' && p.bank?.open);
+  const buttons = line?.kind === 'button' ? opens.reduce((t, p, i) => t + buttonsOn(openingLine(p), i === 0 && stand).length, 0) : 0, along = opens.reduce((t, p) => t + openingLine(p).length, 0);
   if (line?.kind === 'button') out.push({ title: 'Front opening', lines: [`Fuse the front facings; sew each to its front's edge (18 mm button stand past the centre front), turn and press; understitch`] });
-  if (line?.kind === 'zip') out.push({ title: 'Front opening', lines: [`Separating zip (${Math.ceil(line.length / 50) * 5} cm) between the right and left fronts on the centre front: edges turned under, topstitched 6 mm from the teeth`] });
+  if (line?.kind === 'zip') out.push({ title: 'Front opening', lines: [`Separating zip (${Math.ceil(along / 50) * 5} cm) between the right and left fronts on the centre front: edges turned under, topstitched 6 mm from the teeth`] });
   const seen = new Set();
   for (const sm of seams) {
     const kind = seamKind(project, sm), n = (sm.name || '').toLowerCase(), k = STAGES.findIndex(([, test]) => test(kind, n)), st = stitchFor(project, sm);
@@ -161,12 +161,13 @@ export function bom(project, { cloth = '' } = {}) {
   // Bands of a knit are cut from a rib of the same colour, unless the shell is a rib already.
   if (bands.length) add(knit && !/rib/i.test(f.name || '') ? 'Rib trim' : 'Self fabric (bands)', knit && !/rib/i.test(f.name || '') ? `1x1 ${cotton ? 'cotton ' : ''}rib, matched to the shell` : 'as the shell', count(bands), bands.map(p => p.name).join(', '));
   // Shirt collars (stand and leaf) and the facings of a front that opens are interfaced too.
-  const opened = pieces.find(p => p.bank?.opening), collar = pieces.filter(p => p.bank?.item === 'collar' || (p.bank?.style === 'shirt' && p.bank?.open));
-  const facings = [...pieces.filter(isFacing), ...collar, ...(opened?.bank.opening.kind === 'button' ? [{ name: 'Front facing', mirror: true }] : [])];
+  // Every piece that opens down the centre front: a front, and a skirt front below a waist seam (a shirtdress).
+  const opens = pieces.filter(p => p.bank?.opening && openingLine(p)), opened = opens[0], collar = pieces.filter(p => p.bank?.item === 'collar' || (p.bank?.style === 'shirt' && p.bank?.open));
+  const facings = [...pieces.filter(isFacing), ...collar, ...(opened?.bank.opening.kind === 'button' ? opens.map(p => ({ name: /skirt/i.test(p.name) ? 'Skirt front facing' : 'Front facing', mirror: true })) : [])];
   if (opened) {
-    const line = openingLine(opened);
-    if (line && opened.bank.opening.kind === 'button') { const n = buttonsOn(line, collar.length > 0).length + (collar.length ? 1 : 0) + 1; add('Buttons', '4-hole, 11.5 mm (18 L), colour matched', `${n} (1 spare)`, `centre front${collar.length ? ' and collar stand' : ''}`); }
-    if (line && opened.bank.opening.kind === 'zip') add('Zip', `separating, #5, ${Math.ceil(line.length / 50) * 5} cm, colour matched`, '1', 'centre front');
+    const line = openingLine(opened), along = opens.reduce((t, p) => t + openingLine(p).length, 0);
+    if (line && opened.bank.opening.kind === 'button') { const n = opens.reduce((t, p, i) => t + buttonsOn(openingLine(p), i === 0 && collar.length > 0).length, 0) + (collar.length ? 1 : 0) + 1; add('Buttons', '4-hole, 11.5 mm (18 L), colour matched', `${n} (1 spare)`, `centre front${collar.length ? ' and collar stand' : ''}`); }
+    if (line && opened.bank.opening.kind === 'zip') add('Zip', `separating, #5, ${Math.ceil(along / 50) * 5} cm, colour matched`, '1', 'centre front');
   }
   if (facings.length) add('Fusible interfacing', knit ? 'knit fusible, lightweight' : 'woven fusible, lightweight', count(facings), facings.map(p => p.name).join(', '));
   const codes = new Set((project.seams || []).filter(sm => sm.enabled !== false).map(sm => stitchFor(project, sm).code));

@@ -281,7 +281,7 @@ export function openFronts(project) {
       const id = `${p.id}-${word.toLowerCase()}`, allow = [...h.from.map(e => p.edgeAllowance?.[e] ?? null), ...(ext ? [p.edgeAllowance?.[h.from.at(-1)] ?? null, null, p.edgeAllowance?.[h.from[0]] ?? null] : [kind === 'zip' ? 15 : null])];
       // The centre front line and the fastenings, for the marks (buttons on the right front, holes on the left).
       const cf = [{ x: 0, y: line.top.y }, { x: 0, y: line.bottom.y }];
-      pieces.push({ ...p, id, name: `${word} front`, role: 'front', cutOnFold: false, mirror: false, cutQuantity: 1, points, edgeNames, curves: h.curves, edgeAllowance: allow, notches: undefined,
+      pieces.push({ ...p, id, name: `${word} ${/skirt/i.test(p.name) ? 'skirt front' : 'front'}`, role: 'front', cutOnFold: false, mirror: false, cutQuantity: 1, points, edgeNames, curves: h.curves, edgeAllowance: allow, notches: undefined,
         position: { x: (p.position?.x || 0) + side * (ext + 25), y: p.position?.y || 0 },
         openMarks: { cf, kind, side, buttons: kind === 'button' && side < 0 ? holes : [], holes: kind === 'button' && side > 0 ? holes.map(q => [{ x: q.x, y: q.y + 7 }, { x: q.x, y: q.y - 7 }]) : [] } });
       remap.set(`${p.id}:${side}`, { id, whole: h.whole });
@@ -289,7 +289,7 @@ export function openFronts(project) {
     if (ext) {
       // Facings: turned back inside the front edge, 60 mm past the stand, from the neck to the hem. A pair, interfaced.
       const w = ext + 60, L = line.length, x0 = (p.position?.x || 0) + Math.max(...p.points.map(q => q.x)) + w + 60;
-      pieces.push({ id: `${p.id}-facing`, name: 'Front facing', role: 'facing', mirror: true, cutQuantity: 1, seamAllowance: p.seamAllowance ?? 10, grainAngle: 0,
+      pieces.push({ id: `${p.id}-facing`, name: /skirt/i.test(p.name) ? 'Skirt front facing' : 'Front facing', role: 'facing', mirror: true, cutQuantity: 1, seamAllowance: p.seamAllowance ?? 10, grainAngle: 0,
         points: [{ x: 0, y: line.bottom.y }, { x: w, y: line.bottom.y }, { x: w, y: line.top.y }, { x: 0, y: line.top.y }], edgeNames: ['hem', 'facing-edge', 'neck', 'front-edge'], position: { x: x0, y: p.position?.y || 0 } });
     }
   }

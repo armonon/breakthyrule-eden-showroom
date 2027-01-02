@@ -169,3 +169,15 @@ test('a hood goes on raglan sleeves: its neck edges are cut where each sleeve ta
   const back = run('hoodie', ['sleeve-raglan', 'sleeve-long']), plain = run('hoodie', ['sleeve-long']);
   assert.deepEqual(back.pieces.filter(p => /hood$/i.test(p.name)).map(p => p.points), plain.pieces.filter(p => /hood$/i.test(p.name)).map(p => p.points), 'setting the sleeves in again puts the hood back as it was');
 });
+
+test('a shirtdress opens all the way down: a skirt front cut at the waist seam opens with the front, in either order', async () => {
+  const T = await import('../../site/lab-techpack.mjs');
+  for (const ids of [['body-waist', 'front-button'], ['front-button', 'body-waist'], ['body-waist', 'skirt-flared', 'front-button']]) {
+    const pr = run('dress', ids), u = M.unfolded(pr), names = u.pieces.map(p => p.name);
+    for (const n of ['Right front', 'Left front', 'Right skirt front', 'Left skirt front', 'Front facing', 'Skirt front facing']) assert.ok(names.includes(n), `${ids}: ${n}`);
+    for (const p of u.pieces) assert.doesNotThrow(() => F.updatePatternPiece(u, p), `${ids}: ${p.name}`);
+    const top = run('dress', ['front-button']), count = x => parseInt(T.bom(x).find(r => r.item === 'Buttons')?.qty, 10);
+    assert.ok(count(pr) >= count(top) - 1, `${ids}: buttons all the way down`);
+  }
+  assert.ok(!M.unfolded(run('dress', ['body-waist', 'front-button', 'front-closed'])).pieces.some(p => /skirt front$/i.test(p.name) && /Right/.test(p.name)));
+});

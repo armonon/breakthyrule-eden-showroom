@@ -3,7 +3,7 @@
 // simulated: it is cut from its own pattern piece, laid on the panel it is sewn to (`applied` in lab-blocks.mjs) and
 // moves with it, standing off by the fullness it has when sewn. Drawing only: nothing here changes the drape.
 // A front that opens (button or zip, `bank.opening`) drapes as one piece; its buttons and zip are laid on it here.
-import { openingLine, buttonsOn, pocketGap } from './lab-pattern-marks.mjs?v=10';
+import { openingLine, buttonsOn, pocketGap } from './lab-pattern-marks.mjs?v=11';
 const outlineAt = (p, y) => { let lo = Infinity, hi = -Infinity; const n = p.points.length; for (let e = 0; e < n; e++) { const a = p.points[e], b = p.points[(e + 1) % n], c = p.curves?.find(x => x.edgeIndex === e), steps = c ? 16 : 1; let q = a; for (let i = 1; i <= steps; i++) { const t = i / steps, u = 1 - t, r = c ? { x: u * u * u * a.x + 3 * u * u * t * c.c1.x + 3 * u * t * t * c.c2.x + t * t * t * b.x, y: u * u * u * a.y + 3 * u * u * t * c.c1.y + 3 * u * t * t * c.c2.y + t * t * t * b.y } : b; if ((q.y - y) * (r.y - y) <= 0) { const k = r.y === q.y ? 0 : (y - q.y) / (r.y - q.y), x = q.x + (r.x - q.x) * k; lo = Math.min(lo, x); hi = Math.max(hi, x); } q = r; } } return lo <= hi ? [lo, hi] : null; };
 const bounds = p => { const x = p.points.map(q => q.x), y = p.points.map(q => q.y); return { x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) }; };
 /** Pieces drawn as patches on `cloth`, and what a patch may be sewn to. */

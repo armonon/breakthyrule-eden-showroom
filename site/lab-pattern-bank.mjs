@@ -605,7 +605,8 @@ const FRONTS = [
   ['button', 'Button front', 'Buttons down the centre front', 'M10 6h20v28H10z M20 6v28 M22 11h.1 M22 18h.1 M22 25h.1 M22 32h.1'],
   ['zip', 'Zip front', 'A separating zip down the centre front', 'M10 6h20v28H10z M20 6v28 M18 10h4 M18 14h4 M18 18h4 M18 22h4 M18 26h4 M18 30h4'],
 ];
-const openable = pr => bodices(pr).filter(b => b.role === 'front');
+// The fronts, and a skirt front cut from one at a waist seam: a shirtdress opens all the way down.
+const openable = pr => { const f = bodices(pr).filter(b => b.role === 'front'), ids = new Set(f.map(b => b.id)); return [...f, ...pr.pieces.filter(p => p.cutFrom && ids.has(p.cutFrom) && p.role === 'front')]; };
 function frontItem([id, name, note, icon]) {
   return {
     id: 'front-' + id, cat: 'body', name, note, icon,
@@ -998,7 +999,7 @@ function cutPiece(p, wy) {
   const bodice = { ...p, points: T.pts.map(q => ({ x: r1(q.x), y: r1(q.y) })), edgeNames: T.names, curves: T.curves.length ? T.curves : undefined, notches: undefined,
     edgeAllowance: undefined, bank: { ...(p.bank || {}), waist: true, ...(Object.keys(added).length ? { waistAdded: added } : {}) } };
   const skirt = newPiece(p.role === 'back' ? 'Skirt back' : 'Skirt front', p.role, bot.pts, bot.names, { curves: bot.curves.length ? bot.curves : undefined, part: skirtPart, cutFrom: p.id,
-    stockPlacement: { region: 'torso' }, seamAllowance: p.seamAllowance ?? 10, grainAngle: p.grainAngle || 0, cutQuantity: p.cutQuantity || 1, mirror: !!p.mirror, bank: { skirt: 'aline', onBodice: p.id } });
+    stockPlacement: { region: 'torso' }, seamAllowance: p.seamAllowance ?? 10, grainAngle: p.grainAngle || 0, cutQuantity: p.cutQuantity || 1, mirror: !!p.mirror, bank: { skirt: 'aline', onBodice: p.id, ...(p.bank?.opening ? { opening: p.bank.opening } : {}) } });
   const map = new Map();
   T.from.forEach((o, k) => { if (o) (map.get(o.e) || map.set(o.e, []).get(o.e)).push({ piece: bodice.id, edge: k, upper: true }); });
   bot.from.forEach((o, k) => { if (o) (map.get(o.e) || map.set(o.e, []).get(o.e)).push({ piece: skirt.id, edge: k, upper: false }); });
