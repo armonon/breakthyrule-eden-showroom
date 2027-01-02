@@ -42,7 +42,7 @@ function mountOptions(){
  if(design?.core && openOn && !edit && params.has('art')){
    if(params.get('mode')==='cut-sew')Object.assign(state,{construction:'cut-sew',labMode:'cut-sew',fit:'regular'});
    if(garmentSizes(state).includes(params.get('size')))state.size=params.get('size');
-   if(!ownColor)state.color=prints[openOn]?.[2]||state.color;
+   if(!ownColor)state.color=listing(id,openOn)?.color||state.color;
  }
  if(saved){const n=normalizeItem(saved,{artworkPool:POOL});if(n.ok&&((design&&(n.item.garment===design.garment||kinds.includes(n.item.garment))&&(n.item.productDesign?.id===id||n.item.sourceDesign===id))||(product&&n.item.productId===id)))state={...state,...n.item};else edit=null;}
  if(design){state.picks ||= {front:[],back:[]};state.productDesign ||= {id,graphic:'Red'};if(design.core&&!FW27_GRAPHICS.includes(state.productDesign.graphic))state.productDesign={id,graphic:openOn,...(openInk?{ink:openInk}:{})};state.customColor ||= '#87665c';}
@@ -126,8 +126,10 @@ function mountOptions(){
    const g=state.productDesign.graphic,ink=state.productDesign.ink||'',hex=cloth(),key=g+'|'+ink+'|'+hex;if(key===drawn)return;drawn=key;const turn=++drawing;
    try{
     areas ||= fetch('/site/data/fw27-thumbs.json').then(r=>r.json());bare ||= Promise.all(kinds.map(k=>picture('/core-collection/thumbs/fw27-'+k[2]+'.webp')));
-    const [where,bodies,{loadGraphic}]=await Promise.all([areas,bare,import('/site/featured-garment-materials.mjs?v=8')]),art=await loadGraphic(g,'thumb',ink);if(turn!==drawing)return;
-    kinds.forEach(([, ,kind],i)=>{const c=faces[i],x=c.getContext('2d'),W=c.width,H=c.height,[ax,ay,aw,ah]=where[kind],k=Math.min(aw*W/art.aspect,ah*H),w=k*art.aspect;
+    const [where,bodies,{loadGraphic,frontArea,CUT}]=await Promise.all([areas,bare,import('/site/featured-garment-materials.mjs?v=8')]),art=await loadGraphic(g,'thumb',ink);if(turn!==drawing)return;
+    kinds.forEach(([, ,kind],i)=>{const c=faces[i],x=c.getContext('2d'),W=c.width,H=c.height,[left,top,width,height]=where[kind],
+     [origY,origW,origH]=CUT[kind].front,[y,wide,high,offset]=frontArea(kind,g),
+     aw=width*wide/origW,ah=height*high/origH,ax=left+(width-aw)/2+offset*width/origW,ay=top+(y-origY)*height/origH,k=Math.min(aw*W/art.aspect,ah*H),w=k*art.aspect;
      x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H);x.drawImage(bodies[i],0,0,W,H);x.globalCompositeOperation='multiply';x.fillStyle=hex;x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-in';x.drawImage(bodies[i],0,0,W,H);
      x.globalCompositeOperation='source-over';x.drawImage(art.canvas,(ax+aw/2)*W-w/2,ay*H,w,k);c.classList.add('is-drawn');c.previousElementSibling.hidden=true;});
    }catch{drawn='';}

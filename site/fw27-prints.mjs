@@ -84,7 +84,8 @@ export const shapes = {
 export function listing(item, art) {
   const kind = item?.startsWith('core-') && item.slice(5);
   if (!Object.hasOwn(shapes,kind) || !Object.hasOwn(prints,art)) return null;
-  const [title,detail,color] = prints[art], [style,back,section] = shapes[kind];
+  const [title,detail,base] = prints[art], [style,back,section] = shapes[kind];
+  const color = kind==='crewneck' && art==='spiritual-athlete' ? 'white' : base;
   const name = title+' '+style;
   return {item,art,kind,style,name,color,section,sku:'fw27-'+kind+'-'+art,
     path:'/product?item='+item+'&art='+art, image:'/core-collection/prints/'+kind+'-'+art+'.webp',

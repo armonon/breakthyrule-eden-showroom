@@ -43,3 +43,9 @@ test('Shopping variants normalize to the selected artwork, price and size at che
     }
   }
 });
+
+test('Spiritual Athlete starts on white for the crewneck only', () => {
+  const items = catalog().filter(p => p.art === 'spiritual-athlete');
+  assert.equal(items.length, 6);
+  for (const p of items) assert.equal(p.color, p.kind === 'crewneck' ? 'white' : prints[p.art][2]);
+});
