@@ -1,7 +1,7 @@
 // The technical side of a Lab pattern, as a sample room and a factory read it: a graded spec with tolerances, the stitch
 // on every seam and the order the garment is sewn in. Pure (no DOM, no engine), so the page, the studio and the tests share it.
 // The spec is built from `finishedMeasurements` over every size (`gradedSet` in lab-blocks.mjs), passed in by the caller.
-import { openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=9';
+import { openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=10';
 
 /** Points of measure: code, and the tolerance a finished garment may be off by, in mm (as a QC sheet gives it). */
 export const POM = {

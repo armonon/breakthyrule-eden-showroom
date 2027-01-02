@@ -186,6 +186,8 @@ export function unfolded(project) {
 // the centre front on each side and a pair of facings; a zip front is split on the line. Buttons and buttonholes are
 // marked on the centre front: buttons on the wearer's right front, holes on the left (menswear).
 export const OPEN_EXT = { button: 18, zip: 0 };
+/** How far a pocket sewn across an opening stops short of its centre front: clear of a zip's teeth, or of the stand. */
+export const pocketGap = kind => kind === 'zip' ? 8 : (OPEN_EXT[kind] ?? 0) + 10;
 const bz = (a, c1, c2, b, t) => { const u = 1 - t; return { x: u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x, y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y }; };
 const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 function splitBz(a, c1, c2, b, t) { const p = lerp(a, c1, t), q = lerp(c1, c2, t), r = lerp(c2, b, t), pq = lerp(p, q, t), qr = lerp(q, r, t), m = lerp(pq, qr, t); return { left: { c1: p, c2: pq }, m, right: { c1: qr, c2: r } }; }
@@ -241,6 +243,24 @@ export function openFronts(project) {
   const open = (project.pieces || []).filter(p => p.bank?.opening && openingLine(p));
   if (!open.length) return project;
   const kind = open[0].bank.opening.kind, ext = OPEN_EXT[kind] ?? 0, stand = hasStand(project), pieces = [], remap = new Map();
+  // A pocket sewn across the opening (a hoodie's kangaroo pocket) is cut as a right and a left pocket, each stopping
+  // short of it: 8 mm from a zip's teeth, or clear of the button stand. Each half keeps its place on its own front.
+  const split = pk => {
+    const h = pk.applied?.hosts?.[0], host = h && open.find(p => p.id === h.pieceId); if (!host || pk.applied.hosts.length !== 1) return null;
+    const c = -(h.ox || 0) * (h.sx || 1), xs = pk.points.map(q => q.x); if (!(Math.min(...xs) < c - 20 && Math.max(...xs) > c + 20)) return null;
+    const gap = pocketGap(kind);
+    return [[-1, 'Right', 'right'], [1, 'Left', 'left']].map(([sd, word, key]) => {
+      const off = c + sd * gap, moved = { ...pk, points: pk.points.map(q => ({ x: q.x - off, y: q.y })), curves: (pk.curves || []).map(k => ({ ...k, c1: { x: k.c1.x - off, y: k.c1.y }, c2: { x: k.c2.x - off, y: k.c2.y } })) };
+      // The host's right front lies at negative x: a pocket half on it is the part below (h.sx * x) < c.
+      const want = (h.sx || 1) > 0 ? sd : -sd, half = halve(moved, want), back = q => ({ x: r1(q.x + off), y: r1(q.y) });
+      const points = [...half.points, { x: 0, y: half.end.y }].map(back), edgeNames = [...half.edgeNames, 'Pocket centre'];
+      const curves = (half.curves || []).map(k => ({ ...k, c1: back(k.c1), c2: back(k.c2) }));
+      return { ...pk, id: `${pk.id}-${key}`, name: `${word} ${pk.name.replace(/^./, m => m.toLowerCase())}`, mirror: false, cutOnFold: false, cutQuantity: 1, points, edgeNames, curves,
+        edgeAllowance: [...half.from.map(e => pk.edgeAllowance?.[e] ?? null), 10], notches: undefined,
+        position: { x: (pk.position?.x || 0) + sd * (gap + 20), y: pk.position?.y || 0 },
+        applied: { ...pk.applied, hosts: [{ ...h, pieceId: `${host.id}-${word.toLowerCase()}` }] } };
+    });
+  };
   for (const p of project.pieces) {
     if (p.bank?.style === 'shirt' && p.bank?.open && ext) {
       // The stand reaches past the centre front by the button stand at both ends.
@@ -248,6 +268,8 @@ export function openFronts(project) {
       pieces.push({ ...p, points: p.points.map(q => ({ x: q.x <= lo + .5 ? r1(q.x - ext) : q.x >= hi - .5 ? r1(q.x + ext) : q.x, y: q.y })) });
       continue;
     }
+    const over = split(p);
+    if (over) { pieces.push(...over); continue; }
     if (!open.includes(p)) { pieces.push(p); continue; }
     const line = openingLine(p), holes = buttonsOn(line, stand);
     for (const [side, word] of [[-1, 'Right'], [1, 'Left']]) {

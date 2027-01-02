@@ -137,3 +137,15 @@ test('buttons and a zip are laid on the draped front and follow it', async () =>
     assert.ok(p.length() > .1 && Number.isFinite(p.x), `${kind}: placed on the cloth`);
   }
 });
+
+test('a kangaroo pocket over an opening front is cut and laid as two pockets, clear of the opening', () => {
+  for (const [id, gap] of [['front-zip', 8], ['front-button', 28]]) {
+    const pr = run('hoodie', [id]), u = M.unfolded(pr), halves = u.pieces.filter(p => /kangaroo pocket/i.test(p.name));
+    assert.deepEqual(halves.map(p => p.name).sort(), ['Left kangaroo pocket', 'Right kangaroo pocket'], id);
+    for (const p of halves) assert.doesNotThrow(() => F.updatePatternPiece(u, p), `${id}: ${p.name} is valid`);
+    const r = halves.find(p => /Right/.test(p.name)), l = halves.find(p => /Left/.test(p.name));
+    assert.equal(Math.max(...r.points.map(q => q.x)), -gap); assert.equal(Math.min(...l.points.map(q => q.x)), gap);
+    assert.ok(u.pieces.some(p => p.id === r.applied.hosts[0].pieceId), `${id}: sewn to the right front`);
+  }
+  assert.ok(!M.unfolded(run('hoodie', ['front-zip', 'front-closed'])).pieces.some(p => /Right kangaroo/.test(p.name)));
+});
