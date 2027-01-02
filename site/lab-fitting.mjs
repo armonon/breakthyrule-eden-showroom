@@ -11,7 +11,7 @@ import { loadCharacterSystem, savedCharacter, randomCharacter, buildCharacter, f
 import { personOf, nextPerson, announce, readyDrape } from './lab-people.mjs?v=1';
 import { clothOf, structure, strainOf, clothGrid, openEdges } from './lab-cloth.mjs?v=2';
 import { makeLook } from './lab-cloth-look.mjs?v=1';
-import { addPatches, ribNormal, isRib } from './lab-trims.mjs?v=3';
+import { addPatches, addClosures, ribNormal, isRib } from './lab-trims.mjs?v=5';
 
 const LOWER_GARMENTS = new Set(['shorts', 'trousers', 'skirt', 'dress']);
 /**
@@ -940,6 +940,8 @@ export function createFittingRoom(el, { onStatus = () => {}, onLabel = () => {},
       geo.setIndex(index); geo.computeVertexNormals();
       const mesh = new T.Mesh(geo, mats); mesh.userData.cloth = mats; mesh.frustumCulled = false; mesh.visible = false;
       addPatches(T, mesh, { project: whole, ranges: topo.pieceParticleRanges, material: topo.materialCoordinates, triangles: topo.triangles, fabric: b => clothMaterial(project.fabric, b) });
+      // Buttons and zips are only drawn: a fault there never stops the drape.
+      try { addClosures(T, mesh, { project: whole, ranges: topo.pieceParticleRanges, material: topo.materialCoordinates, triangles: topo.triangles }); } catch (e) { console.warn('closures', e); }
       const gone = () => { if (run === st.run && !stale()) return false; geo.dispose(); for (const m of mats) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } return true; };
       // An edit swaps cloth for cloth, so the new one waits until its prints are on it.
       await Promise.all([ready(mesh), warm && Promise.race([Promise.all(printed), new Promise(r => setTimeout(r, 1200))])]); if (gone()) return;

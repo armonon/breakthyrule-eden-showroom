@@ -2,6 +2,8 @@
 // A patch pocket is a second layer sewn on top of a panel. The cloth solver works with one layer, so a patch is not
 // simulated: it is cut from its own pattern piece, laid on the panel it is sewn to (`applied` in lab-blocks.mjs) and
 // moves with it, standing off by the fullness it has when sewn. Drawing only: nothing here changes the drape.
+// A front that opens (button or zip, `bank.opening`) drapes as one piece; its buttons and zip are laid on it here.
+import { openingLine, buttonsOn } from './lab-pattern-marks.mjs?v=9';
 const outlineAt = (p, y) => { let lo = Infinity, hi = -Infinity; const n = p.points.length; for (let e = 0; e < n; e++) { const a = p.points[e], b = p.points[(e + 1) % n], c = p.curves?.find(x => x.edgeIndex === e), steps = c ? 16 : 1; let q = a; for (let i = 1; i <= steps; i++) { const t = i / steps, u = 1 - t, r = c ? { x: u * u * u * a.x + 3 * u * u * t * c.c1.x + 3 * u * t * t * c.c2.x + t * t * t * b.x, y: u * u * u * a.y + 3 * u * u * t * c.c1.y + 3 * u * t * t * c.c2.y + t * t * t * b.y } : b; if ((q.y - y) * (r.y - y) <= 0) { const k = r.y === q.y ? 0 : (y - q.y) / (r.y - q.y), x = q.x + (r.x - q.x) * k; lo = Math.min(lo, x); hi = Math.max(hi, x); } q = r; } } return lo <= hi ? [lo, hi] : null; };
 const bounds = p => { const x = p.points.map(q => q.x), y = p.points.map(q => q.y); return { x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) }; };
 /** Pieces drawn as patches on `cloth`, and what a patch may be sewn to. */
@@ -90,3 +92,55 @@ export function ribNormal(T) {
   ctx.putImageData(img, 0, 0); ribs = new T.CanvasTexture(c); ribs.wrapS = ribs.wrapT = T.RepeatWrapping; ribs.anisotropy = 8; return ribs;
 }
 export const isRib = piece => /^(neckband|cuff|hemband)$/.test(piece?.part || '') && !(piece?.bank?.item === 'collar' || (piece?.bank?.style === 'shirt' && piece?.bank?.open));
+
+/** Where a point of a piece's flat pattern lies in the cloth: the triangle round it and its weights (or null). */
+function locator(ranges, k, triangles, M) {
+  const r = ranges[k], tris = []; for (let t = 0; t < triangles.length; t += 3) if (triangles[t] >= r.offset && triangles[t] < r.offset + r.count) tris.push([triangles[t], triangles[t + 1], triangles[t + 2]]);
+  return (x, y) => { let best = null, far = Infinity; for (const f of tris) { const [ax, ay, bx, by, cx, cy] = [M[f[0] * 2], M[f[0] * 2 + 1], M[f[1] * 2], M[f[1] * 2 + 1], M[f[2] * 2], M[f[2] * 2 + 1]], d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (!d) continue;
+    const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d, w = 1 - u - v, out = Math.max(0, -u) + Math.max(0, -v) + Math.max(0, -w);
+    if (out < far) { far = out; best = [f, [u, v, w]]; if (!out) break; } }
+    return far < .05 ? best : null; };
+}
+/**
+ * The buttons and zip of a front that opens, on the draped `cloth` (same arguments as addPatches): buttons as small
+ * four-hole discs down the centre front, a zip as a run of teeth with its pull at the top. They follow the cloth.
+ */
+export function addClosures(T, cloth, { project, ranges, material, triangles }) {
+  const stand = project.pieces.some(p => p.bank?.style === 'shirt' && p.bank?.open);
+  for (const p of project.pieces) {
+    const line = openingLine(p), k = line ? ranges.findIndex(r => r.pieceId === p.id) : -1; if (k < 0) continue;
+    const at = locator(ranges, k, triangles, material), zip = line.kind === 'zip';
+    const teeth = Math.max(2, Math.floor(line.length / 4)), spots = zip ? Array.from({ length: teeth }, (_, i) => ({ x: 0, y: line.top.y - 4 - (line.length - 8) * i / (teeth - 1) })) : buttonsOn(line, stand);
+    const found = spots.map(q => at(q.x, q.y)).filter(Boolean); if (!found.length) continue;
+    const shape = zip ? new T.BoxGeometry(.0052, .0022, .0016) : new T.CylinderGeometry(.00575, .00575, .0022, 20);
+    if (!zip) shape.rotateX(Math.PI / 2); else shape.translate(0, 0, .0004);
+    const mat = new T.MeshStandardMaterial(zip ? { color: 0x9a9aa0, metalness: .85, roughness: .35 } : { color: 0xe9e4d8, roughness: .35, metalness: 0 });
+    const many = new T.InstancedMesh(shape, mat, found.length); many.frustumCulled = false; many.raycast = () => {}; many.userData.closures = p.id;
+    const parts = [many];
+    // A zip's pull, at the top; a button's four holes, as a small dark cross on its face.
+    let pull = null; if (zip) { const g = new T.BoxGeometry(.009, .022, .003); g.translate(0, -.011, .002); pull = new T.Mesh(g, mat); pull.frustumCulled = false; pull.raycast = () => {}; parts.push(pull); }
+    const holes = zip ? null : new T.InstancedMesh(new T.CylinderGeometry(.0008, .0008, .0004, 6).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2a2620 }), found.length * 4);
+    if (holes) { holes.frustumCulled = false; holes.raycast = () => {}; parts.push(holes); }
+    const parts0 = Array.isArray(cloth.material) ? cloth.material : [cloth.material], hostMat = parts0[k], m4 = new T.Matrix4(), q = new T.Quaternion(), z = new T.Vector3(0, 0, 1), up = new T.Vector3(), pos = new T.Vector3(), nrm = new T.Vector3(), one = new T.Vector3(1, 1, 1), hole = new T.Vector3();
+    let seen = -1;
+    const follow = () => {
+      const P = cloth.geometry.attributes.position, N = cloth.geometry.attributes.normal; if (!P || P.version === seen) return; seen = P.version;
+      const way = hostMat.userData.outward?.value ?? 1, lift = zip ? .0012 : .0016;
+      found.forEach(([f, w], i) => {
+        pos.set(0, 0, 0); nrm.set(0, 0, 0); up.set(0, 0, 0);
+        for (let c = 0; c < 3; c++) { const v = f[c] * 3; pos.x += P.array[v] * w[c]; pos.y += P.array[v + 1] * w[c]; pos.z += P.array[v + 2] * w[c]; nrm.x += N.array[v] * w[c]; nrm.y += N.array[v + 1] * w[c]; nrm.z += N.array[v + 2] * w[c]; }
+        nrm.normalize().multiplyScalar(way); pos.addScaledVector(nrm, lift); q.setFromUnitVectors(z, nrm); m4.compose(pos, q, one); many.setMatrixAt(i, m4);
+        if (holes) for (let h = 0; h < 4; h++) { hole.set(h & 1 ? .0015 : -.0015, h & 2 ? .0015 : -.0015, .0012).applyQuaternion(q).add(pos); m4.compose(hole, q, one); holes.setMatrixAt(i * 4 + h, m4); }
+        if (pull && i === 0) { pull.position.copy(pos).addScaledVector(nrm, .001); pull.quaternion.copy(q); }
+      });
+      many.instanceMatrix.needsUpdate = true; if (holes) holes.instanceMatrix.needsUpdate = true;
+    };
+    const own = many.updateMatrixWorld; many.updateMatrixWorld = function (force) {
+      // Hidden while the fit map stands in for the cloth's own material.
+      const shown = cloth.material === hostMat || (Array.isArray(cloth.material) && cloth.material[k] === hostMat); for (const o of parts) o.visible = shown;
+      if (shown) follow(); own.call(this, force);
+    };
+    cloth.geometry.addEventListener('dispose', () => { for (const o of parts) { cloth.remove(o); o.geometry.dispose(); } mat.dispose(); holes?.material.dispose(); });
+    for (const o of parts) cloth.add(o);
+  }
+}

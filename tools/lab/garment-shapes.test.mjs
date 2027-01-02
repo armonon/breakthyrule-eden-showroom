@@ -122,3 +122,18 @@ test('a zip front is split on the centre front and a zip of its length is listed
     assert.ok(T.bom(pr).some(x => x.item === 'Zip'), `${kind}: a zip on the list`);
   }
 });
+
+test('buttons and a zip are laid on the draped front and follow it', async () => {
+  const Tr = await import('../../site/lab-trims.mjs');
+  for (const [kind, ids, want] of [['tshirt', ['collar-shirt', 'front-button'], 4], ['hoodie', ['front-zip'], 40]]) {
+    const pr = run(kind, ids), t = L.launchGarment(F, pr), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(t.positions), 3)); geo.setIndex(Array.from(t.triangles)); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, pr.pieces.map(() => new THREE.MeshStandardMaterial()));
+    Tr.addClosures(THREE, mesh, { project: pr, ranges: t.pieceParticleRanges, material: t.materialCoordinates, triangles: t.triangles });
+    mesh.updateMatrixWorld(true);
+    const many = mesh.children.find(c => c.isInstancedMesh && c.userData.closures);
+    assert.ok(many && many.count >= want, `${kind}: ${many?.count} closures`);
+    const m = new THREE.Matrix4(), p = new THREE.Vector3(); many.getMatrixAt(0, m); p.setFromMatrixPosition(m);
+    assert.ok(p.length() > .1 && Number.isFinite(p.x), `${kind}: placed on the cloth`);
+  }
+});
