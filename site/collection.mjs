@@ -1,11 +1,11 @@
 // The Collection tab of archive.html: what you are reading now (from any shelf: our books, outside texts, scans, PDFs),
 // the books you starred with your place in them, your own shelves, and keeping it all on another device
 // (site/reading-sync.mjs). Cards are the page's own (window.btrArchive.card); everything kept is site/reading-store.mjs.
-import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rr5eafd2632b';
-import { books, hint } from '/site/reading-data.mjs?v=rr5eafd2632b';
-import * as store from '/site/reading-store.mjs?v=rr5eafd2632b';
-import { openFromPage } from '/site/reader.mjs?v=rr5eafd2632b';
-import * as sync from '/site/reading-sync.mjs?v=rr5eafd2632b';
+import { h, icon, button, toast, dialog, ago, plural } from '/site/reading-ui.mjs?v=rr6306692662';
+import { books, hint } from '/site/reading-data.mjs?v=rr6306692662';
+import * as store from '/site/reading-store.mjs?v=rr6306692662';
+import { openFromPage } from '/site/reader.mjs?v=rr6306692662';
+import * as sync from '/site/reading-sync.mjs?v=rr6306692662';
 
 const $ = id => document.getElementById(id);
 let list = [], pick = 'all', order = 'new', drawn = '';
@@ -80,7 +80,7 @@ let own = null;
 function emptyShelf() {
   const box = h('section', { className: 'rr-own', ariaLabel: 'Your shelf' }), ways = h('div', { className: 'rr-sync-actions' }, button('Browse the subjects', { className: 'rr-btn rr-btn-solid', onclick: () => window.btrArchive.show('library') }), button('Random subject', { icon: 'dice', className: 'rr-btn', onclick: () => { window.btrArchive.show('library'); window.btrArchive.randomSubject(); } }));
   if (own) box.append(own.host, ways); // kept as it stands when the rest of the tab is drawn again
-  else { box.append(ways); import('/site/reading-room.mjs?v=rr5eafd2632b').then(room => { if (own || !box.isConnected) return; own = room.ownShelf(); box.prepend(own.host); }).catch(() => {}); }
+  else { box.append(ways); import('/site/reading-room.mjs?v=rr6306692662').then(room => { if (own || !box.isConnected) return; own = room.ownShelf(); box.prepend(own.host); }).catch(() => {}); }
   return box;
 }
 export const ownState = () => own?.state() || null;
