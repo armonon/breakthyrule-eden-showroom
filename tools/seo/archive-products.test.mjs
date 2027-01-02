@@ -22,7 +22,7 @@ test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
     const meta=JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/)[1])
     assert.equal(meta.sku,p.id)
     assert.equal(meta.description,p.description)
-    assert.equal(meta.offers.length,p.cut==='thermal'?1:2)
+    assert.equal(meta.offers.length,3)
   }
 })
 test('Archive 01 cart survives reload, matches archive pricing in every size and rejects mismatches',()=>{
@@ -76,4 +76,18 @@ test('Removed products cannot be ordered, and only the actual swatches are allow
       if(listed(p.id))assert.ok(cart.view().lines[0].describe.spec.join(' ').includes(color))
     }
   }
+})
+test('Archive custom colors, fit and ink survive both cart and server validation',()=>{
+ for(const fit of ['regular','slim','oversized']){
+  const cfg=archiveItem('blackwell-0521-hoodie','cut-sew','M',fit,'#a3cfc4',-47,144)
+  const cart=createCart(null)
+  assert.ok(cart.add(cfg).ok)
+  const saved=priceCart(cart.items()).items[0]
+  assert.equal(saved.fit,fit)
+  assert.equal(saved.unitCents,8000)
+  assert.deepEqual(saved.productDesign,cfg.productDesign)
+  assert.ok(cart.view().lines[0].describe.spec.join(' ').includes('-47°'))
+  for(const invalid of [{hue:181},{saturation:-1},{dye:'#xxff00'},{hue:0.5}])
+    assert.ok(!priceCart([{...cfg,productDesign:{...cfg.productDesign,...invalid}}]).ok)
+ }
 })

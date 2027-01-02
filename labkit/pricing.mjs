@@ -56,7 +56,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
     const size = raw.size;
     if (!garmentSizes({ construction, garment, labMode }).includes(size)) errors.push(construction === 'canvas' ? 'Choose a Shaka Wear size from S to XXL.' : 'Choose a size.');
     const fits = Object.hasOwn(FITS, construction) ? FITS[construction] : [];
-    if (!fits.some(f => f.id === fit)) fit = fits.length === 1 ? fits[0].id : (errors.push('Choose a fit.'), null);
+    if (!(artwork==='product-design' && raw.productDesign?.archive && construction==='cut-sew' && fit==='slim') && !fits.some(f => f.id === fit)) fit = fits.length === 1 ? fits[0].id : (errors.push('Choose a fit.'), null);
     if (!Object.hasOwn(COLORS, color)) errors.push('Choose a color.');
     const customColor = color === 'custom' ? clean(raw.customColor, CUSTOM_COLOR_MAX) : '';
     if (color === 'custom' && customColor.length < 2) errors.push('Name the custom color you want.');
@@ -70,10 +70,12 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
       else if (ref.only && labMode !== ref.only) errors.push('This piece is made Cut & Sew only.'); // the FW27 thermal (owner's choice)
       else if(raw.productDesign.archive != null){
         const key=raw.productDesign.archive, piece=archivePiece(key);
-        if(!piece || !listed(key) || !archiveDye(key,raw.productDesign.dye) || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
+        const {hue=0,saturation=100}=raw.productDesign;
+        if(!Number.isInteger(hue)||Math.abs(hue)>180||!Number.isInteger(saturation)||saturation<0||saturation>200
+          || !piece || !listed(key) || !archiveDye(key,raw.productDesign.dye) || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
           || archiveItem(key,labMode).color!==color || raw.productDesign.graphic || raw.productDesign.ink || !isDefaultPrint(normalizePrint(raw.print)))
           errors.push('Choose a valid Archive 01 piece.');
-        else productDesign={id:ref.id,archive:key,dye:archiveDye(key,raw.productDesign.dye).color};
+        else productDesign={id:ref.id,archive:key,hue,saturation,dye:archiveDye(key,raw.productDesign.dye).color};
       }
       else productDesign = { id: ref.id, graphic: GRAPHIC_COLORS.includes(raw.productDesign?.graphic) || ref.core && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? raw.productDesign.graphic : ref.core ? FW27_FIRST[FW27_KINDS[ref.id]] : 'Red', ...(ref.core && typeof raw.productDesign?.ink === 'string' && Object.hasOwn(FW27_INKS, raw.productDesign.ink) && FW27_GRAPHICS.includes(raw.productDesign?.graphic) ? { ink: raw.productDesign.ink } : {}) };
     }
@@ -203,9 +205,9 @@ export function describeItem(item) {
     if(piece) Object.assign(piece,archiveDye(item.productDesign.archive,item.productDesign.dye));
     if(piece)return {title:piece.name,silhouette:GARMENT_TYPES[item.garment].silhouette,spec:[
       'Archive 01 · '+item.productDesign.archive,
-      'Construction: '+(item.construction==='canvas'?'Blank':'Cut & Sew'),
-      'Size: '+item.size+' · '+FITS[item.construction].find(f=>f.id===item.fit).name,
-      'Color: '+piece.color+' '+piece.cloth,'Artwork: Archive 01 front and back'
+      'Size: '+item.size+' · '+(item.fit==='slim'?'Slim':FITS[item.construction].find(f=>f.id===item.fit).name),
+      'Color: '+(piece.color===piece.cloth?piece.cloth:piece.color+' '+piece.cloth),'Artwork: Archive 01 front and back',
+      'Print hue '+(item.productDesign.hue??0)+'° · Saturation '+(item.productDesign.saturation??100)+'%'
     ]};
     const spec = [
       ...(item.productDesign ? [`Design: ${designName(item.productDesign.id, item.garment)}`, ...(PRODUCT_DESIGNS[item.productDesign.id].core ? GRAPHIC_COLORS.includes(item.productDesign.graphic) ? [`Graphic color: ${item.productDesign.graphic}`, 'Complete logo chest embroidery · Eye back print 16 × 19 in'] : [`Front: ${graphicName(item.productDesign.graphic)}`, ...(item.productDesign.ink ? [`Front printed in one color: ${FW27_INKS[item.productDesign.ink][0]}`] : []), 'Back: Eye sun in red'] : EYE_BACKS.has(item.productDesign.id) ? ['Back: Eye sun, in the hue of the piece'] : [])] : []),

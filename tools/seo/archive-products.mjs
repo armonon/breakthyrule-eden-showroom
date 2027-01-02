@@ -23,10 +23,10 @@ export const archiveProducts=Object.values(pieces).filter(p=>listed(p.id)).map(p
     return `<a href="${path(target.id)}"${target.id===p.id?' aria-current="page"':''}>${label}</a>`
   }).join('')
   const url=host+path(p.id),image='/archive-01/stills/'+p.id+'.webp'
-  const offers=(p.cut==='thermal'?['cut-sew']:['blank','cut-sew']).map(mode=>{
-    const result=normalizeItem(archiveItem(p.id,mode,'M','oversized'))
+  const offers=['oversized','regular','slim'].map(fit=>{
+    const result=normalizeItem(archiveItem(p.id,'cut-sew','M',fit))
     if(!result.ok)throw Error(p.id)
-    return {'@type':'Offer',url,name:mode==='blank'?'Blank':'Cut & Sew',priceCurrency:'USD',price:priceItem(result.item).unitCents/100}
+    return {'@type':'Offer',url:url+'?fit='+fit,name:fit[0].toUpperCase()+fit.slice(1),priceCurrency:'USD',price:priceItem(result.item).unitCents/100}
   })
   const product={'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,sku:p.id,url,image:host+image,color:p.color,brand:{'@type':'Brand',name:'Break Thy Rule'},offers}
   const html=template.replace(/<meta name="description".*\n<title>.*?<\/title>/,`<title>${esc(p.title)}</title>
