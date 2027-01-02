@@ -83,53 +83,68 @@ function mountGrid(host,items,opts={}){
  });
  grid.append(...cards);
  // Every shirt on screen turns where it hangs (owner's request, December 2026; before, one live viewer came up over the
- // shirt under the pointer); the one under the pointer turns 60% slower. One renderer draws them in turn into a small
- // canvas on each card, a few a frame; a shirt's 3D is fetched when it nears the screen and given back when far gone.
- const W=360,H=408,TURN=9,SLOW=.4,coarse=matchMedia('(pointer:coarse)').matches,KEEP=coarse?18:36;
- const live=new Map(),near=new Set(),loading=new Set();let engine=null,frame=0,turn=0,hover=null,lastDraw=0,share=coarse?2:6,late=0,dead=false;
+ // shirt under the pointer); the one under the pointer turns 60% slower. One renderer draws them all in one go onto one canvas that
+ // lies over the grid (as tall as the screen needs, moved by whole rows as the page scrolls), so nothing is copied and every shirt moves
+ // at the screen's own rate. The garments are the light copies of the bodies (models/gallery/lite/), fetched when a shirt nears the
+ // screen and given back when far gone. Where a device cannot keep up, the picture grows a little softer first (btrSteady).
+ const TURN=9,SLOW=.4,coarse=matchMedia('(pointer:coarse)').matches,KEEP=coarse?18:36,AT_ONCE=coarse?1:2,sharp=Math.min(devicePixelRatio||1,2);
+ const live=new Map(),near=new Set(),loading=new Set(),line=[];let engine=null,E=null,frame=0,hover=null,dead=false,stale=true,places=null,top=-1,tall=0;
  const can=()=>!dead&&!still.matches&&!window.btrSoftwareGL?.()&&!navigator.connection?.saveData&&!!window.THREE&&!!window.btrStudioLight;
- const make=async()=>{const T=window.THREE,m=await import('/site/recreations.mjs?v=13'),renderer=new T.WebGLRenderer({canvas:document.createElement('canvas'),antialias:true,alpha:true});
-  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=m.LOOK.exposure;renderer.setPixelRatio(1);renderer.setSize(W,H,false);
-  const scene=new T.Scene(),light=window.btrStudioLight(scene,renderer);light.pool.visible=false;renderer.shadowMap.enabled=false;
-  const D=6,camera=new T.PerspectiveCamera(30,W/H,.5,20);camera.position.set(0,0,D);camera.lookAt(0,0,0);
-  renderer.domElement.addEventListener('webglcontextlost',()=>{dead=true;for(const card of [...live.keys()])drop(card);});
-  return {T,m,renderer,scene,camera,tall:2*D*Math.tan(Math.PI/12)};};
- function drop(card){const e=live.get(card);if(!e)return;live.delete(card);card.classList.remove('is-live');e.canvas.remove();e.spin.traverse(o=>o.material?.dispose());for(const t of e.maps.slice(0,e.own))t.dispose?.();}
- async function load(i){const card=cards[i],it=items[i];if(live.has(card)||loading.has(card)||!can())return;loading.add(card);
-  try{const E=await(engine||=make().catch(e=>{engine=null;dead=true;throw e;})),T=E.T,root=await E.m.hanging(it.piece,coarse?384:512);
-   // As large as its still (tools/site/build-remade-stills.cjs): 97% of the frame, whichever way it meets first.
-   const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),held=new T.Group(),spin=new T.Group();root.position.sub(box.getCenter(new T.Vector3()));held.add(root);spin.add(held);
-   spin.scale.setScalar(Math.min(E.tall*.94/size.y,E.tall*W/H*.94/size.x)*(it.fit||1));
-   const canvas=h('canvas',{className:'gw-turning',width:W,height:H,ariaHidden:'true'});
-   if(!(near.has(card)||ahead.has(card))||dead){spin.traverse(o=>o.material?.dispose());return;}
-   const maps=root.userData.maps||[];live.set(card,{spin,canvas,ctx:canvas.getContext('2d'),angle:root.userData.backFirst?Math.PI:0,from:root.userData.backFirst?Math.PI:0,drawn:false,seen:performance.now(),maps,own:Math.max(0,maps.length-3)}); // own: its prints; the last three pictures (weave, crease, sewing) are shared between pieces
-   card.firstChild.append(canvas);go();
-   if(live.size>KEEP){const far=[...live.keys()].filter(c=>!near.has(c)).sort((a,b)=>live.get(a).seen-live.get(b).seen);for(const c of far.slice(0,live.size-KEEP))drop(c);}
-  }catch{}finally{loading.delete(card);}}
- function go(){if(!frame&&near.size&&!document.hidden&&can())frame=requestAnimationFrame(draw);}
- function draw(now){frame=0;if(document.hidden||!engine||!can())return;
-  const list=[...near].filter(card=>live.has(card));if(!list.length)return;
-  const gap=lastDraw?now-lastDraw:16;lastDraw=now;late=gap>40?late+1:Math.max(0,late-.25);if(late>20&&share>1){share--;late=0;}
-  engine.then(E=>{for(let k=0;k<Math.min(share,list.length);k++){const card=list[(turn+k)%list.length],e=live.get(card);if(!e)continue;
-    const dt=Math.min(.25,(now-e.seen)/1000);e.seen=now;e.angle+=dt*Math.PI*2/TURN*(card===hover?SLOW:1);e.spin.rotation.y=e.angle;
-    E.scene.add(e.spin);E.renderer.render(E.scene,E.camera);E.scene.remove(e.spin);e.ctx.clearRect(0,0,W,H);e.ctx.drawImage(E.renderer.domElement,0,0);
-    if(!e.drawn){e.drawn=true;card.classList.add('is-live');}
-    if(!open&&!opts.full&&card!==hover)pass(card,e);}
-   turn=(turn+share)%Math.max(1,list.length);}).catch(()=>{});
+ let steady=null;const pace=()=>{steady??=window.btrSteady?.(3,level=>{E?.renderer.setPixelRatio(sharp*[1,.75,.55][level]);});};   // made with the renderer: on the home page garment-stage.js comes after this file (site/later.js)
+ const make=async()=>{pace();const T=window.THREE,m=await import('/site/recreations.mjs?v=13'),canvas=h('canvas',{className:'gw-turning',ariaHidden:'true'}),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=m.LOOK.exposure;renderer.setPixelRatio(sharp*[1,.75,.55][steady?.level()??0]);
+  await pause();const scene=new T.Scene(),light=window.btrStudioLight(scene,renderer);light.pool.visible=false;renderer.shadowMap.enabled=false;renderer.autoClear=false;
+  const D=6,camera=new T.PerspectiveCamera(30,600/680,.5,20);camera.position.set(0,0,D);camera.lookAt(0,0,0);
+  canvas.addEventListener('webglcontextlost',()=>{dead=true;for(const card of [...live.keys()])drop(card);canvas.remove();});
+  grid.append(canvas);return E={T,m,canvas,renderer,scene,camera,tall:2*D*Math.tan(Math.PI/12)};};
+ function rest3d(card){const e=live.get(card);if(!e)return;card.classList.remove('is-live');e.shown=false;e.angle=e.from;} // out of sight its still stands in, so it starts again as the still hangs
+ function drop(card){const e=live.get(card);if(!e)return;rest3d(card);live.delete(card);e.spin.traverse(o=>o.material?.dispose());for(const t of e.maps.slice(0,e.own))t.dispose?.();}
+ const wanted=card=>near.has(card)||ahead.has(card),pause=()=>new Promise(r=>requestAnimationFrame(r));
+ function load(i){const card=cards[i];if(live.has(card)||loading.has(card)||!items[i].piece||!can())return;loading.add(card);line.push([card,items[i]]);next();}
+ let busy=0;function next(){while(busy<AT_ONCE&&line.length){const [card,it]=line.shift();if(!wanted(card)){loading.delete(card);continue;}busy++;dress(card,it).catch(()=>{}).finally(()=>{loading.delete(card);busy--;next();});}}
+ async function dress(card,it){
+  await(engine||=make().catch(e=>{engine=null;dead=true;throw e;}));const T=E.T,root=await E.m.hanging(it.piece,coarse?384:512,true);
+  // As large as its still (tools/site/build-remade-stills.cjs): 97% of the frame, whichever way it meets first.
+  const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),held=new T.Group(),spin=new T.Group();root.position.sub(box.getCenter(new T.Vector3()));held.add(root);spin.add(held);
+  spin.scale.setScalar(Math.min(E.tall*.94/size.y,E.tall*600/680*.94/size.x)*(it.fit||1));
+  const maps=root.userData.maps||[],own=Math.max(0,maps.length-3),from=root.userData.backFirst?Math.PI:0; // own: its prints; the last three pictures (weave, crease, sewing) are shared between pieces
+  const give=()=>{spin.traverse(o=>o.material?.dispose());for(const t of maps.slice(0,own))t.dispose?.();};
+  for(const t of maps){if(dead||!wanted(card))return give();E.renderer.initTexture(t);await pause();} // a picture a frame onto the graphics chip
+  await E.renderer.compileAsync?.(spin,E.camera,E.scene);if(dead||!wanted(card))return give();
+  live.set(card,{spin,angle:from,from,shown:false,seen:performance.now(),maps,own});go();
+  if(live.size>KEEP){const far=[...live.keys()].filter(c=>!near.has(c)).sort((a,b)=>live.get(a).seen-live.get(b).seen);for(const c of far.slice(0,live.size-KEEP))drop(c);}
+ }
+ function go(){if(!frame&&E&&near.size&&!document.hidden&&can())frame=requestAnimationFrame(draw);}
+ // Where each shirt hangs in the grid; measured again only when the grid changes.
+ function measure(){stale=false;places=new Map();const high=E.high=grid.clientHeight;let row=0;for(const card of cards){if(card.hidden)continue;const pic=card.firstChild;let x=0,y=0;for(let n=pic;n&&n!==grid;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop;}places.set(card,[x,y,pic.offsetWidth,pic.offsetHeight]);row=Math.max(row,card.offsetHeight);}
+  const need=Math.min(high,Math.ceil(Math.max(innerHeight,coarse?screen.height:0)+240+row*2)),wide=grid.clientWidth;if(wide!==E.wide||need!==tall){E.wide=wide;tall=need;E.renderer.setSize(wide,tall,false);E.canvas.style.height=tall+'px';}top=-1;}
+ function draw(now){frame=0;if(document.hidden||!E||!can())return;
+  const list=[...near].filter(card=>live.has(card)&&!card.hidden);if(!list.length){steady?.rest();E.renderer.setScissorTest(false);E.renderer.clear();return;}
+  steady?.tick(now);if(stale)measure();
+  let first=Infinity;for(const card of near){const p=places.get(card);if(p&&p[1]<first)first=p[1];}
+  const at=Math.max(0,Math.min(first===Infinity?0:first,E.high-tall));if(at!==top){top=at;E.canvas.style.top=top+'px';}
+  const {renderer,scene,camera}=E;renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
+  for(const card of list){const e=live.get(card),p=places.get(card);if(!p)continue;const [x,y,w,high]=p,dt=Math.min(.25,(now-e.seen)/1000);e.seen=now;if(dt>0)e.angle+=dt*Math.PI*2/TURN*(card===hover?SLOW:1);
+   const up=tall-(y-top)-high;if(up+high<=0||up>=tall)continue;e.spin.rotation.y=e.angle;
+   renderer.setViewport(x,up,w,high);renderer.setScissor(x,up,w,high);scene.add(e.spin);renderer.render(scene,camera);scene.remove(e.spin);
+   if(!e.shown){e.shown=true;card.classList.add('is-live');}}
+  if(!open&&!opts.full)for(const card of list)if(card!==hover&&live.has(card))pass(card,live.get(card));
   frame=requestAnimationFrame(draw);}
  // The one row of a product page shows other garments each time round (owner's request, 27 December 2026): a shirt that has turned
  // once changes places with the next one waiting out of sight, which was made ready while it turned. Never the one under the pointer.
  const ahead=new Set();let waiting=0;
  const nextUp=()=>{const n=cards.length;for(let k=0;k<n;k++){const j=cols+(waiting+k)%Math.max(1,n-cols);if(j<n&&items[j].piece&&cards[j].hidden)return j;}return -1;};
  function pass(card,e){const i=cards.indexOf(card);if(i<0||i>=cols)return;const done=e.angle-e.from;
-  if(done>Math.PI&&!e.next){const j=nextUp();if(j<0)return;e.next=cards[j];waiting=(j-cols+1)%Math.max(1,cards.length-cols);ahead.add(e.next);load(j);}
-  if(done<Math.PI*2||!e.next)return;const other=e.next,j=cards.indexOf(other);e.next=null;ahead.delete(other);if(j<cols||!other.hidden)return;
+  if(done>Math.PI&&!e.next){const j=nextUp();if(j<0)return;e.next=cards[j];waiting=(j-cols+1)%Math.max(1,cards.length-cols);ahead.add(e.next);e.next.querySelector('img').loading='eager';load(j);}
+  if(done<Math.PI*2||!e.next)return;const other=e.next,j=cards.indexOf(other);if(!live.has(other)&&loading.has(other))return; // not ready yet: once more round
+  e.next=null;ahead.delete(other);if(j<cols||!other.hidden)return;
   const mark=document.createComment('');card.replaceWith(mark);other.replaceWith(card);mark.replaceWith(other);[cards[i],cards[j]]=[other,card];[items[i],items[j]]=[items[j],items[i]];
-  other.hidden=false;card.hidden=true;near.delete(card);const o=live.get(other);if(o){o.angle=o.from;o.seen=performance.now();o.next=null;}e.angle=e.from;watch.observe(other);}
- const watch=new IntersectionObserver(entries=>{for(const entry of entries){const card=entry.target,i=cards.indexOf(card);if(entry.isIntersecting){near.add(card);const e=live.get(card);if(e)e.seen=performance.now();else load(i);}else near.delete(card);}lastDraw=0;go();},{rootMargin:'120px'});
+  other.hidden=false;card.hidden=true;near.delete(card);near.add(other);rest3d(card);const o=live.get(other);if(o){o.angle=o.from;o.seen=performance.now();o.next=null;}e.angle=e.from;stale=true;watch.observe(other);}
+ const watch=new IntersectionObserver(entries=>{for(const entry of entries){const card=entry.target,i=cards.indexOf(card);if(entry.isIntersecting&&!card.hidden){near.add(card);const e=live.get(card);if(e)e.seen=performance.now();else load(i);}else{near.delete(card);rest3d(card);}}go();},{rootMargin:'120px'});
+ new ResizeObserver(()=>{stale=true;}).observe(grid);
  const begin=()=>{if(!can())return;cards.forEach((card,i)=>{if(items[i].piece)watch.observe(card);});};
  if(document.readyState==='complete')(window.requestIdleCallback||setTimeout)(begin);else addEventListener('load',()=>(window.requestIdleCallback||setTimeout)(begin),{once:true});
- document.addEventListener('visibilitychange',()=>{lastDraw=0;for(const e of live.values())e.seen=performance.now();go();});
+ document.addEventListener('visibilitychange',()=>{steady?.rest();for(const e of live.values())e.seen=performance.now();go();});
  cards.forEach(card=>{
   card.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hover=card;});
   card.addEventListener('pointerleave',()=>{if(hover===card)hover=null;});
@@ -138,15 +153,15 @@ function mountGrid(host,items,opts={}){
  let cols=0,open=!!opts.full;if(open){more.hidden=true;host.classList.add('gw-full');}
  function show(){
   cards.forEach((c,i)=>{c.hidden=!open&&i>=cols;});
-  host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
+  stale=true;host.classList.toggle('gw-shut',!open);more.setAttribute('aria-expanded',String(open));
   more.textContent=open?'Show fewer ↑':`See all ${items.length} garments ↓`;foot.querySelector('.gw-hint').textContent=`${items.length} garments`;
  }
  function lay(){const w=grid.clientWidth||host.clientWidth||innerWidth,n=w<=640?3:w<=900?4:w<=1040?5:6;if(n===cols)return;cols=n;grid.style.setProperty('--cols',n);show();}
- function expand(){if(open)return;open=true;show();if(!still.matches)cards.forEach((c,i)=>{if(i>=cols){c.style.setProperty('--d',Math.min(i-cols,24)*25+'ms');c.classList.add('gw-in');}});}
+ function expand(){if(open)return;open=true;show();if(!still.matches)cards.forEach((c,i)=>{if(i>=cols){c.style.setProperty('--d',Math.min(i-cols,24)*25+'ms');c.classList.add('gw-in');c.addEventListener('animationend',()=>c.classList.remove('gw-in'),{once:true});}});}
  function collapse(){open=false;rest();show();const top=host.getBoundingClientRect().top;if(top<0)scrollBy({top:top-90,behavior:still.matches?'auto':'smooth'});}
  more.addEventListener('click',()=>open?collapse():expand());
  lay();new ResizeObserver(lay).observe(host);
- window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,wake,state:()=>({view:'shirts',pieces:items.length,in3d:items.filter(i=>i.piece).length,cols,open,live:live.size,turning:[...near].filter(c=>live.has(c)).length,share,hover:hover?cards.indexOf(hover):-1,angle:i=>live.get(cards[i])?.angle,shown:cards.filter(c=>!c.hidden).length})};
+ window.btrGarmentWall={view:()=>{},views:()=>['grid'],open:expand,close:collapse,wake,state:()=>({view:'shirts',pieces:items.length,in3d:items.filter(i=>i.piece).length,cols,open,live:live.size,turning:[...near].filter(c=>live.has(c)).length,level:steady?.level()??0,hover:hover?cards.indexOf(hover):-1,angle:i=>live.get(cards[i])?.angle,shown:cards.filter(c=>!c.hidden).length})};
 }
 
 export async function mountGarmentWall(host,opts={}){

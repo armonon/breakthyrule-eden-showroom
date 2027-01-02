@@ -963,7 +963,7 @@ html body .garment-wall.gw-pols .gw-foot,html body .garment-wall.gw-pols .gw-foo
 .garment-wall .gw-live{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .18s}
 .garment-wall .gw-live canvas{display:block;width:100%!important;height:100%!important}
 .garment-wall .gw-live.is-on{opacity:1}
-.garment-wall .gw-shirt.is-live img{opacity:0}
+.garment-wall .gw-shirt.is-live img{opacity:0;transition:none}
 .garment-wall .gw-shirt-name{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:8px;text-align:center;font:400 14px/1.25 'Special Elite','Courier Prime','Courier New',monospace;text-wrap:balance}
 .garment-wall .gw-shirt-name b{font-weight:400}
 .garment-wall .gw-shirt-name i{font-style:normal;color:#d9b45a}
@@ -975,9 +975,9 @@ html body .garment-wall.gw-bare .gw-foot,html body .garment-wall.gw-bare .gw-foo
 @media (max-width:640px){.garment-wall .gw-shirt-name{font-size:12px}.garment-wall.gw-bare .gw-shirts{gap:20px 6px}}
 @media (prefers-reduced-motion:reduce){.garment-wall .gw-shirt.gw-in{animation:none}.garment-wall .gw-shirt-pic{transition:none}}
 
-/* Each shirt's own turning picture lies over its still (site/garment-wall-shape.mjs mountGrid). */
-.garment-wall .gw-shirt-pic canvas.gw-turning{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .25s}
-.garment-wall .gw-shirt.is-live canvas.gw-turning{opacity:1}
+/* One canvas over the grid draws every turning shirt where its still hangs (site/garment-wall-shape.mjs mountGrid). */
+.garment-wall.gw-bare .gw-shirts{position:relative}
+.garment-wall .gw-shirts>canvas.gw-turning{position:absolute;left:0;top:0;width:100%;pointer-events:none;max-width:none;margin:0;background:none;border:0}
 /* One scale for every piece: a still is shown as much smaller than its frame as its turning shirt is (--gw-fit, build-garment-wall.mjs). */
 .garment-wall .gw-shirt-pic img{transform:rotate(var(--gw-turn,0deg)) scale(var(--gw-fit,1))}
 /* The Garment Lab button under See all (product pages). */

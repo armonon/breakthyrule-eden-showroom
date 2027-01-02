@@ -1,6 +1,7 @@
 // What the five FW27 cards on the products page print on their garments (site/featured-garments.mjs): a graphic from the archive on the
 // front, and the eye sun on every back.
 import { changing, measures } from '/site/recreations.mjs?v=13';
+import { graphicOf, LIMIT } from './pictures.mjs?v=1';
 
 // Our own bodies (models/gallery/) and where the prints go, in metres on the flat pattern: the front's top edge and the most room it may
 // take, and the eye sun's top edge and height (on the hoodie below the lying hood).
@@ -29,7 +30,9 @@ function oneInk(canvas, hex) {
   x.putImageData(im, 0, 0);
 }
 export async function loadGraphic(id, size = 'thumb', tone = '') {
-  const image = await picture(`/images/breakthyrule/graphics/${size}/${id}.webp`), turned = (TURN[id] || 0) * Math.PI / 180, flat = Math.abs(Math.sin(turned)) > .5;
+  const src = `/images/breakthyrule/graphics/${size}/${id}.webp`, tint = INKS[tone]?.[1], ready = await graphicOf(src, TURN[id] || 0, tint, LIMIT); // off the page's thread; the lines below are for browsers that cannot
+  if (ready) return { id, canvas: ready.bitmap, get texture() { return this.map ||= texture(ready.bitmap); }, aspect: ready.aspect, ink: tint ? Uint8Array.from([1, 3, 5], i => parseInt(tint.slice(i, i + 2), 16)) : ready.ink };
+  const image = await picture(src), turned = (TURN[id] || 0) * Math.PI / 180, flat = Math.abs(Math.sin(turned)) > .5;
   const w = image.naturalWidth, h = image.naturalHeight, whole = document.createElement('canvas'), W = whole.width = flat ? h : w, H = whole.height = flat ? w : h, x = whole.getContext('2d', { willReadFrequently: true });
   x.translate(W / 2, H / 2); x.rotate(turned); x.drawImage(image, -w / 2, -h / 2);
   const d = x.getImageData(0, 0, W, H).data, ink = []; let l = W, r = 0, t = H, b = 0;
@@ -42,6 +45,7 @@ export async function loadGraphic(id, size = 'thumb', tone = '') {
 // How much of a graphic stands out from a cloth of this colour, 0 to 1.
 export function reads(ink, hex) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), light = (r, g, b) => r * .3 + g * .59 + b * .11, cloth = light(r, g, b);
+  if (ink instanceof Uint8Array) { let seen = 0; for (let i = 0; i < ink.length; i += 3) { const step = Math.abs(light(ink[i], ink[i + 1], ink[i + 2]) - cloth); if (step > 102 || step > 30 && Math.hypot(ink[i] - r, ink[i + 1] - g, ink[i + 2] - b) > 210) seen++; } return seen / Math.max(1, ink.length / 3); }
   return ink.filter(p => { const step = Math.abs(light(...p) - cloth); return step > 102 || step > 30 && Math.hypot(p[0] - r, p[1] - g, p[2] - b) > 210; }).length / Math.max(1, ink.length);
 }
 // An FW27 garment as a piece like the gallery's (site/recreations.mjs: createWearer, standing), with this graphic on the front. Its cloth is the one

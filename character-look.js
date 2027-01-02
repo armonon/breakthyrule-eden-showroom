@@ -172,9 +172,11 @@
    }
   };
  }
+ // One number for a place (to a twentieth of a millimetre, within 3 m of the middle): the same welding as text keys, several times quicker.
+ const spot=(x,y,z)=>((Math.round(x*2e4)+65536)*131072+Math.round(y*2e4)+65536)*131072+Math.round(z*2e4)+65536;
  function smoothNormals(T,g){
   const p=g.attributes.position,n=p.count,key=new Map(),acc=[],of=new Uint32Array(n);
-  for(let i=0;i<n;i++){const k=Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4);let j=key.get(k);if(j===undefined){j=acc.length/3;key.set(k,j);acc.push(0,0,0);}of[i]=j;}
+  for(let i=0;i<n;i++){const k=spot(p.getX(i),p.getY(i),p.getZ(i));let j=key.get(k);if(j===undefined){j=acc.length/3;key.set(k,j);acc.push(0,0,0);}of[i]=j;}
   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),idx=g.index,count=idx?idx.count:n;
   for(let f=0;f<count;f+=3){const i0=idx?idx.getX(f):f,i1=idx?idx.getX(f+1):f+1,i2=idx?idx.getX(f+2):f+2;a.fromBufferAttribute(p,i0);b.fromBufferAttribute(p,i1).sub(a);c.fromBufferAttribute(p,i2).sub(a);b.cross(c);for(const i of [i0,i1,i2]){acc[of[i]*3]+=b.x;acc[of[i]*3+1]+=b.y;acc[of[i]*3+2]+=b.z;}}
   const out=new Float32Array(n*3);for(let i=0;i<n;i++){const j=of[i]*3,l=Math.hypot(acc[j],acc[j+1],acc[j+2])||1;out[i*3]=acc[j]/l;out[i*3+1]=acc[j+1]/l;out[i*3+2]=acc[j+2]/l;}
@@ -258,7 +260,7 @@
   if(g.userData.btrOccDone)return;g.userData.btrOccDone=true;
   // Weld the section's vertices by position (seams duplicate them), then find neighbours from its triangles.
   const P=pos.array,N=nor.array,I=index.array,weld=new Map(),of=new Int32Array(pos.count).fill(-1),wp=[],wn=[];
-  for(let k=0;k<I.length;k++){const v=I[k];if(of[v]>=0)continue;const key=Math.round(P[v*3]*2e4)+','+Math.round(P[v*3+1]*2e4)+','+Math.round(P[v*3+2]*2e4);let w=weld.get(key);
+  for(let k=0;k<I.length;k++){const v=I[k];if(of[v]>=0)continue;const key=spot(P[v*3],P[v*3+1],P[v*3+2]);let w=weld.get(key);
    if(w===undefined){w=wp.length/3;weld.set(key,w);wp.push(P[v*3],P[v*3+1],P[v*3+2]);wn.push(0,0,0);}of[v]=w;wn[w*3]+=N[v*3];wn[w*3+1]+=N[v*3+1];wn[w*3+2]+=N[v*3+2];}
   const n=wp.length/3,nb=Array.from({length:n},()=>new Set());
   for(let k=0;k<I.length;k+=3){const a=of[I[k]],b=of[I[k+1]],c=of[I[k+2]];if(a!==b){nb[a].add(b);nb[b].add(a);}if(b!==c){nb[b].add(c);nb[c].add(b);}if(a!==c){nb[a].add(c);nb[c].add(a);}}
@@ -271,15 +273,19 @@
   for(let v=0;v<pos.count;v++)if(of[v]>=0)occ.array[v]=shade[of[v]];
   occ.needsUpdate=true;
  }
- function apply(T,meshes){
+ function* dress(T,meshes){
   for(const mesh of meshes){
    const list=Array.isArray(mesh.material)?mesh.material:[mesh.material],names=list.map(m=>m?.name||'');
-   if(names.some(n=>/^Hair($| spikes)|^Buzz cut$/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;}
-   const next=list.map(m=>upgrade(T,m,mesh.geometry));mesh.material=Array.isArray(mesh.material)?next:next[0];
-   if(next.length===1&&/^(Wardrobe .* (cloth|rib)|Sweatpants.*)$/.test(next[0].name||''))occlusion(T,mesh,next[0]);
+   if(names.some(n=>/^Hair($| spikes)|^Buzz cut$/.test(n))&&!mesh.geometry.userData.lookSmooth){smoothNormals(T,mesh.geometry);mesh.geometry.userData.lookSmooth=true;yield;}
+   const next=[];for(const m of list){const fresh=!!m&&!done.has(m);next.push(upgrade(T,m,mesh.geometry));if(fresh)yield;}mesh.material=Array.isArray(mesh.material)?next:next[0];
+   if(next.length===1&&/^(Wardrobe .* (cloth|rib)|Sweatpants.*)$/.test(next[0].name||'')){const fresh=!mesh.geometry.userData.btrOccDone;occlusion(T,mesh,next[0]);if(fresh)yield;}
    const soft=names.some(n=>/lash|brow|Skin details|Beard|Buzz cut/i.test(n));mesh.castShadow=!soft;mesh.receiveShadow=!names.some(n=>/lash|brow|Beard|^Hair|Buzz cut/i.test(n));
   }
  }
+ function apply(T,meshes){for(const _ of dress(T,meshes));}
+ // The same work ahead of time, a piece at a time with `pause` between, on a parsed character (BTRAra.prepare's entry): the
+ // results stay with its shapes and materials, so the apply() of a model made from it has nothing left to do.
+ async function warm(T,entry,pause){const meshes=entry.sections.map(s=>({geometry:s.geometry,material:s.material}));for(const _ of dress(T,meshes))await pause();}
  // A soft studio: an environment of light panels (for reflections and gentle fill) and three shaped lights.
  function environment(T,renderer){
   const s=new T.Scene(),panel=(w,h,c,i,p)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(...p);m.lookAt(0,1.2,0);s.add(m);};
@@ -300,5 +306,5 @@
  }
  // Free what apply() made for a material that is being thrown away (its own textures are the caller's to free).
  function release(m){const up=done.get(m);if(!up||up===m)return;for(const k of ['map','bumpMap'])if(up[k]&&up[k]!==m[k])up[k].dispose();up.dispose();done.delete(m);}
- root.BTRLook={apply,stage,environment,sway,release};
+ root.BTRLook={apply,warm,stage,environment,sway,release};
 })(typeof window==='object'?window:globalThis);

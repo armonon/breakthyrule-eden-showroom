@@ -20,7 +20,7 @@ function mount() {
     return {host,canvas,ctx:canvas.getContext('2d'),article:host.closest('article'),kind:KINDS[i],from:new T.Color(COLORS[i]),to:new T.Color(COLORS[i])};
   });
   const visible=new Set(), models=new Map();
-  let renderer,scene,camera,frame=0,last=0,started=false,ready=false,failed=false,angle=0,pass=0,blend=1;
+  let renderer,scene,camera,frame=0,last=0,started=false,ready=false,failed=false,angle=0,pass=0,blend=1,odd=false;
   let nextLook=null, pendingNext=false, alive=true, held=false, pageSleeping=false;
   const hovered=new Set(),focused=new Set();
   const settled=new Promise(resolve=>{const idle=()=>window.requestIdleCallback?requestIdleCallback(()=>resolve(),{timeout:1500}):setTimeout(resolve,300);if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true});});
@@ -89,7 +89,7 @@ function mount() {
       window.showroomEnableKTX2?.(renderer);
       renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.26; // as the remade shirts are shown (LOOK in recreations.mjs)
       renderer.setPixelRatio(1);renderer.setSize(480,600,false);
-      scene=new T.Scene();
+      scene=new T.Scene();await new Promise(r=>requestAnimationFrame(r));if(!alive)return; // its light is a step of its own
       const studio=window.btrStudioLight(scene,renderer);studio.pool.visible=false;studio.key.shadow.mapSize.set(1024,1024);
       camera=new T.PerspectiveCamera(30,.8,.05,40);camera.position.set(0,.05,4.4);camera.lookAt(0,0,0);
       const first=await Promise.all(cards.map(look));
@@ -114,7 +114,7 @@ function mount() {
   function request(){if(active()&&ready&&!frame&&!failed)frame=requestAnimationFrame(draw);}
   function draw(time){
     frame=0;if(!active()||!ready){last=0;return;}
-    if(last&&time-last<32){request();return;}
+    if(last&&time-last<15){request();return;}
     const dt=Math.min((time-(last||time))/1000,.08);last=time;
     if(!reduced.matches){
       // A card under the pointer (or holding the keyboard) turns 60% slower; let go, it catches the others up.
@@ -122,11 +122,13 @@ function mount() {
       angle+=dt*TAU/TURN_SECONDS;blend=Math.min(1,blend+dt/TRANSITION_SECONDS);
       if(angle>=TAU){if(commitLook())angle-=TAU;else angle=TAU;}
     }
+    // Every other frame for each card, half of them a frame: as smooth to look at, without all of them landing on one frame.
+    const shown=cards.filter(card=>visible.has(card)),all=reduced.matches||shown.some(card=>card.host.dataset.previewState!=='ready');odd=!odd;
     for(const card of cards){
       // All the state changes happen before any visible card is painted.
       const entry=models.get(card.kind);
       entry.material.setColors(card.from,card.to,reduced.matches?1:blend);
-      if(!visible.has(card))continue;
+      const place=shown.indexOf(card);if(place<0||!all&&shown.length>1&&place%2===+odd)continue;
       entry.model.rotation.y=angle-(card.lag||0);
       scene.add(entry.model);renderer.render(scene,camera);scene.remove(entry.model);
       card.ctx.clearRect(0,0,480,600);card.ctx.drawImage(renderer.domElement,0,0);

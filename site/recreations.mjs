@@ -2,13 +2,18 @@
 // (tools/site/garment-bodies/), whose texture coordinates are the flat pattern itself, so a print measured on a photo of the
 // piece lying flat (tools/site/build-recreations.py) lies on the cloth where it is on the real one and follows its folds.
 // Used by the gallery (site/gallery-3d.mjs), the product pages (site/product.js: `remade` in garment-catalog.js), site/product-portals.mjs and Eden (collection.js).
+import { bitmapOf, LIMIT } from './pictures.mjs?v=1';
 const V = '9', json = src => fetch(src).then(r => { if (!r.ok) throw new Error('Could not load ' + src); return r.json(); });
 const once = make => { let p = null; return () => p ||= make().catch(e => { p = null; throw e; }); };
 export const recreations = once(() => json('/site/data/recreations.json?v=' + V).then(d => d.items));
 const bodies = once(() => json('/site/data/gallery-bodies.json?v=' + V));
 export const LOOK = { spin: .35, exposure: 1.26, trueColour: true, studio: true }; // site/product.js has the same numbers, as its viewer is made before this file has come
 
-const picture = (src, colour, repeat) => new Promise((ok, no) => { const T = window.THREE;
+const dressed = (image, colour, repeat) => { const T = window.THREE, t = new T.Texture(image); if (colour) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; };
+const isBitmap = x => typeof ImageBitmap === 'function' && x instanceof ImageBitmap;
+// Unpacked off the page's thread (site/pictures.mjs); an <img> is the way for browsers that cannot, and there the page waits while it is unpacked.
+const picture = async (src, colour, repeat) => { if (isBitmap(src)) return dressed(src, colour, repeat); const ready = typeof src === 'string' && await bitmapOf(src, LIMIT); return ready ? dressed(ready, colour, repeat) : slowPicture(src, colour, repeat); };
+const slowPicture = (src, colour, repeat) => new Promise((ok, no) => { const T = window.THREE;
   if (src instanceof HTMLCanvasElement) { const t = new T.CanvasTexture(src); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return ok(t); } // a print drawn here (the FW27 fronts)
   const i = new Image(); i.decoding = 'async';
   i.onload = () => { const t = new T.Texture(i); if (colour) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; ok(t); };
@@ -105,16 +110,18 @@ export async function standing(piece) {
 // shape share one mesh and its sewing, and the pictures are decoded off the page's thread, no larger than `size`.
 const hung = {}, share = (key, make) => hung[key] ||= make().catch(e => { delete hung[key]; throw e; });
 async function small(src, size, colour, repeat) {
+  const ready = await bitmapOf(src, size); if (ready) { const t = dressed(ready, colour, repeat); t.anisotropy = 4; return t; }
   if (typeof createImageBitmap !== 'function') return picture(src, colour, repeat);
   const T = window.THREE, r = await fetch(src); if (!r.ok) throw new Error('Could not load ' + src);
   const how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(await r.blob(), how); const k = size / Math.max(i.width, i.height);
   if (k < 1) { const whole = i; i = await createImageBitmap(whole, { ...how, resizeWidth: Math.max(1, Math.round(i.width * k)), resizeHeight: Math.max(1, Math.round(i.height * k)), resizeQuality: 'high' }); whole.close(); }
   const t = new T.Texture(i); if (colour) t.colorSpace = T.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-export async function hanging(id, size = 1024) {
+// lite: the lighter copies of the bodies (models/gallery/lite/, tools/site/build-lite-bodies.mjs), for garments shown small.
+export async function hanging(id, size = 1024, lite = false) {
   const T = window.THREE, [items, list] = await Promise.all([recreations(), bodies()]), piece = items.find(i => i.id === id), body = piece && list[piece.body]; if (!body) throw new Error('No piece ' + id);
-  const at = name => name + '?v=' + V, map = (src, repeat) => share(src + size, () => small(at(src), size, false, repeat));
-  const [shape, front, back, weave, crease, sewing] = await Promise.all([share(body.url, () => window.showroomAssets.model(at(body.url)).then(g => meshOf(g.scene))),
+  const at = name => (lite ? name.replace(/^(\/models\/gallery\/)(?!weave|crease)/, '$1lite/') : name) + '?v=' + V, map = (src, repeat) => share(at(src) + size, () => small(at(src), size, false, repeat));
+  const [shape, front, back, weave, crease, sewing] = await Promise.all([share(at(body.url), () => window.showroomAssets.model(at(body.url), lite ? { priority: 'low' } : undefined).then(g => meshOf(g.scene))),
     piece.front && small(piece.front.art, size, true), piece.back && small(piece.back.art, size, true), map('/models/gallery/weave.webp', true), map('/models/gallery/crease.webp', true), map(body.sewing)]);
   const mesh = new T.Mesh(shape.geometry, clothMaterial(body, { weave, crease, sewing })), root = new T.Group(); mesh.position.copy(shape.position); mesh.quaternion.copy(shape.quaternion); mesh.scale.copy(shape.scale);
   dye(mesh, piece, body, { front, back }); root.add(mesh); root.scale.y = longer(piece, body); root.userData.backFirst = !piece.front; root.userData.maps = [front, back, weave, crease, sewing].filter(Boolean); return root;
@@ -169,9 +176,12 @@ export function createWearer(viewer, kept = {}) {
     const loading = viewer.preload(body.url + '?v=' + V); loading.catch(() => {}); // the body and its pictures come together
     const parts = await pictures(piece, body, keep), mine = [parts.front, parts.back].filter(Boolean), drop = () => { for (const t of mine) t.dispose(); return false; };
     if (my !== token) return drop();
+    // Everything the garment needs is on the graphics chip before it is shown, a picture a frame, so the one turning meanwhile never stops.
+    await viewer.upload?.(Object.values(parts).filter(Boolean)); if (my !== token) return drop();
+    const cloth = (root, mesh) => { if (mesh.material.userData.u && !mesh.material.userData.decal) return; mesh.material.dispose(); root.userData.trunk = body.w; mesh.userData.decalHook = false; mesh.material = clothMaterial(body, parts); mesh.castShadow = mesh.receiveShadow = true; };
+    const next = viewer.upload && await loading; if (my !== token) return drop(); if (next && next !== viewer.model()) cloth(next, meshOf(next)); // dressed first, so its own shader is the one made ready
     if (!await viewer.load(body.url + '?v=' + V) || my !== token) return drop();
-    const model = viewer.model(), mesh = meshOf(model);
-    if (!mesh.material.userData.u || mesh.material.userData.decal) { mesh.material.dispose(); model.userData.trunk = body.w; mesh.userData.decalHook = false; mesh.material = clothMaterial(body, parts); mesh.castShadow = mesh.receiveShadow = true; }
+    const model = viewer.model(), mesh = meshOf(model); cloth(model, mesh);
     const k = longer(piece, body); model.userData.plain ??= model.scale.x; const s = model.userData.plain; model.scale.set(s, s * k, s);
     model.rotation.set(0, 0, 0); model.updateMatrixWorld(true); const high = new T.Box3().setFromObject(model).getSize(new T.Vector3()); const fit = Math.min(1, 1.8 / high.y); model.scale.multiplyScalar(fit); size = high.multiplyScalar(fit);
     dye(mesh, piece, body, parts); worn = { mesh, piece, body, own: { front: parts.front, back: parts.back }, dark: {} };
