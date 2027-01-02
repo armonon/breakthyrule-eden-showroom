@@ -2,6 +2,26 @@
 <html lang="en" data-adult-default="1" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<style>
+html.eden-start{background:#030603!important}
+html.eden-start body>:not(#eden-loader){opacity:0!important;pointer-events:none!important}
+#eden-loader{display:none}
+html.eden-start #eden-loader{position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at center,#112117 0%,#030603 43%,#000 85%);color:#eed8a0;font:16px Georgia,serif}
+#eden-loader svg{width:92px;height:auto;filter:drop-shadow(0 8px 24px #c593394d)}
+#eden-loader a{color:inherit;padding:16px}
+@media(prefers-reduced-motion:no-preference){#eden-loader svg{animation:eden-breathe 1.8s ease-in-out infinite alternate}@keyframes eden-breathe{to{transform:translateY(-7px) scale(1.045);filter:drop-shadow(0 4px 32px #edbc5e80)}}}
+</style>
+<script>
+document.documentElement.classList.add('eden-start')
+window.edenReveal=function(){
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ document.documentElement.classList.remove('eden-start')
+ document.getElementById('eden-loader')?.remove()
+ }))
+}
+setTimeout(()=>{const link=document.querySelector('#eden-loader a');if(link)link.hidden=false},15000)
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Knowledge Tree · Break Thy Rule</title>
 <meta name="description" content="Explore books by subject, search original passages and compare sources in the Living Library.">
@@ -28,6 +48,22 @@
 <script>try{var a=localStorage.getItem('kt-adult'),r=document.documentElement;if(a==='1'||(a===null&&r.getAttribute('data-adult-default')==='1'))r.classList.add('adult')}catch(e){}</script>
 </head>
 <body data-root="./">
+<div id="eden-loader" role="status" aria-label="Opening Digital Eden">
+<svg viewBox="0 0 100 112" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="eden-ruby" cx=".32" cy=".25" r=".8"><stop stop-color="#ffb46b"/><stop offset=".31" stop-color="#e13b25"/><stop offset=".69" stop-color="#97161c"/><stop offset=".94" stop-color="#500e15"/><stop offset="1" stop-color="#b45424"/></radialGradient>
+<linearGradient id="eden-leaf" x2=".2" y2="1"><stop stop-color="#e2df77"/><stop offset="1" stop-color="#397436"/></linearGradient>
+</defs>
+<path fill="url(#eden-ruby)" stroke="#eeaa5d" d="M50 35C14 18 2 51 16 81Q28 108 45 100Q50 98 55 100C80 114 104 50 80 34Q69 26 50 35Z"/>
+<path fill="none" stroke="#582512" stroke-width="4" d="M38 38Q51 45 62 38"/>
+<path d="M50 40Q49 21 39 12" fill="none" stroke="#b4773d" stroke-linecap="round" stroke-width="5"/>
+<path fill="url(#eden-leaf)" d="M49 27Q51 4 83 7Q74 32 49 27"/>
+<path d="M50 27L76 11" stroke="#3d5a1d" fill="none"/>
+<path stroke="#fff7cb" stroke-width="5" fill="none" opacity=".7" stroke-linecap="round" d="M23 56Q24 46 31 44"/>
+</svg>
+<a hidden href="">Taking longer than usual. Reload</a>
+</div>
+
 <a class="skip" href="#main">Skip to content</a>
 <header class="top kt-bar">
   <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V14M16 20c-4 0-7-3-8-7M16 17c4 0 7-3 8-7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="11" r="3.2" fill="var(--fruit)"/><circle cx="24" cy="9" r="3.2" fill="var(--fruit)"/><circle cx="16" cy="7" r="3.2" fill="var(--fruit)"/></svg><span>The Knowledge Tree</span></a>
