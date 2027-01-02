@@ -565,8 +565,14 @@ function collarLeaf(T) {
   return { points: [{ x: -h, y: 0 }, { x: h, y: 0 }, { x: r1(h + 10), y: 70 }, { x: r1(-h - 10), y: 70 }], edgeNames: ['collar-join', 'collar-point', 'collar-edge', 'collar-point'],
     curves: [{ edgeIndex: 2, c1: { x: r1(h * .45), y: 38 }, c2: { x: r1(-h * .45), y: 38 } }] };
 }
+/** The neckline run from the centre front round and back to it, so an open band's two ends meet at the centre front. */
+function fromCentreFront(pr, chain) {
+  const k = chain.findIndex(c => { const p = pr.pieces.find(q => q.id === c.piece); return p?.role === 'front' && Math.abs(p.points[c.edge].x) < 1; });
+  return k > 0 ? [...chain.slice(k), ...chain.slice(0, k)] : chain;
+}
 function addShirtCollar(F, pr) {
-  const chain = neckChain(pr); if (!chain) throw new Error('This top has no neckline for a collar.');
+  let chain = neckChain(pr); if (!chain) throw new Error('This top has no neckline for a collar.');
+  chain = fromCentreFront(pr, chain);
   // The stand: a band 32 mm high round the neck, open at the centre front (its ends are not sewn together).
   const { piece: stand, seams } = bandAlong(F, pr, chain, { name: 'Collar stand', height: 32, item: 'neckband', ends: false, topName: 'stand-top', extra: { style: 'shirt', open: true } });
   const L = collarLeaf(edgeLen(stand, edge(stand, 'stand-top')));

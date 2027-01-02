@@ -149,3 +149,12 @@ test('a kangaroo pocket over an opening front is cut and laid as two pockets, cl
   }
   assert.ok(!M.unfolded(run('hoodie', ['front-zip', 'front-closed'])).pieces.some(p => /Right kangaroo/.test(p.name)));
 });
+
+test('a shirt collar\'s stand opens at the centre front, on every top that takes one', () => {
+  for (const [kind, ids] of [['tshirt', ['collar-shirt']], ['crewneck', ['sleeve-raglan', 'collar-shirt']], ['dress', ['collar-shirt', 'front-button']]]) {
+    const pr = run(kind, ids), st = pr.pieces.find(p => p.name === 'Collar stand'), first = pr.seams.find(s => [s.a, s.b].some(x => x.pieceId === st.id && st.edgeNames[x.edgeIndex] === 'band-join-0'));
+    const o = first.a.pieceId === st.id ? first.b : first.a, host = pr.pieces.find(p => p.id === o.pieceId);
+    assert.equal(host.role, 'front', `${kind}: the stand starts on the front`);
+    assert.ok(Math.abs(host.points[o.edgeIndex].x) < 1, `${kind}: at the centre front`);
+  }
+});

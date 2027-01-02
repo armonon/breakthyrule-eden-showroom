@@ -111,10 +111,19 @@ function locator(ranges, k, triangles, M) {
  */
 export function addClosures(T, cloth, { project, ranges, material, triangles }) {
   const stand = project.pieces.some(p => p.bank?.style === 'shirt' && p.bank?.open);
+  const jobs = [];
   for (const p of project.pieces) {
-    const line = openingLine(p), k = line ? ranges.findIndex(r => r.pieceId === p.id) : -1; if (k < 0) continue;
-    const at = locator(ranges, k, triangles, material), zip = line.kind === 'zip';
-    const teeth = Math.max(2, Math.floor(line.length / 4)), spots = zip ? Array.from({ length: teeth }, (_, i) => ({ x: 0, y: line.top.y - 4 - (line.length - 8) * i / (teeth - 1) })) : buttonsOn(line, stand);
+    const line = openingLine(p); if (!line) continue;
+    const zip = line.kind === 'zip', teeth = Math.max(2, Math.floor(line.length / 4));
+    jobs.push({ p, zip, lift: zip ? .0012 : .0016, spots: zip ? Array.from({ length: teeth }, (_, i) => ({ x: 0, y: line.top.y - 4 - (line.length - 8) * i / (teeth - 1) })) : buttonsOn(line, stand) });
+    // A shirt's collar stand closes with a button of its own, at the end that laps over the other.
+    const st = !zip && project.pieces.find(q => q.bank?.style === 'shirt' && q.bank?.open);
+    if (st) { const xs = st.points.map(q => q.x), ys = st.points.map(q => q.y); jobs.push({ p: st, zip: false, lift: .0075, spots: [{ x: Math.min(...xs) + 10, y: (Math.min(...ys) + Math.max(...ys)) / 2 }] }); }
+  }
+  // (The stand's button sits on its extension past the centre front, which the drape leaves out: it is lifted clear of the collar.)
+  for (const { p, zip, spots, lift } of jobs) {
+    const k = ranges.findIndex(r => r.pieceId === p.id); if (k < 0) continue;
+    const at = locator(ranges, k, triangles, material);
     const found = spots.map(q => at(q.x, q.y)).filter(Boolean); if (!found.length) continue;
     const shape = zip ? new T.BoxGeometry(.0052, .0022, .0016) : new T.CylinderGeometry(.00575, .00575, .0022, 20);
     if (!zip) shape.rotateX(Math.PI / 2); else shape.translate(0, 0, .0004);
@@ -129,7 +138,7 @@ export function addClosures(T, cloth, { project, ranges, material, triangles }) 
     let seen = -1;
     const follow = () => {
       const P = cloth.geometry.attributes.position, N = cloth.geometry.attributes.normal; if (!P || P.version === seen) return; seen = P.version;
-      const way = hostMat.userData.outward?.value ?? 1, lift = zip ? .0012 : .0016;
+      const way = hostMat.userData.outward?.value ?? 1;
       found.forEach(([f, w], i) => {
         pos.set(0, 0, 0); nrm.set(0, 0, 0); up.set(0, 0, 0);
         for (let c = 0; c < 3; c++) { const v = f[c] * 3; pos.x += P.array[v] * w[c]; pos.y += P.array[v + 1] * w[c]; pos.z += P.array[v + 2] * w[c]; nrm.x += N.array[v] * w[c]; nrm.y += N.array[v + 1] * w[c]; nrm.z += N.array[v + 2] * w[c]; }

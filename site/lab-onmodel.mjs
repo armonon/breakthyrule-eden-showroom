@@ -6,7 +6,7 @@
 import { openCreator } from './lab-character.mjs?v=17';
 import { treatedGraphic } from '/site/graphic-treatment.mjs?v=1';
 import { layerOnPiece, layoutFrame } from '/labkit/graphic-layout.mjs';
-import { loadFabric, createFittingRoom, newRandomModel, bodyVariant } from './lab-fitting.mjs?v=109';
+import { loadFabric, createFittingRoom, newRandomModel, bodyVariant } from './lab-fitting.mjs?v=110';
 import { draftBlock, fabricOf, nearestBlockSize } from './lab-blocks.mjs?v=3';
 
 const KIND = { tee: 'tshirt', hoodie: 'hoodie', crewneck: 'crewneck', longsleeve: 'crewneck', sweatpants: 'trousers', shorts: 'shorts' };
