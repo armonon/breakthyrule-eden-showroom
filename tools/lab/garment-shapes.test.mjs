@@ -181,3 +181,11 @@ test('a shirtdress opens all the way down: a skirt front cut at the waist seam o
   }
   assert.ok(!M.unfolded(run('dress', ['body-waist', 'front-button', 'front-closed'])).pieces.some(p => /skirt front$/i.test(p.name) && /Right/.test(p.name)));
 });
+
+test('a hem band under a waist seam goes on the skirt\'s hem, as when the seam is cut across a banded top', () => {
+  for (const ids of [['body-waist', 'band-hem'], ['band-hem', 'body-waist']]) {
+    const pr = run('tshirt', ids), band = pr.pieces.find(p => p.name === 'Hem band'), skirts = new Set(pr.pieces.filter(p => p.cutFrom).map(p => p.id));
+    const hosts = pr.seams.filter(s => [s.a.pieceId, s.b.pieceId].includes(band.id)).map(s => s.a.pieceId === band.id ? s.b.pieceId : s.a.pieceId).filter(id => id !== band.id);
+    assert.ok(hosts.length === 2 && hosts.every(id => skirts.has(id)), `${ids}: sewn to the skirt front and back`);
+  }
+});
