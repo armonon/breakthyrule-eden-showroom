@@ -1,3 +1,4 @@
+import {captions} from './captions.mjs'
 import {backlight} from './backlight.mjs'
 import {inkControls} from './ink.mjs'
 import {palette,listed,prices,availableCuts,archiveDye} from '/labkit/archive-01.mjs'
@@ -29,7 +30,14 @@ function index(list){
     el('filters').append(button)
   }
   const order=Object.keys(choices)
-  const design=p=>p.name.replace(/ (Crewneck Sweatshirt|T-Shirt|Long Sleeve|Pullover Hoodie|Waffle Thermal)$/,'')
+  function printTitle(node,p){
+    const book=document.createElement('span'),caption=document.createElement('span')
+    book.className='volume'
+    book.textContent=p.book
+    caption.className='subject'
+    caption.textContent=captions[p.picture]
+    node.append(book,caption)
+  }
   function render(){
     if(location.protocol!=='file:'){
       const next=new URL(location.href)
@@ -37,7 +45,7 @@ function index(list){
       if(!params.has('piece'))history.replaceState(null,'',next)
     }
     const matches=list.filter(p=>(filter==='all'||p.cut===filter)&&
-      [p.name,p.author,p.book,p.year,p.color].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+      [p.name,p.author,p.book,p.year,p.color,captions[p.picture]].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     el('reset').hidden=!query&&filter==='all'
     el('shelf').replaceChildren()
     for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter))
@@ -56,7 +64,8 @@ function index(list){
         group.sort((a,b)=>order.indexOf(a.cut)-order.indexOf(b.cut))
         const first=group[0],head=document.createElement('h2'),year=document.createElement('span')
         head.id='print-'+first.picture
-        head.textContent=design(first)
+        printTitle(head,first)
+        year.className='year'
         year.textContent=first.year
         head.append(year)
         row.append(head)
@@ -74,8 +83,9 @@ function index(list){
     photo.alt=alt(p,main(p))
     photo.loading='lazy'
     photo.src='stills/'+p.id+'.webp'
-    card.setAttribute('aria-label',p.name+' · $'+prices[p.cut]/100)
-    title.textContent=filter==='all'?label[p.cut]:design(p)
+    card.setAttribute('aria-label',p.book+' · '+p.name+' · $'+prices[p.cut]/100)
+    if(filter==='all')title.textContent=label[p.cut]
+    else printTitle(title,p)
     line.textContent=p.color
     line.id='color-'+p.id
     card.setAttribute('aria-describedby',line.id)
@@ -97,8 +107,8 @@ function index(list){
   ;(async()=>{
     await script('/assets/three.min.js')
     await script('/asset-loader.js')
-    await script('/site/garment-stage.js')
-    refreshWall=(await import('./wall.mjs')).wall()
+    await script('/site/garment-stage.js?v=archive-float')
+    refreshWall=(await import('./wall.mjs?v=archive-float')).wall()
     refreshWall()
   })().catch(()=>{el('motion').hidden=true})
 }
@@ -114,6 +124,7 @@ async function detail(p,list){
   el('prev').href=url(group.at(n-1))
   el('next').href=url(group[(n+1)%group.length])
   el('folio').textContent='Plate '+String(n+1).padStart(2,'0')+' / '+group.length
+  el('volume').textContent=p.book
   el('name').textContent=p.name
   document.title=p.title
   document.querySelector('meta[name=description]').content=p.description
@@ -168,9 +179,9 @@ async function detail(p,list){
   stage.style.background='center / contain no-repeat url("stills/'+p.id+'.webp")'
   await script('/assets/three.min.js')
   await script('/asset-loader.js')
-  await script('/site/garment-stage.js')
+  await script('/site/garment-stage.js?v=archive-float')
   const {LOOK,createWearer}=await import('/site/recreations.mjs')
-  const viewer=window.createGarmentViewer(stage,{...LOOK,spin:.36+Math.random()*.4})
+  const viewer=window.createGarmentViewer(stage,{...LOOK,floorShadow:false,spin:.36+Math.random()*.4})
   if(!viewer)throw Error('WebGL unavailable')
   wearer=createWearer(viewer)
   if(!await wearer.show(p))throw Error('Could not display '+p.id)

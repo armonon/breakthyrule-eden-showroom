@@ -1,0 +1,66 @@
+/* Shared by the archive storefront and its product template only. */
+:root{--type:"Courier Prime","Courier New",monospace;--line:#414141;color-scheme:dark}
+html body,html body.silkroad-product{background:#101010!important;color:#f8f8f8!important}
+body.silkroad-product:before{content:none}
+body,body :is(#index,#detail,.tail,.cart-drawer,#btr-site-header) :not(svg,svg *,#index h1),
+html body.silkroad-product #detail #name{font-family:var(--type)!important}
+html body header#btr-site-header.btr-about-header[data-shared-header="about"]{background:#101010!important;border-color:var(--line)!important}
+html body header#btr-site-header.btr-about-header[data-shared-header="about"] .cart-button{background:#101010!important;color:white!important;border-color:#777!important}
+#btr-site-header img,.studio-process-stamp,.cart-drawer{filter:grayscale(1)!important}
+#index h1{color:#fff}
+#index .find,#index #filters,#index #filters button,#index .count button,#index #search{border-radius:0}
+#index .find,#index #filters,#index .count button{background:#151515;border-color:#505050;color:white}
+#index :is(#filters button,#search,.count button){color:#eee;font-weight:400;letter-spacing:0}
+#index #search::placeholder{color:#ccc}
+#index .find:focus-within,#index button:focus-visible{outline-color:#fff}
+#index #filters button:hover,#index .count button:hover{background:#383838;color:#fff}
+#index #filters button[aria-pressed=true]{background:#fff;color:#000;box-shadow:none}
+#shelf .rack h2{display:grid;grid-template-columns:1fr auto;gap:6px 16px;border-top:1px solid var(--line);padding-top:20px;letter-spacing:0}
+#shelf .rack h2:before{display:none}
+#shelf .rack h2 .volume{font:bold clamp(19px,2.1cqi,32px)/1.16 var(--type);white-space:normal;letter-spacing:-.035em;text-wrap:pretty;color:white}
+#shelf .rack h2 .subject{grid-row:2;grid-column:1/-1;font:400 clamp(15px,1.45cqi,20px)/1.35 var(--type);white-space:normal;color:#c7c7c7}
+#shelf .rack h2 .year{grid-column:2;grid-row:1;align-self:start;line-height:1.6;color:#aaa}
+#shelf .rack a,#shelf .rack .price{color:white}
+#shelf .rack strong{letter-spacing:0;font-weight:700}
+#shelf .rack small{color:#c2c2c2}
+#shelf .rack:not([data-count]) strong{display:block;overflow-wrap:anywhere}
+#shelf .rack strong .volume{display:block;font-size:clamp(14px,1.15cqi,18px);line-height:1.28}
+#shelf .rack strong .subject{display:block;color:#ccc;font-size:14px;line-height:1.3;font-weight:400;margin:7px 0}
+#shelf .turntable:before{background:radial-gradient(closest-side,#fff 0%,#ffffff90 60%,transparent 100%)}
+#shelf .turntable :is(canvas,img){filter:drop-shadow(0 0 1px #ffffff3d)}
+#detail :is(.piece-nav,.studio-trail,.piece-nav a,.studio-trail a),body .tail,body .tail a{color:#ccc!important;border-color:var(--line)}
+#detail :is(.piece-nav,.studio-trail,.options) a:hover,body .tail a:hover{color:#fff!important}
+html body.silkroad-product #detail .studio-process,html body.silkroad-product #detail .studio-postcard-stack{background:#151515!important;border-color:var(--line)!important;box-shadow:none!important;filter:grayscale(1)}
+#detail #studio{background:#212121;box-shadow:none;border:1px solid #363636;color:#eee}
+#detail :is(.hint,#status){color:#ccc;background:none;font-style:normal}
+#detail .options,#detail .buybar{background:#141414;border-color:var(--line);color:#fff;box-shadow:none}
+#detail :is(h2,h3,.kicker,#folio,#copy,#credit,#dye,#amount,#source,#book,.buybar span),
+#detail #buy :is(label,summary,span),#detail #buy .ink,#detail aside{color:#ddd;border-color:var(--line)}
+#detail #volume{color:#ddd;line-height:1.4;font-size:16px;margin:20px 0 6px;text-wrap:pretty}
+html body.silkroad-product #detail #name{font-size:clamp(26px,2.5vw,40px)!important;line-height:1.12!important;letter-spacing:-.045em;color:#fff!important;margin:6px 0 14px}
+#detail #amount,#detail #book{color:#fff}
+#detail #cuts a,#detail #buy select,#detail #buy #original,#detail .tools button{color:#fff;background:#222;border-color:#666;box-shadow:none;border-radius:0}
+#detail #cuts a{overflow-wrap:anywhere;padding-inline:2px}
+#detail #cuts a:hover,#detail #cuts a[aria-current],#detail #buy [name=add],#detail .buybar button,#detail #buy #original:hover,#detail .tools button:hover,#detail .tools button[aria-pressed=true]{color:#000!important;background:white;border-color:white;box-shadow:none}
+#detail #buy [name=add]:hover,#detail .buybar button:hover{background:#ddd}
+#detail #swatches button{border-color:#888;outline-color:#fff}
+#detail #wheel:after{background:#111}
+#detail #wheel{box-shadow:0 0 0 1px #888}
+#detail :focus-visible{outline-color:#fff}
+#buy .ink input::-webkit-slider-thumb{background:white;border-color:#181818;box-shadow:0 0 0 1px white}
+#buy .ink input::-moz-range-thumb{background:white;border-color:#181818;box-shadow:0 0 0 1px white}
+@container(max-width:530px){
+  #shelf .rack h2{gap:6px 10px}
+  #shelf .rack h2 .year{font-size:12px}
+  #shelf .rack[data-count] strong{font-size:clamp(12px,3.7cqi,15px)}
+}
+@media(max-width:480px){
+  #detail #cuts a{font-size:10px}
+  #detail .tools button{font-size:12px}
+}
+html body header#btr-site-header.btr-about-header[data-shared-header="about"]{filter:grayscale(1)!important}
+html body header#btr-site-header.btr-about-header[data-shared-header="about"] a.brand.btr-logo-brand img.btr-brand-logo{filter:grayscale(1) brightness(2.3)!important}
+#shelf .rack:not([data-count]){row-gap:6px}
+#shelf .rack:not([data-count]) a{display:grid;grid-row:span 4;grid-template-rows:subgrid;justify-items:center;align-items:start;row-gap:6px;padding-bottom:28px}
+#shelf .rack:not([data-count]) .turntable{align-self:end}
+#detail #stage canvas{filter:drop-shadow(0 0 1px #ffffff48)}
