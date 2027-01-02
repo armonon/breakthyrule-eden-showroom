@@ -1,3 +1,5 @@
+import {reader,bookLink,forgetBooks} from './books.mjs'
+import {zipper} from './zip.mjs'
 import {captions} from './captions.mjs'
 import {backlight} from './backlight.mjs'
 import {inkControls} from './ink.mjs'
@@ -8,7 +10,7 @@ const params=new URLSearchParams(location.search)
 const url=p=>'/archive-01/'+p.id+'/'+(query||filter!==p.cut?'?filter='+filter+'&q='+encodeURIComponent(query):'')
 let query=params.get('q')||''
 let filter=params.get('filter')||'all'
-const label={tee:'Tee',long:'Long sleeve',crewneck:'Crewneck',hoodie:'Hoodie',thermal:'Waffle thermal'}
+const label={zip:'Zip-up',tee:'Tee',long:'Long sleeve',crewneck:'Crewneck',hoodie:'Hoodie',thermal:'Waffle thermal'}
 if(![...Object.keys(label),'all'].includes(filter))filter='hoodie'
 const main=p=>p.cut==='hoodie'?'back':'front'
 const alt=(p,s)=>p[s+'Alt'].replace(' laid flat on a warm grey floor','')
@@ -20,7 +22,7 @@ function index(list){
   el('index').hidden=false
   let refreshWall
   el('search').value=query
-  const choices={all:'All',hoodie:label.hoodie,crewneck:'Crew',thermal:'Thermal',tee:label.tee,long:label.long}
+  const choices={all:'All',hoodie:label.hoodie,zip:label.zip,crewneck:'Crew',thermal:'Thermal',tee:label.tee,long:label.long}
   for(const [key,title] of Object.entries(choices)){
     if(key!=='all'&&!list.some(x=>x.cut===key))continue
     const button=document.createElement('button')
@@ -30,14 +32,6 @@ function index(list){
     el('filters').append(button)
   }
   const order=Object.keys(choices)
-  function printTitle(node,p){
-    const book=document.createElement('span'),caption=document.createElement('span')
-    book.className='volume'
-    book.textContent=p.book
-    caption.className='subject'
-    caption.textContent=captions[p.picture]
-    node.append(book,caption)
-  }
   function render(){
     if(location.protocol!=='file:'){
       const next=new URL(location.href)
@@ -47,6 +41,7 @@ function index(list){
     const matches=list.filter(p=>(filter==='all'||p.cut===filter)&&
       [p.name,p.author,p.book,p.year,p.color,captions[p.picture]].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
     el('reset').hidden=!query&&filter==='all'
+    forgetBooks()
     el('shelf').replaceChildren()
     for(const b of el('filters').children)b.setAttribute('aria-pressed',String(b.dataset.key===filter))
     el('total').textContent=matches.length?'':'No matches. Try a different title or cut.'
@@ -62,44 +57,52 @@ function index(list){
       row.className='rack'
       if(grouped){
         group.sort((a,b)=>order.indexOf(a.cut)-order.indexOf(b.cut))
-        const first=group[0],head=document.createElement('h2'),year=document.createElement('span')
+        const first=group[0],head=document.createElement('h2'),caption=document.createElement('span')
         head.id='print-'+first.picture
-        printTitle(head,first)
-        year.className='year'
-        year.textContent=first.year
-        head.append(year)
+        caption.className='subject'
+        caption.textContent=captions[first.picture]
+        head.append(bookLink(first),caption)
         row.append(head)
         row.setAttribute('aria-labelledby',head.id)
         row.dataset.count=group.length
       }else row.setAttribute('aria-label',label[filter])
       el('shelf').append(row)
-      for(const p of group)row.append(makeCard(p))
+      group.forEach((p,i)=>row.append(makeCard(p,i)))
     }
     refreshWall?.()
   }
-  function makeCard(p){
+  function makeCard(p,i){
     const card=document.createElement('a'),photo=new Image(),title=document.createElement('strong'),line=document.createElement('small')
+    card.className='piece-link'
     card.href=url(p)
+    card.draggable=false
     photo.alt=alt(p,main(p))
     photo.loading='lazy'
     photo.src='stills/'+p.id+'.webp'
-    card.setAttribute('aria-label',p.book+' · '+p.name+' · $'+prices[p.cut]/100)
+    const cost='$'+prices[p.cut]/100
+    card.setAttribute('aria-label',p.book+' · '+p.name+' · '+cost)
+    card.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End')
     if(filter==='all')title.textContent=label[p.cut]
-    else printTitle(title,p)
+    else title.textContent=captions[p.picture]
     line.textContent=p.color
     line.id='color-'+p.id
     card.setAttribute('aria-describedby',line.id)
     const frame=document.createElement('div'),canvas=document.createElement('canvas'),price=document.createElement('span')
-    canvas.width=canvas.height=440
+    canvas.width=canvas.height=1
+    canvas.back=i%2===0
     canvas.piece=p
     canvas.setAttribute('aria-hidden','true')
     frame.className='turntable'
     frame.append(photo,canvas)
-    price.textContent='$'+prices[p.cut]/100
+    price.textContent=cost
     price.className='price'
     card.append(frame,title,price,line)
     backlight(frame,p.cloth)
-    return card
+    if(filter==='all')return card
+    const block=document.createElement('article')
+    block.className='single-cut'
+    block.append(bookLink(p),card)
+    return block
   }
   el('reset').onclick=()=>{el('search').value=query='';filter='all';render()}
   el('search').oninput=e=>{query=e.target.value;render()}
@@ -107,8 +110,8 @@ function index(list){
   ;(async()=>{
     await script('/assets/three.min.js')
     await script('/asset-loader.js')
-    await script('/site/garment-stage.js?v=archive-float')
-    refreshWall=(await import('./wall.mjs?v=archive-float')).wall()
+    await script('/site/garment-stage.js?v=archive-turn')
+    refreshWall=(await import('./wall.mjs?v=archive-turn')).wall()
     refreshWall()
   })().catch(()=>{el('motion').hidden=true})
 }
@@ -124,7 +127,7 @@ async function detail(p,list){
   el('prev').href=url(group.at(n-1))
   el('next').href=url(group[(n+1)%group.length])
   el('folio').textContent='Plate '+String(n+1).padStart(2,'0')+' / '+group.length
-  el('volume').textContent=p.book
+  el('volume').replaceChildren(bookLink(p))
   el('name').textContent=p.name
   document.title=p.title
   document.querySelector('meta[name=description]').content=p.description
@@ -155,12 +158,14 @@ async function detail(p,list){
   choose(selected)
   el('cloth').oninput=e=>choose({cloth:e.target.value,color:e.target.value})
   buy(p,()=>selected)
-  el('book').href=p.url.replace('https://breakthyrule.com','')+'&reader=1'
-  el('source').href=p.url
+  el('book').href=reader(p)
+  el('source').removeAttribute('target')
+  el('source').href=reader(p)
   el('source').textContent=p.book+' ↗'
   el('credit').textContent=p.author+' · '+p.year
   el('cuts').replaceChildren()
-  for(const [cut,text] of availableCuts(p.picture)){
+  const cuts=availableCuts(p.picture)
+  for(const [cut,text] of cuts){
     const target=list.find(x=>x.picture===p.picture&&x.cut===cut)
     if(!target)throw Error('Missing '+cut+' for '+p.picture)
     const a=document.createElement('a')
@@ -179,12 +184,15 @@ async function detail(p,list){
   stage.style.background='center / contain no-repeat url("stills/'+p.id+'.webp")'
   await script('/assets/three.min.js')
   await script('/asset-loader.js')
-  await script('/site/garment-stage.js?v=archive-float')
+  await script('/site/garment-stage.js?v=archive-turn')
   const {LOOK,createWearer}=await import('/site/recreations.mjs')
-  const viewer=window.createGarmentViewer(stage,{...LOOK,floorShadow:false,spin:.36+Math.random()*.4})
+  const viewer=window.createGarmentViewer(stage,{...LOOK,floorShadow:false,spin:.46})
   if(!viewer)throw Error('WebGL unavailable')
   wearer=createWearer(viewer)
   if(!await wearer.show(p))throw Error('Could not display '+p.id)
+  if(p.cut==='zip')zipper(viewer.model())
+  stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')viewer.setSpinRate(.065)})
+  stage.addEventListener('pointerleave',()=>viewer.setSpinRate(.46))
   inkControls(viewer,el('buy'))
   choose(selected)
   let large=false

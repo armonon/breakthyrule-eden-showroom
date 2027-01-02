@@ -14,11 +14,11 @@ import {garmentSizes} from '../../labkit/sizing.mjs'
 
 const live=Object.values(pieces).filter(p=>listed(p.id))
 test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
-  assert.equal(archiveProducts.length,141)
+  assert.equal(archiveProducts.length,169)
   assert.equal(pictureLink('carceri-0013'),null)
   assert.equal(bookLink('gri_33125010859573'),null)
   for(const cut in cuts)assert.equal(listed('carceri-0013-'+cut),false)
-  for(const key of ['title','description'])assert.equal(new Set(Object.values(pieces).map(p=>p[key])).size,150)
+  for(const key of ['title','description'])assert.equal(new Set(Object.values(pieces).map(p=>p[key])).size,178)
   for(const {html,path} of archiveProducts){
     const p=pieces[path.split('/')[2]]
     assert.ok(html.includes('rel="canonical" href="https://breakthyrule.com'+path+'"'))
@@ -30,7 +30,10 @@ test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
     const caption=book?.items.find(row=>row[0]===leaf)?.[1]||shelf.plates.find(i=>i.src===source)?.cap
     assert.ok(caption)
     assert.equal(captions[p.picture],caption)
-    const volume=html.indexOf('id="volume">'+p.book.replaceAll('&','&amp;'))
+    const volume=html.indexOf('class="volume">'+p.book.replaceAll('&','&amp;'))
+    assert.ok(html.includes('class="read-volume" href="/archive?picture='+p.picture+'&amp;nosplash=1&amp;reader=1"'))
+    assert.ok(html.includes('class="byline">'+p.author.replaceAll('&','&amp;')))
+    assert.ok(fs.existsSync(new URL('../../archive-01/covers/'+p.original.split('/')[4]+'.jpg',import.meta.url)))
     assert.ok(volume>=0&&volume<html.indexOf('id="name">'))
     const scan=scanRecord({source,scan:book?.scan,leaf})
     assert.equal(scan.url+'/page/n'+(scan.page-1)+'/mode/1up',p.original)
@@ -44,7 +47,7 @@ test('Unique Archive 01 pages connect each cut, its exact scan and source',()=>{
   }
 })
 test('Archive 01 cart survives reload, matches archive pricing in every size and rejects mismatches',()=>{
-  const prices={tee:[4500,4500],hoodie:[8000,8000],long:[5500,5500],crewneck:[6500,6500],thermal:[null,6500]}
+  const prices={tee:[4500,4500],hoodie:[8000,8000],zip:[null,8000],long:[5500,5500],crewneck:[6500,6500],thermal:[null,6500]}
   for(const p of live)for(const mode of ['blank','cut-sew']){
     const cfg=archiveItem(p.id,mode,'M','regular')
     const expected=prices[p.cut][Number(mode!=='blank')]
@@ -116,4 +119,19 @@ test('Archive product pages share store navigation, fit guide and mobile buy bar
   for(const part of ['shared-header.js','brand-logo.css','product-studio.css','studio-process','class="buybar"','id="bar-action"','id="cloth"','name="hue"','name="saturation"','value="slim"'])assert.ok(html.includes(part),part)
   assert.ok(!html.includes('name="mode"'))
  }
+})
+
+test('Zip-ups keep their own SKU and use a small left chest print with the full pullover back',()=>{
+  const zips=live.filter(p=>p.cut==='zip')
+  assert.equal(zips.length,28)
+  for(const zip of zips){
+    const hood=pieces[zip.picture+'-hoodie']
+    assert.ok(listed(hood.id))
+    assert.equal(zip.front.art,hood.front.art)
+    assert.deepEqual(zip.back,hood.back)
+    const [left,top,right,bottom]=zip.front.box
+    assert.ok(left>.5&&right-left<.19&&bottom-top<.18)
+    assert.ok(zip.title.includes('Zip-Up Hoodie'))
+    assert.ok(fs.existsSync(new URL('../../archive-01/stills/'+zip.id+'.webp',import.meta.url)))
+  }
 })

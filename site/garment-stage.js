@@ -138,6 +138,7 @@
    // warm: also upload its textures and compile its shaders now (idle time), so showing it later is instant.
    preload(url,{warm:w=false}={}){const p=fetchRoot(url);return w?p.then(async root=>{await warm(root);return root;}):p;},yaw:()=>yaw,
    setVisible(value){enabled=!!value;visibility();},
+   setSpinRate(rate){spin=rate;},
    setAuto(v){auto=!!v;last=0;request();return auto;},isAuto:()=>auto,
    view(side){auto=false;yaw=side==='back'?Math.PI:0;pitch=0;request();},
    // The garment turned to an exact angle, and drawn at an exact size for a picture or a video: shoot(w,h) returns the
