@@ -98,7 +98,7 @@ function placer(project, B) {
   const rag = worn.filter(p => p.part === 'sleeve' && p.bank?.raglan?.setIn);
   if (rag.length) {
     const setIn = p => p.bank?.setIn ? { ...p, points: p.bank.setIn.points, edgeNames: p.bank.setIn.edgeNames, curves: p.bank.setIn.curves, bank: undefined } : p;
-    const V = placer({ ...project, pieces: worn.filter(p => ['front', 'back', 'sleeve', 'skirt-front', 'skirt-back'].includes(p.part)).map(setIn), seams: [] }, B);
+    const V = placer({ ...project, pieces: worn.filter(p => ['front', 'back', 'sleeve', 'skirt-front', 'skirt-back', 'hood'].includes(p.part)).map(setIn), seams: [] }, B);
     for (const p of worn) if (V.has(p.id) && p.part !== 'sleeve') how.set(p.id, V.get(p.id));
     below = V.below ?? null;
     const outline = p => p.points.flatMap((_, e) => edgeLine(p, e, 10).slice(0, -1)), inside = (poly, q) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > q.y) !== (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / ((b.y - a.y) || 1e-9) + a.x) c = !c; } return c; };

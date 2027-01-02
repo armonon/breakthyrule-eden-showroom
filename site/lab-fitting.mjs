@@ -159,7 +159,7 @@ const topoWaiting = new Map();
 function topoJob(project, fine, onto = null) {
   if (topoWorker === false) return Promise.reject(new Error('no worker'));
   if (!topoWorker) {
-    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=6', import.meta.url));
+    topoWorker = new Worker(new URL('./lab-topo-worker.js?v=7', import.meta.url));
     topoWorker.onmessage = ({ data }) => { const job = topoWaiting.get(data.id); if (!job) return; topoWaiting.delete(data.id); data.error ? job.no(new Error(data.error)) : job.ok(data.topo); };
     topoWorker.onerror = e => { e.preventDefault?.(); topoWorker.terminate(); topoWorker = false; for (const j of topoWaiting.values()) j.no(new Error('worker failed')); topoWaiting.clear(); };
   }
@@ -183,7 +183,7 @@ function characterMarks(body, field) {
 function warmTopology() { try { topoJob(null, 0).catch(() => {}); } catch {} }
 async function clothTopology(project, fine, onto = null) {
   try { const t = await topoJob(project, fine, onto); if (t?.positions) return t; } catch {}
-  const L = await import('./lab-launch.mjs?v=6'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
+  const L = await import('./lab-launch.mjs?v=7'); if (L.canLaunch(project)) return L.launchGarment(F, project, onto); // a drafted block
   return F.buildGarmentClothTopology(project, fine, false, true, true);
 }
 async function inPage(meshes, grid) {

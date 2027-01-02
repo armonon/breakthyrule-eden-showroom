@@ -158,3 +158,14 @@ test('a shirt collar\'s stand opens at the centre front, on every top that takes
     assert.ok(Math.abs(host.points[o.edgeIndex].x) < 1, `${kind}: at the centre front`);
   }
 });
+
+test('a hood goes on raglan sleeves: its neck edges are cut where each sleeve takes its share of the neckline', () => {
+  for (const [kind, ids] of [['hoodie', ['sleeve-raglan']], ['crewneck', ['sleeve-raglan', 'collar-hood']], ['crewneck', ['collar-hood', 'sleeve-raglan']]]) {
+    const pr = run(kind, ids), hood = pr.seams.filter(s => /^hood to (neck|left sleeve|right sleeve)/.test(s.name));
+    assert.equal(hood.length, 8, `${kind} ${ids}: four neck seams and four to the sleeves`);
+    for (const s of hood) { const a = pr.pieces.find(p => p.id === s.a.pieceId), b = pr.pieces.find(p => p.id === s.b.pieceId); assert.ok(Math.abs(F.patternEdgeLength(a, s.a.edgeIndex) - F.patternEdgeLength(b, s.b.edgeIndex)) < 1.5, `${kind}: ${s.name} matches`); }
+    assert.doesNotThrow(() => L.launchGarment(F, pr), `${kind} ${ids} drapes`);
+  }
+  const back = run('hoodie', ['sleeve-raglan', 'sleeve-long']), plain = run('hoodie', ['sleeve-long']);
+  assert.deepEqual(back.pieces.filter(p => /hood$/i.test(p.name)).map(p => p.points), plain.pieces.filter(p => /hood$/i.test(p.name)).map(p => p.points), 'setting the sleeves in again puts the hood back as it was');
+});
