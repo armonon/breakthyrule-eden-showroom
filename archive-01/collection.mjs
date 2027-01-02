@@ -76,7 +76,10 @@ async function detail(p,list){
   const n=group.indexOf(p)
   if(!params.has('filter'))filter=p.cut
   el('return').href='?filter='+filter+'&q='+encodeURIComponent(query)
+  document.body.classList.add('silkroad-product')
   el('detail').hidden=false
+  el('bar-name').textContent=p.name
+  document.querySelector('.tabs a[href="/archive"]')?.setAttribute('aria-current','page')
   el('prev').href=url(group.at(n-1))
   el('next').href=url(group[(n+1)%group.length])
   el('folio').textContent='Plate '+String(n+1).padStart(2,'0')+' / '+group.length
@@ -121,7 +124,10 @@ async function detail(p,list){
     const a=document.createElement('a')
     a.href=url(target)
     if(p===target)a.setAttribute('aria-current','page')
-    a.textContent=text
+    const thumb=new Image()
+    thumb.src='/archive-01/stills/'+target.id+'.webp'
+    thumb.alt=''
+    a.append(thumb,cut==='long'?'Long sleeve':cut==='thermal'?'Thermal':text)
     el('cuts').append(a)
   }
   const stage=el('stage')

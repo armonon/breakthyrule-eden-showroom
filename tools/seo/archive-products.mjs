@@ -35,6 +35,7 @@ export const archiveProducts=Object.values(pieces).filter(p=>listed(p.id)).map(p
 <meta property="og:description" content="${esc(p.description)}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${host+image}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(product).replaceAll('<','\\u003c')}</script>`)
+    .replace('<body data-page="home">','<body data-page="home" class="silkroad-product">')
     .replace('id="detail" hidden','id="detail"')
     .replace('id="name">','id="name">'+esc(p.name))
     .replace('id="copy">','id="copy">'+esc(p.description))
