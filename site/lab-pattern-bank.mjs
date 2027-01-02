@@ -398,7 +398,8 @@ function setNeckline(F, pr, spec) {
     const w = clamp(neck * wk, neck * .8, Math.min(Math.abs(outerL.x), Math.abs(outerR.x)) - 25);
     const along = (outer, inner, x) => ({ x, y: inner.y + (outer.y - inner.y) * (x - inner.x) / ((outer.x - inner.x) || 1) });
     const left = along(outerL, b.points[startPt], w), right = along(outerR, b.points[endPt], -w);
-    const depth = h * (b.role === 'front' ? df : db), ntop = (left.y + right.y) / 2;
+    // A neckline stops 45 mm short of the bottom of its bodice (a waist seam, or the hem of a short top), or it cuts through it.
+    const ntop = (left.y + right.y) / 2, floor = Math.min(...b.points.map(q => q.y)) + 45, depth = Math.max(20, Math.min(h * (b.role === 'front' ? df : db), ntop - floor));
     const shaped = neckShape(left, right, ntop, depth, shape);
     // Rebuild the outline: points before the run's start point, start point, interior, then from the end point on.
     const pts = [], names = [];
@@ -1009,7 +1010,8 @@ function cutPiece(p, wy) {
 }
 const waistY = pr => (pr.avatar?.height || 1700) * .115;
 /** Why a top cannot be cut at the waist, or null. */
-const uncut = pr => bodices(pr).some(b => Math.min(...b.points.map(q => q.y)) > waistY(pr) - 50) ? 'This top ends above the waist.' : bodices(pr).some(b => !cutPiece(b, waistY(pr))) ? 'A waist seam needs side seams that cross the waist (a top from one of the blocks; on a drawn top, cut it by hand).' : null;
+const neckFoot = b => { const r = neckRun(b); if (!r) return Infinity; let lo = Infinity; for (let i = r[0]; ; i = (i + 1) % b.points.length) { lo = Math.min(lo, b.points[i].y, b.points[(i + 1) % b.points.length].y); if (i === r[1]) break; } return lo; };
+const uncut = pr => bodices(pr).some(b => Math.min(...b.points.map(q => q.y)) > waistY(pr) - 50) ? 'This top ends above the waist.' : bodices(pr).some(b => neckFoot(b) < waistY(pr) + 45) ? 'The neckline reaches the waist: pick a shallower neckline first.' : bodices(pr).some(b => !cutPiece(b, waistY(pr))) ? 'A waist seam needs side seams that cross the waist (a top from one of the blocks; on a drawn top, cut it by hand).' : null;
 const isSeamed = pr => bodices(pr).some(b => b.bank?.waist);
 const skirtsOn = pr => pr.pieces.filter(p => p.bank?.onBodice);
 /** The bodices cut at the waist and their skirts sewn on. */

@@ -189,3 +189,13 @@ test('a hem band under a waist seam goes on the skirt\'s hem, as when the seam i
     assert.ok(hosts.length === 2 && hosts.every(id => skirts.has(id)), `${ids}: sewn to the skirt front and back`);
   }
 });
+
+test('a neckline never reaches through a waist seam: a deep V stops above it, and the seam is not cut across a deep V', () => {
+  for (const kind of ['hoodie', 'dress', 'tshirt']) {
+    const pr = run(kind, ['body-waist', 'neck-deep-v']), f = pr.pieces.find(p => p.role === 'front' && p.part === 'front');
+    const v = Math.min(...f.points.filter((_, i) => /^neck/.test(f.edgeNames[i]) || /^neck/.test(f.edgeNames[(i + f.points.length - 1) % f.points.length])).map(q => q.y)), foot = Math.min(...f.points.map(q => q.y));
+    assert.ok(v >= foot + 44, `${kind}: the V stops above the waist seam`);
+    assert.doesNotThrow(() => L.launchGarment(F, pr), `${kind}: drapes`);
+  }
+  assert.match(B.item('body-waist').check(run('hoodie', ['neck-deep-v'])) || '', /neckline reaches the waist/);
+});
