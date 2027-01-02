@@ -72,7 +72,7 @@ export function normalizeItem(raw, { artworkPool = [] } = {}) {
         const key=raw.productDesign.archive, piece=archivePiece(key);
         const {hue=0,saturation=100}=raw.productDesign;
         if(!Number.isInteger(hue)||Math.abs(hue)>180||!Number.isInteger(saturation)||saturation<0||saturation>200
-          || !piece || !listed(key) || !archiveDye(key,raw.productDesign.dye) || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
+          || !piece || (piece.cut==='zip' && labMode!=='cut-sew') || !listed(key) || !archiveDye(key,raw.productDesign.dye) || piece.core!==ref.id || piece.garment!==garment || !['blank','cut-sew'].includes(labMode)
           || archiveItem(key,labMode).color!==color || raw.productDesign.graphic || raw.productDesign.ink || !isDefaultPrint(normalizePrint(raw.print)))
           errors.push('Choose a valid Archive 01 piece.');
         else productDesign={id:ref.id,archive:key,hue,saturation,dye:archiveDye(key,raw.productDesign.dye).color};
@@ -206,7 +206,7 @@ export function describeItem(item) {
     if(piece)return {title:piece.name,silhouette:GARMENT_TYPES[item.garment].silhouette,spec:[
       'Archive 01 · '+item.productDesign.archive,
       'Size: '+item.size+' · '+(item.fit==='slim'?'Slim':FITS[item.construction].find(f=>f.id===item.fit).name),
-      'Color: '+(piece.color===piece.cloth?piece.cloth:piece.color+' '+piece.cloth),'Artwork: Archive 01 front and back',
+      'Color: '+(piece.color===piece.cloth?piece.cloth:piece.color+' '+piece.cloth),piece.cut==='zip'?'Zip-up · left chest print and full back':'Artwork: Archive 01 front and back',
       'Print hue '+(item.productDesign.hue??0)+'° · Saturation '+(item.productDesign.saturation??100)+'%'
     ]};
     const spec = [

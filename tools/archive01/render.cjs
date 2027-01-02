@@ -15,11 +15,17 @@ const {chromium}=require(process.env.PW || 'playwright-core'),fs=require('fs')
    window.w=m.createWearer(v)
  })
  const cuts=['hoodie','thermal','crewneck','tee','long']
- const pieces=Object.values(require('../../archive-01/pieces.json')).sort((a,b)=>cuts.indexOf(a.cut)-cuts.indexOf(b.cut))
+ let pieces=Object.values(require('../../archive-01/pieces.json')).sort((a,b)=>cuts.indexOf(a.cut)-cuts.indexOf(b.cut))
+ if(process.env.ZIP_ONLY){
+   const {zipFrom}=await import('../../archive-01/zip.mjs')
+   const {listed}=await import('../../labkit/archive-01.mjs')
+   pieces=pieces.filter(p=>p.cut==='hoodie'&&listed(p.id)).map(zipFrom)
+ }else pieces=pieces.filter(p=>p.cut!=='zip')
  for(const p of pieces){
    if(process.env.ONLY&&!new RegExp(process.env.ONLY).test(p.id))continue
    const images=await page.evaluate(async ({p,stills})=>{
      if(!await w.show(p))throw Error(p.id)
+     if(p.cut==='zip')(await import('/archive-01/zip.mjs')).zipper(v.model())
      const draw=v.shoot(620,620,w.zoom(620,620)*1.055)
      const output=(stills?[p.cut==='hoodie'?Math.PI:0]:[0,Math.PI,p.cut==='hoodie'?2.48:.64]).map(y=>draw(y).toDataURL('image/webp',.91))
      v.endShoot()
@@ -28,6 +34,7 @@ const {chromium}=require(process.env.PW || 'playwright-core'),fs=require('fs')
    if(process.env.STILLS_ONLY){
      if(errors.length)throw Error(errors.join(' '))
      fs.writeFileSync('archive-01/stills/'+p.id+'.webp',Buffer.from(images[0].split(',')[1],'base64'))
+     if(p.cut==='zip')await require('sharp')('archive-01/stills/'+p.id+'.webp').flatten({background:'#eeeae2'}).jpeg({quality:94}).toFile('archive-01/social/'+p.id+'.jpg')
      console.log(p.id)
      continue
    }

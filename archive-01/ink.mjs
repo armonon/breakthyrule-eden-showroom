@@ -17,7 +17,7 @@ export function inkControls(viewer,form){
         ink.rgb=clamp(mix(vec3(dot(shifted,vec3(.2126,.7152,.0722))),shifted,inkSat),0.,1.);
         float yarn = texture2D(uWeave`)
     }
-    m.customProgramCacheKey=()=> 'archive-ink-v1'
+    m.customProgramCacheKey=()=>m.userData.zip?'archive-ink-zip':'archive-ink-v1'
     m.needsUpdate=true
   })
   function apply(){

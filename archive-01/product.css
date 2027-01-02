@@ -153,7 +153,7 @@ html body header#btr-site-header.btr-about-header[data-shared-header="about"] .b
 .rack h2{grid-column:1/-1;display:flex;align-items:center;gap:16px;margin:0;color:#eeebe3;text-transform:none;letter-spacing:-.035em;font:400 clamp(24px,2.45cqi,38px)/1.16 Georgia,serif}
 .rack h2:before{content:"";height:1px;flex:1;background:#ffffff24;order:1}
 .rack h2 span{order:2;color:#b4b4aa;font:400 14px 'Courier Prime',monospace;letter-spacing:0;white-space:nowrap}
-#shelf .rack a{display:flex;align-items:center;flex-direction:column;text-align:center;gap:4px;color:#eeede7;border-radius:10px}
+#shelf .rack .piece-link{display:flex;align-items:center;flex-direction:column;text-align:center;gap:4px;color:#eeede7;border-radius:10px}
 #shelf .rack a:focus-visible{outline:2px solid #ecebcf;outline-offset:6px}
 .rack .turntable{width:100%;margin-bottom:8px}
 #shelf .rack strong{font-size:clamp(16px,1.4cqi,21px);line-height:1.2;text-wrap:balance}

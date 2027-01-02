@@ -61,6 +61,6 @@ html body.silkroad-product #detail #name{font-size:clamp(26px,2.5vw,40px)!import
 html body header#btr-site-header.btr-about-header[data-shared-header="about"]{filter:grayscale(1)!important}
 html body header#btr-site-header.btr-about-header[data-shared-header="about"] a.brand.btr-logo-brand img.btr-brand-logo{filter:grayscale(1) brightness(2.3)!important}
 #shelf .rack:not([data-count]){row-gap:6px}
-#shelf .rack:not([data-count]) a{display:grid;grid-row:span 4;grid-template-rows:subgrid;justify-items:center;align-items:start;row-gap:6px;padding-bottom:28px}
+#shelf .rack:not([data-count]) .piece-link{display:grid;grid-row:span 4;grid-template-rows:subgrid;justify-items:center;align-items:start;row-gap:6px;padding-bottom:28px}
 #shelf .rack:not([data-count]) .turntable{align-self:end}
 #detail #stage canvas{filter:drop-shadow(0 0 1px #ffffff48)}
